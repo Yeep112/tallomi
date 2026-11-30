@@ -571,31 +571,44 @@ function pageSwipeTarget(dir, nav) {
   document.addEventListener('pointercancel', () => { if (st && st.on) { const v = view(); v.style.opacity = ''; v.style.willChange = ''; if (hint) { hint.remove(); hint = null; } peekFor(0, null); spring(v); } st = null; });
   document.addEventListener('click', (e) => { if (Date.now() - (S.pageSwiped || 0) < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
-// 1.73.0 — 下拉更新 (pull to refresh), on every page. With the page at its top, pulling down with a finger brings a round marker down from the top
-// edge (it turns as it comes); letting go once it is far enough asks for the page again (the state and the page's own answers), the marker spins
-// meanwhile and goes back up when the fresh page is on screen. Not from inside a dialog, a field, a list that scrolls by itself or anything that
-// has its own drag; a slide to the side stays a page change. (Touch events, not pointer events: the browser keeps them while it does not scroll.)
+// 1.73.0 — 下拉更新 (pull to refresh), on every page. 1.74.0: the way iPhone apps do it. With the page at its top, pulling down with a finger moves
+// the whole page down with the finger (heavier the further it goes); in the gap above it the iPhone's spinner grows spoke by spoke. As soon as the
+// pull is far enough the refresh starts — the finger does not have to let go first — and the spinner turns; on letting go the page waits a little
+// lower until the fresh page is on screen, then slides back up. Not from inside a dialog, a field, a list that scrolls by itself or anything that has
+// its own drag; a slide to the side stays a page change. (Touch events, not pointer events: the browser keeps them while it does not scroll.)
+const PTR = { AT: 64, HOLD: 52, MAX: 150, top: 0, finger: false, d: 0, moved: 0 };     // pull distance (px of page movement) that refreshes / where the page waits / furthest
+function ptrSpinner() {
+  let m = document.querySelector('.ptr');
+  if (!m) { m = h('div', { class: 'ptr', 'aria-hidden': 'true' }, h('span', { class: 'ptr-wheel' }, ...Array.from({ length: 12 }, (_, i) => h('i', { style: `--i:${i}` })))); document.body.appendChild(m); }
+  return m;
+}
+// Page and spinner at a distance d below the page's own place; `slide` animates the move (letting go, the refresh ending).
+function ptrPlace(d, slide) {
+  const v = $('#view'), m = ptrSpinner();
+  PTR.d = d;
+  const ease = slide ? 'transform .3s cubic-bezier(.2,.8,.3,1), opacity .25s' : 'none';
+  m.style.transition = ease;
+  v.style.setProperty('--ptr-ease', ease);                          // the page's own parts move (style.css), not #view: the round 記一筆 button stays put
+  v.style.setProperty('--ptr-y', `${Math.round(d)}px`);
+  if (d > 0) v.classList.add('ptr-on');
+  const grown = m.classList.contains('busy') ? 12 : Math.max(0, Math.min(12, Math.floor((d / PTR.AT) * 12)));
+  m.style.setProperty('--grown', grown);
+  m.querySelectorAll('i').forEach((n, i) => n.classList.toggle('on', i < grown));
+  m.style.transform = `translate3d(-50%, ${Math.round(PTR.top + Math.max(0, d / 2 - 14))}px, 0)`;
+  m.style.opacity = d > 4 || m.classList.contains('busy') ? String(Math.min(1, d / 30)) : '0';
+}
+// Back to rest: the page in its place, the spinner gone (once nothing is refreshing and the finger is off the screen).
+function ptrRest() {
+  const m = document.querySelector('.ptr');
+  ptrPlace(0, true);
+  setTimeout(() => {
+    if (S.pullBusy || PTR.finger) return;
+    if (!PTR.d) $('#view').classList.remove('ptr-on');
+    if (m && !m.classList.contains('busy') && !PTR.d) m.remove();
+  }, 320);
+}
 {
-  const AT = 64, MAX = 96;                                   // how far the marker must come down to refresh / can come down (px)
-  let p = null, ind = null;
-  const marker = () => {
-    if (!ind || !ind.isConnected) { ind = h('div', { class: 'ptr', 'aria-hidden': 'true' }, h('span', { class: 'ptr-spin' })); document.body.appendChild(ind); }
-    return ind;
-  };
-  const place = (d, ready) => {
-    const m = marker();
-    m.classList.toggle('ready', !!ready);
-    m.style.transform = `translate3d(-50%, ${Math.round(d) - 44}px, 0) rotate(${Math.round(d * 4)}deg)`;
-    m.style.opacity = String(Math.min(1, d / 40));
-  };
-  const hide = () => {
-    if (!ind) return;
-    const m = ind;
-    m.classList.remove('busy', 'ready');
-    m.style.transition = 'transform .2s ease-in, opacity .2s';
-    m.style.transform = 'translate3d(-50%, -44px, 0)'; m.style.opacity = '0';
-    setTimeout(() => { if (m === ind && !m.classList.contains('busy')) { m.remove(); ind = null; } }, 220);
-  };
+  let p = null;
   const ownScroll = (t) => {
     for (let n = t; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
       if (n.scrollTop > 0) { const oy = getComputedStyle(n).overflowY; if (oy === 'auto' || oy === 'scroll') return true; }
@@ -603,34 +616,51 @@ function pageSwipeTarget(dir, nav) {
     return false;
   };
   const skip = (t) => !t || !t.closest || !!t.closest('dialog, input, select, textarea, [contenteditable=true], .lockscreen, .cat-menu, .emoji-grid, [draggable=true], .tile.lifted, .tpl-row, .kb, .no-pull') || ownScroll(t);
-  document.addEventListener('touchstart', (e) => {
-    p = null;
-    if (e.touches.length !== 1 || !S.st || S.pullBusy || window.scrollY > 0 || document.querySelector('dialog[open], .lockscreen') || skip(e.target)) return;
-    const t = e.touches[0];
-    p = { x: t.clientX, y: t.clientY, on: false, d: 0 };
-  }, { passive: true });
-  document.addEventListener('touchmove', (e) => {
+  const heavy = (pull) => PTR.MAX * (1 - Math.exp((-pull * 0.6) / PTR.MAX));       // follows the finger at first, then less and less (rubber band)
+  // The refresh starts while the finger is still down and redraws the page, so the element under the finger can leave the page; the browser
+  // then sends the rest of the touch only to that element (it no longer reaches the document). So the element gets the listeners as well.
+  let seen = null;
+  const once = (f) => (e) => { if (e === seen) return; seen = e; f(e); };
+  const move = once((e) => {
     if (!p) return;
-    if (e.touches.length !== 1) { if (p.on) hide(); p = null; return; }
+    if (e.touches.length !== 1) { if (p.on) { PTR.finger = false; if (S.pullBusy) ptrPlace(PTR.HOLD, true); else ptrRest(); } drop(); return; }
     const t = e.touches[0], dy = t.clientY - p.y, dx = t.clientX - p.x;
     if (!p.on) {
-      if (dy < 10) { if (dy < -4 || Math.abs(dx) > 12) p = null; return; }          // up (scrolling) or sideways (a page change): not ours
-      if (Math.abs(dx) > dy * 0.7 || window.scrollY > 0) { p = null; return; }
-      p.on = true; p.y = t.clientY;                                                 // counted from here, so the marker does not jump
+      if (dy < 10) { if (dy < -4 || Math.abs(dx) > 12) drop(); return; }          // up (scrolling) or sideways (a page change): not ours
+      if (Math.abs(dx) > dy * 0.7 || window.scrollY > 0) { drop(); return; }
+      p.on = true; p.y = t.clientY; PTR.finger = true;                              // counted from here, so the page does not jump
+      if (!S.pullBusy) PTR.top = Math.max(0, $('#view').getBoundingClientRect().top);
     }
+    PTR.moved = Date.now();
     if (e.cancelable) e.preventDefault();                                           // no bounce of the page meanwhile
-    const pull = Math.max(0, t.clientY - p.y);
-    p.d = Math.min(MAX, pull < AT ? pull * 0.8 : AT * 0.8 + (pull - AT) * 0.35);      // a little heavier past the point that refreshes
-    place(p.d, p.d >= AT * 0.8);
-  }, { passive: false });
-  const end = (cancelled) => {
-    const g = p; p = null;
+    const d = Math.min(PTR.MAX, p.base + heavy(Math.max(0, t.clientY - p.y)));
+    ptrPlace(d, false);
+    if (d >= PTR.AT && !S.pullBusy) pullRefresh();                                 // far enough: refresh now, like iPhone apps (no need to let go first)
+  });
+  const end = once(() => {
+    const g = p; drop();
     if (!g || !g.on) return;
-    if (cancelled || g.d < AT * 0.8) { hide(); return; }
-    pullRefresh();
+    PTR.finger = false;
+    if (S.pullBusy) ptrPlace(PTR.HOLD, true);                                       // the page waits a little lower while the fresh one comes
+    else ptrRest();
+  });
+  const drop = () => {
+    if (p && p.tg) { p.tg.removeEventListener('touchmove', move); p.tg.removeEventListener('touchend', end); p.tg.removeEventListener('touchcancel', end); }
+    p = null;
   };
-  document.addEventListener('touchend', () => end(false), { passive: true });
-  document.addEventListener('touchcancel', () => end(true), { passive: true });
+  document.addEventListener('touchstart', (e) => {
+    drop();
+    PTR.finger = false;                                                             // a new touch: whatever the last one left is over
+    if (e.touches.length !== 1 || !S.st || window.scrollY > 0 || document.querySelector('dialog[open], .lockscreen') || skip(e.target)) return;
+    const t = e.touches[0];
+    p = { x: t.clientX, y: t.clientY, on: false, base: S.pullBusy ? PTR.d : 0, tg: e.target };   // while refreshing the page can be held again from where it waits
+    e.target.addEventListener('touchmove', move, { passive: false });
+    e.target.addEventListener('touchend', end, { passive: true });
+    e.target.addEventListener('touchcancel', end, { passive: true });
+  }, { passive: true });
+  document.addEventListener('touchmove', move, { passive: false });
+  document.addEventListener('touchend', end, { passive: true });
+  document.addEventListener('touchcancel', end, { passive: true });
 }
 // 1.73.1 — what a pull also does on some pages, before the page is asked for again. 投資: the latest share prices (asked for now, not the
 // "a minute ago is fresh enough" of the page's own timer) and exchange rates, both at once. A source that does not answer is said on the page
@@ -643,14 +673,15 @@ const PULL_EXTRA = {
     if (r && r.error) toast(`匯率沒有更新：${r.error}`, true);
   },
 };
-// The refresh itself (also used by the tests): the marker stays at its place spinning until the fresh page is on screen, at least a moment so it is seen.
+// The refresh itself (also used by the tests and by a pull far enough): the spinner turns until the fresh page is on screen, at least a moment so
+// it is seen; then, unless the finger still holds the page, the page slides back up.
 async function pullRefresh() {
   if (S.pullBusy) return;
   S.pullBusy = true;
-  const m = document.querySelector('.ptr') || (() => { const n = h('div', { class: 'ptr', 'aria-hidden': 'true' }, h('span', { class: 'ptr-spin' })); document.body.appendChild(n); return n; })();
-  m.style.transition = 'transform .15s ease-out, opacity .15s';
-  m.style.transform = 'translate3d(-50%, 12px, 0)'; m.style.opacity = '1';
-  m.classList.remove('ready'); m.classList.add('busy');
+  const m = ptrSpinner();
+  m.classList.add('busy');
+  if (!PTR.finger) { if (!PTR.d) PTR.top = Math.max(0, $('#view').getBoundingClientRect().top); ptrPlace(PTR.HOLD, true); }
+  else ptrPlace(PTR.d, false);
   const t0 = performance.now();
   try {
     delete routeSnaps[S.route];
@@ -658,13 +689,18 @@ async function pullRefresh() {
     if (extra) await extra();
     await refresh();
   } catch (e) { fail(e); }
-  const left = 450 - (performance.now() - t0);
+  const left = 600 - (performance.now() - t0);
   if (left > 0) await sleep(left);
   S.pullBusy = false;
   m.classList.remove('busy');
-  m.style.transition = 'transform .2s ease-in, opacity .2s';
-  m.style.transform = 'translate3d(-50%, -44px, 0)'; m.style.opacity = '0';
-  setTimeout(() => { if (!m.classList.contains('busy')) m.remove(); }, 220);
+  if (!PTR.finger) ptrRest();
+  else {                                                                            // still held: the spinner stops; letting go brings the page back
+    ptrPlace(PTR.d, false);
+    const watch = setInterval(() => {                                               // (and if the end of the touch never arrives, back up anyway)
+      if (!PTR.finger || S.pullBusy) { clearInterval(watch); return; }
+      if (Date.now() - (PTR.moved || 0) > 4000) { clearInterval(watch); PTR.finger = false; ptrRest(); }
+    }, 500);
+  }
 }
 // 1.60.1 — tapping the menu icon of the page you are already on (a second tap on the same icon) takes it back to the top.
 let iconTopUntil = 0;
@@ -762,6 +798,7 @@ async function buildStage(route, my, first) {
   let failed = null;
   const learning = pfBegin();                          // which questions this page asks the computer (app-prefetch.js asks them ahead next time)
   try { await ROUTES[route](stage); } catch (e) { failed = e; }
+  if (!failed && typeof guideButton === 'function') { try { guideButton(stage, route); } catch { /* the help button never breaks a page */ } }      // 1.74.0: 「這頁可以做什麼」
   pfEnd(route, learning, !failed && my === S.renderSeq);
   if (my !== S.renderSeq) { stage.remove(); return null; }
   if (failed) { stage.failed = failed; if (first) { stage.replaceChildren(h('div', { class: 'empty' }, h('b', null, '畫面載入失敗'), failed.message)); } }
@@ -770,6 +807,7 @@ async function buildStage(route, my, first) {
 // What a page asked to do once it is really on screen (the stage cannot take focus): e.g. open the record dialog after the 記一筆 shortcut.
 function afterShown() {
   virtualRefresh();
+  if (S.route !== S.tipRoute && typeof tipCheck === 'function') { S.tipRoute = S.route; tipCheck('page', { route: S.route }); }      // 1.74.0: a tip for this page, once
   lsWarmSoon();                                        // 1.72.8: once the person has stayed on a page for a moment, fetch the others ahead
   if (S.afterShow) { const f = S.afterShow; S.afterShow = null; setTimeout(f, 30); }
 }
@@ -960,6 +998,7 @@ async function recordEntry(m) {
   else if (m.repeat) toast('離線時沒辦法設定定期交易；電腦連上後再到「設定 → 定期交易」新增', true);
   if (!made.queued) toast(`已記下${m.advance ? ADV_LABEL[m.advance] + '的' : ''}${TYPE_LABEL[m.type]}　${num(Number(String(m.amount).replace(/,/g, '')), a ? a.currency : 'TWD')} ${a ? a.currency : ''}　${a ? a.name : ''}${tplMsg}${repMsg}`);
   if (lost) toast(`有 ${lost} 張照片沒存成功，交易本身已記下；可以到編輯再加一次`, true);
+  if (!made.queued && typeof tipCheck === 'function') tipCheck('saved', { type: m.type, category: m.category, note: m.note, amount: m.amount, save_tpl: !!m.save_tpl, repeat: !!m.repeat, advance: m.advance, account_id: m.account_id, to_account_id: m.to_account_id });
   Object.assign(m, { amount: '', to_amount: '', note: '', category: '', tags: pinnedTags(), time: '', advance: '', counterparty: '', due: '', auto_settle: '', no_budget: false, no_stats: false, save_tpl: false, tpl_ask: false, repeat: false });
   watchSync();
   return made;
@@ -1786,7 +1825,7 @@ function importReportDialog(rep, title = '匯入完成') {
 // Settings are six folders that open and close, with a search box on top. The sections themselves are built exactly as before (settingsBody);
 // they are only sorted into groups here, by their heading, so a new section just lands in 「關於」 until it is listed.
 const SETTINGS_GROUPS = [
-  ['外觀', ['外觀'], '主題 顏色 配色 隱藏 金額 眼睛 上次 記住 頁面 開啟 啟動'],
+  ['外觀', ['外觀'], '主題 顏色 配色 隱藏 金額 眼睛 上次 記住 頁面 開啟 啟動 提示 說明 教學'],
   ['帳務', ['類別', '分類規則', '幣別與匯率', '定期交易'], '類別 分類規則 自動 規則 匯率 幣別 主要幣別 固定 訂閱 房租'],
   ['同步', ['手機連線', '這支手機', 'Google 試算表', '離線模式'], 'sheets google 同步 金鑰 試算表 手機 tailscale 離線'],
   ['快速記帳', ['快速記帳', '自動記帳（待確認）'], '快速記帳 網址 連結 捷徑 shortcut 主畫面 iphone android qr code 書籤 待確認 自動記帳 背面輕點 apple pay 交易 自動化 收件匣'],
@@ -1920,6 +1959,7 @@ async function settingsBody(view) {
       h('p', { class: 'hint', style: 'margin:0' }, '淺色（例如薰衣草紫）會直接當作背景；較深或較飽和的顏色會當作重點色；很深的顏色會自動切成深色版面。文字對比會自動調整，換成什麼顏色都看得清楚。'),
       h('label', { class: 'row-inline' }, hideAllCb, h('span', null, h('b', null, '隱藏所有金額'), '（所有頁面都顯示成 ***）')),
       h('label', { class: 'row-inline' }, restoreCb, h('span', null, h('b', null, '開啟時回到上次的頁面'), '（只影響這台裝置；關掉就一律從總覽開始）')),
+      typeof tipSettingsRow === 'function' ? tipSettingsRow() : null,      // 1.74.0: 使用提示
       h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '各頁個別隱藏'),
         h('div', { class: 'row-inline', style: 'gap:18px' }, pageChecks),
         h('span', { class: 'hint' }, '每一頁標題旁的眼睛圖示可以單獨隱藏那一頁，彼此獨立，這裡也能設定。打開「隱藏所有金額」時，所有頁面都會隱藏，各頁的個別設定先保留；關閉後就恢復。')))));

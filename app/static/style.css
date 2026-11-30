@@ -1335,12 +1335,35 @@ tr.vs td { display: block; width: 100%; }
 }
 /* 1.54.0 — the name of the page just swiped to */
 /* 1.73.0 — pull to refresh: a round marker that comes down from the top edge with the finger, turns as it comes, fills in once letting go will refresh, spins while it does */
-.ptr { position: fixed; top: env(safe-area-inset-top, 0px); left: 50%; z-index: 65; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0,0,0,.14); pointer-events: none; transform: translate3d(-50%, -44px, 0); opacity: 0; will-change: transform; }
-.ptr-spin { width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--brass); transition: border-color .12s; }
-.ptr.ready .ptr-spin, .ptr.busy .ptr-spin { border-color: var(--brass); border-top-color: transparent; }
-.ptr.busy .ptr-spin { animation: ptr-turn .7s linear infinite; }
+/* 1.74.0 — 「這頁可以做什麼」 and 小提示 */
+.guide-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin-left: 6px; padding: 0; vertical-align: middle; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font: 600 15px/1 system-ui, sans-serif; cursor: pointer; }
+.guide-btn:hover, .guide-btn:focus-visible { border-color: var(--brass); color: var(--ink); }
+.guide-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.guide-item { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow-wrap: anywhere; }
+.guide-item.focus { border-color: var(--brass); }
+.guide-item p { margin: 4px 0 0; color: var(--ink-2); }
+.guide-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.guide-steps { margin: 6px 0 0; padding-left: 20px; color: var(--ink-2); font-size: 13.5px; }
+.guide-list.small .guide-item { padding: 8px 12px; }
+.guide-sub { margin: 16px 0 8px; font-size: 14px; color: var(--ink-3); font-weight: 600; }
+.guide-spot { outline: 3px solid var(--brass) !important; outline-offset: 3px; border-radius: 8px; animation: guide-glow 1.3s ease-in-out 2; }
+@keyframes guide-glow { 50% { outline-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .guide-spot { animation: none; } }
+#tip-card { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 66; width: min(520px, calc(100vw - 20px)); box-sizing: border-box; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 6px 22px rgba(0,0,0,.18); overflow-wrap: anywhere; }
+#tip-card .tip-text { line-height: 1.55; }
+#tip-card .tip-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; justify-content: flex-end; }
+.tip-settings { display: grid; gap: 6px; justify-items: start; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { #tip-card { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); } }
+/* 1.74.0 — the iPhone's spinner for 下拉更新: twelve spokes that grow one by one while pulling, then turn (steps, like iOS) while refreshing */
+.ptr { position: fixed; top: env(safe-area-inset-top, 0px); left: 50%; z-index: 65; width: 28px; height: 28px; pointer-events: none; transform: translate3d(-50%, 0, 0); opacity: 0; will-change: transform; }
+.ptr i { position: absolute; left: 50%; top: 0; width: 2.6px; height: 8px; margin-left: -1.3px; border-radius: 2px; background: #8e8e93; transform-origin: 50% 14px; transform: rotate(calc(var(--i) * 30deg)); opacity: 0; transition: opacity .08s; }
+.ptr i.on { opacity: .55; }
+.ptr.busy i { opacity: calc(.2 + var(--i) * .072); transition: none; }           /* the brightest spoke leads, the dimmer ones trail behind it */
+.ptr-wheel { position: absolute; inset: 0; }
+.ptr.busy .ptr-wheel { animation: ptr-turn 1s steps(12) infinite; }
+#view.ptr-on > :not(.fab) { transform: translate3d(0, var(--ptr-y, 0px), 0); transition: var(--ptr-ease, none); }
 @keyframes ptr-turn { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .ptr.busy .ptr-spin { animation-duration: 2.4s; } }
+@media (prefers-reduced-motion: reduce) { .ptr.busy .ptr-wheel { animation-duration: 2.4s; } }
 .page-pill { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 60; padding: 6px 16px; border-radius: 999px; background: rgba(20, 28, 44, .88); color: #fff; font-size: 14px; font-weight: 500; pointer-events: none; animation: pill-in .16s ease-out; transition: opacity .3s; }
 .page-pill.out { opacity: 0; }
 @keyframes pill-in { from { opacity: 0; transform: translateX(-50%) translateY(-8px); } to { opacity: 1; transform: translateX(-50%); } }
