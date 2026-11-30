@@ -131,7 +131,8 @@ async function apiNetGo(method, path, body, isForm) {
     const ac = new AbortController(); opt.signal = ac.signal;
     guard = setTimeout(() => ac.abort(), method === 'GET' ? locSlow() : 15000);
   }
-  try { r = await fetch(path, opt); } catch { throw gone(); } finally { if (guard) clearTimeout(guard); }
+  S.netWaiting = (S.netWaiting || 0) + 1;
+  try { r = await fetch(path, opt); } catch { throw gone(); } finally { if (guard) clearTimeout(guard); S.netWaiting -= 1; }
   let data = null;
   try { data = await r.json(); } catch { /* not json */ }
   // Tailscale (or any gateway in front of the computer) answers 502 / 503 / 504 with a page of its own when Tallomi is not running. Tallomi's own answers always carry a JSON "error".
@@ -357,6 +358,13 @@ function pageIntro(text) {
 }
 
 async function refresh() {
+  S.refreshing = (S.refreshing || 0) + 1;
+  try { return await refreshNow(); } finally { S.refreshing -= 1; }
+}
+// 1.73.3: what the page was doing when it got stuck or a tap waited (診斷紀錄 notes it with the freeze)
+window.pwBusy = () => [S.refreshing ? '重新整理' : '', S.warming ? '先拿其他頁' : '', S.netWaiting ? `等電腦回 ${S.netWaiting} 個問題` : '',
+  document.querySelector('dialog[open]') ? '開著對話框' : ''].filter(Boolean).join('、') || '沒有在做別的';
+async function refreshNow() {
   const kept = S.lsStale ? lsHit('/api/state') : null;  // 1.72.6: drawn from last time first (boot); the real answers follow at once
   if (!kept) pfRoute(currentRoute());                  // the page's own questions leave now, together with the one for the state (not one after the other)
   S.st = kept || (await pfState()) || await api('GET', '/api/state');
@@ -562,6 +570,101 @@ function pageSwipeTarget(dir, nav) {
   });
   document.addEventListener('pointercancel', () => { if (st && st.on) { const v = view(); v.style.opacity = ''; v.style.willChange = ''; if (hint) { hint.remove(); hint = null; } peekFor(0, null); spring(v); } st = null; });
   document.addEventListener('click', (e) => { if (Date.now() - (S.pageSwiped || 0) < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+}
+// 1.73.0 — 下拉更新 (pull to refresh), on every page. With the page at its top, pulling down with a finger brings a round marker down from the top
+// edge (it turns as it comes); letting go once it is far enough asks for the page again (the state and the page's own answers), the marker spins
+// meanwhile and goes back up when the fresh page is on screen. Not from inside a dialog, a field, a list that scrolls by itself or anything that
+// has its own drag; a slide to the side stays a page change. (Touch events, not pointer events: the browser keeps them while it does not scroll.)
+{
+  const AT = 64, MAX = 96;                                   // how far the marker must come down to refresh / can come down (px)
+  let p = null, ind = null;
+  const marker = () => {
+    if (!ind || !ind.isConnected) { ind = h('div', { class: 'ptr', 'aria-hidden': 'true' }, h('span', { class: 'ptr-spin' })); document.body.appendChild(ind); }
+    return ind;
+  };
+  const place = (d, ready) => {
+    const m = marker();
+    m.classList.toggle('ready', !!ready);
+    m.style.transform = `translate3d(-50%, ${Math.round(d) - 44}px, 0) rotate(${Math.round(d * 4)}deg)`;
+    m.style.opacity = String(Math.min(1, d / 40));
+  };
+  const hide = () => {
+    if (!ind) return;
+    const m = ind;
+    m.classList.remove('busy', 'ready');
+    m.style.transition = 'transform .2s ease-in, opacity .2s';
+    m.style.transform = 'translate3d(-50%, -44px, 0)'; m.style.opacity = '0';
+    setTimeout(() => { if (m === ind && !m.classList.contains('busy')) { m.remove(); ind = null; } }, 220);
+  };
+  const ownScroll = (t) => {
+    for (let n = t; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+      if (n.scrollTop > 0) { const oy = getComputedStyle(n).overflowY; if (oy === 'auto' || oy === 'scroll') return true; }
+    }
+    return false;
+  };
+  const skip = (t) => !t || !t.closest || !!t.closest('dialog, input, select, textarea, [contenteditable=true], .lockscreen, .cat-menu, .emoji-grid, [draggable=true], .tile.lifted, .tpl-row, .kb, .no-pull') || ownScroll(t);
+  document.addEventListener('touchstart', (e) => {
+    p = null;
+    if (e.touches.length !== 1 || !S.st || S.pullBusy || window.scrollY > 0 || document.querySelector('dialog[open], .lockscreen') || skip(e.target)) return;
+    const t = e.touches[0];
+    p = { x: t.clientX, y: t.clientY, on: false, d: 0 };
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!p) return;
+    if (e.touches.length !== 1) { if (p.on) hide(); p = null; return; }
+    const t = e.touches[0], dy = t.clientY - p.y, dx = t.clientX - p.x;
+    if (!p.on) {
+      if (dy < 10) { if (dy < -4 || Math.abs(dx) > 12) p = null; return; }          // up (scrolling) or sideways (a page change): not ours
+      if (Math.abs(dx) > dy * 0.7 || window.scrollY > 0) { p = null; return; }
+      p.on = true; p.y = t.clientY;                                                 // counted from here, so the marker does not jump
+    }
+    if (e.cancelable) e.preventDefault();                                           // no bounce of the page meanwhile
+    const pull = Math.max(0, t.clientY - p.y);
+    p.d = Math.min(MAX, pull < AT ? pull * 0.8 : AT * 0.8 + (pull - AT) * 0.35);      // a little heavier past the point that refreshes
+    place(p.d, p.d >= AT * 0.8);
+  }, { passive: false });
+  const end = (cancelled) => {
+    const g = p; p = null;
+    if (!g || !g.on) return;
+    if (cancelled || g.d < AT * 0.8) { hide(); return; }
+    pullRefresh();
+  };
+  document.addEventListener('touchend', () => end(false), { passive: true });
+  document.addEventListener('touchcancel', () => end(true), { passive: true });
+}
+// 1.73.1 — what a pull also does on some pages, before the page is asked for again. 投資: the latest share prices (asked for now, not the
+// "a minute ago is fresh enough" of the page's own timer) and exchange rates, both at once. A source that does not answer is said on the page
+// itself (prices) or in a short note (rates); the page is refreshed anyway.
+const PULL_EXTRA = {
+  invest: async () => {
+    const rates = api('POST', '/api/rates/refresh').then((r) => r, (e) => ({ error: e.message }));
+    await Promise.all([typeof invFetch === 'function' ? invFetch(true) : null, rates]);
+    const r = await rates;
+    if (r && r.error) toast(`匯率沒有更新：${r.error}`, true);
+  },
+};
+// The refresh itself (also used by the tests): the marker stays at its place spinning until the fresh page is on screen, at least a moment so it is seen.
+async function pullRefresh() {
+  if (S.pullBusy) return;
+  S.pullBusy = true;
+  const m = document.querySelector('.ptr') || (() => { const n = h('div', { class: 'ptr', 'aria-hidden': 'true' }, h('span', { class: 'ptr-spin' })); document.body.appendChild(n); return n; })();
+  m.style.transition = 'transform .15s ease-out, opacity .15s';
+  m.style.transform = 'translate3d(-50%, 12px, 0)'; m.style.opacity = '1';
+  m.classList.remove('ready'); m.classList.add('busy');
+  const t0 = performance.now();
+  try {
+    delete routeSnaps[S.route];
+    const extra = PULL_EXTRA[S.route];
+    if (extra) await extra();
+    await refresh();
+  } catch (e) { fail(e); }
+  const left = 450 - (performance.now() - t0);
+  if (left > 0) await sleep(left);
+  S.pullBusy = false;
+  m.classList.remove('busy');
+  m.style.transition = 'transform .2s ease-in, opacity .2s';
+  m.style.transform = 'translate3d(-50%, -44px, 0)'; m.style.opacity = '0';
+  setTimeout(() => { if (!m.classList.contains('busy')) m.remove(); }, 220);
 }
 // 1.60.1 — tapping the menu icon of the page you are already on (a second tap on the same icon) takes it back to the top.
 let iconTopUntil = 0;
@@ -2298,7 +2401,11 @@ async function freshenRemote(at) {
     if (document.visibilityState !== 'visible') { S.hiddenAt = Date.now(); return; }
     ping();
     const away = S.hiddenAt ? Date.now() - S.hiddenAt : 0;
-    if ((away > 30 * 60 * 1000 || (S.day && S.day !== nowLocal().slice(0, 10))) && !document.querySelector('dialog[open]')) refresh().catch(() => {});
+    if (away > 30 * 60 * 1000 || (S.day && S.day !== nowLocal().slice(0, 10))) {
+      // 1.73.3: not under the finger. Back from a long standby the person often taps at once (記一筆); the whole page being rebuilt in that moment
+      // made the taps wait. The refresh waits until the screen has been left alone for a moment (at most 15 s), and never runs under a dialog.
+      (async () => { await lsWaitQuiet(15000); if (!document.querySelector('dialog[open]') && document.visibilityState === 'visible') refresh().catch(() => {}); })();
+    }
   });
   window.addEventListener('offline', () => { toast(remote ? '手機目前沒有網路，連不上你的電腦' : '目前沒有網路：記帳照常使用，資料先存在這台電腦，連線後自動同步'); if (S.st) updateSyncLine(S.st.sheets); });
   window.addEventListener('online', async () => {

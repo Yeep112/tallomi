@@ -136,24 +136,60 @@ function lsDb() {
   return lsDbP;
 }
 // The kept page of last time (or null). Started while the program files are still loading, so boot() finds it read.
+// 1.73.3 — kept one answer per record. Before, every save wrote all the kept answers again as one record (several MB on a phone that has
+// visited many pages); after a long standby the phone fetches every page ahead again, so that big write came back every 0.7 s and the page
+// stuttered while it ran. Now only the answers that changed are written, and all of them together stay under LS_TOTAL.
+const LS_META = 'v2', LS_OLD = 'v1', LS_TOTAL = 6000000;
+const lsDirtyPaths = new Set(), lsGonePaths = new Set();
+let lsWipe = false;
+const lsReq = (r) => new Promise((res) => { r.onsuccess = () => res(r.result); r.onerror = () => res(null); });
+// The kept page of last time (or null). Started while the program files are still loading, so boot() finds it read.
 const lsLoaded = lsAway() ? (async () => {
   const db = await lsDb(); if (!db) return null;
-  const rec = await new Promise((res) => { try { const r = db.transaction('kv').objectStore('kv').get(LS_KEY); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); } catch { res(null); } });
-  if (!rec || rec.build !== lsBuild() || rec.lockOff !== true || !rec.map || !rec.map['/api/state']) return null;
-  lsMap = rec.map;
-  return rec;
-})().catch(() => null) : Promise.resolve(null);function lsSave() {
+  const os = db.transaction('kv').objectStore('kv');
+  const [meta, old, rows] = await Promise.all([lsReq(os.get(LS_META)), lsReq(os.get(LS_OLD)), lsReq(os.getAll())]);
+  let map = null, rec = meta;
+  if (meta && meta.build === lsBuild() && meta.lockOff === true) {
+    map = {};
+    for (const e of rows || []) if (e && typeof e.p === 'string' && typeof e.b === 'string') map[e.p] = { b: e.b, t: e.t, rid: e.rid || '', d: e.d || '' };
+  } else if (!meta && old && old.build === lsBuild() && old.lockOff === true && old.map) {      // kept by 1.72.6–1.73.2: moved over at the next save
+    map = old.map; rec = old;
+    Object.keys(map).forEach((k) => lsDirtyPaths.add(k));
+  }
+  if (!map || !map['/api/state']) return null;
+  lsMap = map;
+  return { build: rec.build, lockOff: true, at: map['/api/state'].t, map };
+})().catch(() => null) : Promise.resolve(null);
+function lsSave(now) {
+  if (now && lsDirty) { clearTimeout(lsDirty); lsDirty = 0; }
   if (lsDirty) return;
   lsDirty = setTimeout(async () => {
     lsDirty = 0;
     const db = await lsDb(); if (!db) return;
+    const t0 = performance.now();
     const map = lsMap || {}, old = Date.now() - LS_DAYS * 864e5;
-    Object.keys(map).forEach((k) => { if (!(map[k].t > old)) delete map[k]; });
-    Object.keys(map).sort((a, b) => map[b].t - map[a].t).slice(LS_MAX).forEach((k) => delete map[k]);
-    const rec = map['/api/state'] ? { build: lsBuild(), lockOff: true, at: map['/api/state'].t, map } : null;
-    try { const os = db.transaction('kv', 'readwrite').objectStore('kv'); if (rec) os.put(rec, LS_KEY); else os.delete(LS_KEY); } catch { /* full or closed: nothing kept this time */ }
-    try { if (rec) localStorage.setItem(LS_HINT, rec.build); else localStorage.removeItem(LS_HINT); } catch { /* storage unavailable */ }
-  }, 700);
+    const drop = (k) => { delete map[k]; lsDirtyPaths.delete(k); lsGonePaths.add(k); };
+    Object.keys(map).forEach((k) => { if (!(map[k].t > old)) drop(k); });
+    const newest = Object.keys(map).sort((a, b) => map[b].t - map[a].t);
+    let total = 0;
+    newest.forEach((k, n) => { total += map[k].b.length; if (n >= LS_MAX || (total > LS_TOTAL && k !== '/api/state')) drop(k); });
+    const keep = !!map['/api/state'] && !lsWipe;
+    try {
+      const os = db.transaction('kv', 'readwrite').objectStore('kv');
+      if (!keep) { os.clear(); lsDirtyPaths.clear(); lsGonePaths.clear(); }
+      else {
+        os.put({ build: lsBuild(), lockOff: true, at: map['/api/state'].t }, LS_META);
+        os.delete(LS_OLD);
+        for (const k of lsGonePaths) os.delete('e|' + k);
+        for (const k of lsDirtyPaths) if (map[k]) os.put({ p: k, ...map[k] }, 'e|' + k);
+        lsDirtyPaths.clear(); lsGonePaths.clear();
+      }
+    } catch { /* full or closed: nothing kept this time */ }
+    lsWipe = false;
+    try { if (keep) localStorage.setItem(LS_HINT, lsBuild()); else localStorage.removeItem(LS_HINT); } catch { /* storage unavailable */ }
+    const took = performance.now() - t0;
+    if (took > 250 && window.pwDiag && pwDiag.note) pwDiag.note('jank', `存上次的畫面花了 ${Math.round(took)} 毫秒`);
+  }, now ? 0 : 1500);
 }
 // Keep only what a phone on the computer read, with no PIN lock, outside offline mode (that keeps its own copy) and the phone's own copy, and never the kept
 // answers themselves. The state is judged by itself (it may be the first one this page sees).
@@ -172,11 +208,14 @@ function lsKeep(path, data, rid) {
     const b = JSON.stringify(data);
     if (b.length > LS_MAX_ONE) return;
     if (!lsMap) lsMap = {};
+    const was = lsMap[path];
     lsMap[path] = { b, t: Date.now(), rid: rid || '', d: lsDay() };
+    if (was && was.b === b && was.rid === (rid || '') && was.d === lsDay()) return;      // the same answer again: nothing to write
+    lsDirtyPaths.add(path);
     lsSave();
   } catch { /* not keepable: simply not kept */ }
 }
-function lsDrop() { lsMap = null; if (lsAway()) lsSave(); }
+function lsDrop() { lsMap = null; lsWipe = true; if (lsAway()) lsSave(true); }      // a lock: gone from the phone at once
 // The kept answer for `path` while a page is being drawn from what was kept (a fresh copy each time, pages may change what they get).
 // The entries used are noted (S.lsUsed), so the page can tell afterwards whether all of it is still current.
 function lsHit(path) {
@@ -232,6 +271,19 @@ async function lsAskRid(ms = 8000) {
 // While the phone is idle: the questions of the pages visited before that have no current answer yet, one at a time (a weak connection is not crowded),
 // stopping when the page is hidden, the person moves to another page, the book changes or a question fails.
 let lsWarmTimer = 0, lsWarmRun = 0;
+// 1.73.3: the person comes first. Fetching ahead waits while a finger is on the screen or was a moment ago, while a dialog is open (typing an
+// entry) and while a pull refreshes the page, so it never competes with what the person is doing right now.
+let lsLastInput = 0;
+['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach((t) => document.addEventListener(t, () => { lsLastInput = Date.now(); }, { capture: true, passive: true }));
+const lsBusyPerson = () => Date.now() - lsLastInput < 2500 || !!document.querySelector('dialog[open]') || (typeof S === 'object' && S && S.pullBusy);
+async function lsWaitQuiet(maxMs = 60000) {
+  const end = Date.now() + maxMs;
+  while (lsBusyPerson()) {
+    if (Date.now() > end || document.visibilityState !== 'visible') return false;
+    await new Promise((ok) => setTimeout(ok, 500));
+  }
+  return true;
+}
 function lsWarmSoon(ms = 2500) {
   clearTimeout(lsWarmTimer);
   lsWarmTimer = setTimeout(() => { lsWarm().catch(() => {}); }, ms);
@@ -240,6 +292,10 @@ async function lsWarm() {
   if (!lsKeepOn() || (navigator.connection && navigator.connection.saveData)) return;
   const run = ++lsWarmRun, rid0 = S.rid, route0 = S.route;
   if (!rid0) return;
+  S.warming = true;
+  try { await lsWarmPages(run, rid0, route0); } finally { if (run === lsWarmRun) S.warming = false; }
+}
+async function lsWarmPages(run, rid0, route0) {
   const lists = pfStore(), order = [...document.querySelectorAll('.nav a[data-route]')].map((a) => a.dataset.route);
   const routes = [...new Set([...order, ...Object.keys(lists)])].filter((r) => r !== route0 && Array.isArray(lists[r]));
   let asked = 0;
@@ -248,6 +304,7 @@ async function lsWarm() {
       if (typeof path !== 'string' || !path.startsWith('/api/') || PF_SKIP.test(path) || LS_SKIP.test(path) || LS_LIVE.test(path)) continue;
       const e = lsMap && lsMap[path];
       if (e && e.rid === S.rid && e.d === lsDay()) continue;          // already current
+      if (!(await lsWaitQuiet())) return;
       if (run !== lsWarmRun || document.visibilityState !== 'visible' || S.route !== route0 || S.rid !== rid0 || !lsKeepOn() || asked >= 40) return;
       asked += 1;
       try {
@@ -258,7 +315,7 @@ async function lsWarm() {
         lsSeeRid(rid);
         if (rid === rid0) lsKeep(path, data, rid);
       } catch { return; }                                  // the connection is weak right now: try again another time
-      await new Promise((ok) => setTimeout(ok, 150));
+      await new Promise((ok) => setTimeout(ok, 300));
     }
   }
 }

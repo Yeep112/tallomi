@@ -150,10 +150,13 @@ async function ownerPendingCheck(force) {
 const PEND_SEEN = 'pw_pend_seen';
 const PEND_TEXT = {
   published: (r) => [`✓ Tallomi ${r.version} 已發佈到網站`, '其他人的 Tallomi 會在下次開啟時自動更新。', 'ok'],
-  tests_failed: (r) => [`Tallomi ${r.version} 測試沒過，沒有發佈`, '網站沒有變。把測試報告傳給 Claude，它修好後會再放上來。', 'bad'],
+  tests_failed: (r) => [`Tallomi ${r.version} 測試沒過，沒有發佈`, (r.failures || []).length
+    ? `${r.failures.length} 個測試沒過${r.summary ? `（${r.summary}）` : ''}${r.quick ? '：上次沒過的還是沒過（只重跑了那幾個）' : ''}，網站沒有變。按「看是哪些」複製給 Claude，它修好後會再放上來。`
+    : '網站沒有變。把測試報告傳給 Claude，它修好後會再放上來。', 'bad'],
   publish_failed: (r) => [`Tallomi ${r.version} 發佈沒有成功`, '測試都通過了，是推上網站時出了問題，網站沒有變。把記錄傳給 Claude。', 'bad'],
   conflict: (r) => [`Tallomi ${r.version} 先停下來了`, `這些檔案跟 Claude 拿到的不一樣，為了不蓋掉你的修改沒有套用：${r.detail || ''}。把它們傳給 Claude。`, 'bad'],
   wrong_base: (r) => [`Tallomi ${r.version} 沒有套用`, `${r.detail || '版本對不上'}。跟 Claude 說一聲就好。`, 'bad'],
+  no_ci: (r) => [`Tallomi ${r.version} 沒有套用`, `${r.detail || '沒有 CI 通過的紀錄'}。跟 Claude 說一聲就好。`, 'bad'],
   no_pytest: (r) => [`Tallomi ${r.version} 沒有發佈`, `沒辦法先測試：${r.detail || '這台電腦沒有 pytest'}`, 'bad'],
 };
 function ownerResultMaybe() {
@@ -203,6 +206,7 @@ function ownerResultBar(r) {
   const bar = h('div', { id: 'pendresult', class: 'updatebar pend-' + tone, role: 'status' },
     h('span', null, h('b', null, title), '　' + text),
     h('span', { class: 'head-btns' },
+      (r.failures || []).length ? h('button', { class: 'btn sm primary', type: 'button', onclick: () => showFailures(r) }, '看是哪些') : null,
       r.report && tone === 'bad' ? h('button', { class: 'btn sm', type: 'button', onclick: async () => {
         try { await api('POST', '/api/owner-pending/open-report', { path: r.report }); } catch (e) { fail(e); }
       } }, r.state === 'tests_failed' ? '打開測試報告' : '打開記錄') : null,
@@ -210,6 +214,47 @@ function ownerResultBar(r) {
   const main = document.querySelector('main.main');
   if (main) main.prepend(bar);
   toast(title, tone === 'bad');
+}
+// 1.73.2 — the tests that did not pass, listed in Tallomi (no report file to open): which test, and the reason pytest gave in one line.
+// "複製給 Claude" puts the version, the totals and the list on the clipboard, ready to paste into the chat.
+function testLabel(id) {
+  const [path, name = ''] = String(id).split('::');
+  const file = path.replace(/\\/g, '/').split('/').pop().replace(/\.py$/, '');
+  if (!name) return { file, test: '' };
+  const m = name.match(/^([^[]+)(?:\[(.*)\])?$/) || [null, name];
+  return { file, test: m[1] + (m[2] ? ` [${m[2]}]` : '') };
+}
+function failuresText(r) {
+  return [`Tallomi ${r.version} 在我電腦上測試沒過（${r.when || ''}）${r.summary ? '：' + r.summary : ''}${r.quick ? '（只重跑了上次沒過的測試）' : ''}`,
+    ...(r.failures || []).map((f) => `- ${f.test}${f.why ? '\n    ' + f.why : ''}`)].join('\n');
+}
+function showFailures(r) {
+  const list = h('ol', { class: 'fail-list' }, (r.failures || []).map((f) => {
+    const l = testLabel(f.test);
+    return h('li', null, h('div', { class: 'fail-name' }, h('span', { class: 'muted' }, l.file), l.test ? ` › ${l.test}` : ''),
+      f.why ? h('div', { class: 'fail-why' }, f.why) : null);
+  }));
+  return openDialog({ title: `沒過的測試（${(r.failures || []).length}）`, wide: true, cancelLabel: '關閉',
+    body: h('div', null,
+      r.summary ? h('p', { class: 'muted', style: 'margin-top:0' }, `全部結果：${r.summary}`) : null,
+      list,
+      h('p', { class: 'hint' }, '網站沒有變。把這份清單複製給 Claude，它修好後會再放上 pending；完整的輸出在測試報告裡。')),
+    extraFoot: r.report ? h('button', { class: 'btn', type: 'button', onclick: async () => {
+      try { await api('POST', '/api/owner-pending/open-report', { path: r.report }); } catch (e) { fail(e); }
+    } }, '打開測試報告') : null,
+    primary: { label: '複製給 Claude', run: async () => {
+      const text = failuresText(r);
+      let ok = false;
+      try { await navigator.clipboard.writeText(text); ok = true; } catch { /* the older way below */ }
+      if (!ok) {                                                       // (a window that does not offer the clipboard to pages)
+        const ta = h('textarea', { style: 'position:fixed;left:-9999px;top:0' }); ta.value = text; document.body.appendChild(ta); ta.select();
+        try { ok = document.execCommand('copy'); } catch { ok = false; }
+        ta.remove();
+      }
+      if (!ok) throw new Error('沒辦法複製：請按「打開測試報告」');
+      toast('已複製，貼給 Claude 就好');
+      return false;                                                    // stays open
+    } } });
 }
 let pendWatch = 0;
 function ownerWatchRun() {                                                   // after the button: look every 15 s until the window has written its result
@@ -232,8 +277,22 @@ function ownerPendingBar() {
     if (main) main.prepend(bar);
   }
   bar.replaceChildren(
-    h('span', null, h('b', null, `Tallomi ${ownerPend.version} 已準備好`), `　Claude 測試過的更新（網站目前是 ${ownerPend.live || '—'}），按一下就測試並發佈。`),
+    h('span', null, h('b', null, `Tallomi ${ownerPend.version} 已準備好`), `　Claude 測試過的更新${ciShort(ownerPend.ci)}（網站目前是 ${ownerPend.live || '—'}），按一下就測試並發佈。`),
     h('button', { class: 'btn sm primary', type: 'button', onclick: ownerPendingRun }, '查看並發佈'));
+}
+// 1.73.1 — CI's result for the waiting update, shown in Tallomi (what receive_update.bat will check before it applies anything).
+function ciShort(ci) { return ci && ci.state === 'ok' ? `・CI ${ci.passed} 個測試通過` : ''; }
+function ciBlock(ci) {
+  ci = ci || { state: 'missing' };
+  const link = ci.url ? h('a', { href: ci.url, target: '_blank', rel: 'noopener' }, '看 CI 紀錄') : null;
+  const line = {
+    ok: [`✓ ${ci.os || 'Windows'} 上 ${ci.passed} 個測試全部通過，測的正是這台電腦套用後的 ${ci.files} 個檔案。`, 'pend-ok'],
+    mismatch: [`⚠ 這台電腦套用後的檔案和 CI 測過的不一樣（${(ci.which || []).join('、')}），收更新時會停下來、不會發佈。請跟 Claude 說一聲。`, 'pend-bad'],
+    bad: ['⚠ CI 的紀錄不完整或不是「通過」，收更新時會停下來、不會發佈。請跟 Claude 說一聲。', 'pend-bad'],
+    missing: ['⚠ 這個更新沒有 CI 通過的紀錄，收更新時會停下來、不會發佈。請跟 Claude 說一聲。', 'pend-bad'],
+    unknown: [`CI：${ci.os || 'Windows'} 上 ${ci.passed} 個測試通過（檔案是否一致由收更新時檢查）。`, ''],
+  }[ci.state] || ['CI：狀態不明', ''];
+  return h('div', { class: 'pend-ci ' + line[1] }, h('p', null, h('b', null, 'CI（GitHub 上的真 Windows 測試）')), h('p', null, line[0], link ? ' ' : null, link));
 }
 async function ownerPendingRun() {
   const p = ownerPend; if (!p) return;
@@ -241,6 +300,7 @@ async function ownerPendingRun() {
   const ok = await confirmBox({ title: `發佈 Tallomi ${p.version}？`, confirmLabel: '測試並發佈',
     message: h('div', null,
       h('p', null, h('b', null, '這次更新')), list(p.notes || []),
+      ciBlock(p.ci),
       (p.tested || []).length ? [h('p', null, h('b', null, 'Claude 已做的測試')), list(p.tested)] : null,
       h('p', { class: 'muted' }, '按下後會開一個黑色視窗：先在這台電腦跑完整測試（約 3～5 分鐘），全部通過才簽章並推上網站，完成後會自動清空待發佈的更新。測試沒過就不會發佈，報告會存起來給 Claude。')) });
   if (!ok) return;
@@ -265,7 +325,8 @@ function ownerPublishSection() {
       : p.state === 'error' ? [h('b', { class: 'neg' }, '檢查不到'), `：${p.error || '連不上 GitHub'}`]
       : p.state === 'none' ? [h('b', null, '目前沒有待發佈的更新'), p.live ? `（網站是 ${p.live}）` : '']
       : [h('span', { class: 'muted' }, '還沒檢查')];
-    const last = r && PEND_TEXT[r.state] ? h('p', { class: 'muted', style: 'margin:4px 0' }, `上次：${r.when || ''}　${PEND_TEXT[r.state](r)[0]}`) : null;
+    const last = r && PEND_TEXT[r.state] ? h('p', { class: 'muted', style: 'margin:4px 0' }, `上次：${r.when || ''}　${PEND_TEXT[r.state](r)[0]}`,
+      (r.failures || []).length ? [' ', h('button', { class: 'btn sm', type: 'button', onclick: () => showFailures(r) }, `看是哪些（${r.failures.length}）`)] : null) : null;
     box.replaceChildren(
       h('p', { style: 'margin-top:0' }, h('b', null, `這台電腦的版本 ${S.st.version}`), h('br'), ...line),
       last,

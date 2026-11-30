@@ -39,11 +39,45 @@
 
   window.addEventListener('error', (e) => { if (e && (e.message || e.filename)) note('error', `${e.message || '錯誤'}（${(e.filename || '').split('?')[0].split('/').pop()}:${e.lineno || 0}）`, { p: where() }); });
   window.addEventListener('unhandledrejection', (e) => { const r = e && e.reason; note('error', `未處理的失敗：${(r && r.message) || r || ''}`, { p: where() }); });
+  let longTasks = false;
   try {
     new PerformanceObserver((list) => {
       for (const en of list.getEntries()) if (en.duration >= 600 && longs < 25) { longs += 1; note('freeze', `畫面停住 ${Math.round(en.duration)} 毫秒`, { p: where() }); }
     }).observe({ type: 'longtask', buffered: false });
+    longTasks = (PerformanceObserver.supportedEntryTypes || []).includes('longtask');
   } catch { /* the browser has no long-task timing */ }
+  // 1.73.3 — Safari (the iPhone) has no long-task timing, so a stuck page left no trace there. A light beat every quarter second notices when
+  // it came late (the page was busy and could not react) — not while the page is in the background or just coming back (paused on purpose).
+  // And a tap that waited before the page could even look at it (the time from the finger to the handler) is noted with what was tapped.
+  let beatAt = performance.now(), backAt = 0, freezes = 0, slowTaps = 0;
+  document.addEventListener('visibilitychange', () => { beatAt = performance.now(); backAt = performance.now(); });
+  const tick = () => {
+    const now = performance.now(), gap = now - beatAt;
+    beatAt = now;
+    if (!longTasks && gap > 1200 && gap < 60000 && document.visibilityState === 'visible' && now - backAt > 3000 && freezes < 25) {
+      freezes += 1;
+      note('freeze', `畫面停住 ${(gap / 1000).toFixed(1)} 秒${window.pwBusy ? `（當時：${window.pwBusy()}）` : ''}`, { p: where() });
+    }
+    setTimeout(tick, 250);
+  };
+  setTimeout(tick, 250);
+  // what was tapped, without reading anything the person wrote: a button's own words (only if they hold no digits, so never an amount), else its kind
+  const label = (t) => {
+    const btn = t && t.closest ? t.closest('button, a, [role=button]') : null;
+    if (btn) {
+      const w = String(btn.getAttribute('aria-label') || btn.textContent || '').replace(/\s+/g, ' ').trim();
+      return w && w.length <= 12 && !/\d/.test(w) ? w : '按鈕';
+    }
+    const el = t && t.nodeType === 1 ? t : (t && t.parentElement) || null;
+    return el ? `${el.tagName.toLowerCase()}${el.classList && el.classList[0] ? '.' + el.classList[0] : ''}` : '?';
+  };
+  document.addEventListener('click', (e) => {
+    const waited = performance.now() - (e.timeStamp || performance.now());
+    if (e.isTrusted && waited > 800 && waited < 60000 && performance.now() - backAt > 1500 && slowTaps < 25) {
+      slowTaps += 1;
+      note('slow-tap', `點「${label(e.target)}」等了 ${(waited / 1000).toFixed(1)} 秒才有反應${window.pwBusy ? `（當時：${window.pwBusy()}）` : ''}`, { p: where() });
+    }
+  }, true);
 
   window.pwDiag = {
     read, note,
@@ -59,7 +93,7 @@
 
 // The settings section. (Only functions here: the page builders live in app.js, which loads after this file.)
 function diagSection() {
-  const KIND = { error: '錯誤', 'cut-off': '被中斷', freeze: '停住', 'slow-start': '慢啟動', 'remote-late': '更新慢' };
+  const KIND = { error: '錯誤', 'cut-off': '被中斷', freeze: '停住', 'slow-start': '慢啟動', 'remote-late': '更新慢', jank: '卡頓', 'slow-tap': '點了沒反應' };
   const list = h('div', { class: 'rows' });
   const paint = () => {
     const v = window.pwDiag.read().slice().reverse();
