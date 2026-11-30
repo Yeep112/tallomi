@@ -118,14 +118,14 @@ async function apiNetGo(method, path, body, isForm) {
   if (method === 'GET') {                              // an answer asked ahead (app-prefetch.js) is used if it is still good; the question is also noted so the page's next visit can ask ahead
     pfNote(path);
     const ahead = await pfTake(path);
-    if (ahead) { lsKeep(path, ahead.data); return ahead.data; }
+    if (ahead) { lsKeep(path, ahead.data, ahead.rid); return ahead.data; }
   } else if (pfAsked.size) pfAsked.clear();            // a change is on its way: nothing asked before it may be used
   const opt = { method, headers: { 'X-Pennyworth': '1' } };
   if (body !== undefined && !isForm) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
   if (isForm) opt.body = body;
   let r;
   const remote = (S.st && S.st.remote) || (typeof offlineOn === 'function' && offlineOn());
-  const gone = () => { const err = new Error(remote || S.awayHost ? '連不上你的電腦：請確認電腦開機、Tallomi 正在執行、手機的 Tailscale 已開啟。' : '無法連線到 Tallomi 本機服務，程式可能已關閉。'); err.network = true; return err; };
+  const gone = () => { const err = new Error(remote || S.awayHost ? '連不上你的電腦：請確認電腦開機、Tallomi 正在執行、手機的 Tailscale 已開啟。' : '無法連線到 Tallomi 本機服務，程式可能已關閉。'); err.network = true; S.netFails = (S.netFails || 0) + 1; return err; };
   let guard = null;
   if (typeof locOn === 'function' && locOn() && LOC.mode === 'pc' && !LOC.bypass) {      // the computer may not answer at all: give up after a while and let the phone's copy take over
     const ac = new AbortController(); opt.signal = ac.signal;
@@ -140,6 +140,8 @@ async function apiNetGo(method, path, body, isForm) {
   if (away && (r.status === 502 || r.status === 503 || r.status === 504) && !(data && data.error)) { remote || (S.awayHost = true); throw gone(); }
   const rev = Number(r.headers.get('X-Rev'));
   if (rev > (S.rev || 0)) S.rev = rev;                 // our own change: do not treat it as news from another window
+  const rid = r.headers.get('X-Rev-Id') || '';
+  lsSeeRid(rid);
   if (r.status === 401 && data && data.locked) {                                  // PIN lock: ask, then try again
     lsDrop();                                                                    // 1.72.6: a book that is locked now keeps nothing on the phone, and a page drawn from last time is taken off first
     if (document.documentElement.classList.contains('stale') && !S.lsStale) $('#view').replaceChildren();
@@ -149,7 +151,7 @@ async function apiNetGo(method, path, body, isForm) {
   if ((r.status === 404 || r.status === 405) && path.startsWith('/api/') && (!data || data.error === '找不到' || !data.error))
     { const err = new Error('目前執行的 Tallomi 程式是舊版，缺少這個功能。請把 Tallomi 完全結束（設定 → 結束 Tallomi），再重新開啟。'); err.status = r.status; throw err; }
   if (!r.ok) { const err = new Error((data && data.error) || `請求失敗（${r.status}）`); err.status = r.status; throw err; }
-  if (method === 'GET') lsKeep(path, data);              // 1.72.6: kept for the next opening (only on a phone connected to the computer, with no PIN lock)
+  if (method === 'GET') lsKeep(path, data, rid);         // 1.72.6: kept for the next opening (only on a phone connected to the computer, with no PIN lock)
   return data;
 }
 
@@ -358,7 +360,7 @@ async function refresh() {
   const kept = S.lsStale ? lsHit('/api/state') : null;  // 1.72.6: drawn from last time first (boot); the real answers follow at once
   if (!kept) pfRoute(currentRoute());                  // the page's own questions leave now, together with the one for the state (not one after the other)
   S.st = kept || (await pfState()) || await api('GET', '/api/state');
-  if (!kept) lsKeep('/api/state', S.st);
+  if (!kept && pfStateRid) lsKeep('/api/state', S.st, pfStateRid);     // (when it came the normal way apiNetGo kept it already)
   S.lastRefresh = Date.now(); S.day = nowLocal().slice(0, 10);
   if (S.st) while (stWaiters.length) stWaiters.shift()(S.st);
   if (!kept && typeof offlineSync === 'function') await offlineSync();
@@ -373,6 +375,7 @@ async function refresh() {
   if (!acct(S.entry.account_id) || acct(S.entry.account_id).archived) S.entry.account_id = first ? first.id : null;
   if (S.entry.to_account_id && !acct(S.entry.to_account_id)) S.entry.to_account_id = null;
   await renderRoute();
+  if (!kept) lsWarmSoon();                             // 1.72.8: the pages visited before, fetched ahead while the phone is idle
 }
 async function afterChange(msg, action) { if (msg) toast(msg, false, action); watchSync(); try { await refresh(); } catch (e) { fail(e); } }
 
@@ -588,6 +591,7 @@ async function renderRoute() {
   const view = $('#view');
   const prev = S.route;
   let same = S.route === route && view.childNodes.length > 0;
+  let keptFrom = 0;                                    // 1.72.8: the page on screen was drawn from kept answers of this time (ms)
   S.route = route; markHidden();
   if (location.hash === '#/' + route && route !== 'settings') lsSet(LAST_ROUTE, route);          // only real pages count as "last page"
   document.querySelectorAll('.nav a').forEach((a) => {
@@ -600,19 +604,43 @@ async function renderRoute() {
     for (const k of Object.keys(routeSnaps)) if (Date.now() - routeSnaps[k].at >= SNAP_MAX_AGE) delete routeSnaps[k];     // old pages are not kept around
     const snap = routeSnaps[route]; delete routeSnaps[route];
     if (snap && Date.now() - snap.at < SNAP_MAX_AGE) { view.replaceChildren(...snap.nodes); window.scrollTo(0, snap.y); same = true; virtualRefresh(); }
-    else {                                             // never seen (or too old): grey placeholder blocks shaped like the page + a thin progress line while it is built out of sight
-      view.replaceChildren(skeletonFor(route)); view.classList.add('loading'); window.scrollTo(0, 0);
-      const fresh = await buildStage(route, my, true);
-      if (my === S.renderSeq) view.classList.remove('loading');
-      if (fresh) { view.replaceChildren(...fresh.childNodes); fresh.remove(); window.scrollTo(0, 0); afterShown(); }
-      return;
+    else {
+      if (lsCanDraw(route)) {                          // 1.72.8: a phone on the computer draws the page at once from the answers kept for it ...
+        const used = [];
+        S.lsStale = lsMap; S.lsUsed = used;
+        let early = null;
+        try { early = await buildStage(route, my, true); } finally { if (S.lsUsed === used) { S.lsStale = null; S.lsUsed = null; } }
+        if (!early) return;
+        if (!early.failed) {
+          view.classList.remove('loading'); view.replaceChildren(...early.childNodes); early.remove(); window.scrollTo(0, 0); afterShown();
+          if (lsCurrent(used)) return;                 // ... nothing was written since they were kept: this is the fresh page
+          keptFrom = Math.min(...used.map((u) => u.t || Date.now()));
+          same = true;                                 // ... otherwise the fresh one is built below and swapped in ("更新中…" meanwhile)
+        } else early.remove();
+      }
+      if (!keptFrom) {                                 // never seen (or too old): grey placeholder blocks shaped like the page + a thin progress line while it is built out of sight
+        view.replaceChildren(skeletonFor(route)); view.classList.add('loading'); window.scrollTo(0, 0);
+        const fresh = await buildStage(route, my, true);
+        if (my === S.renderSeq) view.classList.remove('loading');
+        if (fresh) { view.replaceChildren(...fresh.childNodes); fresh.remove(); window.scrollTo(0, 0); afterShown(); }
+        return;
+      }
     }
   }
   // The same page again (a change came in, e.g. the automatic price update): build the new page out of sight and swap it in
   // in one step, so the visible page never goes blank or jumps.
   const oldCharts = S.charts; S.charts = [];
+  if (keptFrom) { S.noteBy = my; staleNote('更新中…'); }
+  const fails0 = S.netFails || 0;
   const stage = await buildStage(route, my, false);
+  if (keptFrom && S.noteBy === my) { S.noteBy = 0; staleNote(null); }
   if (!stage) return;                                          // the person moved on to another page meanwhile
+  const netFailed = (S.netFails || 0) > fails0;                // (a page may show "連不上" inside itself instead of failing)
+  if (keptFrom && (stage.failed || netFailed)) {               // 1.72.8: the computer did not answer: the kept page stays, saying when it is from (tap: try again)
+    stage.remove(); S.charts.forEach((c) => c.destroy()); S.charts = oldCharts;
+    if (netFailed || stage.failed.network) staleNote(`連不上電腦・顯示 ${lsWhen(keptFrom)} 的資料`, () => { staleNote(null); renderRoute(); });
+    return;
+  }
   const y = Date.now() < iconTopUntil ? 0 : window.scrollY;   // a tap on the page's own icon is taking it to the top: a refresh landing meanwhile must not undo that
   oldCharts.forEach((c) => c.destroy());
   if (stage.failed) view.replaceChildren(h('div', { class: 'empty' }, h('b', null, '畫面載入失敗'), stage.failed.message));
@@ -639,6 +667,7 @@ async function buildStage(route, my, first) {
 // What a page asked to do once it is really on screen (the stage cannot take focus): e.g. open the record dialog after the 記一筆 shortcut.
 function afterShown() {
   virtualRefresh();
+  lsWarmSoon();                                        // 1.72.8: once the person has stayed on a page for a moment, fetch the others ahead
   if (S.afterShow) { const f = S.afterShow; S.afterShow = null; setTimeout(f, 30); }
 }
 window.addEventListener('hashchange', () => { pfRoute(currentRoute()); renderRoute(); });     // moving to another page: its questions leave before the skeleton is even drawn
@@ -2107,6 +2136,7 @@ async function revWatch() {
       if (!r.ok) throw new Error(String(r.status));
       const d = await r.json();
       fails = 0;
+      lsSeeRid(d.rid);
       if (d.build && PW_BUILD && !PW_BUILD.startsWith('__') && d.build !== PW_BUILD && !updating) { updating = true; reloadForUpdate().finally(() => { updating = false; }); }
       if (S.rev == null) S.rev = d.rev;
       else if (d.rev !== S.rev) { S.rev = d.rev; S.pendingChange = true; applyRemoteChange(); }
@@ -2120,6 +2150,8 @@ async function revWatch() {
   }
 }
 
+// "14:05", or "11/29 14:05" for another day: when a kept page is from.
+function lsWhen(t) { const d = new Date(t); const p2 = (n) => String(n).padStart(2, '0'); return (d.toDateString() === new Date().toDateString() ? '' : `${d.getMonth() + 1}/${d.getDate()} `) + `${p2(d.getHours())}:${p2(d.getMinutes())}`; }
 // 1.72.6 — the small label in the top corner while a page drawn from last time is being refreshed. `retry` turns it into a button (the computer did not answer).
 function staleNote(text, retry) {
   let el = document.getElementById('stale-note');
@@ -2133,8 +2165,19 @@ function staleNote(text, retry) {
 // finished first. If the computer does not answer, the kept page stays (labelled with its time) and the question is asked again a little later, at once when tapped.
 async function freshenRemote(at) {
   const root = document.documentElement;
-  const hhmm = (t) => { const d = new Date(t); const p2 = (n) => String(n).padStart(2, '0'); return (d.toDateString() === new Date().toDateString() ? '' : `${d.getMonth() + 1}/${d.getDate()} `) + `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+  const hhmm = lsWhen;
   const t0 = performance.now();
+  // 1.72.8: first only ask which version of the book the computer has now (a few bytes). Nothing written since the kept answers: they are the fresh ones.
+  const d = await lsAskRid();
+  if (d && (!d.build || !PW_BUILD || PW_BUILD.startsWith('__') || d.build === PW_BUILD) && lsCurrent(S.lsBootUsed)) {
+    if (S.rev == null) S.rev = d.rev;
+    S.lastRefresh = Date.now();
+    root.classList.remove('stale'); staleNote(null);
+    if (typeof locAfterRefresh === 'function') locAfterRefresh().catch(() => {});
+    if (window.pwDiag && performance.now() - t0 > 3500) pwDiag.note('remote-late', `先用上次的畫面；問電腦「有沒有變」花了 ${((performance.now() - t0) / 1000).toFixed(1)} 秒（沒有變，不用重拿）`);
+    lsWarmSoon();
+    return;
+  }
   for (let tries = 0; ; tries++) {
     for (let i = 0; i < 16; i++) {
       const a = document.activeElement;
@@ -2170,9 +2213,9 @@ async function freshenRemote(at) {
   if (window.__phoneReady) window.__phoneReady.then(() => { tEngine = performance.now(); }).catch(() => {});
   const last = (typeof offlineOn === 'function' && offlineOn()) ? null : await lsLoaded;      // 1.72.6: a phone on the computer draws last time's page first
   if (last) {
-    S.lsStale = lsMap; document.documentElement.classList.add('stale'); staleNote('更新中…');
+    S.lsStale = lsMap; S.lsUsed = S.lsBootUsed = []; document.documentElement.classList.add('stale'); staleNote('更新中…');
     try { await refresh(); S.lsShown = last.at; } catch { S.lsShown = 0; }
-    S.lsStale = null;
+    S.lsStale = null; S.lsUsed = null;
     if (!S.lsShown) { document.documentElement.classList.remove('stale'); staleNote(null); S.st = null; }
   }
   if (S.lsShown) freshenRemote(S.lsShown);

@@ -5,6 +5,13 @@ let lockPromise = null;
 
 function showLock() {
   if (lockPromise) return lockPromise;
+  // 1.72.8: a book that is locked keeps nothing on the phone, and a page drawn from kept answers (still "更新中…" or "連不上電腦") is taken off before the
+  // PIN is asked, whichever question found the lock first (the "has anything changed?" one, the change watcher or a page's own).
+  if (typeof lsDrop === 'function') lsDrop();
+  if (document.documentElement.classList.contains('stale') || document.getElementById('stale-note')) {
+    const v = document.getElementById('view'); if (v) v.replaceChildren();
+    if (typeof staleNote === 'function') staleNote(null);
+  }
   lockPromise = new Promise((resolve) => {
     let pin = '', busy = false;
     const dots = h('div', { class: 'lk-dots', 'aria-hidden': 'true' });
