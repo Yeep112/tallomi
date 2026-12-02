@@ -549,3 +549,82 @@ function locSection() {
   if (on) updateLocStatus();
   return sec;
 }
+
+// ------------------------------------------------------------------ 1.76.2: changes carried over from the phone's old address
+// The phone's Tallomi moved to a new address in 1.76.0 (…ts.net:8443). A home-screen app still on the old address may hold changes made while
+// the computer was away; it cannot send them any more (the old address only leads to the "address changed" page, app/aiconnect.py). That page
+// reads them from the old address's storage and brings them here in the link: #carry=<the changes>. They are listed, and sent to the computer
+// only when the person presses 送出 — the same way the copy sends them when the computer comes back (numbers made on the phone are matched up).
+const LOC_CARRY = (() => {
+  const m = /^#carry=([A-Za-z0-9_-]{4,})$/.exec(location.hash);
+  if (!m) return null;
+  try { history.replaceState(null, '', location.pathname + location.search + '#/overview'); } catch { /* keep the hash */ }
+  try {
+    const s = decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))));
+    const d = JSON.parse(s);
+    const items = d && Array.isArray(d.items) ? d.items.filter((it) => it && typeof it.method === 'string' && typeof it.path === 'string'
+      && locPolicy(it.method, it.path, it.body) === 'log').slice(0, 500) : [];       // only the kinds of change the copy itself may log
+    let k = 5381; for (let i = 0; i < m[1].length; i += 1) k = ((k * 33) ^ m[1].charCodeAt(i)) >>> 0;
+    return items.length ? { items, key: `${m[1].length}:${k}` } : null;
+  } catch { return null; }
+})();
+const LOC_CARRIED = 'pw_carried';
+
+function locCarryDesc(it) {
+  const b = it.body && typeof it.body === 'object' ? it.body : {};
+  const id = (/\/(\d+)(?:\/|$)/.exec(it.path) || [])[1];
+  if (it.method === 'POST' && it.path === '/api/transactions') {
+    const kind = { expense: '支出', income: '收入', transfer: '轉帳' }[b.type] || '交易';
+    return `新增${kind} ${b.amount ?? ''} ${b.category || ''} ${b.note || ''}`.replace(/\s+/g, ' ').trim() + (it.at ? `（${String(it.at).replace('T', ' ')}）` : '');
+  }
+  if (/^\/api\/transactions\/\d+$/.test(it.path)) return `${it.method === 'DELETE' ? '刪除' : '修改'}交易 #${id}` + (b.note ? `（${b.note}）` : '');
+  if (it.path === '/api/accounts' && it.method === 'POST') return `新增帳戶「${b.name || ''}」`;
+  if (it.path === '/api/categories' && it.method === 'POST') return `新增類別「${b.name || ''}」`;
+  return `其他變更（${it.path.replace('/api/', '')}）`;
+}
+
+async function locCarryIn() {
+  const c = LOC_CARRY;
+  if (!c) return;
+  let done = [];
+  try { done = JSON.parse(localStorage.getItem(LOC_CARRIED) || '[]'); } catch { done = []; }
+  if (done.includes(c.key)) { toast('這些變更之前已經送過了'); return; }
+  const shown = c.items.slice(0, 40);
+  const ok = await confirmBox({ title: `把 ${c.items.length} 筆變更送到電腦？`, confirmLabel: '送出',
+    message: h('div', null,
+      h('p', { style: 'margin-top:0' }, '這些是舊網址的 Tallomi 在電腦沒開時記下、還沒送到電腦的變更：'),
+      h('ul', { class: 'carry-list' }, shown.map((it) => h('li', null, locCarryDesc(it))),
+        c.items.length > shown.length ? h('li', { class: 'muted' }, `……還有 ${c.items.length - shown.length} 筆`) : null),
+      h('p', { class: 'hint', style: 'margin:0' }, '送出後，主畫面上舊的 Tallomi 可以刪掉。')) });
+  if (!ok) return;
+  const maps = {}, bad = [];
+  let sent = 0, away = false;
+  for (const it of c.items) {
+    const { path, body } = locRemap(maps, it);
+    try {
+      const r = await apiNetGo(it.method, path, body);
+      const info = locPathInfo(it.path), kind = it.method === 'POST' && info.id == null && /^\/api\/(transactions|accounts|templates|bills|recurring|exchange|invest\/trades|invest\/securities)$/.test(it.path) ? info.kind : null;
+      if (kind && it.res && it.res.id != null && r && r.id != null) (maps[kind] = maps[kind] || {})[it.res.id] = r.id;
+      if (kind === 'trade' && it.res && it.res.tx_id != null && r && r.tx_id != null) (maps.tx = maps.tx || {})[it.res.tx_id] = r.tx_id;
+      sent += 1;
+    } catch (e) {
+      if (e && e.network) { away = true; break; }
+      bad.push(`${locCarryDesc(it)}：${(e && e.message) || '電腦沒收'}`);
+    }
+  }
+  if (away) { toast(`連不到電腦，送出了 ${sent} 筆；剩下的請稍後再從舊網址的頁面帶過來一次`, true); return; }
+  try { localStorage.setItem(LOC_CARRIED, JSON.stringify([...done, c.key].slice(-20))); } catch { /* storage unavailable */ }
+  try { await refresh(); } catch { /* the page refreshes later */ }
+  if (bad.length) {
+    openDialog({ title: `送出了 ${sent} 筆，${bad.length} 筆電腦沒收`, cancelLabel: '關閉', body: h('ul', { class: 'carry-list' }, bad.map((t) => h('li', null, t))) });
+  } else toast(`已把 ${sent} 筆變更送到電腦`);
+}
+if (LOC_CARRY) {
+  document.addEventListener('DOMContentLoaded', () => {
+    const t0 = Date.now();
+    const look = setInterval(() => {
+      const ready = typeof S !== 'undefined' && S.st && typeof confirmBox === 'function' && !document.querySelector('.lockscreen, dialog[open]');
+      if (ready || Date.now() - t0 > 60000) { clearInterval(look); if (ready) locCarryIn().catch((e) => fail(e)); }
+    }, 300);
+  });
+}

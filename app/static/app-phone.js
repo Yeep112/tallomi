@@ -11,7 +11,8 @@ function phoneQr(text) {
 }
 
 async function settingsPhone(view) {
-  let info = await api('GET', '/api/remote');
+  let info = await apiNet('GET', '/api/remote');                // (live: the computer may put the address right on this question, 1.76.2)
+  if (info.url_fixed) toast(`手機網址已自動改成這台電腦的：${info.url_fixed.to}`);
   const box = h('div', { class: 'rows' });
   let timer = null, codeInfo = null;
 
@@ -65,7 +66,11 @@ async function settingsPhone(view) {
     box.replaceChildren(...kids);
   };
   async function newCode() {
-    try { const r = await api('POST', '/api/remote/code'); codeInfo = { code: r.code, until: Date.now() + r.expires_in * 1000 }; paint(); } catch (e) { fail(e); }
+    try {
+      const r = await api('POST', '/api/remote/code'); codeInfo = { code: r.code, until: Date.now() + r.expires_in * 1000 };
+      try { info = await apiNet('GET', '/api/remote'); } catch { /* keep what we have */ }      // the code's address as the computer has it now (1.76.2)
+      paint();
+    } catch (e) { fail(e); }
   }
   view.append(h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '手機連線')), box));
   paint();

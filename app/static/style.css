@@ -1647,3 +1647,4 @@ html.stale::after { content: ''; position: fixed; left: 0; top: 0; width: 100%; 
 .ai-steps { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
 .ai-url { font: 13px/1.4 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; background: var(--hover); padding: 6px 8px; border-radius: 8px; margin-top: 4px; }
 .ai-via { font-size: 11px; padding: 1px 6px; margin-right: 6px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--ink-2); white-space: nowrap; }
+.carry-list { margin: 6px 0; padding-left: 1.2em; display: grid; gap: 4px; max-height: 45vh; overflow-y: auto; overflow-wrap: anywhere; }
