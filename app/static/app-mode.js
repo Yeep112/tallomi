@@ -159,6 +159,10 @@ function programSection() {
     }
     const lu = programLastUpdate(p);
     if (lu) rows.push(lu);
+    const bk = programBackups(p);
+    if (bk) rows.push(bk);
+    const st = programStale(p);
+    if (st) rows.push(st);
     box.replaceChildren(...rows);
   }).catch(() => box.replaceChildren(h('p', { class: 'muted', style: 'margin:0' }, '讀不到程式位置。')));
   return sec;
@@ -175,6 +179,11 @@ const PROG_RESULT = {
   no_ci: (r) => ['bad', `✗ ${r.version} 沒有套用`, r.detail || '沒有雲端測試通過的紀錄'],
   no_pytest: (r) => ['bad', `✗ ${r.version} 沒有發佈`, `沒辦法先測試：${r.detail || '這台電腦沒有 pytest'}`],
 };
+function progNewer(a, b) {
+  const x = String(a).split('.').map((n) => parseInt(n, 10) || 0), y = String(b).split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  return false;
+}
 function programLastUpdate(p) {
   const r = p && p.last_update;
   if (!r || !r.state) return null;
@@ -185,10 +194,67 @@ function programLastUpdate(p) {
     const d = (Date.now() / 1000 - Number(r.at)) / 86400;
     when += d < 1 / 24 ? '（剛剛）' : d < 1 ? `（${Math.floor(d * 24)} 小時前）` : `（${Math.floor(d)} 天前）`;
   }
-  const stale = r.state === 'published' && r.version && p.version && r.version !== p.version
+  const stale = r.state === 'published' && r.version && p.version && progNewer(r.version, p.version)      // 1.76.5: only when the published one is newer than this window
     ? h('span', { class: 'hint' }, `　目前執行的是 ${p.version}，重新開啟 Tallomi 就會換成 ${r.version}。`) : null;
   return h('div', { class: 'prog-last ' + tone, id: 'prog-last' },
     h('span', { class: 'prog-last-head' }, '上次收更新'),
     h('div', null, h('b', null, title), h('span', { class: 'muted' }, `　${when}`)),
     h('div', { class: 'hint' }, more, stale));
+}
+
+// 1.76.5 — 更新備份 (tallomi-update-backups): how much room receive_update's backups and reports take, and a button that keeps only the
+// newest 5 (receive_update now does the same after every run). And old Tallomi folders next to the program that nothing uses any more.
+function progMB(n) {
+  const b = Number(n) || 0;
+  return b >= 1073741824 ? `${(b / 1073741824).toFixed(1)} GB` : b >= 1048576 ? `${(b / 1048576).toFixed(b >= 104857600 ? 0 : 1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+}
+function progOpen(path) {
+  api('POST', '/api/program/open', { path }).then((r) => toast(`已開啟：${r.path}`)).catch(fail);
+}
+function programBackups(p) {
+  const b = p && p.backups;
+  if (!b || !b.exists) return null;
+  const line = h('div', null, h('b', null, `更新備份：${b.backups} 個`), `，共 ${progMB(b.bytes)}`,
+    b.reports ? h('span', { class: 'muted' }, `（含 ${b.reports} 份測試／發佈報告）`) : null);
+  const btns = h('div', { class: 'prog-btns' });
+  if (b.old > 0) {
+    btns.append(h('button', { class: 'btn', id: 'prog-prune', onclick: async (e) => {
+      const ok = await confirmBox({ title: '清掉舊的更新備份？',
+        message: `會刪掉 ${b.old} 個比較舊的備份和報告（約 ${progMB(b.old_bytes)}）。最近 ${b.keep} 次的備份和報告、上次收更新的紀錄都會留著，還是可以還原最近的更新。`,
+        confirmLabel: '清掉舊的', danger: true });
+      if (!ok) return;
+      e.target.disabled = true;
+      try {
+        const r = await api('POST', '/api/program/prune-backups', {});
+        toast(r.removed ? `已清掉 ${r.removed} 個，空出 ${progMB(r.freed)}` : '沒有需要清的');
+        p.backups = r.backups;
+        const fresh = programBackups(p);
+        e.target.closest('.prog-backups').replaceWith(fresh || h('span'));
+      } catch (err) { fail(err); e.target.disabled = false; }
+    } }, `清掉舊的（保留最近 ${b.keep} 次）`));
+  }
+  btns.append(h('button', { class: 'btn', onclick: () => progOpen(b.folder) }, '開啟資料夾'));
+  return h('div', { class: 'prog-backups', id: 'prog-backups' }, line,
+    h('div', { class: 'hint' }, b.old > 0 ? `其中 ${b.old} 個是比較舊的（約 ${progMB(b.old_bytes)}）。收更新時會自動只留最近 ${b.keep} 次。`
+      : `收更新時會自動只留最近 ${b.keep} 次，目前沒有需要清的。`), btns);
+}
+const PROG_STALE = {
+  site: (x) => ['舊的網站複製', '發佈現在用旁邊的 tallomi-site，這個資料夾沒有用到。'],
+  program: (x) => [`另一份 Tallomi 程式${x.version ? `（${x.version}）` : ''}`, '桌面捷徑、開機啟動和收更新都不是用它，裡面的檔案不會再更新。'],
+  download: (x) => [`從下載頁安裝的舊版本${x.version ? `（${x.version}）` : ''}`, '可以雙擊程式資料夾裡的 remove_download_copy.bat 移除。'],
+};
+function programStale(p) {
+  const list = (p && p.stale) || [];
+  if (!list.length) return null;
+  return h('div', { class: 'prog-stale', id: 'prog-stale' },
+    h('div', null, h('b', null, `沒在用的舊資料夾：${list.length} 個`)),
+    h('div', { class: 'hint' }, 'Tallomi 不會用到它們，留著只會讓人以為還在用。確定裡面沒有你自己的東西後，可以手動刪除。'),
+    ...list.map((x) => {
+      const [what, why] = (PROG_STALE[x.kind] || (() => ['舊資料夾', '']))(x);
+      return h('div', { class: 'prog-stale-item' },
+        h('code', { class: 'prog-path' }, x.path),
+        h('div', null, h('b', null, what), x.when ? h('span', { class: 'muted', style: 'white-space:nowrap' }, `　最後更動 ${x.when}`) : null),
+        why ? h('div', { class: 'hint' }, why) : null,
+        h('div', { class: 'prog-btns' }, h('button', { class: 'btn', onclick: () => progOpen(x.path) }, '開啟位置')));
+    }));
 }

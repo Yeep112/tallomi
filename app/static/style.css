@@ -1657,3 +1657,7 @@ html.stale::after { content: ''; position: fixed; left: 0; top: 0; width: 100%; 
 .prog-last.bad { border-left-color: var(--danger, #c0392b); }
 .prog-last.warn { border-left-color: #d69e2e; }
 .prog-last-head { font-size: 12px; color: var(--ink-2); }
+/* 1.76.5 — 程式位置: update backups and old folders */
+.prog-backups, .prog-stale { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.prog-stale-item { display: grid; gap: 3px; padding: 8px 10px; border-radius: 10px; background: var(--hover); }
+.prog-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
