@@ -130,3 +130,34 @@ function modeSection() {
           h('button', { class: 'btn', onclick: ownerLockDialog }, m.lock_set ? '變更帳號密碼' : '設定帳號密碼'),
           m.lock_set ? h('button', { class: 'btn danger', onclick: removeOwnerLockDialog }, '移除') : null))));
 }
+
+// 1.76.3 — 程式位置: which program folder is running, and whether it is the owner's own copy (app/handoff.py). On the owner's computer a copy
+// installed from the download page once took over the shortcut and the owner's updates never ran; this makes that visible, with the way back.
+function programSection() {
+  if (!S.st || S.st.remote || S.st.phone) return null;
+  const box = h('div', { class: 'rows' }, h('p', { class: 'muted', style: 'margin:0' }, '讀取中…'));
+  const sec = h('section', { class: 'section', id: 'program-section' }, h('div', { class: 'section-head' }, h('h2', null, '程式位置')), box);
+  fetch('/api/program', { credentials: 'same-origin', cache: 'no-store' }).then((r) => r.json()).then((p) => {
+    const rows = [
+      h('p', { style: 'margin:0' }, '正在執行：', h('code', { class: 'prog-path' }, p.folder), `（${p.version}${p.owner ? '，你自己的版本' : ''}）`),
+    ];
+    if (p.owner_folder) {
+      rows.push(h('div', { class: 'prog-warn' },
+        h('b', null, '這不是你自己的版本。'), ` 你的版本在 `, h('code', { class: 'prog-path' }, p.owner_folder),
+        '，更新都裝在那裡；這一份沒有你的擁有者身分（AI 只能讀、收更新後不會自動換新）。',
+        h('div', { class: 'row-inline' }, h('button', { class: 'btn primary', type: 'button', onclick: async (ev) => {
+          ev.target.disabled = true;
+          try {
+            await api('POST', '/api/program/use-owner');
+            document.body.replaceChildren(h('p', { style: 'padding:40px;font-size:18px' }, '正在改用你自己的版本…這個視窗會關掉，Tallomi 會從你的資料夾重新打開。'));
+          } catch (x) { fail(x); ev.target.disabled = false; }
+        } }, '改用我自己的版本'))));
+    } else if (p.shortcut_elsewhere) {
+      rows.push(h('p', { class: 'hint', style: 'margin:0' }, `桌面捷徑目前指向 ${p.shortcut}。下次從這裡打開 Tallomi 就會改回這一份。`));
+    } else {
+      rows.push(h('p', { class: 'hint', style: 'margin:0' }, '桌面捷徑、開機啟動和收更新用的都是這一份 ✓'));
+    }
+    box.replaceChildren(...rows);
+  }).catch(() => box.replaceChildren(h('p', { class: 'muted', style: 'margin:0' }, '讀不到程式位置。')));
+  return sec;
+}

@@ -50,11 +50,15 @@
   // it came late (the page was busy and could not react) — not while the page is in the background or just coming back (paused on purpose).
   // And a tap that waited before the page could even look at it (the time from the finger to the handler) is noted with what was tapped.
   let beatAt = performance.now(), backAt = 0, freezes = 0, slowTaps = 0;
-  document.addEventListener('visibilitychange', () => { beatAt = performance.now(); backAt = performance.now(); });
+  const back = () => { beatAt = performance.now(); backAt = performance.now(); };
+  document.addEventListener('visibilitychange', back);
+  for (const ev of ['pageshow', 'focus', 'resume']) window.addEventListener(ev, back);           // (iPhone: back from the app switcher)
+  document.addEventListener('resume', back);
   const tick = () => {
     const now = performance.now(), gap = now - beatAt;
     beatAt = now;
-    if (!longTasks && gap > 1200 && gap < 60000 && document.visibilityState === 'visible' && now - backAt > 3000 && freezes < 25) {
+    // (1.76.3: up to 20 s — a longer "gap" is the phone pausing the page, e.g. the app switcher or the lock screen, which iPhone does not always announce)
+    if (!longTasks && gap > 1200 && gap < 20000 && document.visibilityState === 'visible' && now - backAt > 3000 && freezes < 25) {
       freezes += 1;
       note('freeze', `畫面停住 ${(gap / 1000).toFixed(1)} 秒${window.pwBusy ? `（當時：${window.pwBusy()}）` : ''}`, { p: where() });
     }

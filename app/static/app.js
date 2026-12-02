@@ -1830,7 +1830,7 @@ const SETTINGS_GROUPS = [
   ['同步', ['手機連線', '這支手機', 'Google 試算表', '離線模式', 'AI 連線'], 'sheets google 同步 金鑰 試算表 手機 tailscale 離線 ai claude chatgpt mcp 人工智慧 助理 連接器'],
   ['快速記帳', ['快速記帳', '自動記帳（待確認）'], '快速記帳 網址 連結 捷徑 shortcut 主畫面 iphone android qr code 書籤 待確認 自動記帳 背面輕點 apple pay 交易 自動化 收件匣'],
   ['資料', ['匯入資料', '匯出與備份', '備份與匯出', 'PIN 鎖', '危險區'], '匯入 匯出 csv 備份 還原 pin 密碼 鎖 清除 刪除'],
-  ['關於', ['分享給其他人', '軟體更新', '發佈新版本', '意見回饋', '診斷紀錄', '關於這個版本', '切換版本'], '分享 朋友 其他人 下載 用戶版 qr code 網址 版本 更新 回饋 意見 診斷 紀錄 錯誤 閃退 當機 卡頓 記憶體 開機 自動啟動 結束 關閉'],
+  ['關於', ['分享給其他人', '軟體更新', '發佈新版本', '意見回饋', '程式位置', '診斷紀錄', '關於這個版本', '切換版本'], '程式位置 資料夾 捷徑 路徑 分享 朋友 其他人 下載 用戶版 qr code 網址 版本 更新 回饋 意見 診斷 紀錄 錯誤 閃退 當機 卡頓 記憶體 開機 自動啟動 結束 關閉'],
 ];
 function groupSettings(nodes) {
   const titleOf = (n) => { const h2 = n.querySelector && n.querySelector('.section-head h2'); return h2 ? h2.textContent.trim() : ''; };
@@ -2174,6 +2174,7 @@ async function settingsBody(view) {
   { const ms = modeSection(); if (ms) view.append(ms); }
   { const ai = typeof aiSection === 'function' ? aiSection() : null; if (ai) view.append(ai); }     // 1.75.0 — AI 連線 (app-ai.js)
   { const fs = feedbackSection(); if (fs) view.append(fs); }
+  { const ps = typeof programSection === 'function' ? programSection() : null; if (ps) view.append(ps); }     // 1.76.3 — 程式位置 (app-mode.js)
 
   view.append(diagSection());
   // --- danger
