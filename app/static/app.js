@@ -399,7 +399,7 @@ function updateSyncLine(sh) {
     if (s.state === 'syncing') { dot.classList.add('busy'); text = '同步中…'; }
     else if (s.state === 'offline') { dot.classList.add('off'); text = '離線中，連線後自動同步'; line.title = s.error || ''; }
     else if (s.state === 'error') { dot.classList.add('err'); text = '同步失敗'; line.title = s.error || ''; }
-    else if (s.state === 'ok') { dot.classList.add('ok'); text = `已同步 ${String(s.last_ok || '').slice(11, 16)}`; }
+    else if (s.state === 'ok') { dot.classList.add('ok'); const lo = String(s.last_ok || ''), nd = new Date(), today = lo.slice(0, 10) === `${nd.getFullYear()}-${String(nd.getMonth() + 1).padStart(2, '0')}-${String(nd.getDate()).padStart(2, '0')}`; text = `已同步 ${today ? '' : lo.slice(5, 10).replace('-', '/') + ' '}${lo.slice(11, 16)}`; }
     else text = sh.auto ? 'Google 試算表：自動同步已開啟' : 'Google 試算表：自動同步已關閉';
   }
   if (!(sh && sh.status && ['error', 'offline'].includes(sh.status.state))) line.title = '';

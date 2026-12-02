@@ -157,7 +157,38 @@ function programSection() {
     } else {
       rows.push(h('p', { class: 'hint', style: 'margin:0' }, '桌面捷徑、開機啟動和收更新用的都是這一份 ✓'));
     }
+    const lu = programLastUpdate(p);
+    if (lu) rows.push(lu);
     box.replaceChildren(...rows);
   }).catch(() => box.replaceChildren(h('p', { class: 'muted', style: 'margin:0' }, '讀不到程式位置。')));
   return sec;
+}
+
+// 1.76.4 — 上次收更新: how the last receive_update.bat run ended (tools/receive_update.py writes last-result.json), so a glance
+// tells whether the update went through: version, when, and whether the tests passed.
+const PROG_RESULT = {
+  published: (r) => ['ok', `✓ ${r.version} 已發佈`, `測試全部通過${r.summary ? `（${r.summary}）` : ''}`],
+  tests_failed: (r) => ['bad', `✗ ${r.version} 測試沒通過，沒有發佈`, `${(r.failures || []).length ? `${r.failures.length} 個測試沒過` : '有測試沒過'}${r.summary ? `（${r.summary}）` : ''}；把測試報告傳給 Claude`],
+  publish_failed: (r) => ['bad', `✗ ${r.version} 發佈沒有成功`, `測試都通過了${r.summary ? `（${r.summary}）` : ''}，是推上網站時出了問題`],
+  conflict: (r) => ['bad', `✗ ${r.version} 沒有套用`, `有檔案跟 Claude 拿到的不一樣：${r.detail || ''}`],
+  wrong_base: (r) => ['bad', `✗ ${r.version} 沒有套用`, r.detail || '版本對不上'],
+  no_ci: (r) => ['bad', `✗ ${r.version} 沒有套用`, r.detail || '沒有雲端測試通過的紀錄'],
+  no_pytest: (r) => ['bad', `✗ ${r.version} 沒有發佈`, `沒辦法先測試：${r.detail || '這台電腦沒有 pytest'}`],
+};
+function programLastUpdate(p) {
+  const r = p && p.last_update;
+  if (!r || !r.state) return null;
+  const f = PROG_RESULT[r.state] || ((x) => ['warn', `${x.version || ''} ${x.state}`, x.detail || '']);
+  const [tone, title, more] = f(r);
+  let when = String(r.when || '');
+  if (r.at) {
+    const d = (Date.now() / 1000 - Number(r.at)) / 86400;
+    when += d < 1 / 24 ? '（剛剛）' : d < 1 ? `（${Math.floor(d * 24)} 小時前）` : `（${Math.floor(d)} 天前）`;
+  }
+  const stale = r.state === 'published' && r.version && p.version && r.version !== p.version
+    ? h('span', { class: 'hint' }, `　目前執行的是 ${p.version}，重新開啟 Tallomi 就會換成 ${r.version}。`) : null;
+  return h('div', { class: 'prog-last ' + tone, id: 'prog-last' },
+    h('span', { class: 'prog-last-head' }, '上次收更新'),
+    h('div', null, h('b', null, title), h('span', { class: 'muted' }, `　${when}`)),
+    h('div', { class: 'hint' }, more, stale));
 }

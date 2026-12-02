@@ -267,7 +267,7 @@ document.addEventListener('click', (e) => { const a = e.target && e.target.close
 function tipSettingsRow() {
   const box = h('input', { type: 'checkbox', checked: !tipsOff(), onchange: (e) => { try { if (e.target.checked) localStorage.removeItem(TIP_OFF); else localStorage.setItem(TIP_OFF, '1'); } catch { /* ignore */ } } });
   return h('div', { class: 'tip-settings' },
-    h('label', { class: 'tally-toggle' }, box, h('span', null, '顯示使用提示（每則只出現一次）')),
+    h('label', { class: 'row-inline' }, box, h('span', null, h('b', null, '顯示使用提示'), '（每則只出現一次）')),      // 1.76.4: same column as the other checkboxes
     h('button', { class: 'btn sm', type: 'button', onclick: () => { try { localStorage.removeItem(TIP_SEEN); localStorage.removeItem(TIP_OFF); } catch { /* ignore */ } box.checked = true; tipShownThisRun = 0; toast('全部提示會在用到時再出現一次'); } }, '重新顯示全部提示'),
     h('p', { class: 'hint', style: 'margin:4px 0 0' }, '每一頁標題旁的「?」列出那一頁可以做的所有事。'));
 }
