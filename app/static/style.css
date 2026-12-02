@@ -1621,3 +1621,29 @@ html.stale::after { content: ''; position: fixed; left: 0; top: 0; width: 100%; 
 .pend-ci.pend-ok { border-color: var(--pos, #2e7d32); }
 .pend-ci.pend-bad { border-color: var(--neg, #b3261e); background: var(--neg-wash, #fbeaea); }
 .hidden-note { margin: 6px 0 4px; font-size: 12.5px; color: var(--ink-3); text-align: right; overflow-wrap: anywhere; }
+
+/* 1.75.0 — AI 連線 (app-ai.js) */
+.ai-levels { display: grid; gap: 8px; margin-top: 6px; }
+.ai-level { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.ai-level:has(input:checked) { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.ai-level input { margin-top: 3px; }
+.ai-level > span { display: grid; gap: 2px; min-width: 0; }
+.ai-facts { margin: 4px 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.ai-sub { display: grid; gap: 8px; }
+.ai-sub > h3 { margin: 8px 0 0; font-size: 15px; }
+.ai-sub > summary { cursor: pointer; }
+.ai-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 320px; overflow-y: auto; }
+.ai-log-item { display: grid; grid-template-columns: auto 1fr auto auto; grid-template-areas: 'when what st undo'; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.ai-log-when { grid-area: when; } .ai-log-what { grid-area: what; } .ai-log-st { grid-area: st; } .ai-log-undo { grid-area: undo; }
+.ai-log-what { min-width: 0; overflow-wrap: anywhere; }
+.ai-log-st { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--hover); white-space: nowrap; }
+.ai-st-waiting { background: #fff4d6; color: #7a5600; }
+.ai-st-failed, .ai-st-expired { background: #fde4e4; color: #9b1c1c; }
+.ai-st-undone, .ai-st-rejected, .ai-st-dropped, .ai-st-cancelled { opacity: .7; }
+.ai-snippet { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50vh; overflow: auto; background: var(--hover); padding: 10px 12px; border-radius: 10px; font-size: 13px; margin: 0; }
+.ai-suggestion { font-family: inherit; font-size: 14px; }
+.ai-proposal { font-weight: 600; margin: 0 0 8px; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .ai-log-item { grid-template-columns: 1fr auto auto; grid-template-areas: 'when st undo' 'what what what'; row-gap: 4px; } }
+.ai-steps { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+.ai-url { font: 13px/1.4 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; background: var(--hover); padding: 6px 8px; border-radius: 8px; margin-top: 4px; }
+.ai-via { font-size: 11px; padding: 1px 6px; margin-right: 6px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--ink-2); white-space: nowrap; }

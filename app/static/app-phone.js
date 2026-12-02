@@ -57,7 +57,7 @@ async function settingsPhone(view) {
     kids.push(h('details', null, h('summary', { class: 'hint', style: 'cursor:pointer' }, '第一次設定怎麼做？'),
       h('ol', { class: 'steps' },
         h('li', null, '電腦和手機都安裝 Tailscale（免費、tailscale.com），用同一個帳號登入。'),
-        h('li', null, '在電腦上雙擊 enable_phone_access.bat：它會讓 Tailscale 提供一個只有你的裝置連得到的 https 網址，並讓 Tallomi 開機自動在背景執行。把網址貼到上面的欄位。'),
+        h('li', null, '在電腦上雙擊 enable_phone_access.bat：它會讓 Tailscale 提供一個只有你的裝置連得到的 https 網址（結尾是 :8443），並讓 Tallomi 開機自動在背景執行。Tallomi 開著的話網址會自動填進上面的欄位，沒有的話把網址貼上去。'),
         h('li', null, 'Android：按「產生配對碼」，用 Chrome 掃 QR code（或打開網址、輸入配對碼），配對後按「⋮」→「安裝應用程式」。'),
         h('li', null, 'iPhone：順序相反。先用 Safari 打開網址 →「分享」→「加入主畫面」，再從主畫面開啟 Tallomi，在 App 裡輸入配對碼（iPhone 的主畫面 App 和 Safari 登入狀態是分開的，掃 QR code 配對不會帶進 App）。'),
         h('li', null, '不需要時，關掉上面的開關，或按「移除」，手機就連不進來了。')),

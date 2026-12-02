@@ -94,6 +94,7 @@ const GUIDE = {
     { t: '匯入其他記帳軟體', d: '把其他記帳軟體匯出的檔案搬進來（匯入前會先備份）。', s: ['打開「資料」', '在「匯入資料」按「選擇檔案…」'], at: { sel: 'button', text: '選擇檔案' } },
     { t: '匯出', d: '匯出成 Excel 可以開的 CSV。', s: ['打開「資料」', '按「匯出 CSV」'], at: { sel: 'button', text: '匯出 CSV' } },
     { t: '外觀與提示', d: '換顏色主題；關掉或重新顯示使用提示。', s: ['打開「外觀」'], at: { sel: '.swatch' } },
+    { t: 'AI 連線', d: '讓 Claude 等 AI 讀帳本、看畫面、幫你記帳或分析；權限由你決定，AI 的每個修改都能復原。', s: ['打開「同步」→「AI 連線」', '按「開啟 AI 連線…」並選權限', '按「加入 Claude 桌面版」'], at: { sel: '#view h2', text: 'AI 連線' }, only: 'desk' },
   ],
 };
 // Things every page has (shown under each page's own list).
@@ -224,6 +225,7 @@ let tipShownThisRun = 0;
 function tipsOff() { try { return localStorage.getItem(TIP_OFF) === '1'; } catch { return false; } }
 function tipCheck(when, ctx) {
   try {
+    if (/[?&]shot=1/.test(location.search)) return;                 // 1.75.0: a picture an AI asked for (app-ai.js) shows the page as it is, no tips over it
     if (when === 'page') { tipCount('visit', ctx.route, 1); tipCount('visit', 'any', 1); }
     if (when === 'saved') {
       tipCount('same', `${ctx.type}|${ctx.category}|${ctx.note}|${ctx.amount}`, 1);
