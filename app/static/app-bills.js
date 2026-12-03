@@ -17,7 +17,7 @@ function splitEqually(total, n, ccy) {
 function openBillDialog(seed = {}) {
   const accs = activeAccounts();
   const b = { type: 'expense', title: seed.title || '', account_id: seed.account_id || (accs[0] && accs[0].id), time: seed.time || nowLocal().slice(0, 16), category: seed.category || '',
-    mineAmount: '', mineNote: seed.note || '', total: '', withMe: true, due: '', shares: [{ name: '', amount: '', due: '' }, { name: '', amount: '', due: '' }], photos: [], receipts: [], dropped: [] };
+    mineAmount: '', mineNote: seed.note || '', total: '', withMe: true, due: '', shares: (seed.names && seed.names.length ? seed.names.map((n) => ({ name: n, amount: '', due: '' })) : [{ name: '', amount: '', due: '' }, { name: '', amount: '', due: '' }]), photos: [], receipts: [], dropped: [] };
   const ccyOf = () => (acct(b.account_id) || {}).currency || S.st.base;
   const summary = h('p', { class: 'bill-sum', 'aria-live': 'polite' });
   const list = h('div', { class: 'bill-people' });
@@ -112,6 +112,7 @@ function openBillDialog(seed = {}) {
         share_category: fm.category,
         shares: shares.map((s) => ({ name: s.name.trim(), amount: String(s.amount).replace(/,/g, ''), due: s.due || '' })) });
       const lost = await uploadPhotos(res.primary_id, b);
+      if (seed.onSaved) { try { await seed.onSaved(res); } catch (e) { fail(e); } }          // 1.77.0: an event links the bill
       S.advTab = 'open';
       await afterChange(lost ? `已記下，但有 ${lost} 張照片沒存成功` : `已記下這張帳單：向 ${shares.length} 位朋友收款`);
     } } });

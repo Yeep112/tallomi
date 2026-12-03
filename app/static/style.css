@@ -1661,3 +1661,68 @@ html.stale::after { content: ''; position: fixed; left: 0; top: 0; width: 100%; 
 .prog-backups, .prog-stale { display: grid; gap: 4px; overflow-wrap: anywhere; }
 .prog-stale-item { display: grid; gap: 3px; padding: 8px 10px; border-radius: 10px; background: var(--hover); }
 .prog-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+/* 1.77.0 — 行事曆 */
+.cal-evs { display: grid; gap: 2px; width: 100%; padding: 0 3px; margin-top: 2px; }
+.cal-ev { display: block; font-size: 11px; line-height: 1.35; padding: 0 4px; border-radius: 4px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: color-mix(in srgb, var(--ev) 18%, transparent); border-left: 3px solid var(--ev); color: var(--ink); }
+.cal-ev.more { background: transparent; border-left-color: transparent; color: var(--ink-3); }
+.cal-cell.today .cal-ev { color: #3b2f00; }
+.cal-evdots { display: flex; gap: 2px; align-items: center; justify-content: center; height: 6px; margin: 1px 0 0; }
+.cal-evdots i { width: 6px; height: 6px; border-radius: 50%; display: block; }
+.cal-evdots small { font-size: 9px; line-height: 1; color: var(--ink-3); }
+.cal-evsum { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 10px 8px 0; margin-top: 10px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
+.cal-add-ev { margin-left: auto; }
+.cal-day-h { font-size: 13px; font-weight: 600; color: var(--ink-3); margin: 10px 0 6px; letter-spacing: .04em; }
+.cal-day .head-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.ev-list { display: grid; gap: 6px; }
+.ev-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; width: 100%; text-align: left; padding: 10px 12px 10px 14px;
+  border: 0; border-radius: 12px; background: var(--paper); color: var(--ink); cursor: pointer; position: relative; font: inherit; overflow: hidden; }
+.ev-row::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--ev); }
+.ev-row:hover { background: var(--hover); }
+.ev-row.past { opacity: .62; }
+.ev-time { display: grid; gap: 1px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; min-width: 6.6em; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .ev-time { min-width: 4.6em; } }
+.ev-time b { color: var(--ink); font-size: 13px; }
+.ev-main { display: grid; gap: 2px; min-width: 0; }
+.ev-title { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-rep { color: var(--ink-3); font-weight: 400; }
+.ev-sub { font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-money { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; padding: 2px 8px; border-radius: 999px; background: var(--hover); }
+.ev-money.spent { color: var(--ink); font-weight: 600; }
+.ev-none { margin: 2px 0 4px; }
+.ev-day-label { font-size: 13px; font-weight: 600; color: var(--ink-3); margin: 6px 0 0; }
+.ev-day-label.today { color: var(--primary); }
+.ev-home-sub { margin: -4px 0 8px; font-size: 14px; color: var(--ink-2); }
+.ev-card { display: grid; gap: 8px; overflow-wrap: anywhere; }
+.ev-card-kind { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.ev-card-kind i, .ev-kind i { width: 10px; height: 10px; border-radius: 50%; background: var(--ev); display: inline-block; }
+.ev-card-when b { font-size: 16px; }
+.ev-card-people { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ev-card-note { white-space: pre-wrap; padding: 8px 10px; border-radius: 8px; background: var(--hover); }
+.ev-card-money { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--hover); }
+.ev-card-acts, .ev-choose, .ev-foot { display: flex; flex-wrap: wrap; gap: 8px; }
+.ev-foot { margin-right: auto; }
+.ev-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.ev-kind { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.ev-kind.on { border-color: var(--ev); box-shadow: 0 0 0 1.5px var(--ev) inset; background: color-mix(in srgb, var(--ev) 12%, var(--surface)); font-weight: 600; }
+.ev-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
+.ev-times { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ev-allday { align-self: end; padding-bottom: 10px; }
+.ev-more summary { cursor: pointer; color: var(--ink-2); padding: 4px 0; }
+.ev-more[open] { display: grid; gap: 10px; }
+.ev-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ev-stats > div { display: grid; gap: 2px; padding: 10px; border-radius: 10px; background: var(--hover); min-width: 0; overflow-wrap: anywhere; }
+.ev-stats b { font-size: 17px; }
+.ev-person-card h3 { font-size: 14px; color: var(--ink-3); margin: 14px 0 6px; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .ev-row { grid-template-columns: auto minmax(0, 1fr); }
+  .ev-row .ev-money { grid-column: 2; justify-self: start; }
+  .ev-stats > div { padding: 8px; } .ev-stats b { font-size: 15px; }
+  .cal-add-ev { margin-left: auto; }
+}
+.ev-set-part { display: grid; gap: 8px; padding-top: 6px; }
+.ev-set-part h3 { margin: 6px 0 0; font-size: 15px; }
+.ev-steps { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; color: var(--ink-2); font-size: 14px; overflow-wrap: anywhere; }
+.ev-url { overflow-wrap: anywhere; }
+.ev-pick .chip, .ev-card-people .chip { min-height: 32px; padding: 4px 12px; font-size: 14px; }
+.ev-kind { min-height: 34px; }

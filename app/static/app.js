@@ -1001,6 +1001,7 @@ async function recordEntry(m) {
   if (!made.queued && typeof tipCheck === 'function') tipCheck('saved', { type: m.type, category: m.category, note: m.note, amount: m.amount, save_tpl: !!m.save_tpl, repeat: !!m.repeat, advance: m.advance, account_id: m.account_id, to_account_id: m.to_account_id });
   Object.assign(m, { amount: '', to_amount: '', note: '', category: '', tags: pinnedTags(), time: '', advance: '', counterparty: '', due: '', auto_settle: '', no_budget: false, no_stats: false, save_tpl: false, tpl_ask: false, repeat: false });
   watchSync();
+  return made;                                             // 1.77.0: the event card links the new entry to the event
   return made;
 }
 
@@ -1113,6 +1114,7 @@ async function viewOverview(view) {
     goals: () => (typeof goalsBlock === 'function' ? goalsBlock() : null),
     networth: () => (typeof netWorthTrend === 'function' ? netWorthTrend({ compact: true }) : null),
     reminders: () => [recurringBanner(), owedBanner(), inboxBanner()],
+    events: () => (typeof eventsBlock === 'function' ? eventsBlock() : null),
     tiles: () => overviewTiles(),
     budget: () => budgetCard(),
     accounts: () => homeAccounts(ov, base),
@@ -1827,7 +1829,7 @@ function importReportDialog(rep, title = '匯入完成') {
 const SETTINGS_GROUPS = [
   ['外觀', ['外觀'], '主題 顏色 配色 隱藏 金額 眼睛 上次 記住 頁面 開啟 啟動 提示 說明 教學'],
   ['帳務', ['類別', '分類規則', '幣別與匯率', '定期交易'], '類別 分類規則 自動 規則 匯率 幣別 主要幣別 固定 訂閱 房租'],
-  ['同步', ['手機連線', '這支手機', 'Google 試算表', '離線模式', 'AI 連線'], 'sheets google 同步 金鑰 試算表 手機 tailscale 離線 ai claude chatgpt mcp 人工智慧 助理 連接器'],
+  ['同步', ['手機連線', '這支手機', 'Google 試算表', '行事曆', '離線模式', 'AI 連線'], 'sheets google 同步 金鑰 試算表 手機 tailscale 離線 ai claude chatgpt mcp 人工智慧 助理 連接器 行事曆 日曆 訂閱 iphone google calendar 提醒 通知'],
   ['快速記帳', ['快速記帳', '自動記帳（待確認）'], '快速記帳 網址 連結 捷徑 shortcut 主畫面 iphone android qr code 書籤 待確認 自動記帳 背面輕點 apple pay 交易 自動化 收件匣'],
   ['資料', ['匯入資料', '匯出與備份', '備份與匯出', 'PIN 鎖', '危險區'], '匯入 匯出 csv 備份 還原 pin 密碼 鎖 清除 刪除'],
   ['關於', ['分享給其他人', '軟體更新', '發佈新版本', '意見回饋', '程式位置', '診斷紀錄', '關於這個版本', '切換版本'], '程式位置 資料夾 捷徑 路徑 分享 朋友 其他人 下載 用戶版 qr code 網址 版本 更新 回饋 意見 診斷 紀錄 錯誤 閃退 當機 卡頓 記憶體 開機 自動啟動 結束 關閉'],
@@ -2172,6 +2174,7 @@ async function settingsBody(view) {
   { const us = updateSection(); if (us) view.append(us); }
   { const op = typeof ownerPublishSection === 'function' ? ownerPublishSection() : null; if (op) view.append(op); }      // 1.72.2: owner's copy
   { const ms = modeSection(); if (ms) view.append(ms); }
+  { const cs = typeof calendarSection === 'function' ? calendarSection() : null; if (cs) view.append(cs); }     // 1.77.0 — 行事曆 (app-events.js)
   { const ai = typeof aiSection === 'function' ? aiSection() : null; if (ai) view.append(ai); }     // 1.75.0 — AI 連線 (app-ai.js)
   { const fs = feedbackSection(); if (fs) view.append(fs); }
   { const ps = typeof programSection === 'function' ? programSection() : null; if (ps) view.append(ps); }     // 1.76.3 — 程式位置 (app-mode.js)

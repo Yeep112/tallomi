@@ -70,6 +70,7 @@ const LOC_LOG = [['POST', /^\/api\/transactions$/], ['PUT', /^\/api\/transaction
   ['POST', /^\/api\/icon-library$/], ['DELETE', /^\/api\/icon-library$/],
   ['POST', /^\/api\/templates$/], ['PUT', /^\/api\/templates\/order$/], ['PUT', /^\/api\/templates\/\d+$/], ['DELETE', /^\/api\/templates\/\d+$/],
   ['POST', /^\/api\/inbox(\/remove|\/clear)?$/], ['POST', /^\/api\/bills$/], ['PUT', /^\/api\/bills\/\d+$/], ['DELETE', /^\/api\/bills\/\d+$/],
+  ['POST', /^\/api\/events$/], ['PUT', /^\/api\/events\/\d+$/], ['DELETE', /^\/api\/events\/\d+$/], ['POST', /^\/api\/events\/\d+\/(link|unlink)$/],
   ['POST', /^\/api\/recurring$/], ['PUT', /^\/api\/recurring\/\d+$/], ['DELETE', /^\/api\/recurring\/\d+$/], ['POST', /^\/api\/recurring\/\d+\/active$/],
   ['PUT', /^\/api\/cat-rules$/], ['POST', /^\/api\/cat-rules\/apply$/], ['POST', /^\/api\/frequent\/(hide|restore)$/],
   ['POST', /^\/api\/exchange$/], ['POST', /^\/api\/invest\/trades$/], ['PUT', /^\/api\/invest\/trades\/\d+$/], ['POST', /^\/api\/invest\/trades\/delete$/], ['DELETE', /^\/api\/invest\/trades\/\d+$/],
@@ -281,7 +282,7 @@ window.addEventListener('offline', () => updateLocBar());
 
 // Numbers made on the copy (new entries, accounts, templates...) differ from the computer's: the computer's answer to each creation is remembered, and later
 // changes that mention that number are redirected. Each kind of thing has its own list of numbers.
-const LOC_KIND = { transactions: 'tx', advances: 'tx', accounts: 'acc', templates: 'tpl', bills: 'bill', recurring: 'rec', exchange: 'tx' };
+const LOC_KIND = { transactions: 'tx', advances: 'tx', accounts: 'acc', templates: 'tpl', bills: 'bill', recurring: 'rec', exchange: 'tx', events: 'ev' };
 // What kind of thing a path is about, and the path's own number (if it has one): /api/transactions/7, /api/invest/trades/3 ...
 function locPathInfo(path) {
   let m = /^\/api\/invest\/(trades|securities)(?:\/(\d+))?/.exec(path);

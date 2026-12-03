@@ -241,7 +241,7 @@ function programBackups(p) {
 const PROG_STALE = {
   site: (x) => ['舊的網站複製', '發佈現在用旁邊的 tallomi-site，這個資料夾沒有用到。'],
   program: (x) => [`另一份 Tallomi 程式${x.version ? `（${x.version}）` : ''}`, '桌面捷徑、開機啟動和收更新都不是用它，裡面的檔案不會再更新。'],
-  download: (x) => [`從下載頁安裝的舊版本${x.version ? `（${x.version}）` : ''}`, '可以雙擊程式資料夾裡的 remove_download_copy.bat 移除。'],
+  download: (x) => [`從下載頁安裝的舊版本${x.version ? `（${x.version}）` : ''}`, '可以直接按「移除這個舊版本」：會關掉它、拿掉它的捷徑和「設定 → 應用程式」裡的項目，再刪除資料夾。你的帳本和你自己的版本都不會動。'],
 };
 function programStale(p) {
   const list = (p && p.stale) || [];
@@ -255,6 +255,34 @@ function programStale(p) {
         h('code', { class: 'prog-path' }, x.path),
         h('div', null, h('b', null, what), x.when ? h('span', { class: 'muted', style: 'white-space:nowrap' }, `　最後更動 ${x.when}`) : null),
         why ? h('div', { class: 'hint' }, why) : null,
-        h('div', { class: 'prog-btns' }, h('button', { class: 'btn', onclick: () => progOpen(x.path) }, '開啟位置')));
+        h('div', { class: 'prog-btns' }, h('button', { class: 'btn', onclick: () => progOpen(x.path) }, '開啟位置'),
+          x.kind === 'download' ? h('button', { class: 'btn danger', id: 'prog-remove-download', onclick: (e) => progRemoveDownload(e, x) }, '移除這個舊版本') : null));
     }));
+}
+
+// 1.76.6 — the copy installed from the download page is removed right here (the server runs remove_download_copy.ps1 -Yes)
+async function progRemoveDownload(e, x) {
+  const ok = await confirmBox({ title: '移除從下載頁安裝的舊版本？',
+    message: h('div', null,
+      h('p', { style: 'margin:0 0 8px' }, '會移除：', h('code', { class: 'prog-path' }, x.path)),
+      h('p', { class: 'muted', style: 'margin:0' }, '如果它正在執行會先關掉，也會拿掉它的捷徑和「設定 → 應用程式」裡的項目。你的帳本和你自己的版本都不會動，桌面捷徑會開你自己的版本。')),
+    confirmLabel: '移除', danger: true });
+  if (!ok) return;
+  const btn = e.target;
+  btn.disabled = true;
+  const was = btn.textContent;
+  btn.textContent = '移除中…';
+  try {
+    const r = await api('POST', '/api/program/remove-download', {});
+    toast(r.gone ? '已移除從下載頁安裝的舊版本' : '已移除；還有幾個檔案正在使用，幾秒後會自動刪掉');
+    const item = btn.closest('.prog-stale-item'), box = btn.closest('.prog-stale');
+    item.remove();
+    const left = box.querySelectorAll('.prog-stale-item').length;
+    if (!left) box.remove();
+    else box.querySelector('b').textContent = `沒在用的舊資料夾：${left} 個`;
+  } catch (err) {
+    fail(err);
+    btn.disabled = false;
+    btn.textContent = was;
+  }
 }
