@@ -275,53 +275,169 @@ function rdRange(ctx) {
   if (ctx.month) return [`${ctx.year}-${pad(ctx.month)}-01`, `${ctx.year}-${pad(ctx.month)}-${pad(new Date(ctx.year, ctx.month, 0).getDate())}`];
   return [`${ctx.year}-01-01`, `${ctx.year}-12-31`];
 }
-async function openReportDetail(g, ctx, members = null) {
+function rdQuery(g, ctx, members) {
   const qs = new URLSearchParams({ year: ctx.year, group_by: ctx.group_by, kind: ctx.kind, label: g.label });
   if (ctx.month) qs.set('month', ctx.month);
   if (ctx.from) { qs.set('from', ctx.from); qs.set('to', ctx.to); }
   (members || g.members || []).forEach((m) => qs.append('member', m));
+  return qs;
+}
+// 1.77.7: a redraw skips the parts that are not there (they used to show up as the word "null")
+function rdFill(el, parts) { el.replaceChildren(...parts.filter((x) => x != null && x !== false)); }
+async function openReportDetail(g, ctx, members = null) {
+  let qs = rdQuery(g, ctx, members);
   let d;
   try { d = await api('GET', `/api/reports/detail?${qs}`); } catch (e) { fail(e); return; }
-  const box = h('div', { class: 'rd' }, ...rdParts(d, g, ctx, members));
+  // 1.77.6: 兩段比較 opens one card for both periods — a switch on top
+  let cur = ctx, curG = g;
+  // 1.77.7: the small bars stay as they were first drawn; tapping one shows that month (year, stretch) in the same card
+  let bars = { series: d.series, at: null }, home = null;
+  const opt = () => ({ series: bars.series, at: bars.at, pick });
+  const sw = ctx.periods ? h('div', { class: 'seg rd-periods', role: 'group', 'aria-label': '看哪一段期間' }) : null;
+  const body = h('div', { class: 'rd-body' }, ...rdParts(d, g, ctx, members, opt()));
+  const box = h('div', { class: 'rd' }, sw, body);
+  const paintSw = () => sw && sw.replaceChildren(...ctx.periods.map((p) => h('button', { type: 'button', 'data-period': p.key, 'aria-pressed': String(p.key === cur.period),
+    onclick: () => { if (p.key !== cur.period) show(p.key); } }, h('span', null, p.name), h('small', { class: 'muted' }, rSpanText(p)))));
+  let token = 0;
+  async function show(key) {
+    const p = ctx.periods.find((x) => x.key === key);
+    const my = ++token;
+    cur = { ...ctx, period: key, from: p.from, to: p.to, year: p.year, share: p.share, vs: p.other };
+    curG = { label: g.label, total: 0, members: p.members };
+    paintSw();
+    await fetchShow(my, true);
+  }
+  async function fetchShow(my, fresh) {
+    qs = rdQuery(curG, cur, members);
+    body.classList.add('rd-loading');
+    try {
+      const nd = await api('GET', `/api/reports/detail?${qs}`);
+      if (my === token && dlg.open) { if (fresh) { bars = { series: nd.series, at: null }; home = null; } rdFill(body, rdParts(nd, curG, cur, members, opt())); }
+    } catch (e) { if (my === token) fail(e); }
+    if (my === token) body.classList.remove('rd-loading');
+  }
+  function pick(k) {
+    const my = ++token;
+    if (!home) home = { ...cur };                                  // what the card showed before the first tap on a bar
+    const last = bars.series[bars.series.length - 1].key;
+    if (k === last) { cur = { ...home }; home = null; bars.at = null; }
+    else {
+      let span;
+      if (k.includes('~')) { const [a, b] = k.split('~'); span = { from: a, to: b, year: Number(a.slice(0, 4)), month: 0 }; }
+      else if (k.length === 7) span = { from: '', to: '', year: Number(k.slice(0, 4)), month: Number(k.slice(5)) };
+      else span = { from: '', to: '', year: Number(k), month: 0 };
+      cur = { ...home, ...span, share: null, vs: null, period: null };
+      bars.at = k;
+    }
+    paintSw();
+    fetchShow(my, false);
+  }
+  paintSw();
   const dlg = openDialog({ title: `${g.label}${ctx.group_by !== 'category' ? `（${RD_GROUP[ctx.group_by]}）` : ''}`, wide: true, body: box });
   // 1.77.2: after a change made from inside (edit one, change the category of the ticked ones, delete), the entries and numbers follow
   let busy = false;
   const again = async () => {
     if (busy || !dlg.open) return;
     busy = true;
-    try { const nd = await api('GET', `/api/reports/detail?${qs}`); if (dlg.open) box.replaceChildren(...rdParts(nd, g, ctx, members)); } catch (e) { /* keeps what it showed */ }
+    try { const nd = await api('GET', `/api/reports/detail?${qs}`); if (dlg.open) rdFill(body, rdParts(nd, curG, cur, members, opt())); } catch (e) { /* keeps what it showed */ }
     busy = false;
   };
   window.addEventListener('tallomi:refreshed', again);
   dlg.addEventListener('close', () => window.removeEventListener('tallomi:refreshed', again));
   return dlg;
 }
-function rdParts(d, g, ctx, members) {
+// 1.77.7 — 收支趨勢: tap a day (or a month) to see what came in and went out then; ‹ › to the one before or after
+const TR_WD = ['日', '一', '二', '三', '四', '五', '六'];
+function trRange(label) {
+  if (label.length === 10) return { from: label, to: label };
+  const [y, m] = label.split('-').map(Number);
+  return { from: `${label}-01`, to: `${label}-${pad(new Date(y, m, 0).getDate())}` };
+}
+function trTitle(label) {
+  if (label.length === 7) return `${label.slice(0, 4)} 年 ${+label.slice(5)} 月`;
+  const d = new Date(+label.slice(0, 4), +label.slice(5, 7) - 1, +label.slice(8));
+  return `${label.slice(0, 4) === String(new Date().getFullYear()) ? '' : label.slice(0, 4) + '/'}${+label.slice(5, 7)}/${+label.slice(8)}（${TR_WD[d.getDay()]}）`;
+}
+function openTrendPoint(d, i) {
+  let at = i, token = 0;
+  const base = d.base, daily = d.labels[0].length === 10;
+  const nav = h('div', { class: 'tr-nav' });
+  const body = h('div', { class: 'rd-body' });
+  const dlg = openDialog({ title: daily ? '這一天的收支' : '這個月的收支', wide: true, body: h('div', { class: 'rd tr' }, nav, body) });
+  const go = (k) => { if (k >= 0 && k < d.labels.length) { at = k; show(); } };
+  async function show() {
+    const my = ++token, label = d.labels[at], rg = trRange(label);
+    nav.replaceChildren(
+      h('button', { class: 'btn sm', type: 'button', id: 'tr-prev', 'aria-label': daily ? '前一天' : '前一個月', disabled: at === 0, onclick: () => go(at - 1) }, '‹'),
+      h('b', { class: 'tr-title' }, trTitle(label)),
+      h('button', { class: 'btn sm', type: 'button', id: 'tr-next', 'aria-label': daily ? '後一天' : '後一個月', disabled: at === d.labels.length - 1, onclick: () => go(at + 1) }, '›'));
+    body.classList.add('rd-loading');
+    let tr, list;
+    try {
+      [tr, list] = await Promise.all([api('GET', `/api/reports/trend?from=${rg.from}&to=${rg.to}`),
+        api('GET', `/api/transactions?from=${rg.from}&to=${rg.to}&limit=500&transfers=${d.with_transfers ? 1 : 0}`)]);
+    } catch (e) { if (my === token) { body.classList.remove('rd-loading'); fail(e); } return; }
+    if (my !== token || !dlg.open) return;
+    const inc = tr.income.reduce((t, v) => t + v, 0), exp = tr.expense.reduce((t, v) => t + v, 0), net = inc - exp;
+    const ex = new Set((S.st.prefs && S.st.prefs.report_exclude) || []);
+    const counted = (t) => t.type === 'income' || t.type === 'expense' || (t.type === 'transfer' && d.with_transfers);
+    const items = list.items.filter((t) => counted(t) && !ex.has(t.category));
+    const left = list.items.length - items.length;
+    body.replaceChildren(...[
+      h('div', { class: 'rd-stats' },
+        h('div', null, h('span', { class: 'muted' }, '收入'), h('b', { class: 'num pos' }, num(inc, base))),
+        h('div', null, h('span', { class: 'muted' }, '支出'), h('b', { class: 'num neg' }, num(exp, base))),
+        h('div', null, h('span', { class: 'muted' }, '淨額'), h('b', { class: 'num ' + (net > 0 ? 'pos' : net < 0 ? 'neg' : '') }, num(net, base, true)))),
+      h('div', { class: 'rd-acts' }, h('button', { class: 'btn', type: 'button', id: 'tr-all', onclick: () => {
+        S.txf = { ...S.txf, account_id: '', limit: TX_PAGE, back: null, type: '', q: '', tag: '', category: '', from: rg.from, to: rg.to };
+        dlg.close(); location.hash = '#/transactions';
+      } }, daily ? '到交易頁看這天' : '到交易頁看這個月')),
+      h('h3', { class: 'rd-h' }, `${items.length} 筆`),
+      items.length ? pickableList(items) : h('div', { class: 'empty' }, daily ? '這天沒有收支' : '這個月沒有收支'),
+      left ? h('p', { class: 'hint' }, `另有 ${left} 筆不算進收支（${d.with_transfers ? '' : '轉帳、'}歸零調整或報表不算的類別），到交易頁可以看到。`) : null,
+      list.total > list.items.length ? h('p', { class: 'hint' }, `只列出最近 ${list.items.length} 筆，其餘到交易頁看。`) : null].filter(Boolean));
+    body.classList.remove('rd-loading');
+  }
+  const again = () => { if (dlg.open) show(); };
+  window.addEventListener('tallomi:refreshed', again);
+  dlg.addEventListener('close', () => window.removeEventListener('tallomi:refreshed', again));
+  dlg.addEventListener('keydown', (e) => { if (e.target.closest('input, textarea, select')) return; if (e.key === 'ArrowLeft') go(at - 1); else if (e.key === 'ArrowRight') go(at + 1); });
+  show();
+  return dlg;
+}
+function rdParts(d, g, ctx, members, opt = null) {
   const base = d.base, word = ctx.kind === 'income' ? '收入' : '支出';
   const look = ctx.group_by === 'category' && g.label !== '其他' ? (g.label === '轉帳' ? typeChip('transfer') : catChip(g.label)) : null;
-  const ch = d.change;
+  // 1.77.6: from 兩段比較 the change is against the other period, not the stretch just before
+  const ch = ctx.vs ? (ctx.vs.total ? (d.total - ctx.vs.total) / ctx.vs.total : null) : d.change;
+  const prevTotal = ctx.vs ? ctx.vs.total : d.prev;
   const chTone = ch == null ? '' : (ctx.kind === 'expense' ? (ch > 0 ? 'neg' : 'pos') : (ch > 0 ? 'pos' : 'neg'));
-  const prevName = ctx.from ? '前一段' : ctx.month ? '上個月' : '去年';
+  const prevName = ctx.vs ? ctx.vs.name : ctx.from ? '前一段' : ctx.month ? '上個月' : '去年';
   const stats = h('div', { class: 'rd-stats' },
     h('div', null, h('span', { class: 'muted' }, '平均每筆'), h('b', { class: 'num' }, num(rdRound(d.avg_item), base))),
     h('div', null, h('span', { class: 'muted' }, '平均每天'), h('b', { class: 'num' }, d.days ? num(rdRound(d.avg_day), base) : '—')),
-    h('div', null, h('span', { class: 'muted' }, `比${prevName}`), h('b', { class: 'num ' + chTone }, ch == null ? (d.prev ? '—' : '新的') : `${ch > 0 ? '+' : ''}${Math.round(ch * 100)}%`),
-      h('small', { class: 'muted' }, `${prevName} ${num(d.prev, base)}`)));
-  const peak = Math.max(1, ...d.series.map((x) => x.total));
-  const bars = h('div', { class: 'rd-bars', role: 'img', 'aria-label': `${ctx.from ? '前面幾段同樣長的期間' : ctx.month ? '近 6 個月' : '近 5 年'}：${d.series.map((x) => `${x.key} ${num(x.total, base)}`).join('，')}` },
-    d.series.map((x, i) => h('div', { class: 'rd-bar' + (i === d.series.length - 1 ? ' cur' : ''), title: `${x.key}：${num(x.total, base)} ${base}` },
+    h('div', null, h('span', { class: 'muted' }, `比${prevName}`), h('b', { class: 'num ' + chTone }, ch == null ? (prevTotal ? '—' : d.total ? '新的' : '—') : `${ch > 0 ? '+' : ''}${Math.round(ch * 100)}%`),
+      h('small', { class: 'muted' }, `${prevName} ${num(prevTotal, base)}`)));
+  // 1.77.7: each bar is a button — that month (year, stretch) in this card; the bars stay as first drawn so you can go back
+  const series = (opt && opt.series) || d.series;
+  const selKey = (opt && opt.at) || series[series.length - 1].key;
+  const kLabel = (k) => (k.includes('~') ? k.slice(5, 10).replace('-', '/') : k.length === 7 ? `${+k.slice(5)}月` : k);
+  const peak = Math.max(1, ...series.map((x) => x.total));
+  const bars = h('div', { class: 'rd-bars', role: 'group', 'aria-label': `${series[0].key.includes('~') ? '前面幾段同樣長的期間' : series[0].key.length === 7 ? '近 6 個月' : '近 5 年'}：點一條看那段的明細` },
+    series.map((x) => { const on = x.key === selKey; return h('button', { type: 'button', class: 'rd-bar' + (on ? ' cur' : ''), 'data-key': x.key, 'aria-pressed': String(on),
+      title: `${x.key.replace('~', '–')}：${num(x.total, base)} ${base}`, 'aria-label': `${kLabel(x.key)} ${num(x.total, base)}，看明細`, onclick: () => { if (!on && opt && opt.pick) opt.pick(x.key); } },
       h('span', { class: 'rd-bar-v' }, x.total ? num(x.total, base) : ''),
-      h('i', { style: `height:${Math.max(2, Math.round(x.total / peak * 64))}px;${i === d.series.length - 1 ? `background:${ctx.color || 'var(--primary)'}` : ''}` }),
-      h('span', { class: 'rd-bar-k' }, ctx.from ? x.key.slice(5, 10).replace('-', '/') : ctx.month ? `${+x.key.slice(5)}月` : x.key))));
+      h('i', { style: `height:${Math.max(2, Math.round(x.total / peak * 64))}px;${on ? `background:${ctx.color || 'var(--primary)'}` : ''}` }),
+      h('span', { class: 'rd-bar-k' }, kLabel(x.key))); }));
   const parts = [
     h('div', { class: 'rd-head' }, look, h('div', null,
       h('div', null, h('b', { class: 'num rd-total' }, num(d.total, base)), h('span', { class: 'ccy' }, base)),
-      h('div', { class: 'muted' }, `${rdPeriod(ctx)}・佔${word} ${(ctx.share * 100).toFixed(1)}%・${d.count} 筆`))),
+      h('div', { class: 'muted' }, `${rdPeriod(ctx)}${ctx.share == null ? '' : `・佔${word} ${(ctx.share * 100).toFixed(1)}%`}・${d.count} 筆`))),
     stats, bars];
   if (d.by_member && d.by_member.length) {
     parts.push(h('h3', { class: 'rd-h' }, `「其他」包含 ${d.by_member.length} 項`),
       h('div', { class: 'rd-members' }, d.by_member.map((m) => h('button', { type: 'button', class: 'rd-member', onclick: (e) => { e.target.closest('dialog').close();
-        openReportDetail({ label: m.label, total: m.total }, { ...ctx, share: m.total / (d.total || 1) * ctx.share, hidden: null, toggle: null }, [m.label]); } },
+        openReportDetail({ label: m.label, total: m.total }, { ...ctx, periods: null, vs: null, share: m.total / (d.total || 1) * ctx.share, hidden: null, toggle: null }, [m.label]); } },
         h('span', null, m.label), h('b', { class: 'num' }, num(m.total, base))))));
   }
   parts.push(h('h3', { class: 'rd-h' }, `${d.count} 筆明細`),

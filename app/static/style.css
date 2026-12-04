@@ -1805,3 +1805,57 @@ button.vs-row:hover { background: var(--hover); }
 }
 .vs-pick { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 14px; }
 .vs-table-box { margin-top: 18px; }
+
+/* 1.77.6 — 兩段比較: pick a month or a year; one detail card for both periods */
+.vs-month { display: flex; align-items: center; gap: 4px; padding-bottom: 2px; }
+.vs-month select { width: auto; }
+.vs-step { min-width: 34px; min-height: 34px; padding: 0 8px; font-size: 18px; line-height: 1; }
+.rd-body { display: grid; gap: 12px; transition: opacity .15s; }
+.rd-body.rd-loading { opacity: .5; }
+.rd-periods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rd-periods button { display: grid; gap: 1px; justify-items: center; padding: 6px 10px; min-height: 44px; }
+.rd-periods small { font-size: 11px; }
+/* 1.77.6 — 投資占比: one stock's detail */
+tr.inv-open { cursor: pointer; }
+tr.inv-open:hover td, tr.inv-open:focus-visible td { background: var(--hover); }
+.hd-dot { width: 14px; height: 14px; flex: 0 0 auto; }
+.hd-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hd-curve-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.hd-canvas { position: relative; height: 240px; }
+.hd-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin-top: 6px; }
+.hd-key { display: inline-flex; align-items: center; gap: 5px; }
+.hd-key i { font-style: normal; display: inline-block; }
+.hd-k-line { width: 16px; height: 2px; background: #2F6F8F; }
+.hd-k-dash { width: 16px; border-top: 2px dashed #8A8F98; }
+.hd-k-up { color: #B8322A; font-size: 11px; }
+.hd-k-down { color: #1B7A4B; font-size: 11px; }
+.hd-table td small { font-size: 11px; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .hd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hd-canvas { height: 200px; }
+  .vs-month { flex: 1 0 100%; }
+  .vs-month select { flex: 1 1 0; min-width: 0; }
+}
+.hd-table th, .hd-table td { white-space: nowrap; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .hd-table th, .hd-table td { padding: 8px 8px; font-size: 13px; }
+}
+.vs-side:has(.vs-month) { flex: 1 0 100%; }
+
+/* 1.77.7 — 收支趨勢: one day's (or month's) entries; investment detail: price or holding value */
+.tr-hint { margin: 2px 0 6px; }
+.tr-nav { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.tr-nav .btn { min-width: 40px; min-height: 36px; font-size: 18px; line-height: 1; }
+.tr-title { font-size: 17px; min-width: 9em; text-align: center; }
+.hd-curve-head .rd-h { flex: 1 1 auto; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .hd-curve-head .rd-h { flex: 1 0 100%; }
+  .hd-curve-head .seg { flex: 1 1 0; min-width: 0; display: flex; }
+  .hd-curve-head .seg button { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; }
+}
+.rd, .rd-body { grid-template-columns: minmax(0, 1fr); }       /* a wide table scrolls inside the card instead of widening it */
+/* 1.77.7 — the small bars in a detail card are buttons (tap: that month); no text selection or callout on a long press */
+.rd-bars { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button.rd-bar { background: none; border: 0; padding: 4px 0 2px; margin: 0; font: inherit; color: inherit; cursor: pointer; border-radius: 8px; -webkit-tap-highlight-color: transparent; }
+button.rd-bar:hover:not(.cur) i, button.rd-bar:focus-visible i { background: var(--ink-3); }
+button.rd-bar:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }

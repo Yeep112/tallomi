@@ -536,6 +536,9 @@ async function drawInvestShare(out, r) {
   out.append(h('div', { class: 'chart-box', style: 'margin-top:14px' },
     h('h2', null, `投資占比　依${what}`, h('span', { class: 'total' }, num(total, base), h('span', { class: 'ccy' }, base))),
     h('div', { class: 'chart-wrap' }, cv)));
+  // 1.77.6: a slice, a bar or a row opens that stock's detail
+  const openAt = (list) => (evt, els) => { if (els && els[0] && list[els[0].index]) openHoldingDetail(list[els[0].index], { board, total, by, base }); };
+  const pointer = (evt, els) => { const t = evt && evt.native && evt.native.target; if (t) t.style.cursor = els && els.length ? 'pointer' : ''; };
   const tip = { callbacks: { label: (c) => { const x = rows[c.dataIndex]; return ` ${num(x.amt, base)} ${base}（${pct(x.amt).toFixed(2)}%）`; },
     afterLabel: (c) => { const x = rows[c.dataIndex]; return [`${x.p.symbol}　${isHidden() ? HIDDEN : +x.p.shares.toFixed(4)} 股`]; } } };
   if (r.shareKind === 'pie') {
@@ -548,10 +551,11 @@ async function drawInvestShare(out, r) {
       ctx.restore(); } };
     mkChart(cv, { type: 'doughnut', plugins: [centerText], data: { labels: rows.map((x) => `${x.label}　${pct(x.amt).toFixed(1)}%`), datasets: [{ data: rows.map((x) => x.amt), backgroundColor: rows.map((x) => x.color), borderColor: css('--surface'), borderWidth: 2 }] },
       options: { maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'right' }, tooltip: tip },
-        onHover: (e, els, chart) => { const i = els.length ? els[0].index : center.i; if (i !== center.i) { center.i = i; chart.draw(); } } } });
+        onClick: openAt(rows),
+        onHover: (e, els, chart) => { pointer(e, els); const i = els.length ? els[0].index : center.i; if (i !== center.i) { center.i = i; chart.draw(); } } } });
   } else {
     mkChart(cv, { type: 'bar', data: { labels: rows.map((x) => x.label), datasets: [{ data: rows.map((x) => x.amt), backgroundColor: rows.map((x) => x.color), borderRadius: 3 }] },
-      options: { maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false }, tooltip: tip },
+      options: { maintainAspectRatio: false, indexAxis: 'y', onClick: openAt(rows), onHover: pointer, plugins: { legend: { display: false }, tooltip: tip },
         scales: { x: { ticks: { callback: (v) => (isHidden() ? '' : v) } } } } });
   }
   // profit or loss of each stock (an estimate until sold)
@@ -561,17 +565,157 @@ async function drawInvestShare(out, r) {
     out.append(h('div', { class: 'chart-box', style: 'margin-top:14px' }, h('h2', null, '各股損益試算（預估，賣出後才算實際）'), h('div', { class: 'chart-wrap' }, cv2)));
     const colorOf = (v) => (isHidden() ? css('--ink-3') : v >= 0 ? '#B8322A' : '#1B7A4B');
     mkChart(cv2, { type: 'bar', data: { labels: known.map((x) => x.label), datasets: [{ data: known.map((x) => x.pnl), backgroundColor: known.map((x) => colorOf(x.pnl)), borderRadius: 3 }] },
-      options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => { const x = known[c.dataIndex]; return ` ${num(x.pnl, base, true)} ${base}（${invPct(x.cost ? x.pnl / x.cost : null)}）`; } } } },
+      options: { maintainAspectRatio: false, onClick: openAt(known), onHover: pointer, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => { const x = known[c.dataIndex]; return ` ${num(x.pnl, base, true)} ${base}（${invPct(x.cost ? x.pnl / x.cost : null)}）`; } } } },
         scales: { y: { ticks: { callback: (v) => (isHidden() ? '' : v) } } } } });
   }
-  out.append(h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '明細')),
+  out.append(h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '明細'), h('span', { class: 'hint' }, '點一列、扇形或長條，看這檔的買賣、每批成本、股利和走勢')),
     h('div', { class: 'tablewrap' }, h('table', { class: 'ledger' },
       h('thead', null, h('tr', null, h('th', null, '股票'), h('th', { class: 'r' }, `占比（依${by === 'cost' ? '成本' : '市值'}）`), h('th', { class: 'r' }, '庫存市值（預估）'), h('th', { class: 'r' }, '付出成本'), h('th', { class: 'r' }, '損益試算'), h('th', { class: 'r' }, '報酬率'))),
-      h('tbody', null, rows.map((x) => h('tr', null,
+      h('tbody', null, rows.map((x) => h('tr', { class: 'inv-open', tabindex: '0', role: 'button', 'aria-label': `看 ${x.label} 的明細`, 'data-symbol': x.p.symbol,
+        onclick: () => openHoldingDetail(x, { board, total, by, base }), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openHoldingDetail(x, { board, total, by, base }); } } },
         h('td', { class: 'name' }, h('span', { class: 'share-dot', style: `background:${x.color}` }), x.label, h('span', { class: 'hint' }, `　${x.p.symbol}`)),
         h('td', { class: 'r' }, `${pct(x.amt).toFixed(2)}%`), h('td', { class: 'r' }, x.val == null ? '—' : num(x.val, base)), h('td', { class: 'r' }, num(x.cost, base)),
         h('td', { class: 'r' }, x.pnl == null ? '—' : h('span', { class: 'num tw' + twTone(x.pnl) }, num(x.pnl, base, true))),
         h('td', { class: 'r' }, x.pnl == null || !x.cost ? '—' : h('span', { class: 'tw' + twTone(x.pnl) }, invPct(x.pnl / x.cost)))))),
       h('tfoot', null, h('tr', null, h('td', { class: 'name' }, '合計'), h('td', { class: 'r' }, '100%'), h('td', { class: 'r' }, rows.some((x) => x.val == null) ? '' : num(rows.reduce((t, x) => t + x.val, 0), base)),
         h('td', { class: 'r' }, num(rows.reduce((t, x) => t + x.cost, 0), base)), h('td', { class: 'r' }, ''), h('td', { class: 'r' }, '')))))));
+}
+
+
+// ---- 1.77.6 報表 → 投資占比 → 一檔的明細 ------------------------------------------------------------------
+// What you would want to know about one stock you hold: what it is worth and what it made, the price curve with your
+// average cost and your buys and sells on it, every batch still held, every trade and the dividends.
+const HD_RANGES = [['3mo', '三個月'], ['1y', '一年'], ['5y', '五年']];
+function hdDate(t) { return String(t || '').slice(0, 10).replace(/-/g, '/'); }
+function openHoldingDetail(x, { board, total, by, base }) {
+  const p = x.p, ccy = p.currency, pct = total ? x.amt / total * 100 : 0;
+  // 1.77.7: what the board already has shows at once; the whole history of this stock (every trade and dividend, and the
+  // shares and cost after every trade) comes from /api/invest/holding and replaces it
+  let trades = (board.trades || []).filter((t) => t.account_id === p.account_id);
+  let divs = (board.dividends || []).filter((d) => d.account_id === p.account_id);
+  let timeline = null, full = false;
+  const stat = (label, value, sub, tone = '') => h('div', null, h('span', { class: 'muted' }, label), h('b', { class: 'num' + tone }, value), sub ? h('small', { class: 'muted' }, sub) : null);
+  const head = h('div', { class: 'rd-head' }, h('span', { class: 'share-dot hd-dot', style: `background:${x.color}` }), h('div', null,
+    h('div', null, h('b', { class: 'num rd-total' }, x.val == null ? '—' : num(x.val, base)), h('span', { class: 'ccy' }, base)),
+    h('div', { class: 'muted' }, `${p.symbol}・佔投資 ${pct.toFixed(2)}%（依${by === 'cost' ? '成本' : '市值'}）・${isHidden() ? HIDDEN : +p.shares.toFixed(4)} 股`)));
+  const stats = h('div', { class: 'rd-stats hd-stats' });
+  const paintStats = () => stats.replaceChildren(
+    stat('現價', invPrice(p.price), p.day_pct == null ? (p.price_at ? hdDate(p.price_at) : '') : `今日 ${invPct(p.day_pct)}`, twTone(p.day_pct)),
+    stat('平均成本', p.avg_cost == null ? '—' : invPrice(p.avg_cost), `付出 ${num(p.cost, ccy)}`),
+    stat('損益試算', p.pnl == null ? '—' : num(p.pnl, ccy, true), p.ret == null ? '賣出後才算實際' : invPct(p.ret), twTone(p.pnl)),
+    stat('已實現', num(p.realized, ccy, true), trades.some((t) => t.side === 'sell') ? '之前賣出賺賠' : '還沒賣過', twTone(p.realized)),
+    stat('股利（累計）', num(p.dividends, ccy), `近 12 個月 ${num(p.dividends_ttm, ccy)}`),
+    stat('年化報酬', p.xirr == null ? '—' : invPct(p.xirr), p.total_ret == null ? '' : `含已實現 ${invPct(p.total_ret)}`, twTone(p.xirr)));
+  paintStats();
+  // the curve (only the Taiwan market has one): the price, or what the shares you held were worth on each day
+  const fx = p.currency === p.quote_currency ? 1 : (p.gross_value && p.shares && p.price ? p.gross_value / (p.shares * p.price) : null);
+  let chart = null, token = 0, rng = '1y', mode = S.hdMode === 'value' && fx ? 'value' : 'price';
+  const curve = h('div', { class: 'hd-curve' });
+  const modeBar = h('div', { class: 'seg hd-modes', role: 'group', 'aria-label': '走勢圖顯示' });
+  const rangeBar = h('div', { class: 'seg hd-ranges', role: 'group', 'aria-label': '走勢的時間範圍' });
+  const canvasBox = h('div', { class: 'hd-canvas' });
+  const legend = h('div', { class: 'hint hd-legend' });
+  const paintRanges = () => rangeBar.replaceChildren(...HD_RANGES.map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(k === rng), onclick: () => { if (k !== rng) { rng = k; paintRanges(); load(); } } }, l)));
+  const paintModes = () => modeBar.replaceChildren(...[['price', '股價'], ['value', '持有市值']].map(([k, l]) => h('button', { type: 'button', 'data-mode': k, 'aria-pressed': String(k === mode),
+    disabled: k === 'value' && !fx, title: k === 'value' && !fx ? '缺少匯率，算不出市值' : '', onclick: () => { if (k !== mode) { mode = S.hdMode = k; paintModes(); load(); } } }, l)));
+  let holdingP = null;
+  const getHolding = () => (holdingP = holdingP || api('GET', `/api/invest/holding/${p.account_id}`).then((j) => {
+    trades = j.trades; divs = j.dividends; timeline = j.timeline; full = true; return j;
+  }));
+  async function load() {
+    const my = ++token;
+    if (chart) { chart.destroy(); chart = null; }
+    canvasBox.replaceChildren(h('div', { class: 'empty' }, '正在讀取走勢…')); legend.textContent = '';
+    let hist;
+    try {
+      hist = await api('GET', `/api/market/history?symbol=${encodeURIComponent(p.symbol)}&range=${rng}`);
+      if (mode === 'value') await getHolding();
+    } catch (e) {
+      if (my !== token) return;
+      canvasBox.replaceChildren(h('div', { class: 'empty' }, h('b', null, '讀不到走勢資料'), e.message, h('div', null, h('button', { class: 'btn sm', type: 'button', onclick: () => { holdingP = full ? holdingP : null; load(); } }, '重試'))));
+      return;
+    }
+    if (my !== token || !canvasBox.isConnected) return;
+    const pts = hist.points || [];
+    if (!pts.length) { canvasBox.replaceChildren(h('div', { class: 'empty' }, '這段期間沒有走勢資料')); return; }
+    const day = (ts) => mkWhen(ts, 'date').replace(/\//g, '-');
+    const days = pts.map((q) => day(q[0]));
+    const at = (t) => { const d = String(t).slice(0, 10); if (d < days[0]) return -1; const i = days.findIndex((v) => v >= d); return i < 0 ? days.length - 1 : i; };
+    // what you held at the end of each day (the last trade on or before it)
+    let held = null;
+    if (mode === 'value') {
+      const tl = timeline || [];
+      let k = -1;
+      held = days.map((d) => { while (k + 1 < tl.length && tl[k + 1].time.slice(0, 10) <= d) k++; return k < 0 ? null : tl[k]; });
+    }
+    const yOf = (i) => (mode === 'value' ? (held[i] ? held[i].shares * pts[i][1] * fx : null) : pts[i][1]);
+    const marks = (side) => { const a = pts.map(() => null); trades.filter((t) => t.side === side).forEach((t) => { const i = at(t.time); if (i >= 0) a[i] = yOf(i); }); return a; };
+    const buys = marks('buy'), sells = marks('sell');
+    const cv = h('canvas', { role: 'img', 'aria-label': mode === 'value' ? `${x.label} 持有市值走勢，含付出成本和買賣點` : `${x.label} 走勢圖，含平均成本和買賣點` });
+    canvasBox.replaceChildren(cv);
+    const sets = [];
+    if (mode === 'value') {
+      sets.push({ label: '持有市值', data: pts.map((_, i) => yOf(i)), borderColor: '#2F6F8F', backgroundColor: '#2F6F8F18', fill: true, pointRadius: 0, pointHoverRadius: 3, borderWidth: 1.6, tension: 0.08, order: 3 });
+      sets.push({ label: '付出成本', data: held.map((v) => (v ? v.cost : null)), borderColor: '#8A8F98', borderDash: [5, 4], borderWidth: 1.2, pointRadius: 0, fill: false, stepped: true, order: 2 });
+    } else {
+      sets.push({ label: '收盤價', data: pts.map((q) => q[1]), borderColor: '#2F6F8F', backgroundColor: '#2F6F8F18', fill: true, pointRadius: 0, pointHoverRadius: 3, borderWidth: 1.6, tension: 0.08, order: 3 });
+      if (p.avg_cost != null && p.shares > 0) sets.push({ label: '平均成本', data: pts.map(() => p.avg_cost), borderColor: '#8A8F98', borderDash: [5, 4], borderWidth: 1.2, pointRadius: 0, fill: false, order: 2 });
+    }
+    if (buys.some((v) => v != null)) sets.push({ label: '買進', data: buys, showLine: false, pointStyle: 'triangle', pointRadius: 7, pointHoverRadius: 8, backgroundColor: MK_UP, borderColor: '#fff', borderWidth: 1, order: 1 });
+    if (sells.some((v) => v != null)) sets.push({ label: '賣出', data: sells, showLine: false, pointStyle: 'triangle', rotation: 180, pointRadius: 7, pointHoverRadius: 8, backgroundColor: MK_DOWN, borderColor: '#fff', borderWidth: 1, order: 1 });
+    const fmtY = (v) => (mode === 'value' ? num(v, ccy) : invPrice(v));
+    chartDefaults();
+    chart = new Chart(cv, { type: 'line', data: { labels: pts.map((q) => mkWhen(q[0], rng === '5y' || pts[pts.length - 1][0] - pts[0][0] > 200 * 86400 ? 'ym' : 'md')), datasets: sets },
+      options: { maintainAspectRatio: false, animation: false, spanGaps: mode !== 'value', interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { display: false }, tooltip: { filter: (it) => it.raw != null, callbacks: {
+          title: (it) => mkWhen(pts[it[0].dataIndex][0], 'date'),
+          label: (c) => ` ${c.dataset.label} ${fmtY(c.parsed.y)}`,
+          footer: (it) => { if (mode !== 'value') return ''; const hv = held[it[0].dataIndex]; if (!hv || !hv.shares) return ''; const v = hv.shares * pts[it[0].dataIndex][1] * fx;
+            return [`持有 ${isHidden() ? HIDDEN : +hv.shares.toFixed(4)} 股`, `損益 ${num(v - hv.cost, ccy, true)}（${invPct(hv.cost ? (v - hv.cost) / hv.cost : null)}）`]; } } } },
+        scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: window.innerWidth < 500 ? 4 : 6, maxRotation: 0, autoSkipPadding: 16 } },
+          y: { position: 'right', grace: '6%', beginAtZero: mode === 'value', ticks: { callback: (v) => (mode === 'value' && isHidden() ? '' : fmtY(v)) } } } } });
+    const early = trades.filter((t) => String(t.time).slice(0, 10) < days[0]).length;
+    const keys = mode === 'value'
+      ? [h('span', { class: 'hd-key' }, h('i', { class: 'hd-k-line' }), '持有市值（股數 × 當天收盤，未扣賣出費用）'), h('span', { class: 'hd-key' }, h('i', { class: 'hd-k-dash' }), '付出成本')]
+      : [h('span', { class: 'hd-key' }, h('i', { class: 'hd-k-line' }), '收盤價'), p.avg_cost != null && p.shares > 0 ? h('span', { class: 'hd-key' }, h('i', { class: 'hd-k-dash' }), `平均成本 ${invPrice(p.avg_cost)}`) : null];
+    let span = null;
+    if (mode === 'value') {
+      const vals = pts.map((_, i) => yOf(i)).filter((v) => v != null);
+      if (vals.length > 1) span = h('span', null, `這段期間市值從 ${num(vals[0], ccy)} 到 ${num(vals[vals.length - 1], ccy)}`);
+    }
+    legend.replaceChildren(...[...keys,
+      h('span', { class: 'hd-key' }, h('i', { class: 'hd-k-up' }, '▲'), '買進'), h('span', { class: 'hd-key' }, h('i', { class: 'hd-k-down' }, '▼'), '賣出'), span,
+      early ? h('span', null, `（${early} 筆在這段期間之前，選「五年」可以看到更早的）`) : null,
+      hist.stale ? h('span', { class: 'ex-warn' }, `目前讀不到最新資料，顯示 ${hist.fetched_at ? hist.fetched_at.slice(0, 16).replace('T', ' ').replace(/-/g, '/') : '上次'} 抓取的走勢`) : null].filter(Boolean));
+  }
+  if (p.market === 'TW') { curve.append(h('div', { class: 'hd-curve-head' }, h('h3', { class: 'rd-h' }, '走勢'), modeBar, rangeBar), canvasBox, legend); paintModes(); paintRanges(); }
+  else curve.append(h('p', { class: 'hint' }, '這檔股票沒有走勢圖（目前只有台股有）。'));
+  const table = (cols, list) => h('div', { class: 'tablewrap' }, h('table', { class: 'ledger hd-table' },
+    h('thead', null, h('tr', null, cols.map(([t, r]) => h('th', { class: r ? 'r' : '' }, t)))), h('tbody', null, list)));
+  const lots = (p.lots || []).length ? [h('h3', { class: 'rd-h' }, `還持有的 ${p.lots.length} 批`),
+    table([['買進日'], ['股數', 1], ['買價', 1], ['成本', 1], ['市值（預估）', 1], ['損益', 1]], p.lots.map((l) => h('tr', null,
+      h('td', null, hdDate(l.time)), h('td', { class: 'r' }, isHidden() ? HIDDEN : +l.shares.toFixed(4)), h('td', { class: 'r' }, invPrice(l.price)), h('td', { class: 'r' }, num(l.cost, ccy)),
+      h('td', { class: 'r' }, l.value == null ? '—' : num(l.value, ccy)),
+      h('td', { class: 'r' }, l.pnl == null ? '—' : h('span', { class: 'num tw' + twTone(l.pnl) }, `${num(l.pnl, ccy, true)}`, h('small', null, l.ret == null ? '' : ` ${invPct(l.ret)}`))))))] : [];
+  const history = h('div', { class: 'hd-history' });
+  const paintHistory = () => history.replaceChildren(...[h('h3', { class: 'rd-h' }, `買賣紀錄 ${trades.length} 筆`),
+    trades.length ? table([['日期'], ['買賣'], ['股數', 1], ['價格', 1], ['手續費＋稅', 1], ['金額', 1], ['已實現', 1]], trades.map((t) => h('tr', null,
+      h('td', null, hdDate(t.time)), h('td', null, h('span', { class: 'tw' + (t.side === 'buy' ? ' tw-up' : ' tw-down') }, t.side === 'buy' ? '買進' : '賣出')),
+      h('td', { class: 'r' }, isHidden() ? HIDDEN : +t.shares.toFixed(4)), h('td', { class: 'r' }, invPrice(t.price)), h('td', { class: 'r' }, num((t.fee || 0) + (t.tax || 0), t.currency)),
+      h('td', { class: 'r' }, num(t.amount, t.currency)), h('td', { class: 'r' }, t.realized == null ? '' : h('span', { class: 'num tw' + twTone(t.realized) }, num(t.realized, t.currency, true))))))
+      : h('div', { class: 'empty' }, '沒有買賣紀錄'),
+    !full && (board.trades || []).length >= 200 ? h('p', { class: 'hint hd-partial' }, '正在讀取這一檔的全部紀錄…') : null,
+    ...(divs.length ? [h('h3', { class: 'rd-h' }, `股利 ${divs.length} 筆`),
+      table([['發放日'], ['股數', 1], ['每股', 1], ['金額', 1], ['入帳']], divs.map((d) => h('tr', null, h('td', null, hdDate(d.time)), h('td', { class: 'r' }, isHidden() ? HIDDEN : +d.shares.toFixed(4)),
+        h('td', { class: 'r' }, d.per_share == null ? '—' : invPrice(d.per_share)), h('td', { class: 'r' }, num(d.amount, d.currency)), h('td', null, d.pay_account || ''))))] : [])].filter(Boolean));
+  paintHistory();
+  const acts = h('div', { class: 'rd-acts' },
+    p.market === 'TW' ? h('button', { class: 'btn', type: 'button', id: 'hd-market', onclick: () => openStockDetail({ code: p.symbol, name: p.name, market: 'TWSE' }, { positions: () => board.positions, create: false }) }, '看即時走勢') : null,
+    h('button', { class: 'btn', type: 'button', id: 'hd-invest', onclick: (e) => { S.invTab = 'mine'; e.target.closest('dialog').close(); location.hash = '#/invest'; } }, '到投資頁買賣'));
+  const box = h('div', { class: 'rd hd' }, head, stats, acts, curve, ...lots, history);
+  const dlg = openDialog({ title: `${x.label}　${p.symbol}`, wide: true, body: box });
+  dlg.addEventListener('close', () => { token++; if (chart) { chart.destroy(); chart = null; } });
+  if (p.market === 'TW') load();
+  getHolding().then(() => { if (dlg.open) { paintHistory(); paintStats(); } }).catch(() => { /* keeps what the board had */ });
+  return dlg;
 }

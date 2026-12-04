@@ -1851,11 +1851,15 @@ async function viewReports(view) {
         const d = await api('GET', `/api/reports/trend?${rQuery(r)}`);
         const cv = h('canvas', { role: 'img', 'aria-label': '收支趨勢折線圖' });
         const sp = rSpan(r), daily = d.labels.length && d.labels[0].length === 10;
-        out.append(h('div', { class: 'chart-box', style: 'margin-top:14px' }, h('h2', null, sp ? `${rSpanText(sp)} ${daily ? '每日' : '每月'}收支` : r.month ? `${r.year}-${pad(r.month)} 每日收支` : `${r.year} 每月收支`), h('div', { class: 'chart-wrap tall' }, cv)));
+        out.append(h('div', { class: 'chart-box', style: 'margin-top:14px' }, h('h2', null, sp ? `${rSpanText(sp)} ${daily ? '每日' : '每月'}收支` : r.month ? `${r.year}-${pad(r.month)} 每日收支` : `${r.year} 每月收支`),
+          h('p', { class: 'hint tr-hint' }, `點圖上的${daily ? '一天' : '一個月'}，看那${daily ? '天' : '個月'}的每一筆收支`), h('div', { class: 'chart-wrap tall' }, cv)));
         mkChart(cv, { type: 'line', data: { labels: d.labels.map((l) => (sp ? (daily ? l.slice(5).replace('-', '/') : l) : l.slice(r.month ? 8 : 5))), datasets: [
           { label: '收入', data: d.income, borderColor: css('--income'), backgroundColor: css('--income'), tension: .25, pointRadius: 2.5 },
           { label: '支出', data: d.expense, borderColor: css('--expense'), backgroundColor: css('--expense'), tension: .25, pointRadius: 2.5 }] },
           options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: yAxis() },
+            // 1.77.7: a day (or a month) opens what came in and went out then
+            onClick: (e, els, chart) => { const at = chart.getElementsAtEventForMode(e, 'index', { intersect: false }, false); if (at.length) openTrendPoint(d, at[0].index); },
+            onHover: (e, els) => { const t = e && e.native && e.native.target; if (t) t.style.cursor = els && els.length ? 'pointer' : ''; },
             plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}：${num(c.parsed.y, d.base)} ${d.base}` } } } } });
         notice(d.missing_rates);
       } else {
@@ -2692,23 +2696,66 @@ function rpBookmarksBar(r) {
 // 1.77.5 — 兩段比較: two periods side by side (default 本月到今天 vs 去年同期), a pie each in the same colours, and a table of what each item
 // took in both and the difference. A row (or a slice) opens that item's entries in the first period.
 const VS_SPANS = [['mtd', '本月到今天'], ['lmtd', '上個月同期'], ['ly', '去年同期'], ['tm', '本月（整月）'], ['lm', '上個月'], ['l30', '近 30 天'], ['p30', '再前 30 天'],
-  ['ytd', '今年到現在'], ['lytd', '去年的今年到現在'], ['custom', '自訂日期…']];
+  ['ytd', '今年到現在'], ['lytd', '去年的今年到現在'], ['month', '選月份…'], ['year', '選年份…'], ['custom', '自訂日期…']];
+const vsYm = (sd) => (/^\d{4}-\d{2}$/.test((sd || {}).ym || '') ? sd.ym.split('-').map(Number) : null);
+const vsY = (sd) => (/^\d{4}$/.test(String((sd || {}).y || '')) ? Number(sd.y) : null);
 function vsRange(side) {
   const sd = side || {};
   if (sd.span === 'custom' && sd.from && sd.to) return { from: sd.from <= sd.to ? sd.from : sd.to, to: sd.from <= sd.to ? sd.to : sd.from };
-  return rSpanNamed(sd.span && sd.span !== 'custom' ? sd.span : 'mtd') || rSpanNamed('mtd');
+  if (sd.span === 'month' && vsYm(sd)) { const [y, m] = vsYm(sd); return { from: `${y}-${pad(m)}-01`, to: rYmd(new Date(y, m, 0)) }; }     // 1.77.6: a whole month you pick
+  if (sd.span === 'year' && vsY(sd)) return { from: `${vsY(sd)}-01-01`, to: `${vsY(sd)}-12-31` };                                         // 1.77.6: a whole year
+  return rSpanNamed(sd.span && !['custom', 'month', 'year'].includes(sd.span) ? sd.span : 'mtd') || rSpanNamed('mtd');
 }
-function vsLabel(side) { const f = VS_SPANS.find(([k]) => k === (side || {}).span); return side && side.span === 'custom' ? rSpanText(vsRange(side)) : f ? f[1] : '本月到今天'; }
+function vsLabel(side) {
+  const sd = side || {};
+  if (sd.span === 'month' && vsYm(sd)) return `${vsYm(sd)[0]}年${vsYm(sd)[1]}月`;
+  if (sd.span === 'year' && vsY(sd)) return `${vsY(sd)}年`;
+  const f = VS_SPANS.find(([k]) => k === sd.span); return sd.span === 'custom' ? rSpanText(vsRange(sd)) : f && !['month', 'year'].includes(sd.span) ? f[1] : '本月到今天';
+}
+// 1.77.6: what a newly picked month or year starts at — 比較 this month (this year); 對照 the same month a year before the other side
+function vsDefault(r, key, span) {
+  const now = new Date(), other = r[key === 'vsA' ? 'vsB' : 'vsA'] || {};
+  if (span === 'month') {
+    const o = other.span === 'month' && vsYm(other);
+    if (key === 'vsA') return { ym: `${now.getFullYear()}-${pad(now.getMonth() + 1)}` };
+    return { ym: o ? `${o[0] - 1}-${pad(o[1])}` : `${now.getFullYear() - 1}-${pad(now.getMonth() + 1)}` };
+  }
+  const o = other.span === 'year' && vsY(other);
+  return { y: String(key === 'vsA' ? now.getFullYear() : (o ? o - 1 : now.getFullYear() - 1)) };
+}
+function vsYears(extra) {
+  const ys = new Set([...(S.st.years || []), new Date().getFullYear(), new Date().getFullYear() - 1, ...extra.filter(Boolean)]);
+  return [...ys].sort((a, b) => b - a);
+}
 function vsControls(r) {
   const one = (key, title) => {
     const sd = r[key] || (r[key] = { span: key === 'vsA' ? 'mtd' : 'ly' });
     const rg = vsRange(sd);
+    let pick;
+    if (sd.span === 'month') {
+      const [y, m] = vsYm(sd) || [new Date().getFullYear(), new Date().getMonth() + 1];
+      const go = (yy, mm) => { const d = new Date(yy, mm - 1, 1); sd.ym = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; renderRoute(); };
+      pick = h('div', { class: 'vs-month' },
+        h('button', { class: 'btn sm vs-step', type: 'button', 'aria-label': '前一個月', title: '前一個月', onclick: () => go(y, m - 1) }, '‹'),
+        h('select', { name: `${key}-y`, 'aria-label': `${title}的年`, onchange: (e) => go(+e.target.value, m) }, vsYears([y]).map((v) => h('option', { value: v, selected: v === y }, `${v} 年`))),
+        h('select', { name: `${key}-m`, 'aria-label': `${title}的月`, onchange: (e) => go(y, +e.target.value) }, Array.from({ length: 12 }, (_, i) => h('option', { value: i + 1, selected: i + 1 === m }, `${i + 1} 月`))),
+        h('button', { class: 'btn sm vs-step', type: 'button', 'aria-label': '下一個月', title: '下一個月', onclick: () => go(y, m + 1) }, '›'));
+    } else if (sd.span === 'year') {
+      const y = vsY(sd) || new Date().getFullYear();
+      const go = (yy) => { sd.y = String(yy); renderRoute(); };
+      pick = h('div', { class: 'vs-month' },
+        h('button', { class: 'btn sm vs-step', type: 'button', 'aria-label': '前一年', title: '前一年', onclick: () => go(y - 1) }, '‹'),
+        h('select', { name: `${key}-y`, 'aria-label': `${title}的年`, onchange: (e) => go(+e.target.value) }, vsYears([y]).map((v) => h('option', { value: v, selected: v === y }, `${v} 年`))),
+        h('button', { class: 'btn sm vs-step', type: 'button', 'aria-label': '下一年', title: '下一年', onclick: () => go(y + 1) }, '›'));
+    }
     return h('div', { class: 'vs-side' },
       h('label', { class: 'field' }, h('span', null, title), h('select', { name: `${key}-span`, onchange: (e) => {
         sd.span = e.target.value;
         if (sd.span === 'custom' && !(sd.from && sd.to)) Object.assign(sd, vsRange({ span: key === 'vsA' ? 'mtd' : 'ly' }));
+        if (sd.span === 'month' && !vsYm(sd)) Object.assign(sd, vsDefault(r, key, 'month'));
+        if (sd.span === 'year' && !vsY(sd)) Object.assign(sd, vsDefault(r, key, 'year'));
         renderRoute(); } }, VS_SPANS.map(([k, l]) => h('option', { value: k, selected: sd.span === k }, l)))),
-      sd.span === 'custom' ? [
+      pick ? [pick, h('span', { class: 'hint vs-dates' }, rSpanText(rg))] : sd.span === 'custom' ? [
         h('label', { class: 'field' }, h('span', null, '從'), h('input', { type: 'date', name: `${key}-from`, value: sd.from, onchange: (e) => { if (e.target.value) { sd.from = e.target.value; renderRoute(); } } })),
         h('label', { class: 'field' }, h('span', null, '到'), h('input', { type: 'date', name: `${key}-to`, value: sd.to, onchange: (e) => { if (e.target.value) { sd.to = e.target.value; renderRoute(); } } }))]
         : h('span', { class: 'hint vs-dates' }, rSpanText(rg)));
@@ -2741,15 +2788,23 @@ async function drawVs(out, r) {
   };
   const left = pieBox(vsLabel(r.vsA), A, pa, 'A'), right = pieBox(vsLabel(r.vsB), B, pb, 'B');
   out.append(h('div', { class: 'vs-grid' }, left.box, right.box));
-  const open = (label, rg, part) => {
-    const g = part.groups.find((x) => x.label === label) || { label, total: 0 };
-    openReportDetail(g, { kind, title: word, year: Number(rg.from.slice(0, 4)), month: 0, from: rg.from, to: rg.to, group_by: r.group, base, color: color[label], share: g.total / (part.total || 1), hidden: null, toggle: null });
+  // 1.77.6: one card with both periods — a switch on top, starting on the side tapped; 「比…」 is against the other period
+  const open = (label, side) => {
+    const x = rows[label] || { label, a: 0, b: 0 }, ga = pa.groups.find((g) => g.label === label), gb = pb.groups.find((g) => g.label === label);
+    const per = (k) => {
+      const isA = k === 'A', rg = isA ? A : B, part = isA ? pa : pb, g = (isA ? ga : gb) || { label, total: 0 };
+      return { key: k, name: vsLabel(isA ? r.vsA : r.vsB), from: rg.from, to: rg.to, year: Number(rg.from.slice(0, 4)), members: g.members || null,
+        share: g.total / (part.total || 1), other: { name: vsLabel(isA ? r.vsB : r.vsA), total: isA ? x.b : x.a } };
+    };
+    const first = side || (x.a || !x.b ? 'A' : 'B');
+    const p0 = per(first);
+    openReportDetail({ label, total: first === 'A' ? x.a : x.b, members: p0.members }, { kind, title: word, year: p0.year, month: 0, from: p0.from, to: p0.to, group_by: r.group, base,
+      color: color[label], share: p0.share, hidden: null, toggle: null, periods: [per('A'), per('B')], period: first, vs: p0.other });
   };
   for (const s of [left, right]) {
     if (!s.part.groups.length) continue;
-    const rg = s.side === 'A' ? A : B;
     mkChart(s.cv, { type: 'doughnut', data: { labels: s.part.groups.map((g) => g.label), datasets: [{ data: s.part.groups.map((g) => g.total), backgroundColor: s.part.groups.map((g) => color[g.label]), borderColor: css('--surface'), borderWidth: 2 }] },
-      options: { maintainAspectRatio: false, cutout: '55%', onClick: (evt, els) => { if (els && els[0]) open(s.part.groups[els[0].index].label, rg, s.part); },
+      options: { maintainAspectRatio: false, cutout: '55%', onClick: (evt, els) => { if (els && els[0]) open(s.part.groups[els[0].index].label, s.side); },
         plugins: { legend: { display: false }, tooltip: groupTooltip(s.part.groups, base, s.part.total) } } });
   }
   const sign = (v) => (v > 0 ? '▲ ' : v < 0 ? '▼ ' : '');
@@ -2761,7 +2816,7 @@ async function drawVs(out, r) {
         h('span', { role: 'columnheader', class: 'num' }, vsLabel(r.vsB)), h('span', { role: 'columnheader', class: 'num' }, '差額')),
       ...list.map((x) => {
         const d = x.a - x.b, p = x.b ? d / x.b * 100 : null;
-        return h('button', { class: 'vs-row', type: 'button', role: 'row', title: `看「${x.label}」在${vsLabel(r.vsA)}的明細`, onclick: () => open(x.label, A, pa) },
+        return h('button', { class: 'vs-row', type: 'button', role: 'row', title: `看「${x.label}」兩段期間的明細`, onclick: () => open(x.label) },
           h('span', { class: 'vs-name', role: 'cell' }, h('i', { class: 'lg-dot', style: `background:${color[x.label]}` }), look(x.label), h('span', null, x.label)),
           h('span', { class: 'num', role: 'cell' }, num(x.a, base)), h('span', { class: 'num muted', role: 'cell' }, num(x.b, base)),
           h('span', { class: 'num vs-d ' + tone(d), role: 'cell' }, `${sign(d)}${num(Math.abs(d), base)}`, h('small', null, p == null ? (x.a ? ' 新的' : '') : ` ${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(Math.round(p))}%`)));
