@@ -292,8 +292,8 @@ function confirmBox({ title, message, confirmLabel = '確定', danger = false, t
 const S = {
   st: null,
   entry: { type: 'expense', account_id: null, to_account_id: null, amount: '', to_amount: '', category: '', note: '', tags: lsGet('pw_pin_tags') || '', time: '', advance: '', counterparty: '', due: '', no_budget: false, no_stats: false },
-  txf: { q: '', type: '', account_id: '', from: '', to: '', tag: '', limit: TX_PAGE, transfers: true, group: 'day', back: null, folded: new Set() },
-  rp: { year: new Date().getFullYear(), month: new Date().getMonth() + 1, group: 'category', cmpKind: 'expense', cmpMode: 'auto', months: [], years: [], kind: 'pie', accounts: ['total'], range: 'ym', bview: 'lines', shareKind: 'pie', shareBy: 'value' },
+  txf: { q: '', type: '', account_id: '', from: '', to: '', tag: '', category: '', limit: TX_PAGE, transfers: true, group: 'day', back: null, folded: new Set() },
+  rp: { year: new Date().getFullYear(), month: new Date().getMonth() + 1, span: '', from: '', to: '', group: 'category', cmpKind: 'expense', cmpMode: 'auto', months: [], years: [], kind: 'pie', accounts: ['total'], range: 'ym', bview: 'lines', shareKind: 'pie', shareBy: 'value' },
   charts: [],
   selMode: true, sel: new Set(),                       // transactions page: multi-select
   hideAll: lsGet('pw_hide') === '1',                 // Settings: hide every page
@@ -359,7 +359,10 @@ function pageIntro(text) {
 
 async function refresh() {
   S.refreshing = (S.refreshing || 0) + 1;
-  try { return await refreshNow(); } finally { S.refreshing -= 1; }
+  try { return await refreshNow(); } finally {
+    S.refreshing -= 1;
+    try { window.dispatchEvent(new Event('tallomi:refreshed')); } catch { /* old browsers */ }     // 1.77.2: an open report detail redraws itself
+  }
 }
 // 1.73.3: what the page was doing when it got stuck or a tap waited (診斷紀錄 notes it with the freeze)
 window.pwBusy = () => [S.refreshing ? '重新整理' : '', S.warming ? '先拿其他頁' : '', S.netWaiting ? `等電腦回 ${S.netWaiting} 個問題` : '',
@@ -731,6 +734,7 @@ async function renderRoute() {
   const prev = S.route;
   let same = S.route === route && view.childNodes.length > 0;
   let keptFrom = 0;                                    // 1.72.8: the page on screen was drawn from kept answers of this time (ms)
+  if (route !== 'reports') S.rpHere = false;                  // 1.77.4: left the report: next time it may take what the other device chose
   S.route = route; markHidden();
   if (location.hash === '#/' + route && route !== 'settings') lsSet(LAST_ROUTE, route);          // only real pages count as "last page"
   document.querySelectorAll('.nav a').forEach((a) => {
@@ -1093,7 +1097,8 @@ function overviewTop(s, base) {
     h('div', { class: 'w-month' }, h('span', { class: 'label muted' }, `${Number(s.month.label.slice(5))} 月結餘`), h('b', { class: 'w-net ' + (net >= 0 ? 'pos' : 'neg') }, num(net, base, true)), delta),
     h('div', { class: 'month' },
       h('div', null, h('span', { class: 'label muted' }, '收入'), h('b', { class: 'pos' }, num(s.month.income, base))),
-      h('div', null, h('span', { class: 'label muted' }, '支出'), h('b', { class: 'neg' }, num(s.month.expense, base)))));
+      h('div', null, h('span', { class: 'label muted' }, '支出'), h('b', { class: 'neg' }, num(s.month.expense, base)))),
+    (s.month.excluded || []).length ? h('div', { class: 'w-excl hint', title: '在「報表」上方可以改' }, `不算：${s.month.excluded.join('、')}`) : null);
 }
 // The overview is put together from blocks (see app-home.js): the person chooses which ones show and in what order ("自訂首頁").
 // Blocks that are hidden are not even asked for their data. Warnings about the numbers themselves stay on top whatever the layout is.
@@ -1204,6 +1209,12 @@ async function swipeDelete(t) {
   try { const r = await api('DELETE', `/api/transactions/${t.id}`); await afterChange('已刪除（可以按「復原」）', undoAction(r.undo)); } catch (e) { fail(e); }
 }
 // One transaction line. On a phone it also slides sideways: left deletes (with 復原), right records the same thing again.
+// 1.77.1: an entry recorded from an event (「記這次花費」, a split bill) says which one
+function eventMark(t) {
+  if (!t.events || !t.events.length) return null;
+  const e = t.events[0];
+  return h('span', { class: 'ev-mark', style: `--ev:${e.color || '#7d8590'}`, title: `從行程記的：${e.title}（${e.occ}）` }, '📅 ', e.title, t.events.length > 1 ? ` 等 ${t.events.length} 個` : '');
+}
 function txRowEl(t, withBalance, viewer, sel, days) {
   const tr = h('tr', { class: (sel && S.sel.has(t.id) ? 'picked ' : '') + 'tx-row', tabindex: '0', title: '點一下編輯這筆', ...rowOpen(t),
     ...(days ? { 'data-of': t.time.slice(0, 10), hidden: days.folded.has(t.time.slice(0, 10)) } : {}) },
@@ -1213,7 +1224,7 @@ function txRowEl(t, withBalance, viewer, sel, days) {
     h('td', { class: 'c-cat' }, t.type === 'transfer' || t.type === 'adjust' || (t.settle_of && t.no_stats) ? typeChip(t.settle_of ? 'transfer' : t.type)
       : h('button', { class: 'chip-btn', type: 'button', title: `更換「${t.category || '未分類'}」的圖示`, 'aria-label': `更換「${t.category || '未分類'}」的圖示`, onclick: () => editCategoryIcon(t.category || '未分類') }, catChip(t.category || '未分類')),
       h('span', { class: 'cat-name' }, t.category || '')),
-    h('td', { class: 'note', title: t.note }, t.note, advBadge(t), receiptMark(t), tagChips(t)),
+    h('td', { class: 'note', title: t.note }, t.note, advBadge(t), receiptMark(t), tagChips(t), eventMark(t)),
     h('td', { class: 'c-acct' }, t.type === 'transfer' ? `${t.account} → ${t.to_account}` : t.settle_of && t.settle_from ? `${t.settle_from} → ${t.account}` : t.account),
     h('td', { class: 'r c-amt' }, amountCell(t, viewer)),
     withBalance ? balanceCell(t, viewer) : null,
@@ -1280,8 +1291,9 @@ function filterChips(f) {
   if (f.type) add(TX_TYPE_NAME[f.type] || f.type, () => { f.type = ''; });
   if (f.account_id) add(acct(f.account_id) ? acct(f.account_id).name : '帳戶', () => { f.account_id = ''; });
   if (f.tag) add(`#${f.tag}`, () => { f.tag = ''; });
+  if (f.category) add(`類別：${f.category}`, () => { f.category = ''; });
   if (f.from || f.to) add(`${day(f.from)} ~ ${day(f.to)}`, () => { f.from = ''; f.to = ''; });
-  out.push(h('button', { class: 'fchip clear', type: 'button', onclick: () => { Object.assign(f, { q: '', type: '', account_id: '', from: '', to: '', tag: '', limit: TX_PAGE, back: null }); renderRoute(); } }, '全部清除'));
+  out.push(h('button', { class: 'fchip clear', type: 'button', onclick: () => { Object.assign(f, { q: '', type: '', account_id: '', from: '', to: '', tag: '', category: '', limit: TX_PAGE, back: null }); renderRoute(); } }, '全部清除'));
   return h('div', { class: 'fchips', role: 'group', 'aria-label': '目前的篩選' }, out);
 }
 // Phone: all the filters in one dialog.
@@ -1300,14 +1312,14 @@ function openTxFilterDialog(f) {
     h('label', { class: 'field' }, h('span', null, '到'), h('input', { type: 'date', value: d.to, onchange: (e) => { d.to = e.target.value; } })));
   openDialog({
     title: '篩選交易', body,
-    extraFoot: h('button', { class: 'btn', type: 'button', style: 'margin-right:auto', onclick: (e) => { Object.assign(f, { q: '', type: '', account_id: '', from: '', to: '', tag: '', limit: TX_PAGE, back: null }); e.target.closest('dialog').close(); renderRoute(); } }, '清除'),
+    extraFoot: h('button', { class: 'btn', type: 'button', style: 'margin-right:auto', onclick: (e) => { Object.assign(f, { q: '', type: '', account_id: '', from: '', to: '', tag: '', category: '', limit: TX_PAGE, back: null }); e.target.closest('dialog').close(); renderRoute(); } }, '清除'),
     primary: { label: '套用', run: async () => { Object.assign(f, d, { limit: TX_PAGE, back: null }); renderRoute(); } },
   });
 }
 async function viewTransactions(view) {
   const f = S.txf;
   const phone = isPhone();
-  const nFilters = [f.q, f.type, f.account_id, f.tag, f.from || f.to].filter(Boolean).length;
+  const nFilters = [f.q, f.type, f.account_id, f.tag, f.category, f.from || f.to].filter(Boolean).length;
   if (phone) {                                  // the list comes first: a filter button, the filters in force as small tags, and a + button for a new entry
     view.append(h('div', { class: 'page-head tx-head' }, h('h1', null, '交易', eyeButton('transactions')),
       h('button', { class: 'btn' + (nFilters ? ' primary' : ''), type: 'button', 'aria-haspopup': 'dialog', onclick: () => openTxFilterDialog(f) }, nFilters ? `篩選（${nFilters}）` : '篩選')));
@@ -1382,12 +1394,13 @@ async function viewTransactions(view) {
     if (!f.transfers) qs.set('transfers', '0');
     if (f.q) qs.set('q', f.q); if (f.type) qs.set('type', f.type); if (f.account_id) qs.set('account_id', f.account_id);
     if (f.from) qs.set('from', f.from); if (f.to) qs.set('to', f.to);
+    if (f.category) qs.set('category', f.category);
     return qs;
   };
   const load = async () => {
     try {
       const r = await api('GET', '/api/transactions?' + txQuery());
-      tallyBox.replaceChildren(tallyBar(r, !!(f.q || f.type || f.account_id || f.from || f.to || f.tag), (on) => { f.transfers = on; f.limit = TX_PAGE; load(); }));
+      tallyBox.replaceChildren(tallyBar(r, !!(f.q || f.type || f.account_id || f.from || f.to || f.tag || f.category), (on) => { f.transfers = on; f.limit = TX_PAGE; load(); }));
       paintList(r);
     } catch (e) { tallyBox.replaceChildren(); selBox.replaceChildren(); listBox._r = null; listBox.replaceChildren(h('div', { class: 'empty' }, e.message)); }
   };
@@ -1409,7 +1422,8 @@ async function viewTransactions(view) {
       h('option', { value: '' }, '全部'), ...[...new Set([...(S.st.tag_list || []).map((x) => x.tag), ...(f.tag ? [f.tag] : [])])].map((t) => h('option', { value: t, selected: t === f.tag }, `#${t}`)))) : null,
     h('label', { class: 'field' }, h('span', null, '從'), h('input', { type: 'date', value: f.from, onchange: (e) => { f.from = e.target.value; load(); } })),
     h('label', { class: 'field' }, h('span', null, '到'), h('input', { type: 'date', value: f.to, onchange: (e) => { f.to = e.target.value; load(); } })),
-    h('button', { class: 'btn ghost', onclick: () => { Object.assign(f, { q: '', type: '', account_id: '', from: '', to: '', tag: '', limit: TX_PAGE, back: null }); renderRoute(); } }, '清除篩選')));
+    f.category ? h('button', { class: 'fchip', type: 'button', 'aria-label': `移除篩選：類別 ${f.category}`, onclick: () => { f.category = ''; f.limit = TX_PAGE; renderRoute(); } }, h('span', null, `類別：${f.category}`), h('b', { 'aria-hidden': 'true' }, '×')) : null,
+    h('button', { class: 'btn ghost', onclick: () => { Object.assign(f, { q: '', type: '', account_id: '', from: '', to: '', tag: '', category: '', limit: TX_PAGE, back: null }); renderRoute(); } }, '清除篩選')));
   if (phone && onTouch() && lsGet('pw_swipe_hint') !== '1') view.append(h('div', { class: 'swipe-hint', role: 'note' }, h('span', null, '小提示：交易往左滑是刪除（可以復原），往右滑是「再記一筆」。'),
     h('button', { class: 'btn sm ghost', type: 'button', onclick: (e) => { lsSet('pw_swipe_hint', '1'); e.target.closest('.swipe-hint').remove(); } }, '知道了')));
   view.append(tallyBox, selBox, listBox);
@@ -1646,9 +1660,11 @@ function groupTooltip(groups, base, total) {
 }
 function colorsFor(groups) { return groups.map((g, i) => g.label === '其他' ? OTHER_COLOR : PALETTE[i % PALETTE.length]); }
 
-// The list next to / under each chart: colour dot, the category's own picture, name, amount and share. Click a row (pie) to hide / show its slice.
+// The list next to / under each chart: colour dot, the category's own picture, name, amount and share.
 // 1.72.5: hiding rows also takes them out of the total and the shares (onToggle gets what is left and which rows are shown).
-function legendList(part, colors, byCategory, base, chart, onToggle) {
+// 1.77.1: tapping a row opens its entries (openReportDetail); the colour dot in front hides / shows its slice (a long press on the row too).
+// Without `ctx` (a list that has no detail to show) a tap on the row hides / shows, as before.
+function legendList(part, colors, byCategory, base, chart, onToggle, ctx = null) {
   const total = part.total;
   const pcts = [];
   const pctText = (v, of) => (of ? ` ${(v / of * 100).toFixed(1)}%` : '');
@@ -1658,20 +1674,52 @@ function legendList(part, colors, byCategory, base, chart, onToggle) {
     part.groups.forEach((g, i) => { pcts[i].textContent = pctText(g.total, shown[i] ? left : total); });      // a hidden row keeps its share of everything
     if (onToggle) onToggle(left, shown);
   };
+  const canHide = !!(chart && chart.config.type === 'doughnut');
+  const rowEls = [];
+  const toggle = (i) => {
+    chart.toggleDataVisibility(i); chart.update();
+    const on = chart.getDataVisibility(i);
+    rowEls[i].classList.toggle('off', !on);
+    const eye = rowEls[i].querySelector('.lg-eye');
+    if (eye) { eye.setAttribute('aria-pressed', String(on)); eye.setAttribute('aria-label', `${on ? '隱藏' : '顯示'}「${part.groups[i].label}」`); }
+    repaint();
+  };
   const rows = part.groups.map((g, i) => {
     const look = !byCategory || g.label === '其他' ? null : g.label === '轉帳' ? typeChip('transfer') : catChip(g.label, 'sm');
     const pct = h('em', null, pctText(g.total, total));
     pcts.push(pct);
-    const row = h('button', { class: 'lg-row', type: 'button', disabled: !chart, title: chart ? '點一下隱藏／顯示這一塊（總額會扣掉隱藏的）' : '' },
-      h('i', { class: 'lg-dot', style: `background:${colors[i]}` }), look, h('span', { class: 'lg-name' }, g.label),
-      h('span', { class: 'lg-val' }, num(g.total, base), pct));
-    if (chart) row.addEventListener('click', () => { chart.toggleDataVisibility(i); chart.update(); row.classList.toggle('off', !chart.getDataVisibility(i)); repaint(); });
+    const body = [look, h('span', { class: 'lg-name' }, g.label), h('span', { class: 'lg-val' }, num(g.total, base), pct)];
+    if (!ctx) {                                          // no detail here: the whole row hides / shows (the tag report)
+      const row = h('button', { class: 'lg-row', type: 'button', disabled: !canHide, title: canHide ? '點一下隱藏／顯示這一塊（總額會扣掉隱藏的）' : '' },
+        h('i', { class: 'lg-dot', style: `background:${colors[i]}` }), ...body);
+      if (canHide) row.addEventListener('click', () => toggle(i));
+      rowEls.push(row);
+      return row;
+    }
+    const eye = canHide ? h('button', { class: 'lg-eye', type: 'button', 'aria-pressed': 'true', 'aria-label': `隱藏「${g.label}」`, title: '點色點隱藏／顯示這一塊（總額會扣掉隱藏的）', onclick: () => toggle(i) },
+      h('i', { class: 'lg-dot', style: `--dot:${colors[i]};background:${colors[i]}` })) : h('span', { class: 'lg-eye static', 'aria-hidden': 'true' }, h('i', { class: 'lg-dot', style: `background:${colors[i]}` }));
+    let held = false, timer = null;
+    const open = h('button', { class: 'lg-open', type: 'button', 'aria-label': `看「${g.label}」的明細`, title: canHide ? '點一下看明細；長按隱藏／顯示' : '點一下看明細',
+      onclick: () => { if (held) { held = false; return; }
+        const left = canHide ? part.groups.reduce((s, x, k) => s + (chart.getDataVisibility(k) ? x.total : 0), 0) : total;
+        openReportDetail(g, { ...ctx, color: colors[i], share: g.total / ((canHide && !chart.getDataVisibility(i) ? total : left) || 1),
+        hidden: canHide ? () => !chart.getDataVisibility(i) : null, toggle: canHide ? () => toggle(i) : null }); } }, ...body);
+    if (canHide) {
+      open.addEventListener('pointerdown', (e) => { held = false; clearTimeout(timer); const x = e.clientX, y = e.clientY;
+        timer = setTimeout(() => { held = true; toggle(i); if (navigator.vibrate) try { navigator.vibrate(15); } catch { /* not allowed */ } }, 550);
+        const stop = (ev) => { if (ev.type !== 'pointermove' || Math.hypot(ev.clientX - x, ev.clientY - y) > 10) { clearTimeout(timer); open.removeEventListener('pointermove', stop); } };
+        open.addEventListener('pointermove', stop); open.addEventListener('pointerup', stop, { once: true }); open.addEventListener('pointercancel', stop, { once: true }); });
+      open.addEventListener('contextmenu', (e) => { if (held) e.preventDefault(); });
+    }
+    const row = h('div', { class: 'lg-row lg-split', role: 'listitem' }, eye, open);
+    rowEls.push(row);
     return row;
   });
   return h('div', { class: 'legend', role: 'list', 'aria-label': '圖例' }, rows);
 }
 function drawBreakdown(box, data, kind, byCategory = true) {
   const base = data.base;
+  const canDetail = data.year != null && !!data.group_by;          // the report page (the tag report draws its own data)
   for (const [key, title, tone] of [['income', '收入', 'pos'], ['expense', '支出', 'neg']]) {
     const part = data[key];
     const cv = h('canvas', { role: 'img', 'aria-label': `${title}${kind === 'pie' ? '圓餅圖' : '長條圖'}` });
@@ -1694,14 +1742,17 @@ function drawBreakdown(box, data, kind, byCategory = true) {
     if (!part.groups.length) continue;
     const labels = part.groups.map((g) => g.label), vals = part.groups.map((g) => g.total), colors = colorsFor(part.groups);
     let chart;
+    const ctx = canDetail ? { kind: key, title, year: data.year, month: data.month, from: data.start || '', to: data.end || '', group_by: data.group_by, base } : null;
+    // 1.77.1: a tap on a slice / bar opens that item's entries, like its row in the list
+    const onClick = ctx ? (evt, els) => { const el = els && els[0]; if (!el) return; const lg = holder.querySelectorAll('.lg-open')[el.index]; if (lg) lg.click(); } : undefined;
     if (kind === 'pie') {
       chart = mkChart(cv, { type: 'doughnut', data: { labels, datasets: [{ data: vals, backgroundColor: colors, borderColor: css('--surface'), borderWidth: 2 }] },
-        options: { maintainAspectRatio: false, cutout: '55%', plugins: { legend: { display: false }, tooltip: groupTooltip(part.groups, base, () => shownTotal) } } });
+        options: { maintainAspectRatio: false, cutout: '55%', onClick, plugins: { legend: { display: false }, tooltip: groupTooltip(part.groups, base, () => shownTotal) } } });
     } else {
-      mkChart(cv, { type: 'bar', data: { labels, datasets: [{ data: vals, backgroundColor: colors, borderRadius: 3 }] },
-        options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: groupTooltip(part.groups, base, part.total) }, scales: { y: yAxis() } } });
+      chart = mkChart(cv, { type: 'bar', data: { labels, datasets: [{ data: vals, backgroundColor: colors, borderRadius: 3 }] },
+        options: { maintainAspectRatio: false, onClick, plugins: { legend: { display: false }, tooltip: groupTooltip(part.groups, base, part.total) }, scales: { y: yAxis() } } });
     }
-    holder.append(legendList(part, colors, byCategory, base, chart, onToggle));
+    holder.append(legendList(part, colors, byCategory, base, chart, onToggle, ctx));
   }
 }
 
@@ -1710,8 +1761,12 @@ function drawBreakdown(box, data, kind, byCategory = true) {
 async function keyFigures(d, r) {
   const base = d.base, spent = Number(d.expense.total) || 0, now = new Date(), nowY = now.getFullYear(), nowM = now.getMonth() + 1;
   const sum = (a) => a.reduce((x, y) => x + (Number(y) || 0), 0);
+  const sp = rSpan(r);
   let days;
-  if (r.month) {
+  if (sp) {
+    const a = new Date(`${sp.from}T00:00:00`), b = new Date(`${sp.to}T00:00:00`), t = new Date(nowY, now.getMonth(), now.getDate());
+    days = a > t ? 0 : Math.round(((b < t ? b : t) - a) / 86400000) + 1;
+  } else if (r.month) {
     days = r.year > nowY || (r.year === nowY && r.month > nowM) ? 0 : (r.year === nowY && r.month === nowM) ? now.getDate() : new Date(r.year, r.month, 0).getDate();
   } else {
     const start = new Date(r.year, 0, 1), end = new Date(r.year + 1, 0, 1);
@@ -1719,7 +1774,7 @@ async function keyFigures(d, r) {
   }
   const top = d.expense.groups[0], topName = { category: '最大類別', note: '最大備註', tag: '最大標籤' }[d.group_by] || '最大項目';
   const cell = (label, value, sub, cls) => h('div', { class: 'kpi' }, h('span', { class: 'kpi-label' }, label), h('b', { class: 'kpi-val num ' + (cls || '') }, value), h('small', { class: 'kpi-sub' }, sub));
-  const cmp = h('div', { class: 'kpi' }, h('span', { class: 'kpi-label' }, r.month ? '比上月' : '比去年'), h('b', { class: 'kpi-val num' }, '…'), h('small', { class: 'kpi-sub' }, ' '));
+  const cmp = h('div', { class: 'kpi' }, h('span', { class: 'kpi-label' }, sp ? '比前一段' : r.month ? '比上月' : '比去年'), h('b', { class: 'kpi-val num' }, '…'), h('small', { class: 'kpi-sub' }, ' '));
   const box = h('div', { class: 'kpis', role: 'group', 'aria-label': '重點數字' },
     cell('總支出', [num(spent, base), h('span', { class: 'ccy' }, base)], `收入 ${num(d.income.total, base)} ${base}`, 'neg'),
     cell('日均支出', days ? num(spent / days >= 100 ? Math.round(spent / days) : roundTo(spent / days, digits(base)), base) : '—', days ? `${days} 天` : '還沒到這段期間'),
@@ -1729,7 +1784,13 @@ async function keyFigures(d, r) {
   (async () => {
     try {
       let now_v, prev_v, note;
-      if (r.month) {
+      if (sp) {                                                                   // the same number of days just before it
+        const n = Math.round((new Date(`${sp.to}T00:00:00`) - new Date(`${sp.from}T00:00:00`)) / 86400000) + 1;
+        const pe = rAdd(sp.from, -1), ps = rAdd(sp.from, -n);
+        const t = await api('GET', `/api/reports/trend?from=${ps}&to=${pe}`);
+        now_v = spent; prev_v = sum(t.expense);
+        note = `前 ${n} 天 ${num(prev_v, base)}`;
+      } else if (r.month) {
         const pm = r.month === 1 ? [r.year - 1, 12] : [r.year, r.month - 1];
         const t = await api('GET', `/api/reports/trend?year=${pm[0]}&month=${pm[1]}`);
         const live = r.year === nowY && r.month === nowM;
@@ -1751,27 +1812,37 @@ async function keyFigures(d, r) {
 }
 
 async function viewReports(view) {
+  if (!S.rpLoaded || !S.rpHere) { S.rpLoaded = true; rpLoad(); }        // 1.77.3/1.77.4: last time's choices, as the book has them (or this device) — on
+  S.rpHere = true;                                                       // arriving at the report, not on every redraw while choosing
   const r = S.rp;
   const intro = pageIntro(`金額都換算成 ${S.st.base}（使用目前的匯率）。${S.st.prefs.count_transfers ? '轉帳也算收支：轉出算支出、轉入算收入，類別顯示為「轉帳」；歸零調整不算。' : '轉帳與歸零調整不算收入或支出。'}`);
-  view.append(h('div', { class: 'page-head' }, h('div', null, h('h1', null, '報表', eyeButton('reports'), intro.btn), intro.p)));
+  // 1.77.4: lost among the choices? one tap back to this month's pie by category
+  const nowD = new Date();
+  const isHome = r.kind === 'pie' && r.group === 'category' && !r.span && r.year === nowD.getFullYear() && r.month === nowD.getMonth() + 1;
+  const home = isHome ? null : h('button', { class: 'btn sm ghost rp-home', type: 'button', id: 'rp-home', title: '回到本月、圓餅圖、依類別',
+    onclick: () => { Object.assign(r, { kind: 'pie', group: 'category', span: '', from: '', to: '', year: nowD.getFullYear(), month: nowD.getMonth() + 1 }); renderRoute(); } }, '↺ 回到本月圓餅圖');
+  view.append(h('div', { class: 'page-head' }, h('div', null, h('h1', null, '報表', eyeButton('reports'), intro.btn), intro.p), home));
   const out = h('div');
   const draw = async () => {
+    rpSave();
     S.charts.forEach((c) => c.destroy()); S.charts = [];
     out.replaceChildren();
     try {
       if (r.kind === 'pie' || r.kind === 'bar') {
-        const d = await api('GET', `/api/reports/breakdown?year=${r.year}${r.month ? '&month=' + r.month : ''}&group_by=${r.group}&max=8`);
+        const d = await api('GET', `/api/reports/breakdown?${rQuery(r)}&group_by=${r.group}&max=8`);
         const box = h('div', { class: 'charts' }); out.append(box); drawBreakdown(box, d, r.kind, r.group === 'category'); box.before(await keyFigures(d, r)); notice(d.missing_rates);
+        { const ex = reportExcludeBar(d); if (ex) out.prepend(ex); }                 // 1.77.1: categories left out of the reports (difference…)
         if (r.group === 'tag') out.prepend(h('p', { class: 'hint', style: 'margin:10px 0 0' }, '一筆交易有好幾個標籤時，每個標籤各算一次；圖上方的總額每筆只算一次，所以各標籤加起來可能比總額大。沒有標籤的交易歸在「(沒有標籤)」。'));
       } else if (r.kind === 'compare') {
         await drawCompare(out, r);
       } else if (r.kind === 'invest') {
         await drawInvestShare(out, r);
       } else if (r.kind === 'trend') {
-        const d = await api('GET', `/api/reports/trend?year=${r.year}${r.month ? '&month=' + r.month : ''}`);
+        const d = await api('GET', `/api/reports/trend?${rQuery(r)}`);
         const cv = h('canvas', { role: 'img', 'aria-label': '收支趨勢折線圖' });
-        out.append(h('div', { class: 'chart-box', style: 'margin-top:14px' }, h('h2', null, r.month ? `${r.year}-${pad(r.month)} 每日收支` : `${r.year} 每月收支`), h('div', { class: 'chart-wrap tall' }, cv)));
-        mkChart(cv, { type: 'line', data: { labels: d.labels.map((l) => l.slice(r.month ? 8 : 5)), datasets: [
+        const sp = rSpan(r), daily = d.labels.length && d.labels[0].length === 10;
+        out.append(h('div', { class: 'chart-box', style: 'margin-top:14px' }, h('h2', null, sp ? `${rSpanText(sp)} ${daily ? '每日' : '每月'}收支` : r.month ? `${r.year}-${pad(r.month)} 每日收支` : `${r.year} 每月收支`), h('div', { class: 'chart-wrap tall' }, cv)));
+        mkChart(cv, { type: 'line', data: { labels: d.labels.map((l) => (sp ? (daily ? l.slice(5).replace('-', '/') : l) : l.slice(r.month ? 8 : 5))), datasets: [
           { label: '收入', data: d.income, borderColor: css('--income'), backgroundColor: css('--income'), tension: .25, pointRadius: 2.5 },
           { label: '支出', data: d.expense, borderColor: css('--expense'), backgroundColor: css('--expense'), tension: .25, pointRadius: 2.5 }] },
           options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: yAxis() },
@@ -1788,8 +1859,15 @@ async function viewReports(view) {
   const controls = h('div', { class: 'controls' },
     h('div', { class: 'seg', role: 'group', 'aria-label': '圖表種類' }, kinds.map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(r.kind === k), onclick: () => { r.kind = k; renderRoute(); } }, l))),
     r.kind === 'compare' ? h('div', { class: 'seg', role: 'group', 'aria-label': '比較方式' }, [['auto', '上月與去年同月'], ['custom', '自選月份'], ['years', '按年比較']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(r.cmpMode === k), onclick: () => { r.cmpMode = k; renderRoute(); } }, l))) : null,
-    r.kind === 'invest' || (r.kind === 'balance' && r.range !== 'ym') || (r.kind === 'compare' && r.cmpMode !== 'auto') ? null : h('label', { class: 'field' }, h('span', null, '年'), h('select', { onchange: (e) => { r.year = +e.target.value; draw(); } }, years.map((y) => h('option', { value: y, selected: y === r.year }, y)))),
-    r.kind === 'invest' || (r.kind === 'balance' && r.range !== 'ym') || (r.kind === 'compare' && r.cmpMode !== 'auto') ? null : h('label', { class: 'field' }, h('span', null, '月'), h('select', { onchange: (e) => { r.month = +e.target.value; draw(); } }, h('option', { value: 0, selected: !r.month }, '整年'), Array.from({ length: 12 }, (_, i) => h('option', { value: i + 1, selected: r.month === i + 1 }, `${i + 1} 月`)))),
+    r.kind === 'invest' || (r.kind === 'balance' && r.range !== 'ym') || (r.kind === 'compare' && r.cmpMode !== 'auto') || (rSpanOk(r) && r.span) ? null : h('label', { class: 'field' }, h('span', null, '年'), h('select', { onchange: (e) => { r.year = +e.target.value; draw(); } }, years.map((y) => h('option', { value: y, selected: y === r.year }, y)))),
+    r.kind === 'invest' || (r.kind === 'balance' && r.range !== 'ym') || (r.kind === 'compare' && r.cmpMode !== 'auto') ? null : h('label', { class: 'field' }, h('span', null, rSpanOk(r) ? '期間' : '月'), h('select', { name: 'rp-month', onchange: (e) => {
+      const v = e.target.value;                                                   // 1.77.2: besides a month or the whole year, the last 30 / 90 days or any days
+      if (/^\d+$/.test(v)) { r.month = +v; r.span = ''; } else { r.span = v; if (v === 'custom' && !(r.from && r.to)) Object.assign(r, rSpanDays(30)); }
+      renderRoute(); } },
+      h('option', { value: 0, selected: !r.month && !(rSpanOk(r) && r.span) }, '整年'), Array.from({ length: 12 }, (_, i) => h('option', { value: i + 1, selected: r.month === i + 1 && !(rSpanOk(r) && r.span) }, `${i + 1} 月`)),
+      rSpanOk(r) ? h('optgroup', { label: '常用範圍' }, R_SPANS.map(([v, l]) => h('option', { value: v, selected: r.span === v }, typeof l === 'function' ? l() : l))) : null)),
+    rSpanOk(r) && r.span === 'custom' ? h('label', { class: 'field' }, h('span', null, '從'), h('input', { type: 'date', name: 'rp-from', value: r.from, max: r.to || undefined, onchange: (e) => { if (e.target.value) { r.from = e.target.value; if (r.to < r.from) r.to = r.from; draw(); } } })) : null,
+    rSpanOk(r) && r.span === 'custom' ? h('label', { class: 'field' }, h('span', null, '到'), h('input', { type: 'date', name: 'rp-to', value: r.to, min: r.from || undefined, onchange: (e) => { if (e.target.value) { r.to = e.target.value; if (r.from > r.to) r.from = r.to; draw(); } } })) : null,
     r.kind === 'compare' ? h('div', { class: 'seg', role: 'group', 'aria-label': '比較收入或支出' }, [['expense', '支出'], ['income', '收入']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(r.cmpKind === k), onclick: () => { r.cmpKind = k; renderRoute(); } }, l))) : null,
     r.kind === 'invest' ? h('div', { class: 'seg', role: 'group', 'aria-label': '占比圖種類' }, [['pie', '圓餅'], ['bar', '長條']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(r.shareKind === k), onclick: () => { r.shareKind = k; renderRoute(); } }, l))) : null,
     r.kind === 'invest' ? h('label', { class: 'field' }, h('span', null, '占比依'), h('select', { onchange: (e) => { r.shareBy = e.target.value; draw(); } }, [['value', '庫存市值（預估）'], ['cost', '付出成本']].map(([v, l]) => h('option', { value: v, selected: r.shareBy === v }, l)))) : null,
@@ -2463,3 +2541,69 @@ async function freshenRemote(at) {
     try { updateSyncLine(await api('GET', '/api/sheets')); } catch { /* server closed */ }
   }, 8000);
 })();
+
+// 1.77.2 — a report over any days: 近 30 天, 近 90 天 or 自訂 (pie, bar and trend; the other charts keep their month / year)
+const rSpanOk = (r) => ['pie', 'bar', 'trend'].includes(r.kind);
+const rYmd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const rAdd = (iso, n) => { const d = new Date(`${iso}T00:00:00`); d.setDate(d.getDate() + n); return rYmd(d); };
+function rSpanDays(n) { const to = rYmd(new Date()); return { from: rAdd(to, -(n - 1)), to }; }
+function rSpanNamed(k, today = new Date()) {
+  const y = today.getFullYear(), m = today.getMonth() + 1, d = today.getDate(), t = rYmd(today);
+  if (k === 'l7') return rSpanDays(7);
+  if (k === 'l30') return rSpanDays(30);
+  if (k === 'l90') return rSpanDays(90);
+  if (k === 'lm') { const a = new Date(y, m - 2, 1), b = new Date(y, m - 1, 0); return { from: rYmd(a), to: rYmd(b) }; }       // 上個月
+  if (k === 'ytd') return { from: `${y}-01-01`, to: t };                                                                         // 今年到現在
+  if (k === 'ly') { const last = new Date(y - 1, m, 0).getDate(); return { from: `${y - 1}-${pad(m)}-01`, to: `${y - 1}-${pad(m)}-${pad(Math.min(d, last))}` }; }   // 去年同期: last year, this month up to the same day
+  return null;
+}
+// 1.77.3: the quick ranges (names that show their dates where that helps)
+const R_SPANS = [['l7', '近 7 天'], ['l30', '近 30 天'], ['l90', '近 90 天'], ['lm', () => { const s = rSpanNamed('lm'); return `上個月（${+s.from.slice(5, 7)} 月）`; }],
+  ['ytd', '今年到現在'], ['ly', () => { const s = rSpanNamed('ly'); return `去年同期（${s.from.slice(0, 4)} ${+s.from.slice(5, 7)}/1–${+s.to.slice(8)}）`; }], ['custom', '自訂日期…']];
+function rSpan(r) {
+  if (!rSpanOk(r) || !r.span) return null;
+  if (r.span !== 'custom') return rSpanNamed(r.span) || rSpanDays(30);
+  return r.from && r.to ? { from: r.from, to: r.to } : rSpanDays(30);
+}
+// 1.77.3 — the report remembers its choices on this device (chart kind, grouping, period). "This month" / "this year" stay relative:
+// opened next month it shows that month, not the one picked back then; a month picked on purpose stays that month.
+const RP_KEEP = ['kind', 'group', 'span', 'from', 'to', 'cmpKind', 'cmpMode', 'shareKind', 'shareBy', 'bview', 'range'];
+// 1.77.4: kept in the book too, so the computer and the phone open the report the same way (this device's copy is used when the book has none)
+function rpSnap() {
+  const r = S.rp, now = new Date(), o = {};
+  RP_KEEP.forEach((k) => { if (r[k] !== undefined) o[k] = r[k]; });
+  o.when = r.year === now.getFullYear() ? (r.month === now.getMonth() + 1 ? 'month' : !r.month ? 'year' : 'fixed') : 'fixed';
+  if (o.when === 'fixed') { o.year = r.year; o.month = r.month; }
+  return o;
+}
+let rpTimer = null;
+function rpSave() {
+  const o = rpSnap(), text = JSON.stringify(o);
+  lsSet('pw_rp', text);
+  const kept = S.st && S.st.prefs ? S.st.prefs.report_view : null;
+  if (kept && JSON.stringify(kept) === text) return;                 // the book has it already
+  clearTimeout(rpTimer);
+  if (S.st && S.st.prefs) S.st.prefs.report_view = o;
+  rpTimer = setTimeout(() => {
+    api('PUT', '/api/settings', { report_view: o }).catch(() => {});    // best effort: a failed save only means the other device does not follow this time
+  }, 600);
+}
+function rpLoad() {
+  let o = S.st && S.st.prefs && S.st.prefs.report_view && typeof S.st.prefs.report_view === 'object' ? S.st.prefs.report_view : null;
+  if (!o) { try { o = JSON.parse(lsGet('pw_rp') || 'null'); } catch { o = null; } }
+  if (!o || typeof o !== 'object') return;
+  const r = S.rp, now = new Date();
+  RP_KEEP.forEach((k) => { if (o[k] !== undefined && typeof o[k] === typeof (r[k] === undefined ? o[k] : r[k])) r[k] = o[k]; });
+  if (o.when === 'year') { r.year = now.getFullYear(); r.month = 0; }
+  else if (o.when === 'fixed' && Number.isInteger(o.year)) { r.year = o.year; r.month = Number.isInteger(o.month) ? o.month : 0; }
+  if (r.span && !R_SPANS.some(([k]) => k === r.span)) r.span = '';
+  if (S.st && S.st.years && S.st.years.length && !S.st.years.includes(r.year) && o.when === 'fixed') { r.year = now.getFullYear(); r.month = now.getMonth() + 1; }
+}
+function rSpanText(sp) {
+  const y = String(new Date().getFullYear()), f = (v) => (v.slice(0, 4) === y ? v.slice(5) : v).replace(/-/g, '/');
+  return `${f(sp.from)}–${f(sp.to)}`;
+}
+function rQuery(r) {
+  const sp = rSpan(r);
+  return sp ? `from=${sp.from}&to=${sp.to}` : `year=${r.year}${r.month ? '&month=' + r.month : ''}`;
+}

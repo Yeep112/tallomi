@@ -198,7 +198,7 @@ function selectionBar(items, repaint) {
   return h('div', { class: 'sel-bar', role: 'toolbar', 'aria-label': '多筆操作' },
     h('b', { class: 'sel-n' }, `已勾選 ${n} 筆`),
     h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { if (allOn) items.forEach((t) => S.sel.delete(t.id)); else items.forEach((t) => S.sel.add(t.id)); repaint(true); } }, allOn ? '取消全選' : `全選目前列出的 ${items.length} 筆`),
-    act('改類別', bulkCategory), act('加標籤', () => bulkTag(false)), act('移除標籤', () => bulkTag(true)),
+    act('改類別', () => bulkCategory()), act('加標籤', () => bulkTag(false)), act('移除標籤', () => bulkTag(true)),
     act('刪除', () => bulkDelete(), 'danger'),
     h('button', { class: 'btn sm ghost sel-end', type: 'button', onclick: () => { resetSelection(); repaint(true); } }, '取消勾選'));
 }
@@ -261,4 +261,118 @@ async function outboxFlush() {
     catch (err) { outboxLive.delete(e.body.client_id); if (err && err.network) break; outboxDone(e); }
   }
   if (n) { toast(`補記了 ${n} 筆上次沒送出的記帳`); try { await refresh(); } catch { /* the next action says what is wrong */ } }
+}
+
+// ------------------------------------------------------------------ 1.77.1 — a report slice's entries
+// Opened from a row of the list under a pie / bar (or the slice itself): the item's total, share and count, a few numbers, the months
+// (or years) before as small bars, the entries themselves (tap one to edit it), and: hide it on the chart, leave the category out of the
+// reports, or see everything on the 交易 page.
+const RD_GROUP = { category: '類別', note: '備註', tag: '標籤' };
+const rdRound = (v) => (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 100) / 100);
+function rdPeriod(ctx) { return ctx.from ? rSpanText({ from: ctx.from, to: ctx.to }) : ctx.month ? `${ctx.year}-${pad(ctx.month)}` : `${ctx.year}`; }
+function rdRange(ctx) {
+  if (ctx.from) return [ctx.from, ctx.to];
+  if (ctx.month) return [`${ctx.year}-${pad(ctx.month)}-01`, `${ctx.year}-${pad(ctx.month)}-${pad(new Date(ctx.year, ctx.month, 0).getDate())}`];
+  return [`${ctx.year}-01-01`, `${ctx.year}-12-31`];
+}
+async function openReportDetail(g, ctx, members = null) {
+  const qs = new URLSearchParams({ year: ctx.year, group_by: ctx.group_by, kind: ctx.kind, label: g.label });
+  if (ctx.month) qs.set('month', ctx.month);
+  if (ctx.from) { qs.set('from', ctx.from); qs.set('to', ctx.to); }
+  (members || g.members || []).forEach((m) => qs.append('member', m));
+  let d;
+  try { d = await api('GET', `/api/reports/detail?${qs}`); } catch (e) { fail(e); return; }
+  const box = h('div', { class: 'rd' }, ...rdParts(d, g, ctx, members));
+  const dlg = openDialog({ title: `${g.label}${ctx.group_by !== 'category' ? `（${RD_GROUP[ctx.group_by]}）` : ''}`, wide: true, body: box });
+  // 1.77.2: after a change made from inside (edit one, change the category of the ticked ones, delete), the entries and numbers follow
+  let busy = false;
+  const again = async () => {
+    if (busy || !dlg.open) return;
+    busy = true;
+    try { const nd = await api('GET', `/api/reports/detail?${qs}`); if (dlg.open) box.replaceChildren(...rdParts(nd, g, ctx, members)); } catch (e) { /* keeps what it showed */ }
+    busy = false;
+  };
+  window.addEventListener('tallomi:refreshed', again);
+  dlg.addEventListener('close', () => window.removeEventListener('tallomi:refreshed', again));
+  return dlg;
+}
+function rdParts(d, g, ctx, members) {
+  const base = d.base, word = ctx.kind === 'income' ? '收入' : '支出';
+  const look = ctx.group_by === 'category' && g.label !== '其他' ? (g.label === '轉帳' ? typeChip('transfer') : catChip(g.label)) : null;
+  const ch = d.change;
+  const chTone = ch == null ? '' : (ctx.kind === 'expense' ? (ch > 0 ? 'neg' : 'pos') : (ch > 0 ? 'pos' : 'neg'));
+  const prevName = ctx.from ? '前一段' : ctx.month ? '上個月' : '去年';
+  const stats = h('div', { class: 'rd-stats' },
+    h('div', null, h('span', { class: 'muted' }, '平均每筆'), h('b', { class: 'num' }, num(rdRound(d.avg_item), base))),
+    h('div', null, h('span', { class: 'muted' }, '平均每天'), h('b', { class: 'num' }, d.days ? num(rdRound(d.avg_day), base) : '—')),
+    h('div', null, h('span', { class: 'muted' }, `比${prevName}`), h('b', { class: 'num ' + chTone }, ch == null ? (d.prev ? '—' : '新的') : `${ch > 0 ? '+' : ''}${Math.round(ch * 100)}%`),
+      h('small', { class: 'muted' }, `${prevName} ${num(d.prev, base)}`)));
+  const peak = Math.max(1, ...d.series.map((x) => x.total));
+  const bars = h('div', { class: 'rd-bars', role: 'img', 'aria-label': `${ctx.from ? '前面幾段同樣長的期間' : ctx.month ? '近 6 個月' : '近 5 年'}：${d.series.map((x) => `${x.key} ${num(x.total, base)}`).join('，')}` },
+    d.series.map((x, i) => h('div', { class: 'rd-bar' + (i === d.series.length - 1 ? ' cur' : ''), title: `${x.key}：${num(x.total, base)} ${base}` },
+      h('span', { class: 'rd-bar-v' }, x.total ? num(x.total, base) : ''),
+      h('i', { style: `height:${Math.max(2, Math.round(x.total / peak * 64))}px;${i === d.series.length - 1 ? `background:${ctx.color || 'var(--primary)'}` : ''}` }),
+      h('span', { class: 'rd-bar-k' }, ctx.from ? x.key.slice(5, 10).replace('-', '/') : ctx.month ? `${+x.key.slice(5)}月` : x.key))));
+  const parts = [
+    h('div', { class: 'rd-head' }, look, h('div', null,
+      h('div', null, h('b', { class: 'num rd-total' }, num(d.total, base)), h('span', { class: 'ccy' }, base)),
+      h('div', { class: 'muted' }, `${rdPeriod(ctx)}・佔${word} ${(ctx.share * 100).toFixed(1)}%・${d.count} 筆`))),
+    stats, bars];
+  if (d.by_member && d.by_member.length) {
+    parts.push(h('h3', { class: 'rd-h' }, `「其他」包含 ${d.by_member.length} 項`),
+      h('div', { class: 'rd-members' }, d.by_member.map((m) => h('button', { type: 'button', class: 'rd-member', onclick: (e) => { e.target.closest('dialog').close();
+        openReportDetail({ label: m.label, total: m.total }, { ...ctx, share: m.total / (d.total || 1) * ctx.share, hidden: null, toggle: null }, [m.label]); } },
+        h('span', null, m.label), h('b', { class: 'num' }, num(m.total, base))))));
+  }
+  parts.push(h('h3', { class: 'rd-h' }, `${d.count} 筆明細`),
+    d.items.length > 1 ? h('p', { class: 'hint rd-tick' }, '勾選幾筆後，上方會出現「改類別」：例如把 difference 裡其實是吃飯的錢一次改回 food。') : null,
+    d.items.length ? pickableList(d.items) : h('div', { class: 'empty' }, '這段期間沒有紀錄'),
+    d.more ? h('p', { class: 'hint' }, `只列出最近 ${d.items.length} 筆，其餘到交易頁看。`) : null);
+  const acts = h('div', { class: 'rd-acts' });
+  if (ctx.toggle) {
+    const lbl = () => (ctx.hidden() ? '在圖上顯示' : '在圖上隱藏');
+    const b = h('button', { class: 'btn', type: 'button', id: 'rd-hide', onclick: () => { ctx.toggle(); b.textContent = lbl(); } }, lbl());
+    acts.append(b);
+  }
+  if (ctx.group_by === 'category' && g.label !== '其他') {
+    acts.append(h('button', { class: 'btn', type: 'button', id: 'rd-exclude', onclick: async (e) => {
+      const list = [...new Set([...(S.st.prefs.report_exclude || []), g.label])];
+      if (!(await confirmBox({ title: `報表不算「${g.label}」？`, message: `圓餅圖、長條圖、收支趨勢、月比月和本月回顧都不會算「${g.label}」（例如餘額調整、不是真正花費的類別）。交易本身不受影響；總覽的本月收支要不要也不算，可以在報表上方勾選。隨時可以在報表上方恢復。`, confirmLabel: '不算這個類別' }))) return;
+      try { await api('PUT', '/api/settings', { report_exclude: list }); e.target.closest('dialog').close(); await afterChange(`報表已不算「${g.label}」`); } catch (err) { fail(err); }
+    } }, '報表不算這個類別'));
+  }
+  acts.append(h('button', { class: 'btn', type: 'button', id: 'rd-all', onclick: (e) => {
+    const [from, to] = rdRange(ctx);
+    const one = (members || g.members || [])[0] && (members || g.members).length === 1 ? (members || g.members)[0] : g.label;
+    const patch = { type: ctx.kind, from, to, q: '', tag: '', category: '' };
+    if (ctx.group_by === 'category' && one !== '其他') patch.category = one === '未分類' ? '' : one;
+    else if (ctx.group_by === 'tag' && one !== '其他' && one !== '(沒有標籤)') patch.tag = one;
+    else if (ctx.group_by === 'note' && one !== '其他' && one !== '(無備註)') patch.q = one;
+    S.txf = { ...S.txf, account_id: '', limit: TX_PAGE, back: null, ...patch };
+    e.target.closest('dialog').close();
+    location.hash = '#/transactions';
+  } }, '到交易頁看全部'));
+  parts.splice(3, 0, acts);                                   // the actions right under the numbers: the list can be long
+  return parts;
+}
+
+// Above the report: the categories left out of it, each with × to count it again; or a suggestion when one looks like a balance adjustment
+function reportExcludeBar(d) {
+  const ex = (S.st.prefs && S.st.prefs.report_exclude) || [];
+  const set = async (list, msg) => { try { await api('PUT', '/api/settings', { report_exclude: list }); await afterChange(msg); } catch (e) { fail(e); } };
+  if (ex.length) {
+    const ov = !!S.st.prefs.report_exclude_overview;
+    return h('div', { class: 'rd-exbar', role: 'group', 'aria-label': '報表不算的類別' }, h('span', { class: 'muted' }, '報表不算：'),
+      ex.map((n) => h('button', { class: 'fchip', type: 'button', 'aria-label': `報表恢復計算「${n}」`, title: '點一下恢復計算', onclick: () => set(ex.filter((x) => x !== n), `報表恢復計算「${n}」`) },
+        h('span', null, n), h('b', { 'aria-hidden': 'true' }, '×'))),
+      // 1.77.2: the overview's month totals can leave them out too
+      h('label', { class: 'row-inline rd-ov' }, h('input', { type: 'checkbox', id: 'rd-ov', checked: ov, onchange: async (e) => {
+        try { await api('PUT', '/api/settings', { report_exclude_overview: e.target.checked }); await afterChange(e.target.checked ? '總覽的本月收支也不算這些類別了' : '總覽的本月收支恢復計算這些類別'); }
+        catch (err) { e.target.checked = !e.target.checked; fail(err); } } }), h('span', null, '總覽的本月收支也不算')));
+  }
+  if (d.group_by !== 'category') return null;
+  const like = [...(d.expense.groups || []), ...(d.income.groups || [])].find((g) => /difference|差額|差異|餘額調整|對帳|校正|adjust/i.test(g.label));
+  if (!like) return null;
+  return h('div', { class: 'rd-exbar' }, h('span', { class: 'muted' }, `「${like.label}」看起來像餘額調整，不是真的${d.expense.groups.includes(like) ? '花費' : '收入'}。`),
+    h('button', { class: 'btn sm', type: 'button', id: 'rd-ex-suggest', onclick: () => set([like.label], `報表已不算「${like.label}」`) }, `報表不算「${like.label}」`));
 }

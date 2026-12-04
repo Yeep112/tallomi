@@ -20,7 +20,7 @@ function typingNow(e) {
 
 // Show the transactions page with these filters (everything else cleared).
 function goTransactions(patch = {}) {
-  S.txf = { ...S.txf, q: '', type: '', account_id: '', from: '', to: '', tag: '', limit: TX_PAGE, back: null, ...patch };
+  S.txf = { ...S.txf, q: '', type: '', account_id: '', from: '', to: '', tag: '', category: '', limit: TX_PAGE, back: null, ...patch };
   if (currentRoute() === 'transactions') renderRoute(); else location.hash = '#/transactions';
 }
 // Run something once this page is on screen (straight away when it already is).

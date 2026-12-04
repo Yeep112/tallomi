@@ -76,7 +76,11 @@ const GUIDE = {
   reports: [
     { t: '換圖表', d: '圓餅圖、長條圖、收支趨勢、帳戶餘額、投資占比、月比月。', s: ['按上方的圖表名稱'], at: { sel: 'button', text: '長條圖' } },
     { t: '換期間或分組', d: '選年份、月份，以及依類別、備註或標籤分組。', s: ['用上方的年份、月份、分組選單'], at: { sel: '#view select' } },
-    { t: '先不看某個類別', d: '點圖例的某一列可以把那個類別藏起來，總額會扣掉它並註明扣掉多少。', s: ['點圖表下方類別清單中的一列', '再點一次就顯示回來'], at: { sel: '.lg-row' } },
+    { t: '看某個類別的明細', d: '點圖表下方清單的一列（或圖上那一塊），看那一項的每一筆、平均、和前幾個月比。', s: ['點清單中的一列', '在明細裡點一筆可以編輯'], at: [{ sel: '.lg-open' }, { sel: '.lg-row' }] },
+    { t: '先不看某個類別', d: '點清單左邊的色點可以把那個類別藏起來（變成空心圓），總額會扣掉它並註明扣掉多少；長按那一列也可以。', s: ['點清單左邊的色點', '再點一次就顯示回來'], at: [{ sel: '.lg-eye:not(.static)' }, { sel: '.lg-row' }] },
+    { t: '看近 30 天、上個月或任選日期', d: '除了某個月或整年，也可以看近 7／30／90 天、上個月、今年到現在、去年同期，或自己選起訖日期。報表會記住你上次的選擇（電腦和手機一樣），按「↺ 回到本月圓餅圖」可以一鍵回去。', s: ['在「期間」選單選一個常用範圍，或「自訂日期…」', '自訂時再選「從」和「到」', '想回到預設時，按標題右邊的「↺ 回到本月圓餅圖」'], at: [{ sel: 'select[name=rp-month]' }, { sel: '.controls' }] },
+    { t: '一次改好幾筆的類別', d: '在明細裡勾選幾筆，按「改類別」，例如把 difference 裡其實是吃飯的錢改回 food。', s: ['點清單的一列打開明細', '勾選要改的幾筆', '按上方的「改類別」，選新的類別'], at: [{ sel: '.lg-open' }, { sel: '.lg-row' }] },
+    { t: '報表不算餘額調整', d: '像 difference 這種不是真正花費的類別，可以讓報表整個不算它。', s: ['點那個類別看明細', '按「報表不算這個類別」', '想讓總覽的本月收支也不算，勾報表上方的「總覽的本月收支也不算」', '要恢復時，按報表上方「報表不算」旁的 ×'], at: [{ sel: '#rd-ex-suggest' }, { sel: '.rd-exbar' }, { sel: '.lg-open' }, { sel: '.lg-row' }] },
     { t: '點圖表看交易', d: '帳戶餘額圖點某一天，會打開那天的交易。', s: ['選「帳戶餘額」', '點圖上的某一天'], at: { sel: 'button', text: '帳戶餘額' } },
   ],
   categories: [
@@ -213,7 +217,7 @@ const TIPS = [
   { id: 'select', when: 'page', ok: (c) => c.route === 'transactions' && document.querySelectorAll('#view input[type=checkbox]').length >= 5 && tipCount('visit', 'transactions') >= 3,
     text: '要一次改很多筆？勾選交易左邊的方框，就能一起改類別、加上或移除標籤，或刪除。', act: '指給我看', go: () => guideShow(guideFind({ sel: '#view input[type=checkbox]' })) },
   { id: 'legend', when: 'page', ok: (c) => c.route === 'reports' && !!guideFind({ sel: '.lg-row' }),
-    text: '點圖表下方類別清單的一列，可以先不看那個類別，總額會扣掉它；再點一次就回來。', act: '指給我看', go: () => guideShow(guideFind({ sel: '.lg-row' })) },
+    text: '點圖表下方清單的一列看那一項的明細；點左邊的色點可以先不看它，總額會扣掉。', act: '指給我看', go: () => guideShow(guideFind({ sel: '.lg-open' }) || guideFind({ sel: '.lg-row' })) },
   { id: 'swipe', when: 'page', phone: true, ok: () => tipCount('navtap', 'all') >= 3,
     text: '換頁也可以在頁面中間往左或往右滑，不用每次點下面的選單。', act: '知道了', go: null },
   { id: 'pull', when: 'page', phone: true, ok: () => tipCount('visit', 'any') >= 12,
