@@ -1762,3 +1762,46 @@ html.stale::after { content: ''; position: fixed; left: 0; top: 0; width: 100%; 
 .w-excl { font-size: 12px; margin-top: 2px; }
 .rd-ov { margin-left: 6px; }
 .rp-home { align-self: flex-start; white-space: nowrap; }
+/* 1.77.5 — 常用報表 and 兩段比較 */
+.bm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; }
+.bm-label { font-size: 13px; }
+.bm-chip { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); overflow: hidden; max-width: 100%; }
+.bm-chip.on { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary) inset; }
+.bm-go { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; padding: 6px 4px 6px 12px; cursor: pointer; min-height: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 18em; }
+.bm-chip.on .bm-go { font-weight: 600; }
+.bm-x { border: 0; background: transparent; color: var(--ink-3); font-size: 15px; padding: 0 10px 0 6px; cursor: pointer; min-width: 30px; }
+.bm-x:hover { color: var(--danger, #c0392b); }
+.vs-side { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 8px; }
+.vs-dates { padding-bottom: 9px; white-space: nowrap; }
+.vs-vs { align-self: flex-end; padding-bottom: 9px; color: var(--ink-3); font-weight: 600; }
+.vs-sum { margin: 12px 0 4px; font-size: 15px; }
+.vs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.vs-box h2 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; }
+.vs-box h2 small { font-weight: 400; font-size: 12.5px; }
+.vs-wrap { height: 240px; }
+.vs-table { display: grid; }
+.vs-row { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; padding: 8px 6px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14px; text-align: left; }
+button.vs-row { cursor: pointer; }
+button.vs-row:hover { background: var(--hover); }
+.vs-row .num { text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.vs-head { font-size: 12.5px; color: var(--ink-3); }
+.vs-foot { font-weight: 600; border-bottom: 0; }
+.vs-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.vs-name > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-name .cico { --chip: 22px; flex: 0 0 auto; }
+.vs-d small { color: var(--ink-3); font-weight: 400; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .vs-wrap { height: 160px; }
+  .vs-row { grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)); font-size: 13px; gap: 6px; padding: 9px 4px; }
+  .vs-name .cico, .vs-name .lg-dot { display: none; }
+  .vs-d small { display: block; }
+}
+.vs-when { margin: 2px 0 6px; font-size: 12.5px; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .controls > .seg.rp-kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .controls > .seg.rp-kinds button { border-bottom: 1px solid var(--line); }
+  .controls > .seg.rp-kinds button:nth-child(4n) { border-right: 0; }
+  .vs-box h2 { flex-direction: column; align-items: flex-start; }
+}
+.vs-pick { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 14px; }
+.vs-table-box { margin-top: 18px; }

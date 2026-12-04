@@ -75,7 +75,7 @@ const LOC_LOG = [['POST', /^\/api\/transactions$/], ['PUT', /^\/api\/transaction
   ['PUT', /^\/api\/cat-rules$/], ['POST', /^\/api\/cat-rules\/apply$/], ['POST', /^\/api\/frequent\/(hide|restore)$/],
   ['POST', /^\/api\/exchange$/], ['POST', /^\/api\/invest\/trades$/], ['PUT', /^\/api\/invest\/trades\/\d+$/], ['POST', /^\/api\/invest\/trades\/delete$/], ['DELETE', /^\/api\/invest\/trades\/\d+$/],
   ['POST', /^\/api\/invest\/securities$/], ['PUT', /^\/api\/invest\/securities\/\d+$/], ['DELETE', /^\/api\/invest\/securities\/\d+$/], ['PUT', /^\/api\/invest\/settings$/]];
-const LOC_SETTINGS = ['ui_color', 'ui_hide', 'ui_hide_pages', 'count_transfers', 'home_layout', 'tile_order', 'report_view', 'report_exclude', 'report_exclude_overview'];     // the look of the app: these settings can be changed while away
+const LOC_SETTINGS = ['ui_color', 'ui_hide', 'ui_hide_pages', 'count_transfers', 'home_layout', 'tile_order', 'report_view', 'report_exclude', 'report_exclude_overview', 'report_bookmarks', 'view_state'];     // the look of the app: these settings can be changed while away
 const LOC_LOCAL = [['POST', /^\/api\/lock\/(unlock|unlock-biometric|lock)$/], ['PUT', /^\/api\/rates$/], ['POST', /^\/api\/rates\/refresh$/], ['PUT', /^\/api\/fx\/rates$/],
   ['POST', /^\/api\/fx\/fetch$/], ['POST', /^\/api\/market\/refresh$/], ['POST', /^\/api\/invest\/fetch$/], ['PUT', /^\/api\/invest\/price$/], ['POST', /^\/api\/cat-rules\/preview$/],
   ['POST', /^\/api\/export(\/tag)?$/]];

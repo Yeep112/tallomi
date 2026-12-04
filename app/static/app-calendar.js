@@ -37,7 +37,14 @@ function holdDay(e, key, day) {
 }
 
 async function viewCalendar(view) {
+  if (!S.vsHere.cal) {                                    // 1.77.5: the month the other device (or last time) was on; "this month" stays this month
+    S.vsHere.cal = true;
+    const v = vsGet('cal');
+    if (v && v.when === 'fixed' && Number.isInteger(v.y) && Number.isInteger(v.m) && v.m >= 1 && v.m <= 12) S.cal = { y: v.y, m: v.m, sel: '' };
+    else if (v && v.when === 'cur') { const n = new Date(); S.cal = { y: n.getFullYear(), m: n.getMonth() + 1, sel: S.cal && S.cal.sel && S.cal.sel.slice(0, 7) === ymd(n).slice(0, 7) ? S.cal.sel : ymd(n) }; }
+  }
   const c = S.cal || (S.cal = { y: new Date().getFullYear(), m: new Date().getMonth() + 1, sel: ymd(new Date()) });
+  { const n = new Date(); vsSave('cal', { y: c.y, m: c.m, when: c.y === n.getFullYear() && c.m === n.getMonth() + 1 ? 'cur' : 'fixed' }); }
   const first = new Date(c.y, c.m - 1, 1), start = new Date(first);
   start.setDate(1 - ((first.getDay() + 6) % 7));                       // the grid starts on the Monday on or before the 1st
   const lastDay = new Date(c.y, c.m, 0), weeks = Math.ceil(((first.getDay() + 6) % 7 + lastDay.getDate()) / 7);
