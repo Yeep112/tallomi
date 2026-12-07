@@ -34,8 +34,8 @@ function skinAvatar() {
   const id = SKIN_AVATAR.id;
   const img = h('img', { class: cls, src: skinUrl(id), alt: '', draggable: 'false', 'data-id': id, role: 'button', tabindex: '0',
     'aria-label': `放大角色圖片${im ? `「${im.name}」` : ''}`, title: '點一下放大',
-    onclick: () => skinViewer(id),
-    onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skinViewer(id); } } });
+    onclick: () => skinViewer(id, { avatar: !!SKIN_AVATAR?.second }),
+    onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skinViewer(id, { avatar: !!SKIN_AVATAR?.second }); } } });
   img.style.setProperty('--art-y', SKIN_AVATAR.y);
   head.prepend(img);
 }
@@ -48,7 +48,8 @@ function skinAfterSave(skin) {
 }
 
 // 1.78.1 — the picture large: browse the pictures (‹ ›, arrow keys, swipe), edit one, or show it on this page
-function skinViewer(id) {
+// (1.78.3: opened from an avatar that shows together with a background, its button sets the avatar's picture instead)
+function skinViewer(id, { avatar = false } = {}) {
   const sk = skinNow();
   if (!sk || !sk.images || !sk.images.length) return;
   const route = typeof currentRoute === 'function' ? currentRoute() : 'overview';
@@ -61,16 +62,21 @@ function skinViewer(id) {
   const prev = h('button', { type: 'button', class: 'skv-nav prev', 'aria-label': '上一張', hidden: n < 2, onclick: () => go(-1) }, '‹');
   const next = h('button', { type: 'button', class: 'skv-nav next', 'aria-label': '下一張', hidden: n < 2, onclick: () => go(1) }, '›');
   // 「這一頁用這張」: a page that follows the rotation, or already has its own picture, gets this one as its own; otherwise it becomes the default
-  const pick = h('button', { type: 'button', class: 'btn sm', onclick: async () => {
-    const im = cur(), own = sk.pages && sk.pages[route];
-    const patch = (own || sk.rotate !== 'fixed') ? { pages: { ...(sk.pages || {}), [route]: im.id } } : { image: im.id };
+  const setPatch = async (patch, msg) => {
     try {
       await api('PUT', '/api/settings', { skin: patch });
       Object.assign(sk, patch);
       skinAfterSave({ ...sk });
-      toast(`這一頁改用「${im.name}」`); show();
+      toast(msg); show();
     } catch (e) { fail(e); }
-  } }, '這一頁用這張');
+  };
+  const pick = h('button', { type: 'button', class: 'btn sm', onclick: () => {
+    const im = cur(), own = sk.pages && sk.pages[route];
+    if (avatar) return setPatch({ avatar_image: im.id }, `頭像改用「${im.name}」`);
+    const patch = (own || sk.rotate !== 'fixed') ? { pages: { ...(sk.pages || {}), [route]: im.id } } : { image: im.id };
+    setPatch(patch, `這一頁改用「${im.name}」`);
+  } }, avatar ? '頭像用這張' : '這一頁用這張');
+  const random = h('button', { type: 'button', class: 'btn sm ghost', hidden: true, onclick: () => setPatch({ avatar_image: null }, '頭像改回隨機') }, '頭像改回隨機');
   const edit = h('button', { type: 'button', class: 'btn sm primary', onclick: () => {
     const im = cur();
     dlg.close();
@@ -80,7 +86,9 @@ function skinViewer(id) {
     const im = cur();
     img.src = skinUrl(im.id); img.alt = im.name;
     name.textContent = n > 1 ? `${im.name}　${i + 1} / ${n}` : im.name;
-    pick.hidden = skinImageFor(sk, route) === im.id;
+    const showing = avatar ? skinAvatarFor(sk, route, skinImageFor(sk, route)) : skinImageFor(sk, route);
+    pick.hidden = showing === im.id;
+    random.hidden = !(avatar && sk.avatar_image);
   };
   const stage = h('div', { class: 'skv-stage no-sheet-swipe' }, img, prev, next);
   let sx = null;
@@ -88,7 +96,7 @@ function skinViewer(id) {
   stage.addEventListener('pointerup', (e) => { if (sx !== null && Math.abs(e.clientX - sx) > 50 && n > 1) go(e.clientX < sx ? 1 : -1); sx = null; });
   show();
   const dlg = openDialog({ title: '角色圖片', wide: true,
-    body: h('div', { class: 'skv' }, stage, name, h('div', { class: 'row-inline skv-acts' }, edit, pick)) });
+    body: h('div', { class: 'skv' }, stage, name, h('div', { class: 'row-inline skv-acts' }, edit, pick, random)) });
   dlg.classList.add('skv-dlg');
   dlg.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); });
   return dlg;
@@ -128,19 +136,35 @@ function skinImageFor(sk, route, now = new Date()) {
   return sk.image || sk.images[0].id;
 }
 
+// 1.78.3 — the avatar's picture when it shows together with a background (or banner, standee, side picture): its own choice, else drawn
+// by the same rule as the background (每天隨機換 / 每頁不同 / the one after the default) but never the background's own picture
+function skinAvatarFor(sk, route, bgId, now = new Date()) {
+  const imgs = (sk && sk.images) || [];
+  if (!imgs.length) return null;
+  if (sk.avatar_image && imgs.some((im) => im.id === sk.avatar_image)) return sk.avatar_image;
+  const n = imgs.length;
+  let i;
+  if (sk.rotate === 'daily') i = skinDaily(n, `${route}|avatar`, now);
+  else if (sk.rotate === 'page') i = (Math.max(0, Object.keys(SKIN_PAGE_NAMES).indexOf(route)) + 1) % n;
+  else i = (Math.max(0, imgs.findIndex((im) => im.id === (sk.image || imgs[0].id))) + 1) % n;
+  if (n > 1 && imgs[i].id === bgId) i = (i + 1) % n;
+  return imgs[i].id;
+}
+
 function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? currentRoute() : 'overview') {
   const root = document.documentElement;
   const anime = !!sk && sk.style === 'anime';
   root.dataset.skin = anime ? 'anime' : 'classic';
   try { localStorage.setItem('pw_skin', root.dataset.skin); } catch { /* storage unavailable */ }
   // the gradient layer (anime style only), fixed behind everything so it does not stretch while the page scrolls
+  // (1.78.3: the screentone layer is there with every anime page, gradient or not — painted once, not on every scroll frame)
   let bg = document.getElementById('skin-bg');
+  if (anime && !bg) { bg = document.createElement('div'); bg.id = 'skin-bg'; bg.setAttribute('aria-hidden', 'true'); document.body.prepend(bg); }
+  if (!anime && bg) bg.remove();
   if (anime && sk.grad) {
-    if (!bg) { bg = document.createElement('div'); bg.id = 'skin-bg'; bg.setAttribute('aria-hidden', 'true'); document.body.prepend(bg); }
     root.style.setProperty('--grad2', sk.grad);
     root.dataset.grad = sk.grad_dir || 'diag';
   } else {
-    if (bg) bg.remove();
     root.style.removeProperty('--grad2');
     delete root.dataset.grad;
   }
@@ -159,7 +183,9 @@ function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? 
     if (free < 170) mode = 'avatar';
   }
   root.dataset.art = mode;           // CSS lifts the page above a standee or a background in either style (1.78.1: the 經典 style had the picture over the text)
-  SKIN_AVATAR = mode === 'avatar' ? { id, flip: !!sk.flip, y: sk.y, size: sk.avatar_size } : null;
+  const both = !!id && sk.avatar_too && mode !== 'avatar' && mode !== 'none';         // 1.78.3: the avatar too, with a picture of its own
+  SKIN_AVATAR = mode === 'avatar' ? { id, flip: !!sk.flip, y: sk.y, size: sk.avatar_size }
+    : both ? { id: skinAvatarFor(sk, route, id), flip: false, y: 30, size: sk.avatar_size, second: true } : null;
   skinAvatar();
   // 1.78.1 標題區背景: the picture behind the top of the page, fading out downwards; it scrolls away with the page and takes no room
   let ban = document.querySelector('.main > .skin-banner');
@@ -173,7 +199,7 @@ function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? 
   } else if (ban) ban.remove();
   if (mode === 'none' || mode === 'avatar' || mode === 'banner') { art.replaceChildren(); art.className = ''; }
   else {
-    art.className = `place-${mode}${sk.flip ? ' flip' : ''}`;
+    art.className = `place-${mode}${sk.flip ? ' flip' : ''}${sk.blur > 0 ? ' blurred' : ''}`;
     for (const [k, v] of [['--art-size', sk.size], ['--art-op', sk.opacity / 100], ['--art-blur', sk.blur], ['--art-x', sk.x], ['--art-y', sk.y], ['--art-free', `${free}px`],
       ['--bg-fit', sk.bg_fit || 'contain'], ['--bg-zoom', (sk.bg_zoom || 100) / 100]]) art.style.setProperty(k, v);
     if (mode === 'side') {
@@ -191,7 +217,8 @@ function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? 
       let fill = art.querySelector('img.fill');
       if (mode === 'background' && !fill) { fill = h('img', { class: 'fill', alt: '', draggable: 'false', decoding: 'async' }); art.prepend(fill); }
       if (mode !== 'background' && fill) { fill.remove(); fill = null; }
-      for (const n of [img, fill]) if (n && n.getAttribute('src') !== skinUrl(id)) n.src = skinUrl(id);
+      if (img.getAttribute('src') !== skinUrl(id)) img.src = skinUrl(id);
+      if (fill && fill.dataset.id !== id) { fill.dataset.id = id; skinSoft(id).then((u) => { if (fill.dataset.id === id) fill.src = u; }); }
     }
   }
   // falling petals: only with the anime style, never when the system asks for less motion
@@ -199,7 +226,7 @@ function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? 
   let pet = document.getElementById('skin-petals');
   if (wantPetals && !pet) {
     pet = h('div', { id: 'skin-petals', 'aria-hidden': 'true' });
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0, n = skinPhone() ? 8 : 14; i < n; i++) {
       const p = h('i');
       p.style.setProperty('--x', `${(i * 37 + 11) % 100}%`);
       p.style.setProperty('--d', `${11 + (i * 7) % 9}s`);
@@ -209,6 +236,24 @@ function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? 
     }
     document.body.prepend(pet);
   } else if (!wantPetals && pet) pet.remove();
+}
+
+// 1.78.3: the soft copy that fills around a 「完整顯示」 background — the picture drawn 40 px wide and scaled up by the browser is already
+// a smooth blur, without a live blur filter over the whole screen. Made once per picture.
+const SKIN_SOFT = new Map();
+function skinSoft(id) {
+  if (!SKIN_SOFT.has(id)) SKIN_SOFT.set(id, (async () => {
+    try {
+      await new Promise((r) => (window.requestIdleCallback || setTimeout)(r, { timeout: 600 }));      // after the page has been drawn
+      const blob = await (await fetch(skinUrl(id))).blob();                                         // (from the browser's cache)
+      const bm = await createImageBitmap(blob, { resizeWidth: 40, resizeQuality: 'medium' });       // decoded and shrunk off the main thread
+      const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
+      c.getContext('2d').drawImage(bm, 0, 0);
+      if (bm.close) bm.close();
+      return c.toDataURL('image/png');
+    } catch { return skinUrl(id); }
+  })());
+  return SKIN_SOFT.get(id);
 }
 
 // The main colour of a picture (for 「用這張的顏色」): the most common saturated hue, made pastel for a light page
@@ -303,10 +348,14 @@ function skinSettings({ chooseColor } = {}) {
     }
     skinApply(sk); repaint();
   } });
-  const paintGallery = () => gallery.replaceChildren(
+  // 1.78.3: any number of pictures — the add button first, the pictures in a box of their own that scrolls, so the page keeps its size
+  const count = h('span', { class: 'hint', id: 'skin-count' });
+  const paintGallery = () => (count.textContent = (sk.images || []).length > 0 ? `共 ${(sk.images || []).length} 張${(sk.images || []).length > 8 ? '（在框裡往下捲看更多）' : ''}` : '', gallery.replaceChildren(
+    h('button', { type: 'button', class: 'skin-add', id: 'skin-add', onclick: () => file.click() }, '＋ 上傳圖片'),
     ...(sk.images || []).map((im) => h('div', { class: 'skin-thumb' },
       h('button', { type: 'button', class: 'pick', 'aria-pressed': String(sk.image === im.id), title: `設為預設：${im.name}`, 'aria-label': `用「${im.name}」`,
-        style: `background-image:url("${skinUrl(im.id)}")`, onclick: () => { save({ image: im.id }, { now: true }); paintGallery(); } }),
+        onclick: () => { save({ image: im.id }, { now: true }); paintGallery(); } },
+        h('img', { src: skinUrl(im.id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' })),
       h('span', { title: im.name }, im.name),
       h('div', { class: 'acts' },
         typeof skinEditor === 'function' ? h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': `編輯「${im.name}」`, onclick: () => skinEditor(im, { onSaved: (skin) => {
@@ -314,10 +363,9 @@ function skinSettings({ chooseColor } = {}) {
         } }) }, '✏️ 編輯') : null,
         im.color && chooseColor ? h('button', { class: 'btn ghost sm', type: 'button', title: '把介面顏色換成這張圖的主色', onclick: () => chooseColor(im.color) }, '🎨 配色') : null,
         h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': `刪除「${im.name}」`, onclick: async () => {
-          if (!(await confirmBox({ title: `刪除圖片「${im.name}」？`, message: '電腦上的這張圖片會一起刪掉，用到它的頁面會改照預設。', confirmLabel: '刪除', danger: true }))) return;
+          if (!(await confirmBox({ title: `刪除圖片「${im.name}」？`, message: '這張圖片會從帳本刪掉，用到它的頁面會改照預設。（還原較早的備份可以找回來）', confirmLabel: '刪除', danger: true }))) return;
           try { const r = await api('DELETE', skinUrl(im.id)); sk = { ...sk, ...r.skin }; S.st.prefs.skin = sk; skinApply(sk); repaint(); } catch (err) { fail(err); }
-        } }, '刪除')))),
-    h('button', { type: 'button', class: 'skin-add', id: 'skin-add', onclick: () => file.click() }, '＋ 上傳圖片'));
+        } }, '刪除'))))));
 
   const pages = h('div', { class: 'skin-pages', id: 'skin-pages' });
   const paintPages = () => pages.replaceChildren(...Object.entries(SKIN_PAGE_NAMES).map(([k, name]) => h('label', null, name,
@@ -366,14 +414,21 @@ function skinSettings({ chooseColor } = {}) {
     presetRow ? h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '動漫風配色'), presetRow) : null,
     skinGradRow(),
     check('櫻花飄落（只在動漫風；系統設定「減少動態效果」時不會出現）', 'petals'),
-    h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '角色圖片'), gallery, file,
-      h('span', { class: 'hint' }, '可以放動漫角色、偶像照片等自己的圖片。去背的 PNG 最適合「角落立牌」；風景或寬圖適合「整頁背景」。圖片只存在你電腦上帳本旁的 skin 資料夾，手機透過電腦讀取。點縮圖設為預設；「✏️ 編輯」可以裁切、旋轉、去背、調色、加貼紙描邊；「🎨 配色」把介面顏色換成那張圖的主色。')),
+    h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '角色圖片'), count, gallery, file,
+      h('span', { class: 'hint' }, '可以放動漫角色、偶像照片等自己的圖片。去背的 PNG 最適合「角落立牌」；風景或寬圖適合「整頁背景」。圖片存在帳本裡，每次備份、下載備份檔、換電腦還原都會一起帶走；手機透過電腦讀取。點縮圖設為預設；「✏️ 編輯」可以裁切、旋轉、去背、調色、加貼紙描邊；「🎨 配色」把介面顏色換成那張圖的主色。')),
     h('div', { class: 'skin-grid' },
       h('div', { class: 'field' }, h('span', null, '位置'), seg('圖片位置', SKIN_PLACES, 'place')),
       h('div', { class: 'field' }, h('span', null, '手機上'), seg('手機上的圖片', SKIN_PHONE, 'phone'),
         h('span', { class: 'hint' }, '「標題區背景」把圖片淡淡地放在頁面最上面、標題後面，往下捲就離開，不佔位置也不擋按鈕。')),
       h('div', { class: 'field' }, h('span', null, '頭像大小'), seg('標題旁頭像大小', SKIN_AVATAR_SIZES, 'avatar_size'),
         h('span', { class: 'hint' }, '點標題旁的頭像可以放大看，還能左右切換、直接編輯。')),
+      h('div', { class: 'field', id: 'skin-avatar-too' },
+        check('背景之外，標題旁也放頭像（電腦和手機都適用）', 'avatar_too'),
+        h('label', { class: 'field' }, h('span', null, '頭像用哪張'),
+          h('select', { name: 'skin-avatar_image', onchange: (e) => save({ avatar_image: e.target.value || null }, { now: true }) },
+            h('option', { value: '' }, '隨機（照「換圖」的規則，和背景不同張）'),
+            ...(sk.images || []).map((im) => h('option', { value: im.id, selected: sk.avatar_image === im.id }, im.name)))),
+        h('span', { class: 'hint' }, '背景（整頁背景、標題區背景、角落立牌、選單下方）和頭像同時出現，各用各的圖；「每天隨機換」時兩者每天各自隨機、同一頁不會撞同一張。')),
       h('div', { class: 'field' }, h('span', null, '換圖'), seg('換圖方式', SKIN_ROTATE, 'rotate'),
         h('span', { class: 'hint' }, '「每天隨機換」：每個頁面每天從圖片庫隨機挑一張，同一天裡不會變，也不會連續兩天同一張；某一頁指定了圖片就用指定的。')),
       range('大小', 'size', 15, 90, '%'), range('不透明度', 'opacity', 10, 100, '%'), range('背景模糊', 'blur', 0, 20, 'px'),
