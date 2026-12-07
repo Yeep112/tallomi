@@ -427,9 +427,44 @@ function skinSettings({ chooseColor } = {}) {
     save({ [key]: sk[key] }, { now: true });
     skinApply(sk);
   };
+  // 1.78.5 輪播清單的批次勾選: 全選／全不選／只勾這幾張…, for the background and (with 標題旁也放頭像) the avatar
+  const poolBar = h('div', { class: 'skin-poolbar', id: 'skin-poolbar' });
+  const setSkip = (key, list) => { save({ [key]: list }, { now: true }); paintGallery(); };
+  const pickDialog = (key) => {
+    const imgs = sk.images || [];
+    const on = new Set(imgs.filter((im) => !(sk[key] || []).includes(im.id)).map((im) => im.id));
+    const grid = h('div', { class: 'skin-pickgrid' });
+    const info = h('span', { class: 'hint' });
+    const paint = () => {
+      info.textContent = `已勾 ${on.size} / ${imgs.length} 張${on.size === 0 ? '（一張都不勾 = 全部參與）' : ''}`;
+      grid.replaceChildren(...imgs.map((im) => h('button', { type: 'button', class: 'skin-pick', 'aria-pressed': String(on.has(im.id)), title: im.name, 'aria-label': im.name,
+        onclick: () => { if (on.has(im.id)) on.delete(im.id); else on.add(im.id); paint(); } },
+        h('img', { src: skinUrl(im.id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' }), h('span', null, im.name))));
+    };
+    paint();
+    const dlg = openDialog({ title: key === 'skip_bg' ? '背景輪播：只勾這幾張' : '頭像輪播：只勾這幾張', wide: true,
+      body: h('div', { class: 'skin-pickbox' },
+        h('div', { class: 'row-inline' }, h('button', { type: 'button', class: 'btn sm', onclick: () => { imgs.forEach((im) => on.add(im.id)); paint(); } }, '全選'),
+          h('button', { type: 'button', class: 'btn sm', onclick: () => { on.clear(); paint(); } }, '全不選'), info),
+        grid, h('span', { class: 'hint' }, '點照片切換要不要參與「每天隨機換」和「每頁不同」。')),
+      primary: { label: '套用', run: () => setSkip(key, imgs.filter((im) => !on.has(im.id)).map((im) => im.id)) } });
+    dlg.classList.add('skin-pickdlg');
+  };
+  const paintPoolBar = () => {
+    const imgs = sk.images || [];
+    if (imgs.length < 2) { poolBar.replaceChildren(); return; }
+    const keys = [['skip_bg', '背景輪播'], ...(sk.avatar_too ? [['skip_avatar', '頭像輪播']] : [])];
+    poolBar.replaceChildren(...keys.map(([key, label]) => {
+      const n = imgs.length - (sk[key] || []).filter((id) => imgs.some((im) => im.id === id)).length;
+      return h('div', { class: 'row-inline skin-poolrow' }, h('span', null, `${label}：${n === 0 ? '全部（一張都不勾）' : `${n} / ${imgs.length} 張`}`),
+        h('button', { type: 'button', class: 'btn sm ghost', onclick: () => setSkip(key, []) }, '全選'),
+        h('button', { type: 'button', class: 'btn sm ghost', onclick: () => setSkip(key, imgs.map((im) => im.id)) }, '全不選'),
+        h('button', { type: 'button', class: 'btn sm', onclick: () => pickDialog(key) }, '只勾這幾張…'));
+    }));
+  };
   // 1.78.3: any number of pictures — the add button first, the pictures in a box of their own that scrolls, so the page keeps its size
   const count = h('span', { class: 'hint', id: 'skin-count' });
-  const paintGallery = () => (count.textContent = (sk.images || []).length > 0 ? `共 ${(sk.images || []).length} 張${(sk.images || []).length > 8 ? '（在框裡往下捲看更多）' : ''}` : '', gallery.replaceChildren(
+  const paintGallery = () => (paintPoolBar(), count.textContent = (sk.images || []).length > 0 ? `共 ${(sk.images || []).length} 張${(sk.images || []).length > 8 ? '（在框裡往下捲看更多）' : ''}` : '', gallery.replaceChildren(
     h('button', { type: 'button', class: 'skin-add', id: 'skin-add', onclick: () => file.click() }, '＋ 上傳圖片'),
     ...(sk.images || []).map((im) => h('div', { class: 'skin-thumb' },
       h('button', { type: 'button', class: 'pick', 'aria-pressed': String(sk.image === im.id), title: `設為預設：${im.name}`, 'aria-label': `用「${im.name}」`,
@@ -497,7 +532,7 @@ function skinSettings({ chooseColor } = {}) {
     presetRow ? h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '動漫風配色'), presetRow) : null,
     skinGradRow(),
     check('櫻花飄落（只在動漫風；系統設定「減少動態效果」時不會出現）', 'petals'),
-    h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '角色圖片'), count, gallery, file,
+    h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '角色圖片'), count, poolBar, gallery, file,
       h('span', { class: 'hint' }, '可以放動漫角色、偶像照片等自己的圖片。去背的 PNG 最適合「角落立牌」；風景或寬圖適合「整頁背景」。圖片存在帳本裡；備份時每張圖只在備份資料夾的 skin 裡存一次（備份檔不會變大），「下載備份檔」則把圖片包在檔案裡，適合換電腦。點縮圖設為預設；「✏️ 編輯」可以裁切、旋轉、去背、調色、加貼紙描邊；「🎨 配色」把介面顏色換成那張圖的主色。')),
     h('div', { class: 'skin-grid' },
       h('div', { class: 'field' }, h('span', null, '位置'), seg('圖片位置', SKIN_PLACES, 'place')),

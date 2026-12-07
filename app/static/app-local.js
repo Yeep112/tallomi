@@ -76,8 +76,15 @@ const LOC_LOG = [['POST', /^\/api\/transactions$/], ['PUT', /^\/api\/transaction
   ['POST', /^\/api\/exchange$/], ['POST', /^\/api\/invest\/trades$/], ['PUT', /^\/api\/invest\/trades\/\d+$/], ['POST', /^\/api\/invest\/trades\/delete$/], ['DELETE', /^\/api\/invest\/trades\/\d+$/],
   ['POST', /^\/api\/invest\/securities$/], ['PUT', /^\/api\/invest\/securities\/\d+$/], ['DELETE', /^\/api\/invest\/securities\/\d+$/], ['PUT', /^\/api\/invest\/settings$/],
   // 1.78.4: character pictures too (their names are their own hashes, so the computer gives them the same names when the log is sent)
-  ['POST', /^\/api\/skin\/images$/], ['PUT', /^\/api\/skin\/images\/[a-f0-9]{16}\.(webp|png|jpg|gif)$/], ['DELETE', /^\/api\/skin\/images\/[a-f0-9]{16}\.(webp|png|jpg|gif)$/]];
-const LOC_SETTINGS = ['skin', 'ui_color', 'ui_hide', 'ui_hide_pages', 'count_transfers', 'home_layout', 'tile_order', 'report_view', 'report_exclude', 'report_exclude_overview', 'report_bookmarks', 'view_state'];     // the look of the app: these settings can be changed while away
+  ['POST', /^\/api\/skin\/images$/], ['PUT', /^\/api\/skin\/images\/[a-f0-9]{16}\.(webp|png|jpg|gif)$/], ['DELETE', /^\/api\/skin\/images\/[a-f0-9]{16}\.(webp|png|jpg|gif)$/],
+  // 1.78.5: receipt photos (kept on the phone, sent when the computer is back), goals, dividends, the two auto-update switches, counting friends' advances
+  ['POST', /^\/api\/transactions\/\d+\/receipts$/], ['DELETE', /^\/api\/receipts\/\d+$/],
+  ['POST', /^\/api\/goals$/], ['PUT', /^\/api\/goals\/\d+$/], ['DELETE', /^\/api\/goals\/\d+$/],
+  ['POST', /^\/api\/invest\/dividends$/], ['PUT', /^\/api\/invest\/dividends\/\d+$/], ['DELETE', /^\/api\/invest\/dividends\/\d+$/],
+  ['PUT', /^\/api\/invest\/auto$/], ['PUT', /^\/api\/fx\/auto$/], ['POST', /^\/api\/advances\/count-friends$/]];
+// a request whose body is a picture, not JSON (kept in the log as base64)
+const LOC_RAW = [['POST', /^\/api\/transactions\/\d+\/receipts$/]];
+const LOC_SETTINGS = ['base_currency', 'onboarded', 'skin', 'ui_color', 'ui_hide', 'ui_hide_pages', 'count_transfers', 'home_layout', 'tile_order', 'report_view', 'report_exclude', 'report_exclude_overview', 'report_bookmarks', 'view_state'];     // the look of the app: these settings can be changed while away
 const LOC_LOCAL = [['POST', /^\/api\/lock\/(unlock|unlock-biometric|lock)$/], ['PUT', /^\/api\/rates$/], ['POST', /^\/api\/rates\/refresh$/], ['PUT', /^\/api\/fx\/rates$/],
   ['POST', /^\/api\/fx\/fetch$/], ['POST', /^\/api\/market\/refresh$/], ['POST', /^\/api\/invest\/fetch$/], ['PUT', /^\/api\/invest\/price$/], ['POST', /^\/api\/cat-rules\/preview$/],
   ['POST', /^\/api\/export(\/tag)?$/]];
@@ -89,7 +96,7 @@ function locPolicy(method, path, data) {
   if (method === 'PUT' && path === '/api/settings' && data && typeof data === 'object' && Object.keys(data).length && Object.keys(data).every((k) => LOC_SETTINGS.includes(k))) return 'log';       // colours, hidden pages, tile order, home layout
   return 'block';
 }
-const LOC_BLOCKED = '電腦沒有開啟時，這項要等電腦連線後再做。目前可以：記帳、修改或刪除交易、新增帳戶／類別／範本、換匯、投資買賣、代墊收款、看報表、更新匯率與股價、改外觀與角色圖片。';
+const LOC_BLOCKED = '電腦沒有開啟時，這項要等電腦連線後再做。目前可以：記帳、修改或刪除交易、收據照片、新增帳戶／類別／範本、換匯、投資買賣與股利、代墊收款、目標、看報表、更新匯率與股價、改外觀與角色圖片。（匯入、備份、Google 試算表只在電腦上做）';
 
 // -------------------------------------------------------------------------- the engine on the phone
 async function locStart(install) {
@@ -160,7 +167,9 @@ async function locFetch(input, opt) {
   if (bytes && bytes.length && isJson) { try { data = JSON.parse(new TextDecoder().decode(bytes)); } catch { data = null; } }
   const policy = locPolicy(method, url.pathname, data);
   const err = (msg, status = 403) => new Response(JSON.stringify({ error: msg }), { status, headers: { 'content-type': 'application/json' } });
-  if (policy === 'block' || (bytes && bytes.length && !isJson && policy !== 'local')) return err(LOC_BLOCKED);
+  const raw = policy === 'log' && locHit(LOC_RAW, method, url.pathname) && bytes && bytes.length && !isJson;
+  if (policy === 'block' || (bytes && bytes.length && !isJson && policy !== 'local' && !raw)) return err(LOC_BLOCKED);
+  if (raw) data = { __raw: locB64(bytes), type: req.headers.get('content-type') || 'image/jpeg' };
   if (policy === 'log' && await locTouchesAutoMade(method, url.pathname, data)) return err('這筆是手機自動產生的（定期交易、還款或校正），電腦回來後再修改。');
   if (policy === 'log' && method === 'POST' && url.pathname === '/api/transactions' && data && typeof data === 'object') {
     if (!data.client_id) data.client_id = newClientId();                           // the computer never records the same entry twice
@@ -179,6 +188,7 @@ async function locFetch(input, opt) {
       if (tok) { for (const it of await locJournal()) if (it.res && it.res.undo === tok) await locTx('journal', 'readwrite', (s) => s.delete(it.seq)); }
     } else {
       await locTx('journal', 'readwrite', (s) => s.add({ method, path: url.pathname, body: data, res, at: nowLocal().slice(0, 16) }));
+      if (raw && res && res.id != null) await locKeepPhoto(`/api/receipts/${res.id}`, bytes, data.type);      // shows on the phone before the computer has it
     }
     await locCounts();
   }
@@ -284,11 +294,26 @@ window.addEventListener('offline', () => updateLocBar());
 
 // Numbers made on the copy (new entries, accounts, templates...) differ from the computer's: the computer's answer to each creation is remembered, and later
 // changes that mention that number are redirected. Each kind of thing has its own list of numbers.
-const LOC_KIND = { transactions: 'tx', advances: 'tx', accounts: 'acc', templates: 'tpl', bills: 'bill', recurring: 'rec', exchange: 'tx', events: 'ev' };
+const LOC_KIND = { transactions: 'tx', advances: 'tx', accounts: 'acc', templates: 'tpl', bills: 'bill', recurring: 'rec', exchange: 'tx', events: 'ev', goals: 'goal', receipts: 'rcpt' };
+// 1.78.5 — pictures in the log, and photos shown while away
+function locB64(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
+function locUnB64(b64, type) { const bin = atob(b64), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type }); }
+const LOC_PHOTOS = 'tallomi-skin', LOC_PHOTO_KEYS = 'pw_loc_photos';
+async function locKeepPhoto(url, bytes, type) {
+  try {
+    await (await caches.open(LOC_PHOTOS)).put(url, new Response(new Blob([bytes], { type }), { headers: { 'Content-Type': type } }));
+    const k = JSON.parse(lsGet(LOC_PHOTO_KEYS) || '[]'); k.push(url); lsSet(LOC_PHOTO_KEYS, JSON.stringify(k));
+  } catch { /* shown once the computer is back */ }
+}
+async function locForgetPhotos() {                                                   // the copy's photo numbers mean nothing once the computer is back
+  try { const c = await caches.open(LOC_PHOTOS); for (const u of JSON.parse(lsGet(LOC_PHOTO_KEYS) || '[]')) await c.delete(u); } catch { /* none */ }
+  lsSet(LOC_PHOTO_KEYS, '[]');
+}
+
 // What kind of thing a path is about, and the path's own number (if it has one): /api/transactions/7, /api/invest/trades/3 ...
 function locPathInfo(path) {
-  let m = /^\/api\/invest\/(trades|securities)(?:\/(\d+))?/.exec(path);
-  if (m) return { kind: m[1] === 'trades' ? 'trade' : 'acc', id: m[2] ? Number(m[2]) : null, head: path.slice(0, m[0].length - (m[2] ? m[2].length + 1 : 0)) };
+  let m = /^\/api\/invest\/(trades|securities|dividends)(?:\/(\d+))?/.exec(path);
+  if (m) return { kind: { trades: 'trade', securities: 'acc', dividends: 'div' }[m[1]], id: m[2] ? Number(m[2]) : null, head: path.slice(0, m[0].length - (m[2] ? m[2].length + 1 : 0)) };
   m = /^\/api\/([a-z]+)(?:\/(\d+))?/.exec(path);
   return m ? { kind: LOC_KIND[m[1]] || null, id: m[2] ? Number(m[2]) : null, head: '/api/' + m[1] } : { kind: null, id: null, head: path };
 }
@@ -313,14 +338,17 @@ async function locReplay() {
   LOC.returning = true; LOC.bypass = true;
   setLocVeil('電腦已連線，正在補送手機上記下的變更…');
   let sent = 0, bad = 0, away = false;
+  const tally = {};
   try {
     const maps = (await kvGet('idmaps')) || {};
     for (const it of await locJournal()) {
       const { path, body } = locRemap(maps, it);
       try {
-        const r = await apiNetGo(it.method, path, body);
-        const info = locPathInfo(it.path), kind = it.method === 'POST' && info.id == null && /^\/api\/(transactions|accounts|templates|bills|recurring|exchange|invest\/trades|invest\/securities)$/.test(it.path) ? info.kind : null;
+        const r = body && body.__raw ? await apiNetGo(it.method, path, locUnB64(body.__raw, body.type), true) : await apiNetGo(it.method, path, body);
+        const info = locPathInfo(it.path), kind = it.method === 'POST' && info.id == null && /^\/api\/(transactions|accounts|templates|bills|recurring|exchange|goals|invest\/trades|invest\/securities|invest\/dividends)$/.test(it.path) ? info.kind
+          : (it.method === 'POST' && /^\/api\/transactions\/\d+\/receipts$/.test(it.path) ? 'rcpt' : null);
         if (kind && it.res && it.res.id != null && r && r.id != null) { (maps[kind] = maps[kind] || {})[it.res.id] = r.id; }
+        tally[locLabel(it).what] = (tally[locLabel(it).what] || 0) + 1;
         if (kind === 'trade' && it.res && it.res.tx_id != null && r && r.tx_id != null) (maps.tx = maps.tx || {})[it.res.tx_id] = r.tx_id;        // the transfer a trade writes
         await kvPut('idmaps', maps);
         sent += 1;
@@ -332,9 +360,10 @@ async function locReplay() {
       await locTx('journal', 'readwrite', (s) => s.delete(it.seq));
     }
     if (!away) {
-      await kvDel('idmaps'); locStop(); await locWipeDb();
+      await kvDel('idmaps'); locStop(); await locWipeDb(); await locForgetPhotos();
       LOC.mode = 'pc'; S.rev = null;
-      toast(sent || bad ? `電腦已連線，補送了 ${sent} 筆變更${bad ? `，${bad} 筆電腦沒收（設定頁可查看）` : ''}，已回到同步` : '電腦已連線，已回到同步', bad > 0);
+      const what = Object.entries(tally).map(([k, n]) => `${k} ${n}`).join('、');
+      toast(sent || bad ? `電腦已連線，補送了 ${sent} 筆變更${what ? `（${what}）` : ''}${bad ? `，${bad} 筆電腦沒收（設定頁可查看）` : ''}，已回到同步` : '電腦已連線，已回到同步', bad > 0);
     }
   } catch (e) { away = true; }
   finally {
@@ -487,8 +516,35 @@ function updateLocBar() {
   bar.replaceChildren(h('span', null, parts));
   if (LOC.pending || LOC.problems) bar.append(h('button', { class: 'btn small', type: 'button', onclick: locJournalDialog }, '查看'));
 }
-const locDesc = (it) => { const b = it.body || {}; const kind = it.path.replace('/api/', '').replace(/\/\d+/g, ''); const what = { transactions: it.method === 'POST' ? '新增' : it.method === 'DELETE' ? '刪除' : '修改' }[kind] || kind;
-  return `${what}${b.amount ? `　${b.amount}` : ''}${b.category ? `　${b.category}` : ''}${b.note ? `　${b.note}` : ''}`; };
+// 1.78.5: every kind of change the phone may log, in words (the list 「手機上的變更」 and the message when they are sent)
+const LOC_SET_NAMES = { skin: '外觀與角色圖片', ui_color: '介面顏色', ui_hide: '隱藏項目', ui_hide_pages: '隱藏頁面', count_transfers: '轉帳計入', home_layout: '首頁排版', tile_order: '磚塊順序',
+  report_view: '報表檢視', report_exclude: '報表排除', report_exclude_overview: '總覽排除', report_bookmarks: '報表書籤', view_state: '檢視狀態', base_currency: '主要幣別', onboarded: '初次設定' };
+function locLabel(it) {
+  const p = it.path, m = it.method, b = (it.body && typeof it.body === 'object') ? it.body : {};
+  const verb = m === 'POST' ? '新增' : m === 'DELETE' ? '刪除' : '修改';
+  const rules = [
+    [/^\/api\/transactions$/, m === 'POST' ? '記帳' : '交易'], [/^\/api\/transactions\/bulk$/, '批次修改交易'], [/^\/api\/transactions\/\d+$/, `${verb}交易`],
+    [/^\/api\/transactions\/\d+\/receipts$/, '收據照片'], [/^\/api\/receipts\/\d+$/, '刪除收據照片'],
+    [/^\/api\/advances\/\d+\/settle$/, '代墊收款'], [/^\/api\/advances\/\d+\/write-off$/, '代墊沖銷'], [/^\/api\/advances\/\d+\/reopen$/, '代墊重新打開'], [/^\/api\/advances\/delete$/, '刪除代墊'],
+    [/^\/api\/advances\/count-friends$/, '代墊計入設定'], [/^\/api\/undo$/, '復原'],
+    [/^\/api\/accounts\/order$/, '帳戶排序'], [/^\/api\/accounts\/\d+\/(calibrate|reset)$/, '帳戶校正'], [/^\/api\/accounts/, `${verb}帳戶`],
+    [/^\/api\/categories$/, `${verb}類別`], [/^\/api\/budgets$/, '預算'], [/^\/api\/category-icons$/, '類別圖示'], [/^\/api\/icon-library$/, '圖示庫'],
+    [/^\/api\/templates\/order$/, '範本排序'], [/^\/api\/templates/, `${verb}範本`], [/^\/api\/inbox/, '收件匣'], [/^\/api\/bills/, `${verb}帳單`],
+    [/^\/api\/events\/\d+\/(link|unlink)$/, '行程連結'], [/^\/api\/events/, `${verb}行程`], [/^\/api\/recurring/, `${verb}定期交易`],
+    [/^\/api\/cat-rules/, '分類規則'], [/^\/api\/frequent/, '常用項目'], [/^\/api\/exchange$/, '換匯'],
+    [/^\/api\/invest\/trades/, m === 'POST' ? '投資買賣' : `${verb}投資買賣`], [/^\/api\/invest\/securities/, `${verb}股票資料`], [/^\/api\/invest\/dividends/, `${verb}股利`],
+    [/^\/api\/invest\/settings$/, '投資設定'], [/^\/api\/invest\/auto$/, '股價自動更新'], [/^\/api\/fx\/auto$/, '匯率自動更新'],
+    [/^\/api\/goals/, `${verb}目標`],
+    [/^\/api\/skin\/images$/, '上傳角色圖片'], [/^\/api\/skin\/images\//, m === 'DELETE' ? '刪除角色圖片' : '編輯角色圖片'],
+  ];
+  let what = null;
+  for (const [re, w] of rules) if (re.test(p)) { what = w; break; }
+  if (p === '/api/settings') what = Object.keys(b).map((k) => LOC_SET_NAMES[k] || k).join('、') || '設定';
+  if (!what) what = p.replace('/api/', '');
+  const detail = [b.amount, b.category, b.note, b.name].filter((x) => x != null && x !== '' && typeof x !== 'object').join('　');
+  return { what, detail };
+}
+const locDesc = (it) => { const l = locLabel(it); return l.detail ? `${l.what}　${l.detail}` : l.what; };
 async function locJournalDialog() {
   const body = h('div', { class: 'rows', style: 'padding:0;max-width:none' });
   const draw = async () => {
@@ -536,7 +592,7 @@ function locSection() {
   const sec = h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '電腦沒開也能用')),
     h('div', { class: 'rows' },
       h('label', { class: 'row-inline' }, box, h('span', null, '電腦沒有開啟 Tallomi 時，手機照樣能打開、記帳')),
-      h('p', { class: 'hint', style: 'margin:0' }, '電腦連不上時，手機自動改用手機上的帳本副本，暫停同步；匯率與股價用手機自己的網路更新。可以記帳、修改或刪除交易、新增帳戶／類別／範本、代墊收款、看報表；設定、照片、匯入與備份要等電腦回來。電腦開啟後自動補送變更並回到同步。'),
+      h('p', { class: 'hint', style: 'margin:0' }, '電腦連不上時，手機自動改用手機上的帳本副本，暫停同步；匯率與股價用手機自己的網路更新。可以記帳、修改或刪除交易、收據照片、新增帳戶／類別／範本、代墊收款、投資與股利、目標、外觀與角色圖片、看報表。這些變更先記在手機上，電腦開啟後自動補送並回到同步，送完會告訴你送了哪些。匯入、備份與 Google 試算表本來就只在電腦上做。'),
       on ? locStatusBox : null,
       on ? h('label', { class: 'tally-toggle' }, h('input', { type: 'checkbox', checked: lsGet('pw_local_recur') === '1', onchange: (e) => { lsSet('pw_local_recur', e.target.checked ? '1' : '0'); toast(e.target.checked ? '下次手機改用本機帳本時，到期的定期交易會由手機先記' : '已關閉'); } }),
         h('span', null, '電腦沒開時，到期的定期交易由手機先記（電腦回來後會用同樣的日期自己補記，不會重複）')) : null,

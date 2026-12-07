@@ -349,3 +349,18 @@ html[data-skin="classic"] #skin-art.place-background::after { content: ''; posit
 .skin-pool label { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; white-space: nowrap; }
 .skin-pool input { width: 14px; height: 14px; margin: 0; accent-color: var(--brass); }
 @media (max-width: 720px) { .skin-pool { gap: 4px; font-size: 11px; } .skin-pool label { gap: 2px; } .skin-pool input { width: 13px; height: 13px; } }
+
+/* 1.78.5 輪播清單的批次勾選 */
+.skin-poolbar { display: grid; gap: 6px; }
+.skin-poolrow { flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
+dialog.skin-pickdlg { width: min(820px, calc(100vw - 32px)); }
+.skin-pickbox { display: grid; gap: 10px; min-width: 0; }
+.skin-pickbox > .row-inline { flex-wrap: wrap; gap: 8px; align-items: center; }
+.skin-pickgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; max-height: min(56vh, 520px); overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
+.skin-pick { position: relative; display: grid; gap: 3px; padding: 4px; border-radius: 12px; border: 2px solid var(--line-2); background: var(--surface); cursor: pointer; font-size: 11.5px; color: var(--ink-2); }
+.skin-pick img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; opacity: .45; filter: grayscale(.6); }
+.skin-pick span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skin-pick[aria-pressed="true"] { border-color: var(--brass); box-shadow: 0 0 0 2px var(--sticker, var(--brass-wash)); }
+.skin-pick[aria-pressed="true"] img { opacity: 1; filter: none; }
+.skin-pick[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--brass); color: #fff; font-size: 13px; line-height: 20px; text-align: center; }
+@media (max-width: 720px) { dialog.skin-pickdlg { width: 100vw; } .skin-pickgrid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); } }
