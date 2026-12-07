@@ -125,23 +125,33 @@ function skinDaily(n, route, now) {
   return p[day % n];
 }
 
+// 1.78.4 輪播清單: the pictures that take part in the rotation of the background (skip_bg) or of the avatar (skip_avatar) — all but the
+// ones unticked; if every one is unticked, all of them again
+function skinPool(sk, key) {
+  const skip = new Set((sk && sk[key]) || []);
+  const pool = ((sk && sk.images) || []).filter((im) => !skip.has(im.id));
+  return pool.length ? pool : ((sk && sk.images) || []);
+}
+
 // Which picture this page shows: its own choice, else by the rotation rule
 function skinImageFor(sk, route, now = new Date()) {
   if (!sk || !sk.images || !sk.images.length) return null;
   const own = sk.pages && sk.pages[route];
   if (own === 'none') return null;
-  if (own) return own;
-  if (sk.rotate === 'daily') return sk.images[skinDaily(sk.images.length, route, now)].id;
-  if (sk.rotate === 'page') { const i = Math.max(0, Object.keys(SKIN_PAGE_NAMES).indexOf(route)); return sk.images[i % sk.images.length].id; }
-  return sk.image || sk.images[0].id;
+  if (own && sk.images.some((im) => im.id === own)) return own;
+  const pool = skinPool(sk, 'skip_bg');
+  if (sk.rotate === 'daily') return pool[skinDaily(pool.length, route, now)].id;
+  if (sk.rotate === 'page') { const i = Math.max(0, Object.keys(SKIN_PAGE_NAMES).indexOf(route)); return pool[i % pool.length].id; }
+  return sk.images.some((im) => im.id === sk.image) ? sk.image : sk.images[0].id;
 }
 
 // 1.78.3 — the avatar's picture when it shows together with a background (or banner, standee, side picture): its own choice, else drawn
 // by the same rule as the background (每天隨機換 / 每頁不同 / the one after the default) but never the background's own picture
 function skinAvatarFor(sk, route, bgId, now = new Date()) {
-  const imgs = (sk && sk.images) || [];
-  if (!imgs.length) return null;
-  if (sk.avatar_image && imgs.some((im) => im.id === sk.avatar_image)) return sk.avatar_image;
+  const all = (sk && sk.images) || [];
+  if (!all.length) return null;
+  if (sk.avatar_image && all.some((im) => im.id === sk.avatar_image)) return sk.avatar_image;
+  const imgs = sk.rotate === 'fixed' ? all : skinPool(sk, 'skip_avatar');
   const n = imgs.length;
   let i;
   if (sk.rotate === 'daily') i = skinDaily(n, `${route}|avatar`, now);
@@ -151,8 +161,69 @@ function skinAvatarFor(sk, route, bgId, now = new Date()) {
   return imgs[i].id;
 }
 
+// 1.78.4 — the phone keeps a few pictures for when the computer is away: today's and tomorrow's of every page (background and
+// avatar), the chosen ones; when it works from its own copy, only those are drawn from
+const SKIN_KEEP = 'tallomi-skin', SKIN_KEPT = 'pw_skin_kept', SKIN_KEEP_MAX = 30;
+const skinAway = () => typeof LOC !== 'undefined' && LOC.mode === 'local';
+function skinKeptIds() { try { return JSON.parse(localStorage.getItem(SKIN_KEPT) || '[]'); } catch { return []; } }
+function skinWanted(sk) {
+  const out = [], add = (id) => { if (id && !out.includes(id) && sk.images.some((im) => im.id === id)) out.push(id); };
+  add(sk.image); add(sk.avatar_image);
+  Object.values(sk.pages || {}).forEach(add);
+  const today = new Date(), tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1, 12);
+  for (const day of [today, tomorrow]) for (const r of Object.keys(SKIN_PAGE_NAMES)) {
+    const bg = skinImageFor(sk, r, day); add(bg);
+    if (sk.avatar_too) add(skinAvatarFor(sk, r, bg, day));
+  }
+  return out.slice(0, SKIN_KEEP_MAX);
+}
+async function skinBlob(id) {
+  try { const c = await caches.open(SKIN_KEEP), hit = await c.match(skinUrl(id)); if (hit) return await hit.blob(); } catch { /* no cache */ }
+  const r = await fetch(skinUrl(id));
+  if (!r.ok) throw new Error('這張圖片讀不出來');
+  const b = await r.blob();
+  if (!b.size) throw new Error('這張圖片在手機上沒有存，電腦連線後再試');
+  return b;
+}
+// a picture added or edited while the computer is away: kept on the phone at once, so it shows before the computer has it
+async function skinKeepNow(id, dataUrl) {
+  try {
+    if (!window.caches) return;
+    const [head, b64] = String(dataUrl).split(',', 2), type = (head.match(/^data:([^;]+)/) || [])[1] || 'image/png';
+    const bin = atob(b64), buf = new Uint8Array(bin.length);                         // (decoded here: the page may not fetch data: addresses)
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    const blob = new Blob([buf], { type });
+    await (await caches.open(SKIN_KEEP)).put(skinUrl(id), new Response(blob, { headers: { 'Content-Type': blob.type } }));
+    const kept = skinKeptIds(); if (!kept.includes(id)) { kept.push(id); localStorage.setItem(SKIN_KEPT, JSON.stringify(kept)); }
+  } catch { /* shown once the computer is back */ }
+}
+let skinKeeping = false, skinKeptKey = '';
+async function skinKeep(sk = skinNow()) {
+  if (skinKeeping || !sk || !sk.images || !sk.images.length || !window.caches || !skinPhone() || skinAway()) return;
+  if (typeof locOn === 'function' && !locOn()) return;                                     // only with 電腦沒開也能用
+  const want = skinWanted(sk), key = want.join(',');
+  if (key === skinKeptKey) return;                                                        // nothing new since last time
+  skinKeeping = true;
+  try {
+    const c = await caches.open(SKIN_KEEP), kept = [];
+    for (const id of want) {
+      const u = skinUrl(id);
+      if (!(await c.match(u))) {
+        const r = await fetch(u, { cache: 'force-cache' });
+        if (!r.ok) continue;
+        await c.put(u, r);
+      }
+      kept.push(id);
+    }
+    for (const req of await c.keys()) { const id = decodeURIComponent(new URL(req.url).pathname.split('/').pop()); if (!want.includes(id)) await c.delete(req); }
+    localStorage.setItem(SKIN_KEPT, JSON.stringify(kept));
+    if (kept.length === want.length) skinKeptKey = key;
+  } catch { /* try again next time */ } finally { skinKeeping = false; }
+}
+
 function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? currentRoute() : 'overview') {
   const root = document.documentElement;
+  if (sk && skinAway() && sk.images) { const kept = new Set(skinKeptIds()); sk = { ...sk, images: sk.images.filter((im) => kept.has(im.id)) }; }
   const anime = !!sk && sk.style === 'anime';
   root.dataset.skin = anime ? 'anime' : 'classic';
   try { localStorage.setItem('pw_skin', root.dataset.skin); } catch { /* storage unavailable */ }
@@ -245,7 +316,7 @@ function skinSoft(id) {
   if (!SKIN_SOFT.has(id)) SKIN_SOFT.set(id, (async () => {
     try {
       await new Promise((r) => (window.requestIdleCallback || setTimeout)(r, { timeout: 600 }));      // after the page has been drawn
-      const blob = await (await fetch(skinUrl(id))).blob();                                         // (from the browser's cache)
+      const blob = await skinBlob(id);                                                              // (from the phone's kept copy or the browser's cache)
       const bm = await createImageBitmap(blob, { resizeWidth: 40, resizeQuality: 'medium' });       // decoded and shrunk off the main thread
       const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
       c.getContext('2d').drawImage(bm, 0, 0);
@@ -323,7 +394,7 @@ function skinSettings({ chooseColor } = {}) {
     return h('label', { class: 'field' }, h('span', null, label, '　', out),
       h('input', { type: 'range', min, max, value: sk[key], name: `skin-${key}`, oninput: (e) => { out.textContent = `${e.target.value}${unit}`; save({ [key]: +e.target.value }); } }));
   };
-  const check = (label, key) => h('label', { class: 'row-inline' }, h('input', { type: 'checkbox', name: `skin-${key}`, checked: !!sk[key], onchange: (e) => save({ [key]: e.target.checked }, { now: true }) }), h('span', null, label));
+  const check = (label, key) => h('label', { class: 'row-inline' }, h('input', { type: 'checkbox', name: `skin-${key}`, checked: !!sk[key], onchange: (e) => { save({ [key]: e.target.checked }, { now: true }); if (key === 'avatar_too') { sk = { ...sk, avatar_too: e.target.checked }; paintGallery(); } } }), h('span', null, label));
 
   // after an upload, an edit or a delete: the settings page may have been drawn again meanwhile (another change refreshed it), so the
   // pictures are redrawn in the box that is on the screen now, not in this one if it is no longer there
@@ -339,6 +410,7 @@ function skinSettings({ chooseColor } = {}) {
       try {
         const { data, color } = await skinShrink(f);
         const r = await api('POST', '/api/skin/images', { name: f.name.replace(/\.[^.]+$/, ''), data, color });
+        if (skinAway()) await skinKeepNow(r.image.id, data);                                          // (offline: shows at once)
         sk = { ...sk, images: r.skin.images, image: sk.image || r.image.id };
         if (!r.skin.image) sk.image = r.image.id;
         S.st.prefs.skin = sk;
@@ -348,6 +420,13 @@ function skinSettings({ chooseColor } = {}) {
     }
     skinApply(sk); repaint();
   } });
+  const pool = (key, id, on) => {
+    const skip = new Set(sk[key] || []);
+    if (on) skip.delete(id); else skip.add(id);
+    sk = { ...sk, [key]: [...skip] }; S.st.prefs.skin = sk;
+    save({ [key]: sk[key] }, { now: true });
+    skinApply(sk);
+  };
   // 1.78.3: any number of pictures — the add button first, the pictures in a box of their own that scrolls, so the page keeps its size
   const count = h('span', { class: 'hint', id: 'skin-count' });
   const paintGallery = () => (count.textContent = (sk.images || []).length > 0 ? `共 ${(sk.images || []).length} 張${(sk.images || []).length > 8 ? '（在框裡往下捲看更多）' : ''}` : '', gallery.replaceChildren(
@@ -357,6 +436,10 @@ function skinSettings({ chooseColor } = {}) {
         onclick: () => { save({ image: im.id }, { now: true }); paintGallery(); } },
         h('img', { src: skinUrl(im.id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' })),
       h('span', { title: im.name }, im.name),
+      // 1.78.4 輪播清單: does this picture take part in the rotation of the background / of the avatar
+      h('div', { class: 'skin-pool' },
+        h('label', { title: '參與背景的「每天隨機換／每頁不同」' }, h('input', { type: 'checkbox', 'aria-label': `「${im.name}」參與背景輪播`, checked: !(sk.skip_bg || []).includes(im.id), onchange: (e) => pool('skip_bg', im.id, e.target.checked) }), '背景'),
+        sk.avatar_too ? h('label', { title: '參與頭像的「每天隨機換／每頁不同」' }, h('input', { type: 'checkbox', 'aria-label': `「${im.name}」參與頭像輪播`, checked: !(sk.skip_avatar || []).includes(im.id), onchange: (e) => pool('skip_avatar', im.id, e.target.checked) }), '頭像') : null),
       h('div', { class: 'acts' },
         typeof skinEditor === 'function' ? h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': `編輯「${im.name}」`, onclick: () => skinEditor(im, { onSaved: (skin) => {
           sk = { ...sk, ...skin }; S.st.prefs.skin = sk; skinApply(sk); repaint();
@@ -415,7 +498,7 @@ function skinSettings({ chooseColor } = {}) {
     skinGradRow(),
     check('櫻花飄落（只在動漫風；系統設定「減少動態效果」時不會出現）', 'petals'),
     h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '角色圖片'), count, gallery, file,
-      h('span', { class: 'hint' }, '可以放動漫角色、偶像照片等自己的圖片。去背的 PNG 最適合「角落立牌」；風景或寬圖適合「整頁背景」。圖片存在帳本裡，每次備份、下載備份檔、換電腦還原都會一起帶走；手機透過電腦讀取。點縮圖設為預設；「✏️ 編輯」可以裁切、旋轉、去背、調色、加貼紙描邊；「🎨 配色」把介面顏色換成那張圖的主色。')),
+      h('span', { class: 'hint' }, '可以放動漫角色、偶像照片等自己的圖片。去背的 PNG 最適合「角落立牌」；風景或寬圖適合「整頁背景」。圖片存在帳本裡；備份時每張圖只在備份資料夾的 skin 裡存一次（備份檔不會變大），「下載備份檔」則把圖片包在檔案裡，適合換電腦。點縮圖設為預設；「✏️ 編輯」可以裁切、旋轉、去背、調色、加貼紙描邊；「🎨 配色」把介面顏色換成那張圖的主色。')),
     h('div', { class: 'skin-grid' },
       h('div', { class: 'field' }, h('span', null, '位置'), seg('圖片位置', SKIN_PLACES, 'place')),
       h('div', { class: 'field' }, h('span', null, '手機上'), seg('手機上的圖片', SKIN_PHONE, 'phone'),
@@ -425,12 +508,12 @@ function skinSettings({ chooseColor } = {}) {
       h('div', { class: 'field', id: 'skin-avatar-too' },
         check('背景之外，標題旁也放頭像（電腦和手機都適用）', 'avatar_too'),
         h('label', { class: 'field' }, h('span', null, '頭像用哪張'),
-          h('select', { name: 'skin-avatar_image', onchange: (e) => save({ avatar_image: e.target.value || null }, { now: true }) },
+          h('select', { name: 'skin-avatar_image', onchange: (e) => { save({ avatar_image: e.target.value || null }, { now: true }); } },
             h('option', { value: '' }, '隨機（照「換圖」的規則，和背景不同張）'),
             ...(sk.images || []).map((im) => h('option', { value: im.id, selected: sk.avatar_image === im.id }, im.name)))),
         h('span', { class: 'hint' }, '背景（整頁背景、標題區背景、角落立牌、選單下方）和頭像同時出現，各用各的圖；「每天隨機換」時兩者每天各自隨機、同一頁不會撞同一張。')),
       h('div', { class: 'field' }, h('span', null, '換圖'), seg('換圖方式', SKIN_ROTATE, 'rotate'),
-        h('span', { class: 'hint' }, '「每天隨機換」：每個頁面每天從圖片庫隨機挑一張，同一天裡不會變，也不會連續兩天同一張；某一頁指定了圖片就用指定的。')),
+        h('span', { class: 'hint' }, '「每天隨機換」：每個頁面每天從圖片庫隨機挑一張，同一天裡不會變，也不會連續兩天同一張；某一頁指定了圖片就用指定的。縮圖下的「背景」「頭像」勾選框決定哪些照片參與輪播（背景和頭像各一組；全部取消等於全部參與）。')),
       range('大小', 'size', 15, 90, '%'), range('不透明度', 'opacity', 10, 100, '%'), range('背景模糊', 'blur', 0, 20, 'px'),
       h('div', { class: 'field' }, h('span', null, '背景大小'), seg('整頁背景的大小', SKIN_BG_FITS, 'bg_fit'),
         h('span', { class: 'hint' }, '「完整顯示」整張圖都看得到，空出來的兩邊用同一張圖模糊補滿；「填滿畫面」放大到蓋滿整個畫面（直的照片在寬螢幕上會被放很大）。')),
@@ -447,7 +530,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const view = document.getElementById('view');
   if (view) new MutationObserver(() => { if (SKIN_AVATAR) requestAnimationFrame(skinAvatar); }).observe(view, { childList: true });
 });
-window.addEventListener('tallomi:refreshed', () => skinApply());
+window.addEventListener('tallomi:refreshed', () => { skinApply(); setTimeout(() => skinKeep(), 4000); });
 window.addEventListener('resize', (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => skinApply(), 200); }; })());
 
 // ===================================================================== picture editor
@@ -541,7 +624,7 @@ function skeOpaqueBox(c) {
 async function skinEditor(im, { onSaved } = {}) {
   let src;
   try {
-    const blob = await (await fetch(skinUrl(im.id))).blob();
+    const blob = await skinBlob(im.id);
     src = await createImageBitmap(blob);
   } catch (e) { fail(new Error('這張圖片讀不出來')); return; }
   let work = skeCanvas(src.width, src.height);
@@ -746,6 +829,7 @@ async function skinEditor(im, { onSaved } = {}) {
     let data = canvas.toDataURL('image/webp', 0.92);
     if (!data.startsWith('data:image/webp')) data = canvas.toDataURL('image/png');
     const r = await api('PUT', skinUrl(im.id), { data, name: copy && nm === im.name ? undefined : nm, color: skinColorOf(canvas), copy });
+    if (skinAway()) await skinKeepNow(r.image.id, data);                                              // (offline: shows at once)
     toast(copy ? `已另存「${r.image.name}」` : `已儲存「${r.image.name}」`);
     if (onSaved) onSaved(r.skin, r.image);
   };
