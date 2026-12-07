@@ -188,26 +188,37 @@ html[data-skin="anime"] .ledger tbody tr:hover td:last-child { border-radius: 0 
 
 /* ---------- character picture (works with both styles) ---------- */
 #skin-art { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+/* the page always sits above the picture, in 經典 as in 動漫風 (1.78.1: with 經典 the background covered the text) */
+html[data-art="background"] .app, html[data-art="corner"] .app { position: relative; z-index: 1; }
 #skin-art img { position: absolute; opacity: var(--art-op, .92); user-select: none; -webkit-user-drag: none; }
 #skin-art.flip img { transform: scaleX(-1); }
 /* 角落立牌: standing at the bottom right, outlined like a sticker */
 #skin-art.place-corner img { right: 6px; bottom: 0; height: calc(var(--art-size, 46) * 1vh); width: var(--art-free, 30vw); object-fit: contain; object-position: bottom right;
   filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 8px 18px rgba(0, 0, 0, .18)); }
 /* 整頁背景: covers the page, softened so the cards stay readable */
-#skin-art.place-background img { inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover;
-  object-position: calc(var(--art-x, 50) * 1%) calc(var(--art-y, 30) * 1%); filter: blur(calc(var(--art-blur, 0) * 1px)) saturate(1.05); }
+/* 1.78.1: the picture at its chosen size (完整顯示 = contain / 填滿畫面 = cover, then 背景縮放) over a blurred copy that fills the rest */
+#skin-art.place-background img.main-img { inset: 0; width: 100%; height: 100%; object-fit: var(--bg-fit, contain);
+  object-position: calc(var(--art-x, 50) * 1%) calc(var(--art-y, 30) * 1%); transform: scale(var(--bg-zoom, 1));
+  transform-origin: calc(var(--art-x, 50) * 1%) calc(var(--art-y, 30) * 1%); filter: blur(calc(var(--art-blur, 0) * 1px)) saturate(1.05); }
+#skin-art.place-background.flip img.main-img { transform: scaleX(-1) scale(var(--bg-zoom, 1)); }
+#skin-art.place-background img.fill { inset: -60px; width: calc(100% + 120px); height: calc(100% + 120px); object-fit: cover;
+  filter: blur(28px) saturate(1.15); opacity: calc(var(--art-op, .92) * .75); }
 /* 側邊欄: under the menu on the computer */
 .skin-side-art { display: block; margin: 8px auto 0; max-width: 100%; max-height: calc(var(--art-size, 46) * .5vh); object-fit: contain; opacity: var(--art-op, .92);
   filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff); pointer-events: none; }
 .skin-side-art.flip { transform: scaleX(-1); }
 /* 標題旁頭像: a round picture at the start of every page title — on phones and wherever a standee would cover the page */
-.skin-avatar { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; object-position: 50% calc(var(--art-y, 30) * 1%);
-  border: 2.5px solid var(--surface); box-shadow: 0 0 0 2px var(--brass-wash), var(--shadow-soft); background: var(--brass-wash); align-self: center; flex: none; }
+.skin-avatar { --av: 72px; width: var(--av); height: var(--av); border-radius: 50%; object-fit: cover; object-position: 50% calc(var(--art-y, 30) * 1%);
+  border: 2.5px solid var(--surface); box-shadow: 0 0 0 2px var(--brass-wash), var(--shadow-soft); background: var(--brass-wash); align-self: center; flex: none;
+  cursor: zoom-in; transition: transform .15s ease; -webkit-tap-highlight-color: transparent; }
+.skin-avatar.size-s { --av: 54px; } .skin-avatar.size-l { --av: 96px; }
+.skin-avatar:hover { transform: scale(1.04); } .skin-avatar.flip:hover { transform: scaleX(-1) scale(1.04); }
+.skin-avatar:focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
 .skin-avatar.flip { transform: scaleX(-1); }
-.page-head:has(> .skin-avatar) { justify-content: flex-start; }
+.page-head:has(> .skin-avatar) { justify-content: flex-start; align-items: center; }
 .page-head:has(> .skin-avatar) > h1 { margin-right: auto; }
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  .skin-avatar { width: 46px; height: 46px; }
+  .skin-avatar { --av: 64px; } .skin-avatar.size-s { --av: 46px; } .skin-avatar.size-l { --av: 84px; }
   .skin-side-art { display: none; }
 }
 
@@ -291,3 +302,31 @@ dialog.ske-dlg { width: min(860px, calc(100vw - 32px)); }
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html[data-skin] .skin-thumb .acts .btn.sm { padding: 2px 6px; font-size: 12px; min-height: 0; }
 }
+
+/* ---------- 1.78.1 標題區背景: behind the top of the page, fading out; scrolls away with the page, never in the way ---------- */
+.main:has(> .skin-banner) { position: relative; isolation: isolate; }
+.skin-banner { position: absolute; left: 0; right: 0; top: 0; height: calc(120px + var(--art-size, 46) * 2.4px); z-index: -1; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent); mask-image: linear-gradient(to bottom, #000 35%, transparent); }
+.skin-banner img { width: 100%; height: 100%; object-fit: cover; object-position: calc(var(--art-x, 50) * 1%) calc(var(--art-y, 30) * 1%);
+  opacity: calc(var(--art-op, .92) * .55); user-select: none; -webkit-user-drag: none; }
+.skin-banner.flip img { transform: scaleX(-1); }
+
+/* ---------- 1.78.1 the picture large (tap the avatar) ---------- */
+dialog.skv-dlg { width: min(760px, calc(100vw - 32px)); }
+.skv { display: grid; gap: 10px; min-width: 0; }
+.skv-stage { position: relative; display: flex; justify-content: center; align-items: center; min-height: 200px; border-radius: 14px; overflow: hidden;
+  background: color-mix(in srgb, var(--ink) 6%, var(--surface)); touch-action: pan-y; }
+.skv-img { display: block; max-width: 100%; max-height: min(640px, calc(100dvh - 300px)); object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.skv-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--ink); font-size: 24px; line-height: 1; cursor: pointer; box-shadow: var(--shadow-soft); }
+.skv-nav.prev { left: 8px; } .skv-nav.next { right: 8px; }
+.skv-nav[hidden] { display: none; }
+.skv-name { text-align: center; color: var(--ink-2, var(--ink)); font-weight: 500; overflow-wrap: anywhere; }
+.skv-acts { justify-content: center; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  dialog.skv-dlg { width: 100vw; }
+  .skv-img { max-height: calc(100dvh - 280px); }
+}
+
+/* 經典 has no glass cards: a paper-coloured veil over the background picture keeps every number readable (1.78.1) */
+html[data-skin="classic"] #skin-art.place-background::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--paper) 68%, transparent); }
