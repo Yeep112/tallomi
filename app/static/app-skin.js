@@ -49,15 +49,20 @@ function skinAfterSave(skin) {
 
 // 1.78.1 — the picture large: browse the pictures (‹ ›, arrow keys, swipe), edit one, or show it on this page
 // (1.78.3: opened from an avatar that shows together with a background, its button sets the avatar's picture instead)
+// 1.78.6: pictures are listed by name — 001, 002 … 010 (numbers in a name count as numbers), whatever order they were uploaded in.
+// (Only how they are shown: which picture a page gets each day does not change.)
+const SKIN_NAME_ORDER = new Intl.Collator('zh-Hant', { numeric: true, sensitivity: 'base' });
+function skinByName(list) { return [...(list || [])].sort((a, b) => SKIN_NAME_ORDER.compare(String(a.name || ''), String(b.name || '')) || String(a.id).localeCompare(String(b.id))); }
 function skinViewer(id, { avatar = false } = {}) {
   const sk = skinNow();
   if (!sk || !sk.images || !sk.images.length) return;
   const route = typeof currentRoute === 'function' ? currentRoute() : 'overview';
-  let i = Math.max(0, sk.images.findIndex((im) => im.id === id));
-  const n = sk.images.length;
+  const list = skinByName(sk.images);                                 // ‹ › go through them by name, like the gallery
+  let i = Math.max(0, list.findIndex((im) => im.id === id));
+  const n = list.length;
   const img = h('img', { class: 'skv-img', alt: '', draggable: 'false' });
   const name = h('div', { class: 'skv-name' });
-  const cur = () => sk.images[i];
+  const cur = () => list[i];
   const go = (d) => { i = (i + d + n) % n; show(); };
   const prev = h('button', { type: 'button', class: 'skv-nav prev', 'aria-label': '上一張', hidden: n < 2, onclick: () => go(-1) }, '‹');
   const next = h('button', { type: 'button', class: 'skv-nav next', 'aria-label': '下一張', hidden: n < 2, onclick: () => go(1) }, '›');
@@ -103,7 +108,20 @@ function skinViewer(id, { avatar = false } = {}) {
 }
 
 function skinNow() { return (typeof S !== 'undefined' && S.st && S.st.prefs && S.st.prefs.skin) || null; }
-const skinUrl = (id) => `/api/skin/images/${encodeURIComponent(id)}`;
+// 1.78.6: ?v=2 — 1.78.4–1.78.5 could leave an empty picture in the phone browser's own cache for a year (the working copy has the names
+// only and answered with an empty picture); the new address is asked for afresh. The picture behind it never changes (its name is its hash).
+const skinUrl = (id) => `/api/skin/images/${encodeURIComponent(id)}?v=2`;
+// a picture that cannot be shown (the computer is away and the phone has not kept it): no broken-image sign, a quiet placeholder instead
+document.addEventListener('error', (e) => {
+  const t = e.target;
+  if (!t || t.tagName !== 'IMG' || !/\/api\/skin\/images\//.test(t.getAttribute('src') || '')) return;
+  t.classList.add('skin-broken');
+  if (t.parentElement) t.parentElement.classList.add('skin-missing');
+}, true);
+document.addEventListener('load', (e) => {
+  const t = e.target;
+  if (t && t.tagName === 'IMG' && t.classList.contains('skin-broken')) { t.classList.remove('skin-broken'); if (t.parentElement) t.parentElement.classList.remove('skin-missing'); }
+}, true);
 const skinPhone = () => window.matchMedia('(max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse)').matches;
 
 // 每天隨機換 (1.78.1): every page draws its own picture at random from the gallery each day — the same all day long, never the same
@@ -178,7 +196,7 @@ function skinWanted(sk) {
   return out.slice(0, SKIN_KEEP_MAX);
 }
 async function skinBlob(id) {
-  try { const c = await caches.open(SKIN_KEEP), hit = await c.match(skinUrl(id)); if (hit) return await hit.blob(); } catch { /* no cache */ }
+  try { const c = await caches.open(SKIN_KEEP), hit = await c.match(skinUrl(id), { ignoreSearch: true }); if (hit) { const b = await hit.blob(); if (b.size) return b; } } catch { /* no cache */ }
   const r = await fetch(skinUrl(id));
   if (!r.ok) throw new Error('這張圖片讀不出來');
   const b = await r.blob();
@@ -208,10 +226,14 @@ async function skinKeep(sk = skinNow()) {
     const c = await caches.open(SKIN_KEEP), kept = [];
     for (const id of want) {
       const u = skinUrl(id);
-      if (!(await c.match(u))) {
-        const r = await fetch(u, { cache: 'force-cache' });
+      const hit = await c.match(u, { ignoreSearch: true });
+      if (hit && !(await hit.clone().blob()).size) await c.delete(u, { ignoreSearch: true });      // 1.78.6: an empty copy kept by 1.78.4–1.78.5
+      if (!hit || !(await hit.blob()).size) {
+        const r = await fetch(u);
         if (!r.ok) continue;
-        await c.put(u, r);
+        const blob = await r.blob();
+        if (!blob.size) continue;
+        await c.put(u, new Response(blob, { headers: { 'Content-Type': blob.type || r.headers.get('Content-Type') || 'image/png' } }));
       }
       kept.push(id);
     }
@@ -245,6 +267,7 @@ function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? 
   if (!art) { art = document.createElement('div'); art.id = 'skin-art'; art.setAttribute('aria-hidden', 'true'); document.body.prepend(art); }
   document.querySelectorAll('.skin-side-art').forEach((n) => n.remove());
   const id = skinImageFor(sk, route);
+  skinPalette(anime, id);
   let mode = id ? sk.place : 'none';
   if (id && skinPhone()) mode = { small: 'avatar', banner: 'banner', background: 'background', hide: 'none' }[sk.phone] || 'avatar';
   let free = 0;
@@ -289,6 +312,7 @@ function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? 
       if (mode === 'background' && !fill) { fill = h('img', { class: 'fill', alt: '', draggable: 'false', decoding: 'async' }); art.prepend(fill); }
       if (mode !== 'background' && fill) { fill.remove(); fill = null; }
       if (img.getAttribute('src') !== skinUrl(id)) img.src = skinUrl(id);
+      if (mode === 'background') { img.onload = () => skinFadeEdges(img); skinFadeEdges(img); } else skinFadeEdges(img, true);
       if (fill && fill.dataset.id !== id) { fill.dataset.id = id; skinSoft(id).then((u) => { if (fill.dataset.id === id) fill.src = u; }); }
     }
   }
@@ -308,6 +332,100 @@ function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? 
     document.body.prepend(pet);
   } else if (!wantPetals && pet) pet.remove();
 }
+
+// 1.78.6: chart colours follow the look. 經典 keeps its colours; 動漫風 uses soft purple / pink / lavender / peach…, turned to start from the main
+// colour of the page's picture (worked out once per picture from its 40 px soft copy and remembered on this device). Every chart, legend dot and
+// share bar reads PALETTE, so it is changed in place.
+const SKIN_PAL_ANIME = ['#8E5CC2', '#E0699B', '#5FA8D3', '#F09A6E', '#4FAF95', '#B58BE6', '#D4A93F', '#C2577E'];
+let SKIN_PAL_CLASSIC = null;
+function skinPalSet(list) {
+  if (typeof PALETTE === 'undefined') return false;
+  if (!SKIN_PAL_CLASSIC) SKIN_PAL_CLASSIC = PALETTE.slice();
+  if (PALETTE.join() === list.join()) return false;
+  PALETTE.splice(0, PALETTE.length, ...list);
+  return true;
+}
+function skinPalFromHue(hue) {               // eight colours around the wheel from the picture's hue, light enough to look soft, dark enough to read
+  const out = [];
+  const hex = (hh, sat, lig) => {                      // HSL to #rrggbb (some charts mix their own see-through shades from it)
+    const a = sat * Math.min(lig, 1 - lig), f = (n) => { const k = (n + hh / 30) % 12; return Math.round(255 * (lig - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); };
+    return `#${f(0)}${f(8)}${f(4)}`;
+  };
+  for (let i = 0; i < 8; i++) out.push(hex((hue + i * 47) % 360, i % 2 ? .52 : .58, i % 2 ? .66 : .57));
+  return out;
+}
+function skinHueOf(url) {
+  return new Promise((res) => {
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = 24; c.height = Math.max(1, Math.round(24 * im.height / im.width));
+        const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height);
+        const px = g.getImageData(0, 0, c.width, c.height).data;
+        let x = 0, y = 0, wsum = 0;
+        for (let i = 0; i < px.length; i += 4) {
+          const r = px[i] / 255, gg = px[i + 1] / 255, b = px[i + 2] / 255, a = px[i + 3] / 255;
+          const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn;
+          if (a < .5 || d < .12 || mx < .2) continue;               // skip see-through, grey, white and black pixels
+          let hh = mx === r ? ((gg - b) / d) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4;
+          hh *= 60; const w = d * a;
+          x += Math.cos(hh * Math.PI / 180) * w; y += Math.sin(hh * Math.PI / 180) * w; wsum += w;
+        }
+        res(wsum > 0.5 ? (Math.atan2(y, x) * 180 / Math.PI + 360) % 360 : null);
+      } catch { res(null); }
+    };
+    im.onerror = () => res(null);
+    im.src = url;
+  });
+}
+const SKIN_HUE_ASKED = new Set();
+// called by app.js before a page is drawn, so the first charts already have the right colours
+function skinPaletteNow() {
+  const sk = skinNow();
+  skinPalette(!!sk && sk.style === 'anime', sk ? skinImageFor(sk, typeof currentRoute === 'function' ? currentRoute() : 'overview') : null, true);
+}
+function skinPalette(anime, id, quiet) {
+  const redraw = (changed) => {                // only the page already on screen (on a page change the new page is drawn next anyway)
+    if (changed && !quiet && typeof S !== 'undefined' && S.charts && S.charts.length && typeof renderRoute === 'function' && typeof currentRoute === 'function' && S.route === currentRoute()) renderRoute();
+  };
+  if (!anime) { if (SKIN_PAL_CLASSIC) redraw(skinPalSet(SKIN_PAL_CLASSIC)); return; }
+  let hue = null;
+  try { const v = id && localStorage.getItem('tallomi:skin-hue:' + id); if (v != null && v !== '') hue = v === 'none' ? null : +v; } catch { /* storage may be off */ }
+  redraw(skinPalSet(hue == null ? SKIN_PAL_ANIME : skinPalFromHue(hue)));
+  if (!id || SKIN_HUE_ASKED.has(id)) return;
+  try { if (localStorage.getItem('tallomi:skin-hue:' + id) != null) return; } catch { /* keep going */ }
+  SKIN_HUE_ASKED.add(id);
+  skinSoft(id).then(skinHueOf).then((h0) => {
+    try { localStorage.setItem('tallomi:skin-hue:' + id, h0 == null ? 'none' : String(Math.round(h0))); } catch { /* not kept: worked out again next time */ }
+    const sk = skinNow();
+    if (!sk || sk.style !== 'anime' || skinImageFor(sk, typeof currentRoute === 'function' ? currentRoute() : 'overview') !== id) return;
+    // redraw once if a chart is on screen in the old colours
+    if (skinPalSet(h0 == null ? SKIN_PAL_ANIME : skinPalFromHue(h0)) && typeof S !== 'undefined' && S.charts && S.charts.length && typeof renderRoute === 'function' && S.route === currentRoute()) renderRoute();
+  });
+}
+
+// 1.78.6: a 「完整顯示」 background no longer ends in a hard straight edge: the picture fades out over its last ~10 % into the soft copy around it.
+// The mask follows where object-fit / object-position actually draw the picture (it is in the image's own box, so flipping and 背景縮放 move it along).
+function skinFadeEdges(img, off) {
+  if (!img) return;
+  const set = (v) => { img.style.maskImage = v; img.style.webkitMaskImage = v; img.style.maskComposite = v ? 'intersect' : ''; img.style.webkitMaskComposite = v ? 'source-in' : ''; };
+  if (off || !img.naturalWidth) { if (off) set(''); return; }
+  const art = img.parentNode; if (!art) return;
+  const cs = getComputedStyle(art), W = art.clientWidth, H = art.clientHeight;
+  if (!W || !H) return;
+  const val = (k, d) => { const n = parseFloat(cs.getPropertyValue(k)); return Number.isFinite(n) ? n : d; };
+  const cover = cs.getPropertyValue('--bg-fit').trim() === 'cover';
+  const iw = img.naturalWidth, ih = img.naturalHeight, sc = cover ? Math.max(W / iw, H / ih) : Math.min(W / iw, H / ih);
+  const cw = iw * sc, ch = ih * sc, L = (W - cw) * val('--art-x', 50) / 100, T = (H - ch) * val('--art-y', 30) / 100;
+  const ramp = (dir, a, len, full) => {
+    if (len >= full - 2) return 'linear-gradient(#000, #000)';             // the picture reaches both edges this way: nothing to fade
+    const f = Math.max(24, len * .1);
+    return `linear-gradient(${dir}, transparent ${a.toFixed(1)}px, #000 ${(a + f).toFixed(1)}px, #000 ${(a + len - f).toFixed(1)}px, transparent ${(a + len).toFixed(1)}px)`;
+  };
+  set(`${ramp('to right', L, cw, W)}, ${ramp('to bottom', T, ch, H)}`);
+}
+let skinFadeTimer = 0;
+window.addEventListener('resize', () => { clearTimeout(skinFadeTimer); skinFadeTimer = setTimeout(() => skinFadeEdges(document.querySelector('#skin-art.place-background img.main-img')), 150); });
 
 // 1.78.3: the soft copy that fills around a 「完整顯示」 background — the picture drawn 40 px wide and scaled up by the browser is already
 // a smooth blur, without a live blur filter over the whole screen. Made once per picture.
@@ -356,6 +474,17 @@ function skinColorOf(img) {
 }
 
 // Shrink a chosen file to at most 1600 px on its long side (WebP keeps a transparent cut-out transparent)
+function skinHasAlpha(c, file) {
+  if (/jpe?g/i.test(file.type || '')) return false;                                  // a JPEG has no see-through parts
+  try {
+    const w = Math.min(c.width, 200), hgt = Math.max(1, Math.round(c.height * w / c.width));
+    const t = document.createElement('canvas'); t.width = w; t.height = hgt;
+    const g = t.getContext('2d'); g.drawImage(c, 0, 0, w, hgt);
+    const px = g.getImageData(0, 0, w, hgt).data;
+    for (let i = 3; i < px.length; i += 4) if (px[i] < 250) return true;
+    return false;
+  } catch { return true; }
+}
 async function skinShrink(file) {
   const bmp = await createImageBitmap(file);
   const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
@@ -364,7 +493,11 @@ async function skinShrink(file) {
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
   const color = skinColorOf(c);
   let data = c.toDataURL('image/webp', 0.9);
-  if (!data.startsWith('data:image/webp')) data = c.toDataURL('image/png');   // browsers without WebP encoding
+  if (!data.startsWith('data:image/webp')) {
+    // browsers without WebP encoding (Safari on the iPhone): 1.78.6 — a photo becomes a JPEG (a 1600 px photo as PNG was several MB, slow
+    // to send over the phone's connection and heavy in the phone's offline log); only a picture with see-through parts stays PNG
+    data = skinHasAlpha(c, file) ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.9);
+  }
   return { data, color };
 }
 
@@ -406,7 +539,12 @@ function skinSettings({ chooseColor } = {}) {
   const gallery = h('div', { class: 'skin-gallery', id: 'skin-gallery' });
   const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif', multiple: true, hidden: true, id: 'skin-file', onchange: async (e) => {
     const files = [...e.target.files]; e.target.value = '';
-    for (const f of files) {
+    // 1.78.6: many photos at once from the phone — one after another, with 上傳中 3／10 on the button, one message at the end
+    const btn = () => document.getElementById('skin-add');
+    const label = (t) => { const b = btn(); if (b) { b.textContent = t; b.disabled = !!files.length && t !== '＋ 上傳圖片'; } };
+    let added = 0, first = null, defaultBefore = sk.image;
+    for (const [n, f] of files.entries()) {
+      label(`上傳中 ${n + 1}／${files.length}`);
       try {
         const { data, color } = await skinShrink(f);
         const r = await api('POST', '/api/skin/images', { name: f.name.replace(/\.[^.]+$/, ''), data, color });
@@ -414,10 +552,12 @@ function skinSettings({ chooseColor } = {}) {
         sk = { ...sk, images: r.skin.images, image: sk.image || r.image.id };
         if (!r.skin.image) sk.image = r.image.id;
         S.st.prefs.skin = sk;
-        await api('PUT', '/api/settings', { skin: { image: sk.image } });
-        toast(`已加入「${r.image.name}」`);
+        added += 1; first = first || r.image.name;
       } catch (err) { fail(err); }
     }
+    label('＋ 上傳圖片');
+    if (sk.image && sk.image !== defaultBefore) { try { await api('PUT', '/api/settings', { skin: { image: sk.image } }); } catch (err) { fail(err); } }
+    if (added) toast(added === 1 ? `已加入「${first}」` : `已加入 ${added} 張圖片`);
     skinApply(sk); repaint();
   } });
   const pool = (key, id, on) => {
@@ -431,7 +571,7 @@ function skinSettings({ chooseColor } = {}) {
   const poolBar = h('div', { class: 'skin-poolbar', id: 'skin-poolbar' });
   const setSkip = (key, list) => { save({ [key]: list }, { now: true }); paintGallery(); };
   const pickDialog = (key) => {
-    const imgs = sk.images || [];
+    const imgs = skinByName(sk.images);
     const on = new Set(imgs.filter((im) => !(sk[key] || []).includes(im.id)).map((im) => im.id));
     const grid = h('div', { class: 'skin-pickgrid' });
     const info = h('span', { class: 'hint' });
@@ -466,7 +606,7 @@ function skinSettings({ chooseColor } = {}) {
   const count = h('span', { class: 'hint', id: 'skin-count' });
   const paintGallery = () => (paintPoolBar(), count.textContent = (sk.images || []).length > 0 ? `共 ${(sk.images || []).length} 張${(sk.images || []).length > 8 ? '（在框裡往下捲看更多）' : ''}` : '', gallery.replaceChildren(
     h('button', { type: 'button', class: 'skin-add', id: 'skin-add', onclick: () => file.click() }, '＋ 上傳圖片'),
-    ...(sk.images || []).map((im) => h('div', { class: 'skin-thumb' },
+    ...skinByName(sk.images).map((im) => h('div', { class: 'skin-thumb' },
       h('button', { type: 'button', class: 'pick', 'aria-pressed': String(sk.image === im.id), title: `設為預設：${im.name}`, 'aria-label': `用「${im.name}」`,
         onclick: () => { save({ image: im.id }, { now: true }); paintGallery(); } },
         h('img', { src: skinUrl(im.id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' })),
@@ -490,7 +630,7 @@ function skinSettings({ chooseColor } = {}) {
     h('select', { name: `skin-page-${k}`, onchange: (e) => { const p = { ...(sk.pages || {}) }; if (e.target.value) p[k] = e.target.value; else delete p[k]; save({ pages: p }, { now: true }); } },
       h('option', { value: '', selected: !(sk.pages || {})[k] }, '照上面的設定'),
       h('option', { value: 'none', selected: (sk.pages || {})[k] === 'none' }, '這頁不顯示圖片'),
-      (sk.images || []).map((im) => h('option', { value: im.id, selected: (sk.pages || {})[k] === im.id }, im.name))))));
+      skinByName(sk.images).map((im) => h('option', { value: im.id, selected: (sk.pages || {})[k] === im.id }, im.name))))));
   paintGallery(); paintPages();
 
   // 背景漸層
@@ -545,7 +685,7 @@ function skinSettings({ chooseColor } = {}) {
         h('label', { class: 'field' }, h('span', null, '頭像用哪張'),
           h('select', { name: 'skin-avatar_image', onchange: (e) => { save({ avatar_image: e.target.value || null }, { now: true }); } },
             h('option', { value: '' }, '隨機（照「換圖」的規則，和背景不同張）'),
-            ...(sk.images || []).map((im) => h('option', { value: im.id, selected: sk.avatar_image === im.id }, im.name)))),
+            ...skinByName(sk.images).map((im) => h('option', { value: im.id, selected: sk.avatar_image === im.id }, im.name)))),
         h('span', { class: 'hint' }, '背景（整頁背景、標題區背景、角落立牌、選單下方）和頭像同時出現，各用各的圖；「每天隨機換」時兩者每天各自隨機、同一頁不會撞同一張。')),
       h('div', { class: 'field' }, h('span', null, '換圖'), seg('換圖方式', SKIN_ROTATE, 'rotate'),
         h('span', { class: 'hint' }, '「每天隨機換」：每個頁面每天從圖片庫隨機挑一張，同一天裡不會變，也不會連續兩天同一張；某一頁指定了圖片就用指定的。縮圖下的「背景」「頭像」勾選框決定哪些照片參與輪播（背景和頭像各一組；全部取消等於全部參與）。')),

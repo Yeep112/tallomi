@@ -29,7 +29,7 @@ async function viewTags(view) {
   const intro = pageIntro('標籤可以跨類別，例如「日本旅行」。選一個標籤，看這一趟（或這個專案）總共花多少、哪天花最多、錢花在哪些類別。');
   view.append(h('div', { class: 'page-head' }, h('div', null, h('h1', null, '標籤', eyeButton('tags'), intro.btn), intro.p)));
   if (!tags.length) {
-    view.append(h('div', { class: 'empty' }, h('b', null, '還沒有標籤'), '記帳或編輯交易時，在「標籤」欄輸入，例如 日本旅行。也可以在「交易」頁按「選取多筆」，一次替很多筆加上標籤。'));
+    view.append(emptyState('🏷️', '還沒有標籤', '記帳或編輯交易時，在「標籤」欄輸入，例如 日本旅行。也可以在「交易」頁按「選取多筆」，一次替很多筆加上標籤。', { label: '到交易頁加標籤', href: '#/transactions' }));
     return;
   }
   if (!tags.some((t) => t.tag === S.tagSel)) S.tagSel = tags[0].tag;

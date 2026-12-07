@@ -197,7 +197,7 @@ async function viewInvest(view) {
           h('thead', null, h('tr', null, h('th', null, '股票'), h('th', { class: 'r' }, '庫存股數'), h('th', { class: 'r' }, '付出成本'), h('th', { class: 'r' }, '現價'), h('th', { class: 'r' }, '今日漲跌'),
             h('th', { class: 'r' }, '庫存市值'), h('th', { class: 'r' }, '損益試算'), h('th', { class: 'r' }, '報酬率'), h('th', { class: 'r' }, '累計報酬'), h('th', null, ''))),
           h('tbody', null, rows)))
-        : h('div', { class: 'empty' }, h('b', null, '還沒有投資標的'), '按「管理股票」新增，或把帳戶命名成 TSMC、0050、0056、UMC、NVDA 會自動辨識。'),
+        : emptyState('📈', '還沒有投資標的', '按「管理股票」新增，或把帳戶命名成 TSMC、0050、0056、UMC、NVDA 會自動辨識。', { label: '＋ 新增第一檔股票', onclick: () => manageDialog() }),
       held.length ? null : h('p', { class: 'hint' }, '還沒有持股：在下面「買進」登錄，或選「不扣款」登錄原本就持有的股票。')));
     if (typeof dividendSection === 'function') {
       const dv = dividendSection(board, inv, () => paintTop()), al = allocSection(board, inv);

@@ -42,6 +42,8 @@ function num(v, ccy, sign, force) {
   if (v == null) return '—';
   if (isHidden() && !force) return HIDDEN;
   const d = digits(ccy || 'TWD');
+  // 1.78.6: −0 (e.g. 總負債 with no debts, or −0.004 rounded away) shows as plain 0
+  if (Math.round(Math.abs(v) * 10 ** d) === 0) v = 0;
   const min = NO_CENTS.has(ccy) && Number.isInteger(v) ? 0 : d;
   return numFmt(min, d, sign).format(v).replace('-', '−');
 }
@@ -52,6 +54,15 @@ function numFmt(min, max, sign, locale = 'zh-TW') {
   let f = numFmts.get(k);
   if (!f) { f = new Intl.NumberFormat(locale, { minimumFractionDigits: min, maximumFractionDigits: max, ...(sign ? { signDisplay: 'exceptZero' } : {}) }); numFmts.set(k, f); }
   return f;
+}
+// 1.78.6: an empty page shows a small picture, one line on what goes here and a button to add the first one (instead of a line of grey text).
+// The picture is a bundled emoji file, so it shows offline too.
+function emptyState(icon, title, text, action) {
+  return h('div', { class: 'empty empty-rich' },
+    icon ? h('div', { class: 'empty-ico', 'aria-hidden': 'true' }, typeof emojiImg === 'function' ? emojiImg(icon) : icon) : null,
+    h('b', null, title), text ? h('p', { class: 'empty-txt' }, text) : null,
+    action ? (action.href ? h('a', { class: 'btn primary sm empty-act', href: action.href }, action.label)
+      : h('button', { class: 'btn primary sm empty-act', type: 'button', onclick: action.onclick }, action.label)) : null);
 }
 function money(v, ccy, { sign = false, tone = false, tag = true } = {}) {
   const cls = 'num' + (tone ? (v > 0 ? ' pos' : v < 0 ? ' neg' : '') : '');
@@ -66,6 +77,19 @@ const TX_PAGE = window.matchMedia(PHONE_Q).matches ? 40 : 100;      // a phone d
 const onTouch = () => window.matchMedia('(pointer: coarse)').matches;      // finger instead of a mouse
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } };
+// 1.78.6: a tip closed with 「知道了」 stays closed — on this device at once, and in the book so other devices (and a browser that
+// cleared its storage) know too. Works offline: the setting is queued with the other look-and-feel settings.
+function hintDone(key, lsKey) {
+  if (lsGet(lsKey || 'pw_hint_' + key) === '1') return true;
+  const list = (typeof S !== 'undefined' && S.st && S.st.prefs && S.st.prefs.hints_done) || [];
+  return list.includes(key);
+}
+function markHintDone(key, lsKey) {
+  lsSet(lsKey || 'pw_hint_' + key, '1');
+  if (typeof S === 'undefined' || !S.st || !S.st.prefs) return;
+  const list = S.st.prefs.hints_done || (S.st.prefs.hints_done = []);
+  if (!list.includes(key)) { list.push(key); api('PUT', '/api/settings', { hints_done: [key] }).catch(() => { /* kept on this device anyway */ }); }
+}
 const SVG_NS = 'http://www.w3.org/2000/svg';
 function svg(...shapes) {
   const el = document.createElementNS(SVG_NS, 'svg');
@@ -378,6 +402,7 @@ async function refreshNow() {
   if (!kept && typeof offlineSync === 'function') await offlineSync();
   if (!kept && typeof locAfterRefresh === 'function') locAfterRefresh().catch(() => {});
   if (!S.prefsApplied && S.st.prefs) { S.prefsApplied = true; applyPrefs(S.st.prefs); }
+  if (typeof skinPaletteNow === 'function') { try { skinPaletteNow(); } catch { /* colours stay as they were */ } }     // 1.78.6: chart colours of the look
   $('#ver').textContent = `版本 ${S.st.version}`;
   updateAdvBadge();
   updateModeTag();
@@ -726,6 +751,12 @@ function pageNameToast(route) {
   setTimeout(() => pill.classList.add('out'), 900);
   setTimeout(() => pill.remove(), 1250);
 }
+// 1.78.6: a new page fades in over 140 ms (opacity only, which the graphics chip does by itself: no extra layout work on an old phone)
+function viewEnter(view) {
+  view.classList.remove('v-enter');
+  void view.offsetWidth;                                     // restart the animation when pages follow each other quickly
+  view.classList.add('v-enter');
+}
 async function renderRoute() {
   if (!S.st) return;
   const my = (S.renderSeq = (S.renderSeq || 0) + 1);
@@ -749,7 +780,7 @@ async function renderRoute() {
     S.charts.forEach((c) => c.destroy()); S.charts = [];
     for (const k of Object.keys(routeSnaps)) if (Date.now() - routeSnaps[k].at >= SNAP_MAX_AGE) delete routeSnaps[k];     // old pages are not kept around
     const snap = routeSnaps[route]; delete routeSnaps[route];
-    if (snap && Date.now() - snap.at < SNAP_MAX_AGE) { view.replaceChildren(...snap.nodes); window.scrollTo(0, snap.y); same = true; virtualRefresh(); }
+    if (snap && Date.now() - snap.at < SNAP_MAX_AGE) { view.replaceChildren(...snap.nodes); viewEnter(view); window.scrollTo(0, snap.y); same = true; virtualRefresh(); }
     else {
       if (lsCanDraw(route)) {                          // 1.72.8: a phone on the computer draws the page at once from the answers kept for it ...
         const used = [];
@@ -758,7 +789,7 @@ async function renderRoute() {
         try { early = await buildStage(route, my, true); } finally { if (S.lsUsed === used) { S.lsStale = null; S.lsUsed = null; } }
         if (!early) return;
         if (!early.failed) {
-          view.classList.remove('loading'); view.replaceChildren(...early.childNodes); early.remove(); window.scrollTo(0, 0); afterShown();
+          view.classList.remove('loading'); view.replaceChildren(...early.childNodes); early.remove(); viewEnter(view); window.scrollTo(0, 0); afterShown();
           if (lsCurrent(used)) return;                 // ... nothing was written since they were kept: this is the fresh page
           keptFrom = Math.min(...used.map((u) => u.t || Date.now()));
           same = true;                                 // ... otherwise the fresh one is built below and swapped in ("更新中…" meanwhile)
@@ -768,7 +799,7 @@ async function renderRoute() {
         view.replaceChildren(skeletonFor(route)); view.classList.add('loading'); window.scrollTo(0, 0);
         const fresh = await buildStage(route, my, true);
         if (my === S.renderSeq) view.classList.remove('loading');
-        if (fresh) { view.replaceChildren(...fresh.childNodes); fresh.remove(); window.scrollTo(0, 0); afterShown(); }
+        if (fresh) { view.replaceChildren(...fresh.childNodes); fresh.remove(); viewEnter(view); window.scrollTo(0, 0); afterShown(); }
         return;
       }
     }
@@ -1091,16 +1122,30 @@ function overviewTop(s, base) {
       : h('span', { class: 'w-delta ' + (d > 0 ? 'pos' : 'neg'), title: `上月 1–${p.day} 日的結餘和這個月到今天相比` }, `比上月同期${d > 0 ? '多' : '少'} `, h('b', { class: 'num' }, num(Math.abs(d), base)));
   }
   const parts = wealthRow(wealthParts(), base);
-  // phone: the four parts are one line you can slide sideways; tapping the total opens them as a grid
-  const toggleParts = () => { const on = parts.classList.toggle('open'); const t = parts.parentNode && parts.parentNode.querySelector('.w-total'); if (t) t.setAttribute('aria-expanded', String(on)); };
+  // 1.78.6: on a phone the four parts are always a 2 × 2 grid (the old sideways-sliding line cut 淨資產 off and few people found the tap to open it)
+  // 1.78.6: 結餘 / 收入 / 支出 switch between 本月 and 今年 with one tap (remembered on this device) instead of taking another row
+  const spanBits = (yr) => {
+    const m = yr ? s.year : s.month, n = m.income - m.expense;
+    const flip = () => {
+      const to = !yr, had = wm.contains(document.activeElement); lsSet('pw_ov_span', to ? 'year' : 'month');
+      const [a, b] = spanBits(to); wm.replaceWith(a); mo.replaceWith(b); wm = a; mo = b;
+      if (had) a.focus({ preventScroll: true });
+    };
+    const key = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
+    const tip = yr ? '點一下看本月' : '點一下看今年';
+    return [h('div', { class: 'w-month w-span', role: 'button', tabindex: '0', title: tip, 'aria-label': `${yr ? `${m.label} 年` : `${Number(m.label.slice(5))} 月`}結餘 ${num(n, base, true)}，${tip}`, onclick: flip, onkeydown: key },
+        h('span', { class: 'label muted' }, yr ? `${m.label} 年結餘` : `${Number(m.label.slice(5))} 月結餘`, h('span', { class: 'w-swap', 'aria-hidden': 'true' }, yr ? '今年' : '本月', ' ⇄')),
+        h('b', { class: 'w-net ' + (n >= 0 ? 'pos' : 'neg') }, num(n, base, true)), yr ? null : delta),
+      h('div', { class: 'month w-span', title: tip, onclick: flip },
+        h('div', null, h('span', { class: 'label muted' }, yr ? '今年收入' : '收入'), h('b', { class: 'pos' }, num(m.income, base))),
+        h('div', null, h('span', { class: 'label muted' }, yr ? '今年支出' : '支出'), h('b', { class: 'neg' }, num(m.expense, base))))];
+  };
+  let [wm, mo] = spanBits(lsGet('pw_ov_span') === 'year' && !!s.year);
   return h('div', { class: 'worth top' },
-    h('div', { class: 'w-total', role: 'button', tabindex: '0', 'aria-expanded': 'false', title: '點一下展開／收合組成', onclick: toggleParts, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleParts(); } } },
-      h('div', { class: 'label' }, `總資產（${base}）`, h('span', { class: 'w-chev', 'aria-hidden': 'true' }, '▾')), h('div', { class: 'big' }, num(wealthParts().gross, base), h('small', null, base))),
+    h('div', { class: 'w-total' },
+      h('div', { class: 'label' }, `總資產（${base}）`), h('div', { class: 'big' }, num(wealthParts().gross, base), h('small', null, base))),
     parts,
-    h('div', { class: 'w-month' }, h('span', { class: 'label muted' }, `${Number(s.month.label.slice(5))} 月結餘`), h('b', { class: 'w-net ' + (net >= 0 ? 'pos' : 'neg') }, num(net, base, true)), delta),
-    h('div', { class: 'month' },
-      h('div', null, h('span', { class: 'label muted' }, '收入'), h('b', { class: 'pos' }, num(s.month.income, base))),
-      h('div', null, h('span', { class: 'label muted' }, '支出'), h('b', { class: 'neg' }, num(s.month.expense, base)))),
+    wm, mo,
     (s.month.excluded || []).length ? h('div', { class: 'w-excl hint', title: '在「報表」上方可以改' }, `不算：${s.month.excluded.join('、')}`) : null);
 }
 // The overview is put together from blocks (see app-home.js): the person chooses which ones show and in what order ("自訂首頁").
@@ -1130,11 +1175,17 @@ async function viewOverview(view) {
   };
   const built = await Promise.all(shown.map((id) => make[id]()));              // the blocks that need data ask for it side by side
   const switchAfter = shown.includes('tiles') ? 'tiles' : shown.includes('summary') ? 'summary' : null;     // the 轉帳也算收支 switch sits under the numbers it changes
+  // 1.78.6: on a wide computer screen the overview is two columns — the numbers, tiles, accounts and recent entries on the left, the
+  // smaller cards (行程, 提醒, 預算, 目標, 走勢) on the right. Narrower, the columns dissolve (display: contents) and every block keeps
+  // the order chosen in 自訂首頁 (the `order` below), so nothing moves on a phone.
+  const left = h('div', { class: 'ov-col ov-left' }), right = h('div', { class: 'ov-col ov-right' });
   shown.forEach((id, i) => {
     const nodes = [].concat(built[i]).filter((n) => n instanceof Node);        // a block gives one element, a few of them, or nothing
-    if (nodes.length) view.append(...nodes);
-    if (id === switchAfter) view.append(transfersSwitch(s.month.with_transfers ? `本月含 ${s.month.transfers} 筆轉帳：轉出算支出、轉入算收入（換匯與買賣股票也是轉帳）` : ''));
+    if (id === switchAfter) nodes.push(transfersSwitch(s.month.with_transfers ? `本月含 ${s.month.transfers} 筆轉帳：轉出算支出、轉入算收入（換匯與買賣股票也是轉帳）` : ''));
+    nodes.forEach((n, k) => { if (n.style) n.style.order = String(i * 10 + k); });
+    (HOME_SIDE_BLOCKS.has(id) ? right : left).append(...nodes);
   });
+  if (shown.length) view.append(h('div', { class: 'ov-cols' }, left, right));
   if (!shown.length) view.append(h('div', { class: 'empty' }, h('b', null, '首頁的區塊都隱藏了'), '按右上角的「自訂首頁」，選擇要顯示哪些區塊。'));
 }
 function homeAccounts(ov, base) {
@@ -1432,8 +1483,8 @@ async function viewTransactions(view) {
     h('label', { class: 'field' }, h('span', null, '到'), h('input', { type: 'date', value: f.to, onchange: (e) => { f.to = e.target.value; load(); } })),
     f.category ? h('button', { class: 'fchip', type: 'button', 'aria-label': `移除篩選：類別 ${f.category}`, onclick: () => { f.category = ''; f.limit = TX_PAGE; renderRoute(); } }, h('span', null, `類別：${f.category}`), h('b', { 'aria-hidden': 'true' }, '×')) : null,
     h('button', { class: 'btn ghost', onclick: () => { Object.assign(f, { q: '', type: '', account_id: '', from: '', to: '', tag: '', category: '', limit: TX_PAGE, back: null }); renderRoute(); } }, '清除篩選')));
-  if (phone && onTouch() && lsGet('pw_swipe_hint') !== '1') view.append(h('div', { class: 'swipe-hint', role: 'note' }, h('span', null, '小提示：交易往左滑是刪除（可以復原），往右滑是「再記一筆」。'),
-    h('button', { class: 'btn sm ghost', type: 'button', onclick: (e) => { lsSet('pw_swipe_hint', '1'); e.target.closest('.swipe-hint').remove(); } }, '知道了')));
+  if (phone && onTouch() && !hintDone('swipe', 'pw_swipe_hint')) view.append(h('div', { class: 'swipe-hint', role: 'note' }, h('span', null, '小提示：交易往左滑是刪除（可以復原），往右滑是「再記一筆」。'),
+    h('button', { class: 'btn sm ghost', type: 'button', onclick: (e) => { markHintDone('swipe', 'pw_swipe_hint'); e.target.closest('.swipe-hint').remove(); } }, '知道了')));
   view.append(tallyBox, selBox, listBox);
   if (phone) view.append(h('button', { class: 'fab', type: 'button', 'aria-label': '記一筆', title: '記一筆', onclick: () => openQuickAdd({}) }, h('span', { 'aria-hidden': 'true' }, '+')));
   if (S.focusAdd) {

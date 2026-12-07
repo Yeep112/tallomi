@@ -82,6 +82,17 @@ async function viewCategories(view) {
   const count = (k) => (k === 'all' ? info.all : info[k]).length;
   const tabs = h('div', { class: 'seg', role: 'group', 'aria-label': '類別清單' },
     [['all', '全部'], ['expense', '支出'], ['income', '收入']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(tab === k), onclick: () => { S.catTab = k; renderRoute(); } }, `${l}（${count(k)}）`)));
+  // 1.78.6: on a phone the three actions fold into a ⋯ menu, so a row is one line and twice as many categories fit on the screen
+  const moreBtn = (c) => h('button', { class: 'btn sm ghost cm-more', type: 'button', 'aria-label': `「${c}」的動作`, 'aria-haspopup': 'true', 'aria-expanded': 'false',
+    onclick: (e) => {
+      const li = e.currentTarget.closest('.cm-row'), btn = e.currentTarget;
+      const on = !li.classList.contains('open');
+      document.querySelectorAll('.cm-row.open').forEach((r) => { r.classList.remove('open'); const b = r.querySelector('.cm-more'); if (b) b.setAttribute('aria-expanded', 'false'); });
+      if (!on) return;
+      li.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
+      const close = (ev) => { if (li.contains(ev.target) && !ev.target.closest('.cm-acts .btn')) return; li.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', close, true); };
+      setTimeout(() => document.addEventListener('click', close, true), 0);
+    } }, '⋯');
   const row = (c) => {
     const u = info.usage[c], def = info.defined[c];
     return h('li', { class: 'cm-row' },
@@ -91,7 +102,8 @@ async function viewCategories(view) {
       h('div', { class: 'cm-acts' },
         tab !== 'income' ? h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openBudget(c) }, S.st.budgets[c] ? '預算' : '設預算') : null,
         h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openCategoryRename(c) }, '改名／合併'),
-        h('button', { class: 'btn sm ghost', type: 'button', onclick: () => deleteCategory(c) }, '刪除')));
+        h('button', { class: 'btn sm ghost', type: 'button', onclick: () => deleteCategory(c) }, '刪除')),
+      moreBtn(c));
   };
   const intro = pageIntro('記帳時的類別選單會依「支出」或「收入」只列出對應的類別，選單底下也能切到「全部」。在這裡可以先建好類別、改名、合併或刪除；刪除不會讓紀錄消失，只是改成「未分類」。');
   view.append(

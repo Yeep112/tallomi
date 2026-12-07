@@ -3,6 +3,8 @@
    phone show the same home page and it survives a restored backup. The page itself is put together in viewOverview (app.js); this file knows the
    list of blocks and has the "自訂首頁" sheet. Uses helpers from app.js at run time.
    Keep HOME_BLOCKS in step with Book.HOME_BLOCKS / HOME_OFF (book.py): a test compares them. */
+// 1.78.6: the blocks that go in the right-hand column of a wide overview
+const HOME_SIDE_BLOCKS = new Set(['events', 'reminders', 'budget', 'goals', 'networth']);
 const HOME_BLOCKS = [
   { id: 'summary', name: '總資產與本月結餘', hint: '總資產、淨資產的組成、本月收入與支出' },
   { id: 'review', name: '月度回顧', hint: '每月初一張卡片：上個月花最多的類別、和前一個月比、比平常大的支出（只在 1～10 日出現）' },

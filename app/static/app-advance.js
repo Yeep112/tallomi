@@ -140,12 +140,14 @@ async function viewAdvances(view) {
         try { const r = await api('POST', '/api/advances/count-friends', { on: true }); await afterChange(`已改好 ${r.changed} 筆`); } catch (e) { fail(e); }
       } }, '全部改成計入')));
   }
+  let openEmpty = false;                              // 1.78.6: the empty card above already says it: no second "沒有待收的項目" below
   if (tab === 'open') {
     const parties = d.by_party.filter((g) => !kindF || g.advance === kindF);
+    openEmpty = !parties.length;
     view.append(h('section', { class: 'section' }, parties.length
       ? h('div', { class: 'adv-cards' }, parties.map((g) => h('div', { class: 'adv-card' }, h('b', null, g.counterparty), h('span', { class: 'hint' }, `${ADV_LABEL[g.advance]}　${g.count} 筆`, g.overdue ? h('b', { class: 'due-mark late' }, `　${g.overdue} 筆逾期`) : null),
         h('span', { class: 'adv-owed num' }, money1(g.remaining.map((r) => ({ amount: r.amount, currency: r.currency })))))))
-      : h('div', { class: 'empty' }, h('b', null, '目前沒有待收的款項'), '記一筆支出時選「幫朋友付」或「先付款，之後報帳」，就會列在這裡。')));
+      : emptyState('🤝', '目前沒有待收的款項', '記一筆支出時選「幫朋友付」或「先付款，之後報帳」，就會列在這裡。', { label: '＋ 記一筆代墊', onclick: () => openQuickAdd({}) })));
   }
   const seg = (list, cur, set, label) => h('div', { class: 'seg', role: 'group', 'aria-label': label }, list.map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(cur === k), onclick: () => { set(k); renderRoute(); } }, l)));
   S.advSel = S.advSel || new Set();
@@ -220,7 +222,7 @@ async function viewAdvances(view) {
       h('span', { class: 'head-btns' }, seg([['open', '待收'], ['done', '已結清']], tab, (k) => { S.advTab = k; }, '狀態'), seg([['', '全部'], ['friend', '朋友'], ['claim', '報帳']], kindF, (k) => { S.advKind = k; }, '種類'))),
     selBar,
     bills.length ? h('div', { class: 'bill-list' }, bills.map((b) => billCard(b, row, pickIds))) : null,
-    items.length ? h('div', { class: 'adv-list' }, items.map(row)) : (bills.length ? null : h('div', { class: 'empty' }, h('b', null, tab === 'open' ? '沒有待收的項目' : '還沒有結清的項目')))));
+    items.length ? h('div', { class: 'adv-list' }, items.map(row)) : (bills.length || openEmpty ? null : h('div', { class: 'empty' }, h('b', null, tab === 'open' ? '沒有待收的項目' : '還沒有結清的項目')))));
   paintBar();
 }
 
