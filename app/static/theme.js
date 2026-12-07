@@ -102,5 +102,6 @@
     let saved = null;
     try { saved = root.localStorage.getItem('pw_color'); } catch (e) { /* storage unavailable */ }
     apply(saved || DEFAULT_COLOR);
+    try { if (root.localStorage.getItem('pw_skin') === 'anime') root.document.documentElement.dataset.skin = 'anime'; } catch (e) { /* storage unavailable */ }
   }
 })(typeof window !== 'undefined' ? window : globalThis);

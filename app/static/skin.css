@@ -1,0 +1,293 @@
+/* 1.78.0 — 外觀風格「動漫風」與角色圖片（設定 → 外觀 → 風格）。
+   Only active under html[data-skin="anime"] (the character pictures work with either style). Colours still come from theme.js,
+   so every interface colour — 櫻花、薄荷、天空、夜空… — gets the same cute treatment and keeps its readable contrast.
+   Font: "Tallomi Round", a subset of jf open 粉圓 (SIL Open Font License; its notice and full licence are the comment below, kept with the font). */
+/*
+Tallomi Round (vendor/fonts/tallomi-round.woff) is a subset of jf open huninn 2.1 (https://github.com/justfont/open-huninn-font),
+renamed because the original names are Reserved Font Names. Licensed under the SIL Open Font License 1.1, reproduced below.
+
+[Kosugi Maru]
+Copyright (c) 2010 MOTOYA CO.,LTD.      
+
+[Varela Round]
+Copyright (c) 2011-2016 The Varela Round Project Authors (https://github.com/alefalefalef/Varela-Round-Hebrew/), with Reserved Font Names 'Varela' and 'Varela Round'.      
+
+[jf open huninn]
+Copyright (c) 2020-2024 The jf open huninn font is redistributed by justfont Co., LTD., with Reserved Font Names 'open huninn' and 'huninn'. under SIL Open Font License. The Hanzi part of this project was derived from Kosugi Maru under Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+*/
+@font-face { font-family: "Tallomi Round"; font-display: swap; src: url("vendor/fonts/tallomi-round.woff") format("woff"); }
+
+html[data-skin="anime"] {
+  --sans: "Tallomi Round", "Segoe UI Variable Text", "Microsoft JhengHei UI", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+  --serif: var(--sans);
+  --radius: 18px;
+  --glass: color-mix(in srgb, var(--surface) 86%, transparent);
+  --sticker: color-mix(in srgb, var(--brass) 26%, transparent);
+  --petal: color-mix(in srgb, var(--brass) 40%, #FFFFFF);   /* a light tint of the interface colour: pink on 櫻花, lilac on 薰衣草, pale blue on 天空 */
+}
+
+/* ---------- the page: soft glows and a light manga screentone ---------- */
+html[data-skin="anime"] body {
+  background:
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1.6px) 0 0 / 16px 16px,
+    radial-gradient(60vw 50vh at 100% 0%, color-mix(in srgb, var(--brass) 16%, transparent), transparent 70%),
+    radial-gradient(50vw 50vh at 0% 100%, color-mix(in srgb, var(--income) 10%, transparent), transparent 70%),
+    var(--paper);
+  background-attachment: fixed;
+  letter-spacing: .02em;
+}
+html[data-skin="anime"] .app { position: relative; z-index: 1; }
+
+/* ---------- side menu: a frosted card with pill-shaped items ---------- */
+html[data-skin="anime"] .side {
+  background: var(--glass); color: var(--ink); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  margin: 12px 0 12px 12px; height: calc(100vh - 24px); top: 12px; border-radius: 26px;
+  border: 2px solid var(--line-2); box-shadow: var(--shadow-soft);
+}
+html[data-skin="anime"] .brand { font-size: 26px; border-bottom: 2px dashed var(--sticker); color: var(--brass-ink); }
+html[data-skin="anime"] .brand::before { content: "✦ "; color: var(--brass); font-size: .7em; vertical-align: .25em; }
+html[data-skin="anime"] .brand small { color: var(--ink-3); }
+html[data-skin="anime"] .nav a { color: var(--ink-2); border-left: 0; border-radius: 999px; padding: 9px 14px; transition: background .15s, transform .12s; }
+html[data-skin="anime"] .nav a svg { stroke-width: 1.9; }
+html[data-skin="anime"] .nav a:hover { background: var(--hover); }
+html[data-skin="anime"] .nav a[aria-current="page"] { background: var(--brass-wash); color: var(--brass-ink); box-shadow: inset 0 0 0 2px var(--sticker); }
+html[data-skin="anime"] .nav a[aria-current="page"]::after { content: "♡"; margin-left: auto; font-size: 12px; color: var(--brass); }
+html[data-skin="anime"] .side-foot { border-top: 2px dashed var(--line-2); color: var(--ink-3); }
+html[data-skin="anime"] .side-cmd { border-radius: 999px; }
+
+/* ---------- headings: a marker-pen highlight and a sparkle ---------- */
+html[data-skin="anime"] h1 { font-size: 30px; color: var(--primary); letter-spacing: .06em;
+  /* a marker-pen line under the words only (the eye and ? buttons beside the title are left alone) */
+  text-decoration: underline; text-decoration-color: var(--sticker); text-decoration-thickness: .34em; text-underline-offset: -.14em; text-decoration-skip-ink: none; }
+html[data-skin="anime"] h1::after { content: "✧"; display: inline-block; text-decoration: none; margin-left: 6px; font-size: .6em; color: var(--brass); vertical-align: .55em; }
+html[data-skin="anime"] h2 { font-weight: 400; letter-spacing: .08em; }
+html[data-skin="anime"] .section-head h2::before { content: "✿"; margin-right: 6px; color: var(--brass); font-size: .95em; }
+
+/* ---------- sections become rounded cards over the picture ---------- */
+html[data-skin="anime"] .section {
+  background: var(--glass); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  border: 2px solid var(--line-2); border-radius: 22px; padding: 16px 20px 18px; box-shadow: var(--shadow-soft);
+  margin-top: 22px;
+}
+html[data-skin="anime"] .section-head { border-bottom: 2px dashed var(--sticker); }
+html[data-skin="anime"] .chart-box { border-radius: var(--radius); }
+
+/* ---------- buttons, fields, dialogs, toasts ---------- */
+html[data-skin="anime"] .btn { border-radius: 999px; border-width: 1.5px; transition: transform .1s ease, filter .15s, background .15s; }
+html[data-skin="anime"] .btn:active:not([disabled]) { transform: scale(.95); }
+html[data-skin="anime"] .btn.primary { background: linear-gradient(135deg, var(--brass), var(--primary)); border-color: transparent;
+  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--brass) 70%, transparent); }
+html[data-skin="anime"] input, html[data-skin="anime"] select, html[data-skin="anime"] textarea { border-radius: 12px; border-width: 1.5px; }
+html[data-skin="anime"] dialog { border-radius: 26px; border: 2px solid var(--line-2); }
+html[data-skin="anime"] #toasts > * { border-radius: 999px; }
+html[data-skin="anime"] .seg { border-radius: 999px; overflow: hidden; }
+html[data-skin="anime"] .ledger tbody tr:hover td { background: var(--brass-wash); }
+html[data-skin="anime"] .ledger tbody tr:hover td:first-child { border-radius: 12px 0 0 12px; }
+html[data-skin="anime"] .ledger tbody tr:hover td:last-child { border-radius: 0 12px 12px 0; }
+
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-skin="anime"] .side { margin: 0; height: auto; top: auto; border-radius: 22px 22px 0 0; border-width: 2px 0 0; }
+  html[data-skin="anime"] .nav a { border-radius: 16px; border-top: 0; padding: 7px 0 6px; }
+  html[data-skin="anime"] .nav a[aria-current="page"]::after { content: none; }
+  html[data-skin="anime"] h1 { font-size: 25px; }
+  html[data-skin="anime"] .section { padding: 12px 14px 14px; border-radius: 18px; margin-top: 16px; }
+}
+
+/* ---------- character picture (works with both styles) ---------- */
+#skin-art { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+#skin-art img { position: absolute; opacity: var(--art-op, .92); user-select: none; -webkit-user-drag: none; }
+#skin-art.flip img { transform: scaleX(-1); }
+/* 角落立牌: standing at the bottom right, outlined like a sticker */
+#skin-art.place-corner img { right: 6px; bottom: 0; height: calc(var(--art-size, 46) * 1vh); width: var(--art-free, 30vw); object-fit: contain; object-position: bottom right;
+  filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 8px 18px rgba(0, 0, 0, .18)); }
+/* 整頁背景: covers the page, softened so the cards stay readable */
+#skin-art.place-background img { inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover;
+  object-position: calc(var(--art-x, 50) * 1%) calc(var(--art-y, 30) * 1%); filter: blur(calc(var(--art-blur, 0) * 1px)) saturate(1.05); }
+/* 側邊欄: under the menu on the computer */
+.skin-side-art { display: block; margin: 8px auto 0; max-width: 100%; max-height: calc(var(--art-size, 46) * .5vh); object-fit: contain; opacity: var(--art-op, .92);
+  filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff); pointer-events: none; }
+.skin-side-art.flip { transform: scaleX(-1); }
+/* 標題旁頭像: a round picture at the start of every page title — on phones and wherever a standee would cover the page */
+.skin-avatar { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; object-position: 50% calc(var(--art-y, 30) * 1%);
+  border: 2.5px solid var(--surface); box-shadow: 0 0 0 2px var(--brass-wash), var(--shadow-soft); background: var(--brass-wash); align-self: center; flex: none; }
+.skin-avatar.flip { transform: scaleX(-1); }
+.page-head:has(> .skin-avatar) { justify-content: flex-start; }
+.page-head:has(> .skin-avatar) > h1 { margin-right: auto; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .skin-avatar { width: 46px; height: 46px; }
+  .skin-side-art { display: none; }
+}
+
+/* ---------- 櫻花飄落 (petals) ---------- */
+#skin-petals { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+#skin-petals i { position: absolute; top: -6vh; width: 12px; height: 9px; background: var(--petal); border-radius: 12px 1px 12px 1px; opacity: .75;
+  animation: skin-fall var(--d, 14s) linear var(--delay, 0s) infinite; left: var(--x, 50%); }
+@keyframes skin-fall {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(5vw, 28vh) rotate(110deg); }
+  50% { transform: translate(-3vw, 56vh) rotate(220deg); }
+  75% { transform: translate(4vw, 84vh) rotate(320deg); }
+  100% { transform: translate(-2vw, 112vh) rotate(420deg); }
+}
+@media (prefers-reduced-motion: reduce) { #skin-petals { display: none; } html[data-skin="anime"] .btn { transition: none; } }
+
+/* ---------- Settings → 外觀 → 風格 ---------- */
+.skin-set { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 14px; padding: 14px 16px; border: 1.5px dashed var(--line); border-radius: 16px; background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.skin-gallery { display: flex; flex-wrap: wrap; gap: 10px; }
+.skin-thumb { position: relative; width: 104px; display: grid; gap: 4px; justify-items: center; font-size: 12px; color: var(--ink-2); }
+.skin-thumb button.pick { width: 104px; height: 104px; padding: 0; border-radius: 16px; border: 2px solid var(--line-2); background: var(--hover) center / contain no-repeat; cursor: pointer; }
+.skin-thumb button.pick[aria-pressed="true"] { border-color: var(--brass); box-shadow: 0 0 0 3px var(--sticker, var(--brass-wash)); }
+.skin-thumb .acts { display: flex; gap: 2px; }
+.skin-add { width: 104px; height: 104px; border-radius: 16px; border: 2px dashed var(--line); background: transparent; color: var(--ink-3); cursor: pointer; display: grid; place-items: center; font-size: 13px; }
+.skin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px 18px; }
+.skin-set .field { display: grid; gap: 6px; justify-items: start; }
+.skin-set .seg { display: flex; flex-wrap: wrap; gap: 6px; border: 0; background: none; overflow: visible; }
+.skin-set .seg button { white-space: nowrap; border: 1.5px solid var(--line); border-radius: 999px; padding: 6px 14px; background: var(--surface); }
+.skin-set .seg button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.skin-grid input[type="range"] { width: 100%; padding: 0; }
+.skin-pages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 8px 14px; }
+.skin-pages label { display: grid; gap: 3px; font-size: 13px; color: var(--ink-2); }
+@media (max-width: 720px) { .skin-thumb, .skin-thumb button.pick, .skin-add { width: 88px; } .skin-thumb button.pick, .skin-add { height: 88px; } }
+.skin-set .seg button, .skin-set .seg button:first-child, .skin-set .seg button:last-child { border-radius: 999px; margin: 0; }
+.skin-set .skin-pages, .skin-set .skin-gallery, .skin-set .skin-grid { justify-self: stretch; width: 100%; }
+.skin-set input[type="range"] { accent-color: var(--brass); }
+.skin-thumb .acts { flex-wrap: wrap; justify-content: center; }
+.skin-thumb .acts .btn.sm { padding: 2px 7px; font-size: 12px; }
+html[data-skin] .skin-set .seg, .skin-set .seg { border-radius: 0; overflow: visible; max-width: 100%; }
+
+/* ---------- 背景漸層（兩種顏色）: the interface colour fading into a second colour ---------- */
+#skin-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 8%, transparent) 1px, transparent 1.6px) 0 0 / 16px 16px,
+    linear-gradient(var(--grad-angle, 155deg), var(--paper) 0%, color-mix(in srgb, var(--paper) 50%, var(--grad2, var(--paper))) 45%, var(--grad2, var(--paper)) 100%); }
+html[data-grad="down"] { --grad-angle: 180deg; }
+html[data-grad="diag"] { --grad-angle: 155deg; }
+html[data-grad="side"] { --grad-angle: 90deg; }
+html[data-skin="anime"][data-grad] body { background: transparent; }
+html[data-skin="anime"][data-grad] { background: var(--paper); }
+/* the cards take a little of the second colour too, so the two colours feel like one theme */
+html[data-skin="anime"][data-grad] { --glass: color-mix(in srgb, color-mix(in srgb, var(--surface) 88%, var(--grad2)) 84%, transparent); }
+.skin-nograd { background: repeating-linear-gradient(45deg, var(--surface) 0 4px, var(--line-2) 4px 8px) !important; }
+.skin-gradset { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line); vertical-align: middle; }
+.skin-gradsets { flex-wrap: wrap; gap: 6px; }
+
+/* ---------- 圖片編輯器 (works in both styles) ---------- */
+dialog.ske-dlg { width: min(860px, calc(100vw - 32px)); }
+.ske { display: grid; gap: 10px; min-width: 0; }
+.ske-stage { position: relative; display: flex; justify-content: center; align-items: center; min-height: 180px; padding: 6px; border-radius: 12px; touch-action: none; user-select: none;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--ink) 9%, var(--surface)) 0 25%, var(--surface) 0 50%) 0 0 / 18px 18px; border: 1px solid var(--line); overflow: hidden; }
+.ske-view { display: block; max-width: 100%; }
+.ske-crop { position: absolute; box-sizing: border-box; border: 2px dashed #fff; outline: 1px solid rgba(0, 0, 0, .55); box-shadow: 0 0 0 9999px rgba(20, 16, 40, .45); cursor: move; touch-action: none; }
+.ske-h { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid var(--brass, #9b7fd1); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.ske-h.nw { left: -12px; top: -12px; cursor: nwse-resize; } .ske-h.ne { right: -12px; top: -12px; cursor: nesw-resize; }
+.ske-h.sw { left: -12px; bottom: -12px; cursor: nesw-resize; } .ske-h.se { right: -12px; bottom: -12px; cursor: nwse-resize; }
+.ske-top { gap: 8px; flex-wrap: wrap; align-items: center; }
+.ske-status { margin-left: auto; }
+.ske-tabs { flex-wrap: wrap; }
+.ske-btns { flex-wrap: wrap; gap: 6px; }
+.ske-panel { padding: 0; max-width: none; gap: 8px; }
+.ske-stage canvas.ske-view { cursor: default; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  dialog.ske-dlg { width: 100vw; }
+  .ske-h { width: 28px; height: 28px; }
+  .ske-h.nw { left: -15px; top: -15px; } .ske-h.ne { right: -15px; top: -15px; } .ske-h.sw { left: -15px; bottom: -15px; } .ske-h.se { right: -15px; bottom: -15px; }
+}
+/* thumbnails line up even when a name is long: one line, cut with … (the full name shows on hover and in the editor) */
+.skin-thumb { align-content: start; }
+.skin-thumb > span { width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-skin] .skin-thumb .acts .btn.sm { padding: 2px 6px; font-size: 12px; min-height: 0; }
+}

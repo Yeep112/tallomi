@@ -1,0 +1,611 @@
+'use strict';
+/* 1.78.0 — 外觀風格與角色圖片（設定 → 外觀 → 風格）
+   「動漫風」: rounded Traditional Chinese font, pastel glass cards, marker-pen headings, falling petals (skin.css).
+   角色圖片: pictures you upload (anime characters, idols …) stand in a corner, fill the page as a background, or sit under the
+   menu; each page can show a different picture or none. Settings live in the book (prefs.skin, shared by every device); the
+   pictures are files beside the book on the computer (/api/skin/images/…). Only functions here; skinApply runs on every page. */
+
+const SKIN_PRESETS = [['#FBE3EC', '櫻花'], ['#DDF3EA', '薄荷'], ['#DCEEFB', '天空'], ['#ECE6FB', '薰衣草'], ['#FFF3D6', '檸檬'], ['#1E1B3A', '夜空']];
+const SKIN_PAGE_NAMES = { overview: '總覽', calendar: '月曆', transactions: '交易', advances: '代墊', exchange: '換匯', invest: '投資',
+  accounts: '帳戶', reports: '報表', categories: '類別', tags: '標籤', settings: '設定' };
+const SKIN_PLACES = [['corner', '角落立牌'], ['background', '整頁背景'], ['side', '選單下方'], ['avatar', '標題旁頭像']];
+const SKIN_PHONE = [['small', '標題旁頭像'], ['background', '當作背景'], ['hide', '不顯示']];
+const SKIN_ROTATE = [['fixed', '固定用選的那張'], ['daily', '每天換一張'], ['page', '每頁不同']];
+// 背景漸層: the page fades from the interface colour into a second colour (light ones only, so text stays readable)
+const SKIN_GRADS = [['#DCEEFB', '淺藍'], ['#E6E6FA', '淺紫'], ['#FBE3EC', '櫻花'], ['#DDF3EA', '薄荷'], ['#FFF3D6', '檸檬'], ['#FFE3D3', '蜜桃']];
+const SKIN_GRAD_DIRS = [['diag', '斜向'], ['down', '由上到下'], ['side', '由左到右']];
+// one tap: interface colour + second colour together
+const SKIN_GRAD_SETS = [['#E6E6FA', '#DCEEFB', '黃昏天空（淺紫 → 淺藍）'], ['#FBE3EC', '#ECE6FB', '櫻花夢（粉 → 紫）'], ['#DDF3EA', '#DCEEFB', '海風（薄荷 → 淺藍）']];
+
+let SKIN_AVATAR = null;            // { id, flip, y } while pictures show as the round picture beside each page title
+
+// Put the round picture beside the page title (pages redraw often: called again whenever #view changes)
+function skinAvatar() {
+  const head = document.querySelector('#view .page-head');
+  const old = document.querySelector('.skin-avatar');
+  if (!SKIN_AVATAR || !head) { if (old) old.remove(); return; }
+  if (old && old.parentNode === head && old.dataset.id === SKIN_AVATAR.id) return;
+  if (old) old.remove();
+  const img = h('img', { class: 'skin-avatar' + (SKIN_AVATAR.flip ? ' flip' : ''), src: skinUrl(SKIN_AVATAR.id), alt: '', draggable: 'false', 'data-id': SKIN_AVATAR.id });
+  img.style.setProperty('--art-y', SKIN_AVATAR.y);
+  head.prepend(img);
+}
+
+function skinNow() { return (typeof S !== 'undefined' && S.st && S.st.prefs && S.st.prefs.skin) || null; }
+const skinUrl = (id) => `/api/skin/images/${encodeURIComponent(id)}`;
+const skinPhone = () => window.matchMedia('(max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse)').matches;
+
+// Which picture this page shows: its own choice, else by the rotation rule
+function skinImageFor(sk, route) {
+  if (!sk || !sk.images || !sk.images.length) return null;
+  const own = sk.pages && sk.pages[route];
+  if (own === 'none') return null;
+  if (own) return own;
+  if (sk.rotate === 'daily') return sk.images[Math.floor(Date.now() / 864e5) % sk.images.length].id;
+  if (sk.rotate === 'page') { const i = Math.max(0, Object.keys(SKIN_PAGE_NAMES).indexOf(route)); return sk.images[i % sk.images.length].id; }
+  return sk.image || sk.images[0].id;
+}
+
+function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? currentRoute() : 'overview') {
+  const root = document.documentElement;
+  const anime = !!sk && sk.style === 'anime';
+  root.dataset.skin = anime ? 'anime' : 'classic';
+  try { localStorage.setItem('pw_skin', root.dataset.skin); } catch { /* storage unavailable */ }
+  // the gradient layer (anime style only), fixed behind everything so it does not stretch while the page scrolls
+  let bg = document.getElementById('skin-bg');
+  if (anime && sk.grad) {
+    if (!bg) { bg = document.createElement('div'); bg.id = 'skin-bg'; bg.setAttribute('aria-hidden', 'true'); document.body.prepend(bg); }
+    root.style.setProperty('--grad2', sk.grad);
+    root.dataset.grad = sk.grad_dir || 'diag';
+  } else {
+    if (bg) bg.remove();
+    root.style.removeProperty('--grad2');
+    delete root.dataset.grad;
+  }
+  // the picture. It never covers what you read: a standee uses only the empty space right of the page; where there is
+  // none (narrower windows, phones) it becomes a small round picture beside the page title.
+  let art = document.getElementById('skin-art');
+  if (!art) { art = document.createElement('div'); art.id = 'skin-art'; art.setAttribute('aria-hidden', 'true'); document.body.prepend(art); }
+  document.querySelectorAll('.skin-side-art').forEach((n) => n.remove());
+  const id = skinImageFor(sk, route);
+  let mode = id ? sk.place : 'none';
+  if (id && skinPhone()) mode = { small: 'avatar', background: 'background', hide: 'none' }[sk.phone] || 'avatar';
+  let free = 0;
+  if (mode === 'corner') {
+    const main = document.querySelector('.main');
+    free = Math.floor(window.innerWidth - (main ? main.getBoundingClientRect().right : window.innerWidth) - 12);
+    if (free < 170) mode = 'avatar';
+  }
+  SKIN_AVATAR = mode === 'avatar' ? { id, flip: !!sk.flip, y: sk.y } : null;
+  skinAvatar();
+  if (mode === 'none' || mode === 'avatar') { art.replaceChildren(); art.className = ''; }
+  else {
+    art.className = `place-${mode}${sk.flip ? ' flip' : ''}`;
+    for (const [k, v] of [['--art-size', sk.size], ['--art-op', sk.opacity / 100], ['--art-blur', sk.blur], ['--art-x', sk.x], ['--art-y', sk.y], ['--art-free', `${free}px`]]) art.style.setProperty(k, v);
+    if (mode === 'side') {
+      art.replaceChildren();
+      const foot = document.querySelector('.side .side-foot');
+      if (foot) {
+        const img = h('img', { class: 'skin-side-art' + (sk.flip ? ' flip' : ''), src: skinUrl(id), alt: '', draggable: 'false' });
+        img.style.setProperty('--art-size', sk.size); img.style.setProperty('--art-op', sk.opacity / 100);
+        foot.before(img);
+      }
+    } else {
+      let img = art.querySelector('img');
+      if (!img) { img = h('img', { alt: '', draggable: 'false', decoding: 'async' }); art.append(img); }
+      if (img.getAttribute('src') !== skinUrl(id)) img.src = skinUrl(id);
+    }
+  }
+  // falling petals: only with the anime style, never when the system asks for less motion
+  const wantPetals = anime && sk.petals && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let pet = document.getElementById('skin-petals');
+  if (wantPetals && !pet) {
+    pet = h('div', { id: 'skin-petals', 'aria-hidden': 'true' });
+    for (let i = 0; i < 14; i++) {
+      const p = h('i');
+      p.style.setProperty('--x', `${(i * 37 + 11) % 100}%`);
+      p.style.setProperty('--d', `${11 + (i * 7) % 9}s`);
+      p.style.setProperty('--delay', `${-((i * 3.1) % 14).toFixed(1)}s`);
+      p.style.transform = `scale(${0.7 + ((i * 13) % 6) / 10})`;
+      pet.append(p);
+    }
+    document.body.prepend(pet);
+  } else if (!wantPetals && pet) pet.remove();
+}
+
+// The main colour of a picture (for 「用這張的顏色」): the most common saturated hue, made pastel for a light page
+function skinColorOf(img) {
+  const c = document.createElement('canvas'), n = 48;
+  c.width = n; c.height = n;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0, n, n);
+  const px = g.getImageData(0, 0, n, n).data, bins = new Array(24).fill(0).map(() => ({ w: 0, s: 0, l: 0 }));
+  for (let i = 0; i < px.length; i += 4) {
+    if (px[i + 3] < 128) continue;                                        // transparent cut-out background
+    const r = px[i] / 255, gg = px[i + 1] / 255, b = px[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, d = mx - mn;
+    if (d < 0.12 || l < 0.12 || l > 0.94) continue;                       // greys, black lines, white highlights
+    const s = d / (1 - Math.abs(2 * l - 1));
+    let hue = mx === r ? ((gg - b) / d) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4;
+    hue = (hue * 60 + 360) % 360;
+    const bin = bins[Math.floor(hue / 15)];
+    bin.w += s; bin.s += s; bin.l += l;
+  }
+  let best = -1, bi = 0;
+  bins.forEach((b, i) => { if (b.w > best) { best = b.w; bi = i; } });
+  if (best <= 0) return null;
+  const hue = bi * 15 + 7.5, sat = Math.min(0.75, bins[bi].s / bins[bi].w);
+  // pastel page colour: high lightness, keep the hue
+  const hsl2hex = (H, Sx, L) => { const k = (n2) => (n2 + H / 30) % 12, a = Sx * Math.min(L, 1 - L);
+    const f = (n2) => L - a * Math.max(-1, Math.min(k(n2) - 3, Math.min(9 - k(n2), 1)));
+    return '#' + [f(0), f(8), f(4)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase(); };
+  return hsl2hex(hue, Math.max(0.45, sat), 0.91);
+}
+
+// Shrink a chosen file to at most 1600 px on its long side (WebP keeps a transparent cut-out transparent)
+async function skinShrink(file) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const color = skinColorOf(c);
+  let data = c.toDataURL('image/webp', 0.9);
+  if (!data.startsWith('data:image/webp')) data = c.toDataURL('image/png');   // browsers without WebP encoding
+  return { data, color };
+}
+
+// Settings → 外觀 → 風格
+function skinSettings({ chooseColor } = {}) {
+  const box = h('div', { class: 'skin-set', id: 'skin-set' });
+  let sk = { ...(skinNow() || {}) };
+  let timer = null, pending = {};
+  // only the changed fields go to the book (the picture list changes only by upload / delete), merged while a slider moves
+  const save = (patch, { now = false } = {}) => {
+    sk = { ...sk, ...patch };
+    S.st.prefs.skin = sk;
+    skinApply(sk);
+    pending = { ...pending, ...patch };
+    clearTimeout(timer);
+    const go = async () => { const p = pending; pending = {}; try { await api('PUT', '/api/settings', { skin: p }); } catch (e) { fail(e); } };
+    if (now) go(); else timer = setTimeout(go, 350);
+  };
+  const seg = (name, list, key, after) => h('div', { class: 'seg', role: 'group', 'aria-label': name },
+    list.map(([v, l]) => h('button', { type: 'button', 'data-v': v, 'aria-pressed': String(sk[key] === v), onclick: (e) => {
+      save({ [key]: v }, { now: true });
+      e.currentTarget.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+      if (after) after(v);
+    } }, l)));
+  const range = (label, key, min, max, unit = '') => {
+    const out = h('span', { class: 'muted' }, `${sk[key]}${unit}`);
+    return h('label', { class: 'field' }, h('span', null, label, '　', out),
+      h('input', { type: 'range', min, max, value: sk[key], name: `skin-${key}`, oninput: (e) => { out.textContent = `${e.target.value}${unit}`; save({ [key]: +e.target.value }); } }));
+  };
+  const check = (label, key) => h('label', { class: 'row-inline' }, h('input', { type: 'checkbox', name: `skin-${key}`, checked: !!sk[key], onchange: (e) => save({ [key]: e.target.checked }, { now: true }) }), h('span', null, label));
+
+  // after an upload, an edit or a delete: the settings page may have been drawn again meanwhile (another change refreshed it), so the
+  // pictures are redrawn in the box that is on the screen now, not in this one if it is no longer there
+  const repaint = () => {
+    if (box.isConnected) { paintGallery(); paintPages(); return; }
+    const live = document.getElementById('skin-set');
+    if (live) live.replaceWith(skinSettings({ chooseColor }));
+  };
+  const gallery = h('div', { class: 'skin-gallery', id: 'skin-gallery' });
+  const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif', multiple: true, hidden: true, id: 'skin-file', onchange: async (e) => {
+    const files = [...e.target.files]; e.target.value = '';
+    for (const f of files) {
+      try {
+        const { data, color } = await skinShrink(f);
+        const r = await api('POST', '/api/skin/images', { name: f.name.replace(/\.[^.]+$/, ''), data, color });
+        sk = { ...sk, images: r.skin.images, image: sk.image || r.image.id };
+        if (!r.skin.image) sk.image = r.image.id;
+        S.st.prefs.skin = sk;
+        await api('PUT', '/api/settings', { skin: { image: sk.image } });
+        toast(`已加入「${r.image.name}」`);
+      } catch (err) { fail(err); }
+    }
+    skinApply(sk); repaint();
+  } });
+  const paintGallery = () => gallery.replaceChildren(
+    ...(sk.images || []).map((im) => h('div', { class: 'skin-thumb' },
+      h('button', { type: 'button', class: 'pick', 'aria-pressed': String(sk.image === im.id), title: `設為預設：${im.name}`, 'aria-label': `用「${im.name}」`,
+        style: `background-image:url("${skinUrl(im.id)}")`, onclick: () => { save({ image: im.id }, { now: true }); paintGallery(); } }),
+      h('span', { title: im.name }, im.name),
+      h('div', { class: 'acts' },
+        typeof skinEditor === 'function' ? h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': `編輯「${im.name}」`, onclick: () => skinEditor(im, { onSaved: (skin) => {
+          sk = { ...sk, ...skin }; S.st.prefs.skin = sk; skinApply(sk); repaint();
+        } }) }, '✏️ 編輯') : null,
+        im.color && chooseColor ? h('button', { class: 'btn ghost sm', type: 'button', title: '把介面顏色換成這張圖的主色', onclick: () => chooseColor(im.color) }, '🎨 配色') : null,
+        h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': `刪除「${im.name}」`, onclick: async () => {
+          if (!(await confirmBox({ title: `刪除圖片「${im.name}」？`, message: '電腦上的這張圖片會一起刪掉，用到它的頁面會改照預設。', confirmLabel: '刪除', danger: true }))) return;
+          try { const r = await api('DELETE', skinUrl(im.id)); sk = { ...sk, ...r.skin }; S.st.prefs.skin = sk; skinApply(sk); repaint(); } catch (err) { fail(err); }
+        } }, '刪除')))),
+    h('button', { type: 'button', class: 'skin-add', id: 'skin-add', onclick: () => file.click() }, '＋ 上傳圖片'));
+
+  const pages = h('div', { class: 'skin-pages', id: 'skin-pages' });
+  const paintPages = () => pages.replaceChildren(...Object.entries(SKIN_PAGE_NAMES).map(([k, name]) => h('label', null, name,
+    h('select', { name: `skin-page-${k}`, onchange: (e) => { const p = { ...(sk.pages || {}) }; if (e.target.value) p[k] = e.target.value; else delete p[k]; save({ pages: p }, { now: true }); } },
+      h('option', { value: '', selected: !(sk.pages || {})[k] }, '照上面的設定'),
+      h('option', { value: 'none', selected: (sk.pages || {})[k] === 'none' }, '這頁不顯示圖片'),
+      (sk.images || []).map((im) => h('option', { value: im.id, selected: (sk.pages || {})[k] === im.id }, im.name))))));
+  paintGallery(); paintPages();
+
+  // 背景漸層
+  function skinGradRow() {
+    const row = h('div', { class: 'field', id: 'skin-grad' });
+    const ink = () => getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#202427';
+    const hint = h('span', { class: 'hint' });
+    const pickGrad = (hex) => {
+      if (hex && typeof Theme !== 'undefined' && Theme.contrast(ink(), hex) < 4.5) { hint.textContent = '這個顏色太深，文字會看不清楚；請選淺一點的顏色。'; return; }
+      hint.textContent = '';
+      save({ grad: hex }, { now: true }); paint();
+    };
+    const picker = h('input', { type: 'color', 'aria-label': '自己選漸層第二色', value: (sk.grad || '#DCEEFB').toLowerCase(), onchange: (e) => pickGrad(e.target.value.toUpperCase()) });
+    const sets = h('div', { class: 'row-inline skin-gradsets' });
+    const swatches = h('div', { class: 'swatches', role: 'group', 'aria-label': '漸層第二色' });
+    const dirs = h('div');
+    const paint = () => {
+      swatches.replaceChildren(
+        h('button', { type: 'button', class: 'swatch', 'aria-pressed': String(!sk.grad), onclick: () => pickGrad(null) }, h('i', { class: 'skin-nograd' }), '不用漸層'),
+        ...SKIN_GRADS.map(([hex, name]) => h('button', { type: 'button', class: 'swatch', 'aria-pressed': String(sk.grad === hex), title: `${name}　${hex}`, onclick: () => pickGrad(hex) },
+          h('i', { style: `background:linear-gradient(135deg, var(--paper), ${hex})` }), name)));
+      dirs.replaceChildren(sk.grad ? seg('漸層方向', SKIN_GRAD_DIRS, 'grad_dir') : '');
+    };
+    sets.append(...SKIN_GRAD_SETS.map(([a, b, name]) => h('button', { type: 'button', class: 'btn sm', onclick: () => { if (chooseColor) chooseColor(a); save({ grad: b }, { now: true }); paint(); } },
+      h('i', { class: 'skin-gradset', style: `background:linear-gradient(135deg, ${a}, ${b})` }), name)));
+    paint();
+    row.append(h('span', { style: 'font-weight:500' }, '背景漸層（兩種顏色）'), sets, swatches, h('div', { class: 'row-inline' }, h('span', { class: 'muted' }, '自己選第二色'), picker), dirs, hint,
+      h('span', { class: 'hint' }, '頁面從上面的「介面顏色」漸漸變成這裡的顏色。只在動漫風；太深的顏色會被擋下來，免得字看不清楚。'));
+    return row;
+  }
+
+  const presetRow = chooseColor ? h('div', { class: 'swatches', role: 'group', 'aria-label': '動漫風配色' },
+    SKIN_PRESETS.map(([hex, name]) => h('button', { type: 'button', class: 'swatch', title: `${name}　${hex}`, onclick: () => chooseColor(hex) }, h('i', { style: `background:${hex}` }), name))) : null;
+
+  box.append(
+    h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '風格'),
+      seg('風格', [['classic', '經典'], ['anime', '動漫風 ✿']], 'style'),
+      h('span', { class: 'hint' }, '動漫風：圓體字、粉彩圓角卡片、標題螢光筆、櫻花飄落。顏色一樣用上面的介面顏色，也可以點下面的配色。')),
+    presetRow ? h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '動漫風配色'), presetRow) : null,
+    skinGradRow(),
+    check('櫻花飄落（只在動漫風；系統設定「減少動態效果」時不會出現）', 'petals'),
+    h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '角色圖片'), gallery, file,
+      h('span', { class: 'hint' }, '可以放動漫角色、偶像照片等自己的圖片。去背的 PNG 最適合「角落立牌」；風景或寬圖適合「整頁背景」。圖片只存在你電腦上帳本旁的 skin 資料夾，手機透過電腦讀取。點縮圖設為預設；「✏️ 編輯」可以裁切、旋轉、去背、調色、加貼紙描邊；「🎨 配色」把介面顏色換成那張圖的主色。')),
+    h('div', { class: 'skin-grid' },
+      h('div', { class: 'field' }, h('span', null, '位置'), seg('圖片位置', SKIN_PLACES, 'place')),
+      h('div', { class: 'field' }, h('span', null, '手機上'), seg('手機上的圖片', SKIN_PHONE, 'phone')),
+      h('div', { class: 'field' }, h('span', null, '換圖'), seg('換圖方式', SKIN_ROTATE, 'rotate')),
+      range('大小', 'size', 15, 90, '%'), range('不透明度', 'opacity', 10, 100, '%'), range('背景模糊', 'blur', 0, 20, 'px'),
+      range('背景左右位置', 'x', 0, 100, '%'), range('背景上下位置', 'y', 0, 100, '%'),
+      check('左右翻轉', 'flip')),
+    h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '每一頁用哪張'), pages,
+      h('span', { class: 'hint' }, '每一頁可以指定自己的圖片，或不顯示；沒指定的照「換圖」的設定。')));
+  return box;
+}
+
+window.addEventListener('hashchange', () => skinApply());
+document.addEventListener('DOMContentLoaded', () => {
+  const view = document.getElementById('view');
+  if (view) new MutationObserver(() => { if (SKIN_AVATAR) requestAnimationFrame(skinAvatar); }).observe(view, { childList: true });
+});
+window.addEventListener('tallomi:refreshed', () => skinApply());
+window.addEventListener('resize', (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => skinApply(), 200); }; })());
+
+// ===================================================================== picture editor
+/* Tallomi — 動漫風: the picture editor (裁切、旋轉、去背、調色、描邊).
+   Everything happens in the page on a canvas; the edited picture is saved back beside the book (PUT /api/skin/images/<id>),
+   either in place (the same pages keep using it) or as a new copy. Only functions here. */
+
+const SKE_ASPECTS = [['free', '自由'], ['1', '正方形'], ['0.75', '直式 3:4'], ['1.7778', '橫式 16:9']];
+const SKE_LOOKS = [['原色', 100, 100, 100], ['粉嫩', 108, 92, 115], ['鮮豔', 104, 110, 135], ['柔和', 106, 86, 80], ['黑白', 100, 106, 0]];
+const SKE_LINES = [['#FFFFFF', '白色'], ['accent', '介面色'], ['#2B2238', '深色']];
+const SKE_MAX = 1600;
+
+const skeCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+const skeCopy = (src) => { const c = skeCanvas(src.width, src.height); c.getContext('2d').drawImage(src, 0, 0); return c; };
+
+// brightness → contrast → saturate, the same maths as the CSS filters of those names
+function skeColour(c, { bright, contrast, sat }) {
+  if (bright === 100 && contrast === 100 && sat === 100) return c;
+  const g = c.getContext('2d', { willReadFrequently: true }), im = g.getImageData(0, 0, c.width, c.height), p = im.data;
+  const b = bright / 100, k = contrast / 100, s = sat / 100, off = 128 * (1 - k);
+  const m = [0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s, 0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s, 0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s];
+  for (let i = 0; i < p.length; i += 4) {
+    if (!p[i + 3]) continue;
+    const r = p[i] * b * k + off, gg = p[i + 1] * b * k + off, bb = p[i + 2] * b * k + off;
+    p[i] = m[0] * r + m[1] * gg + m[2] * bb; p[i + 1] = m[3] * r + m[4] * gg + m[5] * bb; p[i + 2] = m[6] * r + m[7] * gg + m[8] * bb;
+  }
+  g.putImageData(im, 0, 0);
+  return c;
+}
+
+// sticker outline around a cut-out: copies of the silhouette pushed out in every direction, the picture on top
+function skeOutline(c, width, colour) {
+  if (!width) return { canvas: c, pad: 0 };
+  const pad = Math.ceil(width) + 2, out = skeCanvas(c.width + 2 * pad, c.height + 2 * pad), sil = skeCanvas(c.width, c.height);
+  const sg = sil.getContext('2d'); sg.drawImage(c, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = colour; sg.fillRect(0, 0, sil.width, sil.height);
+  const g = out.getContext('2d');
+  for (const r of [width, width * 0.5]) for (let a = 0; a < 24; a++) g.drawImage(sil, pad + Math.cos(a * Math.PI / 12) * r, pad + Math.sin(a * Math.PI / 12) * r);
+  g.drawImage(c, pad, pad);
+  return { canvas: out, pad };
+}
+
+// 去背: everything connected to (x, y) whose colour is close to the colour there becomes transparent; its edge is softened by a pixel
+function skeFlood(c, seeds, tol) {
+  const w = c.width, hgt = c.height, g = c.getContext('2d', { willReadFrequently: true }), im = g.getImageData(0, 0, w, hgt), p = im.data;
+  const thr = tol * 4.42, seen = new Uint8Array(w * hgt), orig = p.slice();
+  for (const [sx, sy] of seeds) {
+    const x0 = Math.round(sx), y0 = Math.round(sy);
+    if (x0 < 0 || y0 < 0 || x0 >= w || y0 >= hgt) continue;
+    const i0 = (y0 * w + x0) * 4;
+    if (seen[y0 * w + x0] || p[i0 + 3] === 0) continue;
+    const tr = p[i0], tg = p[i0 + 1], tb = p[i0 + 2];
+    const stack = [y0 * w + x0];
+    while (stack.length) {
+      const n = stack.pop();
+      if (seen[n]) continue;
+      const j = n * 4;
+      if (p[j + 3] >= 16 && Math.hypot(p[j] - tr, p[j + 1] - tg, p[j + 2] - tb) > thr) continue;
+      seen[n] = 1;
+      const x = n % w;
+      if (x > 0) stack.push(n - 1);
+      if (x < w - 1) stack.push(n + 1);
+      if (n >= w) stack.push(n - w);
+      if (n < w * (hgt - 1)) stack.push(n + w);
+    }
+  }
+  let removed = 0;
+  for (let n = 0; n < w * hgt; n++) if (seen[n] && p[n * 4 + 3]) { p[n * 4 + 3] = 0; removed++; }
+  if (!removed) return 0;
+  // soften: a kept pixel touching a removed one fades by how close its colour is to that background
+  for (let n = 0; n < w * hgt; n++) {
+    if (seen[n] || !p[n * 4 + 3]) continue;
+    const x = n % w;
+    const nb = x > 0 && seen[n - 1] ? n - 1 : x < w - 1 && seen[n + 1] ? n + 1 : n >= w && seen[n - w] ? n - w : n < w * (hgt - 1) && seen[n + w] ? n + w : -1;
+    if (nb < 0) continue;
+    const j = n * 4, k = nb * 4, d = Math.hypot(p[j] - orig[k], p[j + 1] - orig[k + 1], p[j + 2] - orig[k + 2]);
+    if (d < thr * 2) p[j + 3] = Math.round(p[j + 3] * Math.max(0.25, (d - thr) / Math.max(1, thr)));
+  }
+  g.putImageData(im, 0, 0);
+  return removed;
+}
+
+// the box around everything that is not transparent
+function skeOpaqueBox(c) {
+  const w = c.width, hgt = c.height, p = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, hgt).data;
+  let x0 = w, y0 = hgt, x1 = -1, y1 = -1;
+  for (let y = 0; y < hgt; y++) for (let x = 0; x < w; x++) if (p[(y * w + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+
+// Settings → 角色圖片 → ✏️ 編輯
+async function skinEditor(im, { onSaved } = {}) {
+  let src;
+  try {
+    const blob = await (await fetch(skinUrl(im.id))).blob();
+    src = await createImageBitmap(blob);
+  } catch (e) { fail(new Error('這張圖片讀不出來')); return; }
+  let work = skeCanvas(src.width, src.height);
+  work.getContext('2d').drawImage(src, 0, 0);
+  const undo = [];
+  let edited = false;
+  const P = { bright: 100, contrast: 100, sat: 100, line: 0, lineColour: '#FFFFFF', aspect: 'free', tol: 18, tool: 'crop' };
+  let crop = { x: 0, y: 0, w: work.width, h: work.height };
+  let disp = 1, pad = 0;
+
+  const view = skeCanvas(10, 10);
+  view.className = 'ske-view';
+  const box = h('div', { class: 'ske-crop', hidden: true }, ...['nw', 'ne', 'sw', 'se'].map((k) => h('i', { class: `ske-h ${k}`, 'data-h': k })));
+  const stage = h('div', { class: 'ske-stage no-sheet-swipe' }, view, box);
+  const status = h('div', { class: 'hint ske-status', 'aria-live': 'polite' });
+  const name = h('input', { type: 'text', maxlength: 40, value: im.name, 'aria-label': '圖片名稱' });
+  const undoBtn = h('button', { type: 'button', class: 'btn sm', disabled: true, onclick: () => { if (!undo.length) return; work = undo.pop(); resetCrop(); paint(); } }, '↶ 復原');
+  const resetBtn = h('button', { type: 'button', class: 'btn sm ghost', onclick: () => {
+    work = skeCanvas(src.width, src.height); work.getContext('2d').drawImage(src, 0, 0); undo.length = 0;
+    Object.assign(P, { bright: 100, contrast: 100, sat: 100, line: 0 }); edited = false; resetCrop(); panel(); paint();
+  } }, '回到原圖');
+
+  const accent = () => (getComputedStyle(document.documentElement).getPropertyValue('--brass').trim() || '#C9A8E8');
+  const lineColour = () => (P.lineColour === 'accent' ? accent() : P.lineColour);
+  const push = () => { undo.push(skeCopy(work)); if (undo.length > 12) undo.shift(); edited = true; };
+  const resetCrop = () => { crop = { x: 0, y: 0, w: work.width, h: work.height }; if (P.aspect !== 'free') fitAspect(); };
+  const fitAspect = () => {
+    const a = +P.aspect; let w = work.width, hh = w / a;
+    if (hh > work.height) { hh = work.height; w = hh * a; }
+    crop = { x: (work.width - w) / 2, y: (work.height - hh) / 2, w, h: hh };
+  };
+
+  // the finished picture at a scale (1 = the saved file)
+  const render = (scale) => {
+    const c = skeCanvas(work.width * scale, work.height * scale);
+    c.getContext('2d').drawImage(work, 0, 0, c.width, c.height);
+    skeColour(c, P);
+    return skeOutline(c, P.line * scale, lineColour());
+  };
+  const paint = () => {
+    const room = stage.clientWidth || 600, tall = Math.max(180, Math.min(window.innerHeight * 0.46, 520));
+    const extra = P.line ? 2 * (P.line + 2) : 0;
+    disp = Math.min(1, (room - 2) / (work.width + extra), tall / (work.height + extra));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const r = render(disp * dpr);
+    pad = r.pad / dpr;
+    view.width = r.canvas.width; view.height = r.canvas.height;
+    view.style.width = `${r.canvas.width / dpr}px`; view.style.height = `${r.canvas.height / dpr}px`;
+    view.getContext('2d').drawImage(r.canvas, 0, 0);
+    undoBtn.disabled = !undo.length;
+    status.textContent = `${work.width} × ${work.height} px`;
+    paintBox();
+  };
+  const paintBox = () => {
+    box.hidden = P.tool !== 'crop';
+    if (box.hidden) return;
+    Object.assign(box.style, { left: `${view.offsetLeft + pad + crop.x * disp}px`, top: `${view.offsetTop + pad + crop.y * disp}px`, width: `${crop.w * disp}px`, height: `${crop.h * disp}px` });
+  };
+  // page point → picture pixel
+  const toWork = (e) => { const r = view.getBoundingClientRect(); return [(e.clientX - r.left - pad) / disp, (e.clientY - r.top - pad) / disp]; };
+
+  // 裁切 box: drag inside to move, drag a corner to resize (keeping the chosen shape)
+  let drag = null;
+  box.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); box.setPointerCapture(e.pointerId);
+    const [px, py] = toWork(e), k = e.target.dataset.h;
+    drag = k ? { k, ax: k.includes('w') ? crop.x + crop.w : crop.x, ay: k.includes('n') ? crop.y + crop.h : crop.y } : { k: 'move', dx: px - crop.x, dy: py - crop.y };
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const W = work.width, H = work.height, [px, py] = toWork(e);
+    if (drag.k === 'move') {
+      crop.x = Math.max(0, Math.min(W - crop.w, px - drag.dx)); crop.y = Math.max(0, Math.min(H - crop.h, py - drag.dy));
+    } else {
+      const cx = Math.max(0, Math.min(W, px)), cy = Math.max(0, Math.min(H, py));
+      let w = Math.max(12, Math.abs(cx - drag.ax)), hh = Math.max(12, Math.abs(cy - drag.ay));
+      if (P.aspect !== 'free') {
+        const a = +P.aspect;
+        hh = w / a;
+        const roomY = cy < drag.ay ? drag.ay : H - drag.ay, roomX = cx < drag.ax ? drag.ax : W - drag.ax;
+        if (hh > roomY) { hh = roomY; w = hh * a; }
+        if (w > roomX) { w = roomX; hh = w / a; }
+      }
+      crop = { x: cx < drag.ax ? drag.ax - w : drag.ax, y: cy < drag.ay ? drag.ay - hh : drag.ay, w, h: hh };
+    }
+    paintBox();
+  });
+  box.addEventListener('pointerup', () => { drag = null; });
+  box.addEventListener('pointercancel', () => { drag = null; });
+
+  // 去背: tap the background
+  view.addEventListener('click', (e) => {
+    if (P.tool !== 'cut') return;
+    const [x, y] = toWork(e);
+    push();
+    const n = skeFlood(work, [[x, y]], P.tol);
+    if (!n) { undo.pop(); status.textContent = '那裡已經是透明的了'; return; }
+    paint();
+  });
+
+  const applyCrop = () => {
+    const c = { x: Math.round(crop.x), y: Math.round(crop.y), w: Math.round(crop.w), h: Math.round(crop.h) };
+    if (c.x === 0 && c.y === 0 && c.w === work.width && c.h === work.height) return;
+    push();
+    const n = skeCanvas(c.w, c.h); n.getContext('2d').drawImage(work, c.x, c.y, c.w, c.h, 0, 0, c.w, c.h);
+    work = n; resetCrop(); paint();
+  };
+  const turn = (dir) => {
+    push();
+    const n = skeCanvas(work.height, work.width), g = n.getContext('2d');
+    g.translate(n.width / 2, n.height / 2); g.rotate(dir * Math.PI / 2); g.drawImage(work, -work.width / 2, -work.height / 2);
+    work = n; resetCrop(); paint();
+  };
+  const flip = () => {
+    push();
+    const n = skeCanvas(work.width, work.height), g = n.getContext('2d');
+    g.translate(n.width, 0); g.scale(-1, 1); g.drawImage(work, 0, 0);
+    work = n; paint();
+  };
+  const trim = () => {
+    const b = skeOpaqueBox(work);
+    if (!b || (b.w === work.width && b.h === work.height)) { status.textContent = '四周沒有透明的空白可以裁掉'; return; }
+    crop = b; applyCrop();
+  };
+  // 自動去背: the background is the colour most of the border has; only border pixels of that colour start the fill
+  // (a seed on the character itself, where it touches the edge, would eat the hair or the outline)
+  const autoCut = () => {
+    const w = work.width, hh = work.height, px = work.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, hh).data;
+    const border = [];
+    const step = Math.max(1, Math.floor((w + hh) / 400));
+    for (let x = 0; x < w; x += step) border.push([x, 0], [x, hh - 1]);
+    for (let y = 0; y < hh; y += step) border.push([0, y], [w - 1, y]);
+    const col = ([x, y]) => { const i = (y * w + x) * 4; return [px[i], px[i + 1], px[i + 2], px[i + 3]]; };
+    const bins = new Map();
+    for (const pt of border) { const [r, g, b, a] = col(pt); if (a < 16) continue; const k = `${r >> 4},${g >> 4},${b >> 4}`; bins.set(k, (bins.get(k) || 0) + 1); }
+    if (!bins.size) { status.textContent = '四周已經是透明的了'; return; }
+    const [top, n] = [...bins.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (n < border.length * 0.25) { status.textContent = '四周的顏色太雜，請改用在背景上點一下的方式'; return; }
+    const ref = top.split(',').map((v) => +v * 16 + 8), thr = P.tol * 4.42;
+    const seeds = border.filter((pt) => { const [r, g, b, a] = col(pt); return a >= 16 && Math.hypot(r - ref[0], g - ref[1], b - ref[2]) <= Math.max(24, thr * 0.6); });
+    push();
+    if (!skeFlood(work, seeds, P.tol)) { undo.pop(); status.textContent = '四周找不到可以去掉的背景'; return; }
+    paint();
+  };
+
+  const seg = (label, list, key, after) => h('div', { class: 'seg', role: 'group', 'aria-label': label },
+    list.map(([v, l]) => h('button', { type: 'button', 'data-v': v, 'aria-pressed': String(P[key] === v), onclick: (e) => {
+      P[key] = v; e.currentTarget.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+      if (after) after(v);
+    } }, l)));
+  let slow = null;
+  const range = (label, key, min, max, unit = '') => {
+    const out = h('span', { class: 'muted' }, `${P[key]}${unit}`);
+    return h('label', { class: 'field' }, h('span', null, label, '　', out),
+      h('input', { type: 'range', min, max, value: P[key], name: `ske-${key}`, oninput: (e) => {
+        P[key] = +e.target.value; out.textContent = `${P[key]}${unit}`; edited = true;
+        cancelAnimationFrame(slow); slow = requestAnimationFrame(paint);
+      } }));
+  };
+  const tools = h('div');
+  const panel = () => {
+    const t = P.tool;
+    tools.replaceChildren(...[
+      t === 'crop' ? h('div', { class: 'rows ske-panel' },
+        seg('裁切形狀', SKE_ASPECTS, 'aspect', () => { if (P.aspect === 'free') crop = { x: 0, y: 0, w: work.width, h: work.height }; else fitAspect(); paintBox(); }),
+        h('div', { class: 'row-inline ske-btns' },
+          h('button', { type: 'button', class: 'btn sm primary', onclick: applyCrop }, '✂ 套用裁切'),
+          h('button', { type: 'button', class: 'btn sm', onclick: () => turn(-1) }, '⟲ 左轉'),
+          h('button', { type: 'button', class: 'btn sm', onclick: () => turn(1) }, '⟳ 右轉'),
+          h('button', { type: 'button', class: 'btn sm', onclick: flip }, '⇋ 左右翻轉'),
+          h('button', { type: 'button', class: 'btn sm', onclick: trim }, '裁掉透明空白')),
+        h('span', { class: 'hint' }, '拖曳框框移動，拖四個角調整大小，再按「套用裁切」。頭像建議選「正方形」，臉放在框的中間。')) : null,
+      t === 'cut' ? h('div', { class: 'rows ske-panel' },
+        h('div', { class: 'row-inline ske-btns' },
+          h('button', { type: 'button', class: 'btn sm primary', onclick: autoCut }, '✨ 自動去掉四周背景')),
+        range('相似程度（越大去掉越多）', 'tol', 4, 60),
+        h('span', { class: 'hint' }, '在圖上點一下背景，跟那裡顏色相近、連在一起的部分會變透明；點錯按「↶ 復原」。背景是單色或漸層時效果最好；複雜的照片背景建議先用其他去背工具。')) : null,
+      t === 'color' ? h('div', { class: 'rows ske-panel' },
+        h('div', { class: 'row-inline ske-btns' }, SKE_LOOKS.map(([n, b, c, s]) => h('button', { type: 'button', class: 'btn sm', onclick: () => { Object.assign(P, { bright: b, contrast: c, sat: s }); edited = true; panel(); paint(); } }, n))),
+        h('div', { class: 'skin-grid' }, range('亮度', 'bright', 50, 150, '%'), range('對比', 'contrast', 50, 150, '%'), range('飽和度', 'sat', 0, 200, '%'))) : null,
+      t === 'line' ? h('div', { class: 'rows ske-panel' },
+        range('描邊粗細', 'line', 0, 16, ' px'),
+        seg('描邊顏色', SKE_LINES, 'lineColour', () => { edited = true; paint(); }),
+        h('span', { class: 'hint' }, '像貼紙一樣在角色外圍加一圈邊，適合去背後的圖放在「角落立牌」或「標題旁頭像」。')) : null].filter(Boolean));
+    paintBox();
+  };
+  const tabs = seg('編輯工具', [['crop', '✂ 裁切旋轉'], ['cut', '🪄 去背'], ['color', '🎨 調色'], ['line', '✏ 描邊']], 'tool', () => { panel(); paint(); });
+  tabs.classList.add('ske-tabs');
+  panel();
+
+  // save: in place (primary) or as a copy
+  const save = async (copy) => {
+    const nm = name.value.trim() || im.name;
+    if (!edited && !undo.length && !copy) {
+      if (nm === im.name) return;
+      const r = await api('PUT', skinUrl(im.id), { name: nm });
+      toast('已改名'); if (onSaved) onSaved(r.skin, r.image); return;
+    }
+    let { canvas } = render(1);
+    const k = Math.min(1, SKE_MAX / Math.max(canvas.width, canvas.height));
+    if (k < 1) { const s = skeCanvas(canvas.width * k, canvas.height * k); s.getContext('2d').drawImage(canvas, 0, 0, s.width, s.height); canvas = s; }
+    let data = canvas.toDataURL('image/webp', 0.92);
+    if (!data.startsWith('data:image/webp')) data = canvas.toDataURL('image/png');
+    const r = await api('PUT', skinUrl(im.id), { data, name: copy && nm === im.name ? undefined : nm, color: skinColorOf(canvas), copy });
+    toast(copy ? `已另存「${r.image.name}」` : `已儲存「${r.image.name}」`);
+    if (onSaved) onSaved(r.skin, r.image);
+  };
+  const copyBtn = h('button', { type: 'button', class: 'btn', onclick: async (e) => {
+    const btn = e.currentTarget; btn.disabled = true;
+    try { await save(true); dlg.close(); } catch (err) { fail(err); } finally { btn.disabled = false; }
+  } }, '另存一張');
+  const dlg = openDialog({
+    title: '編輯圖片', wide: true, extraFoot: copyBtn,
+    body: h('div', { class: 'ske' }, stage,
+      h('div', { class: 'row-inline ske-top' }, undoBtn, resetBtn, status),
+      tabs, tools,
+      h('label', { class: 'field' }, h('span', null, '名稱'), name),
+      h('span', { class: 'hint' }, '「儲存」會取代原本這張，用到它的頁面一起換；「另存一張」保留原圖。GIF 動圖存檔後會變成靜態圖。')),
+    primary: { label: '儲存', run: () => save(false) },
+  });
+  dlg.classList.add('ske-dlg');
+  requestAnimationFrame(() => { resetCrop(); paint(); });
+  const onResize = () => paint();
+  window.addEventListener('resize', onResize);
+  dlg.addEventListener('close', () => window.removeEventListener('resize', onResize));
+  return dlg;
+}

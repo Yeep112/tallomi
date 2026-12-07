@@ -1859,3 +1859,7 @@ tr.inv-open:hover td, tr.inv-open:focus-visible td { background: var(--hover); }
 button.rd-bar { background: none; border: 0; padding: 4px 0 2px; margin: 0; font: inherit; color: inherit; cursor: pointer; border-radius: 8px; -webkit-tap-highlight-color: transparent; }
 button.rd-bar:hover:not(.cur) i, button.rd-bar:focus-visible i { background: var(--ink-3); }
 button.rd-bar:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+/* 1.78.0 — a long folder path with nothing to break at (e.g. C:\Users\...\Downloads\Pennyworth_1.77.7\Pennyworth) wraps instead of pushing the
+   phone page sideways (Settings → 關於 → 程式位置) */
+#program-section p, #program-section .prog-warn, .prog-path { overflow-wrap: anywhere; }
