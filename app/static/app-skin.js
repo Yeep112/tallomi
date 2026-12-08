@@ -60,7 +60,7 @@ function skinViewer(id, { avatar = false } = {}) {
   const list = skinByName(sk.images);                                 // ‹ › go through them by name, like the gallery
   let i = Math.max(0, list.findIndex((im) => im.id === id));
   const n = list.length;
-  const img = h('img', { class: 'skv-img', alt: '', draggable: 'false' });
+  const img = h('img', { class: 'skv-img', alt: '', draggable: 'false', decoding: 'async', fetchpriority: 'high' });
   const name = h('div', { class: 'skv-name' });
   const cur = () => list[i];
   const go = (d) => { i = (i + d + n) % n; show(); };
@@ -89,13 +89,20 @@ function skinViewer(id, { avatar = false } = {}) {
   } }, '✏️ 編輯');
   const show = () => {
     const im = cur();
+    // 1.78.7: a quiet word while the picture comes (or when the phone cannot get it right now), never an empty box
+    stage.dataset.state = 'loading';
+    img.onload = () => { stage.dataset.state = 'ok'; };
+    img.onerror = () => { stage.dataset.state = 'missing'; };
     img.src = skinUrl(im.id); img.alt = im.name;
-    name.textContent = n > 1 ? `${im.name}　${i + 1} / ${n}` : im.name;
+    if (img.complete && img.naturalWidth) stage.dataset.state = 'ok';
+    // the name, then which one of how many (names are often numbers, "101　101 / 103" read like a repeat)
+    name.replaceChildren(...[h('b', null, im.name), n > 1 ? h('small', { class: 'skv-pos' }, `第 ${i + 1} 張，共 ${n} 張`) : null, im.group ? h('small', { class: 'skv-pos' }, `分類：${im.group}`) : null].filter(Boolean));
     const showing = avatar ? skinAvatarFor(sk, route, skinImageFor(sk, route)) : skinImageFor(sk, route);
     pick.hidden = showing === im.id;
     random.hidden = !(avatar && sk.avatar_image);
   };
-  const stage = h('div', { class: 'skv-stage no-sheet-swipe' }, img, prev, next);
+  const stage = h('div', { class: 'skv-stage no-sheet-swipe', 'data-state': 'loading' }, img, prev, next,
+    h('span', { class: 'skv-wait', 'aria-hidden': 'true' }), h('span', { class: 'skv-miss' }, '這張圖片現在讀不到（電腦連線後再看）'));
   let sx = null;
   stage.addEventListener('pointerdown', (e) => { sx = e.clientX; });
   stage.addEventListener('pointerup', (e) => { if (sx !== null && Math.abs(e.clientX - sx) > 50 && n > 1) go(e.clientX < sx ? 1 : -1); sx = null; });
@@ -248,6 +255,7 @@ function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? 
   if (sk && skinAway() && sk.images) { const kept = new Set(skinKeptIds()); sk = { ...sk, images: sk.images.filter((im) => kept.has(im.id)) }; }
   const anime = !!sk && sk.style === 'anime';
   root.dataset.skin = anime ? 'anime' : 'classic';
+  if (!anime && sk && sk.classic_cards) root.dataset.cards = '1'; else delete root.dataset.cards;      // 1.78.7 經典風卡片
   try { localStorage.setItem('pw_skin', root.dataset.skin); } catch { /* storage unavailable */ }
   // the gradient layer (anime style only), fixed behind everything so it does not stretch while the page scrolls
   // (1.78.3: the screentone layer is there with every anime page, gradient or not — painted once, not on every scroll frame)
@@ -379,6 +387,11 @@ function skinHueOf(url) {
   });
 }
 const SKIN_HUE_ASKED = new Set();
+function skinSaveHue(id, hue) {                     // into the book (offline: queued with the other picture changes), and into the state on screen
+  const entry = ((skinNow() || {}).images || []).find((im) => im.id === id);
+  if (entry) entry.hue = hue;
+  if (typeof api === 'function') api('PUT', `/api/skin/images/${encodeURIComponent(id)}`, { hue }).catch(() => { /* this device keeps it meanwhile */ });
+}
 // called by app.js before a page is drawn, so the first charts already have the right colours
 function skinPaletteNow() {
   const sk = skinNow();
@@ -389,14 +402,18 @@ function skinPalette(anime, id, quiet) {
     if (changed && !quiet && typeof S !== 'undefined' && S.charts && S.charts.length && typeof renderRoute === 'function' && typeof currentRoute === 'function' && S.route === currentRoute()) renderRoute();
   };
   if (!anime) { if (SKIN_PAL_CLASSIC) redraw(skinPalSet(SKIN_PAL_CLASSIC)); return; }
-  let hue = null;
-  try { const v = id && localStorage.getItem('tallomi:skin-hue:' + id); if (v != null && v !== '') hue = v === 'none' ? null : +v; } catch { /* storage may be off */ }
+  // 1.78.7: the hue is kept with the picture in the book (worked out once, by whichever device sees the picture first); 1.78.6 kept it in
+  // this browser only — such a value is moved into the book the first time
+  const entry = ((skinNow() || {}).images || []).find((im) => im.id === id);
+  let hue = entry && Number.isInteger(entry.hue) ? entry.hue : null, local = null;
+  try { const v = id && localStorage.getItem('tallomi:skin-hue:' + id); if (v != null && v !== '') local = v === 'none' ? 'none' : +v; } catch { /* storage may be off */ }
+  if (hue == null && typeof local === 'number') { hue = local; skinSaveHue(id, local); }
   redraw(skinPalSet(hue == null ? SKIN_PAL_ANIME : skinPalFromHue(hue)));
-  if (!id || SKIN_HUE_ASKED.has(id)) return;
-  try { if (localStorage.getItem('tallomi:skin-hue:' + id) != null) return; } catch { /* keep going */ }
+  if (!id || hue != null || local === 'none' || SKIN_HUE_ASKED.has(id)) return;
   SKIN_HUE_ASKED.add(id);
   skinSoft(id).then(skinHueOf).then((h0) => {
     try { localStorage.setItem('tallomi:skin-hue:' + id, h0 == null ? 'none' : String(Math.round(h0))); } catch { /* not kept: worked out again next time */ }
+    if (h0 != null) skinSaveHue(id, Math.round(h0) % 360);
     const sk = skinNow();
     if (!sk || sk.style !== 'anime' || skinImageFor(sk, typeof currentRoute === 'function' ? currentRoute() : 'overview') !== id) return;
     // redraw once if a chart is on screen in the old colours
@@ -541,8 +558,8 @@ function skinSettings({ chooseColor } = {}) {
     const files = [...e.target.files]; e.target.value = '';
     // 1.78.6: many photos at once from the phone — one after another, with 上傳中 3／10 on the button, one message at the end
     const btn = () => document.getElementById('skin-add');
-    const label = (t) => { const b = btn(); if (b) { b.textContent = t; b.disabled = !!files.length && t !== '＋ 上傳圖片'; } };
-    let added = 0, first = null, defaultBefore = sk.image;
+    const label = (t) => { const b = btn(); if (b) { b.textContent = t; b.disabled = !!files.length && !t.startsWith('＋'); } };
+    let added = 0, first = null, defaultBefore = sk.image; const newIds = [];
     for (const [n, f] of files.entries()) {
       label(`上傳中 ${n + 1}／${files.length}`);
       try {
@@ -552,10 +569,13 @@ function skinSettings({ chooseColor } = {}) {
         sk = { ...sk, images: r.skin.images, image: sk.image || r.image.id };
         if (!r.skin.image) sk.image = r.image.id;
         S.st.prefs.skin = sk;
-        added += 1; first = first || r.image.name;
+        added += 1; first = first || r.image.name; newIds.push(r.image.id);
       } catch (err) { fail(err); }
     }
     label('＋ 上傳圖片');
+    if (newIds.length && galState.g && galState.g !== NOGROUP) {                   // 1.78.7: uploaded while a 分類 is shown: they go in it
+      try { const r = await api('PUT', '/api/skin/groups', { ids: newIds, group: galState.g }); sk = { ...sk, images: r.skin.images }; S.st.prefs.skin = sk; } catch (err) { fail(err); }
+    }
     if (sk.image && sk.image !== defaultBefore) { try { await api('PUT', '/api/settings', { skin: { image: sk.image } }); } catch (err) { fail(err); } }
     if (added) toast(added === 1 ? `已加入「${first}」` : `已加入 ${added} 張圖片`);
     skinApply(sk); repaint();
@@ -571,21 +591,24 @@ function skinSettings({ chooseColor } = {}) {
   const poolBar = h('div', { class: 'skin-poolbar', id: 'skin-poolbar' });
   const setSkip = (key, list) => { save({ [key]: list }, { now: true }); paintGallery(); };
   const pickDialog = (key) => {
-    const imgs = skinByName(sk.images);
+    const imgs = skinByName(sk.images), st = { q: '', g: '' };                       // 1.78.7: with the search box and the 分類 chips
     const on = new Set(imgs.filter((im) => !(sk[key] || []).includes(im.id)).map((im) => im.id));
     const grid = h('div', { class: 'skin-pickgrid' });
     const info = h('span', { class: 'hint' });
+    const shown = () => imgs.filter((im) => fits(im, st));
     const paint = () => {
+      bar.paint();
       info.textContent = `已勾 ${on.size} / ${imgs.length} 張${on.size === 0 ? '（一張都不勾 = 全部參與）' : ''}`;
-      grid.replaceChildren(...imgs.map((im) => h('button', { type: 'button', class: 'skin-pick', 'aria-pressed': String(on.has(im.id)), title: im.name, 'aria-label': im.name,
+      grid.replaceChildren(...shown().map((im) => h('button', { type: 'button', class: 'skin-pick', 'aria-pressed': String(on.has(im.id)), title: im.name, 'aria-label': im.name,
         onclick: () => { if (on.has(im.id)) on.delete(im.id); else on.add(im.id); paint(); } },
         h('img', { src: skinUrl(im.id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' }), h('span', null, im.name))));
     };
+    const bar = filterBar(st, () => paint());
     paint();
     const dlg = openDialog({ title: key === 'skip_bg' ? '背景輪播：只勾這幾張' : '頭像輪播：只勾這幾張', wide: true,
-      body: h('div', { class: 'skin-pickbox' },
-        h('div', { class: 'row-inline' }, h('button', { type: 'button', class: 'btn sm', onclick: () => { imgs.forEach((im) => on.add(im.id)); paint(); } }, '全選'),
-          h('button', { type: 'button', class: 'btn sm', onclick: () => { on.clear(); paint(); } }, '全不選'), info),
+      body: h('div', { class: 'skin-pickbox' }, bar.el,
+        h('div', { class: 'row-inline' }, h('button', { type: 'button', class: 'btn sm', onclick: () => { shown().forEach((im) => on.add(im.id)); paint(); } }, '全選這裡的'),
+          h('button', { type: 'button', class: 'btn sm', onclick: () => { shown().forEach((im) => on.delete(im.id)); paint(); } }, '全不選這裡的'), info),
         grid, h('span', { class: 'hint' }, '點照片切換要不要參與「每天隨機換」和「每頁不同」。')),
       primary: { label: '套用', run: () => setSkip(key, imgs.filter((im) => !on.has(im.id)).map((im) => im.id)) } });
     dlg.classList.add('skin-pickdlg');
@@ -602,11 +625,71 @@ function skinSettings({ chooseColor } = {}) {
         h('button', { type: 'button', class: 'btn sm', onclick: () => pickDialog(key) }, '只勾這幾張…'));
     }));
   };
+  // 1.78.7: many pictures — find them by name and sort them into 分類 (a folder-like group per picture; one picture, one group)
+  const NOGROUP = '\u0000none';
+  const groupCounts = () => { const m = new Map(); for (const im of sk.images || []) { const g = im.group || ''; m.set(g, (m.get(g) || 0) + 1); } return m; };
+  const groupNames = () => [...groupCounts().keys()].filter(Boolean).sort((a, b) => SKIN_NAME_ORDER.compare(a, b));
+  const fits = (im, st) => (!st.q || String(im.name || '').toLowerCase().includes(st.q.toLowerCase()))
+    && (!st.g || (st.g === NOGROUP ? !im.group : im.group === st.g));
+  // the search box and the 分類 chips; `st` = { q, g }, `changed()` repaints whatever they filter
+  const filterBar = (st, changed, extra) => {
+    const q = h('input', { type: 'text', inputmode: 'search', enterkeyhint: 'search', class: 'skin-q', placeholder: '搜尋名稱', 'aria-label': '用名稱搜尋圖片', value: st.q, autocomplete: 'off',
+      oninput: (e) => { st.q = e.target.value.trim(); changed(); } });
+    const chips = h('div', { class: 'skin-groups', role: 'group', 'aria-label': '分類' });
+    const paint = () => {
+      const m = groupCounts(), names = groupNames(), none = m.get('') || 0;
+      if (st.g && st.g !== NOGROUP && !names.includes(st.g)) st.g = '';
+      const chip = (g, label, n) => h('button', { type: 'button', class: 'skin-gchip', 'aria-pressed': String(st.g === g), onclick: () => { st.g = g; changed(); } }, label, h('small', null, String(n)));
+      chips.replaceChildren(...(names.length ? [chip('', '全部', (sk.images || []).length), ...names.map((g) => chip(g, g, m.get(g))), ...(none ? [chip(NOGROUP, '未分類', none)] : [])] : []), ...(extra ? [extra()] : []));
+    };
+    paint();
+    return { el: h('div', { class: 'skin-filter' }, q, chips), paint };
+  };
+  const galState = { q: '', g: (() => { try { return localStorage.getItem('pw_skin_group') || ''; } catch { return ''; } })() };
+  const galBar = filterBar(galState, () => { try { localStorage.setItem('pw_skin_group', galState.g); } catch { /* not kept */ } paintGallery(); },
+    () => h('button', { type: 'button', class: 'btn sm', id: 'skin-group-edit', onclick: () => groupDialog() }, '整理分類…'));
+  // 整理分類: tick pictures, then put them in a 分類 (a new name or one that exists) or take them out of theirs
+  const groupDialog = () => {
+    const st = { q: galState.q, g: galState.g }, on = new Set();
+    const grid = h('div', { class: 'skin-pickgrid' }), info = h('span', { class: 'hint' });
+    const name = h('input', { type: 'text', maxlength: 20, placeholder: '分類名稱，例如 舞台、日常', 'aria-label': '分類名稱', list: 'skin-group-names', value: st.g && st.g !== NOGROUP ? st.g : '' });
+    const names = h('datalist', { id: 'skin-group-names' }, groupNames().map((g) => h('option', { value: g })));
+    const shown = () => skinByName(sk.images).filter((im) => fits(im, st));
+    const paint = () => {
+      bar.paint();
+      const list = shown();
+      info.textContent = `已勾 ${on.size} 張（這裡顯示 ${list.length} 張）`;
+      grid.replaceChildren(...list.map((im) => h('button', { type: 'button', class: 'skin-pick', 'aria-pressed': String(on.has(im.id)), title: im.name, 'aria-label': im.name,
+        onclick: () => { if (on.has(im.id)) on.delete(im.id); else on.add(im.id); paint(); } },
+        h('img', { src: skinUrl(im.id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' }), h('span', null, im.name), im.group ? h('em', { class: 'skin-gtag' }, im.group) : null)));
+    };
+    const bar = filterBar(st, paint);
+    const apply = async (group) => {
+      if (!on.size) throw new Error('先點選要分類的圖片');
+      const r = await api('PUT', '/api/skin/groups', { ids: [...on], group });
+      sk = { ...sk, images: r.skin.images }; S.st.prefs.skin = { ...(S.st.prefs.skin || {}), images: r.skin.images };
+      if (group) { galState.g = group; try { localStorage.setItem('pw_skin_group', group); } catch { /* not kept */ } }
+      toast(group ? `已把 ${on.size} 張放進「${group}」` : `已把 ${on.size} 張移出分類`);
+      repaint();
+    };
+    paint();
+    const dlg = openDialog({ title: '整理分類', wide: true,
+      body: h('div', { class: 'skin-pickbox' }, bar.el,
+        h('div', { class: 'row-inline' }, h('button', { type: 'button', class: 'btn sm', onclick: () => { shown().forEach((im) => on.add(im.id)); paint(); } }, '全選這裡的'),
+          h('button', { type: 'button', class: 'btn sm', onclick: () => { on.clear(); paint(); } }, '全不選'), info),
+        grid, h('label', { class: 'field' }, h('span', null, '放進分類'), name, names),
+        h('span', { class: 'hint' }, '點照片選起來，填分類名稱（可以選已有的，或打新的）按「放進分類」。一張圖片只屬於一個分類；分類沒有圖片了就會消失。')),
+      extraFoot: h('button', { type: 'button', class: 'btn ghost', onclick: async () => { try { await apply(''); dlg.close(); } catch (e) { fail(e); } } }, '移出分類'),
+      primary: { label: '放進分類', run: async () => { const g = name.value.trim(); if (!g) throw new Error('請填分類名稱'); await apply(g); } } });
+    dlg.classList.add('skin-pickdlg');
+  };
   // 1.78.3: any number of pictures — the add button first, the pictures in a box of their own that scrolls, so the page keeps its size
   const count = h('span', { class: 'hint', id: 'skin-count' });
-  const paintGallery = () => (paintPoolBar(), count.textContent = (sk.images || []).length > 0 ? `共 ${(sk.images || []).length} 張${(sk.images || []).length > 8 ? '（在框裡往下捲看更多）' : ''}` : '', gallery.replaceChildren(
-    h('button', { type: 'button', class: 'skin-add', id: 'skin-add', onclick: () => file.click() }, '＋ 上傳圖片'),
-    ...skinByName(sk.images).map((im) => h('div', { class: 'skin-thumb' },
+  const galShown = () => skinByName(sk.images).filter((im) => fits(im, galState));
+  const paintGallery = () => (paintPoolBar(), galBar.paint(), galBar.el.hidden = (sk.images || []).length < 2,
+    count.textContent = (sk.images || []).length > 0 ? `共 ${(sk.images || []).length} 張${galShown().length < (sk.images || []).length ? `，顯示 ${galShown().length} 張` : ''}${galShown().length > 8 ? '（在框裡往下捲看更多）' : ''}` : '', gallery.replaceChildren(
+    h('button', { type: 'button', class: 'skin-add', id: 'skin-add', onclick: () => file.click() }, galState.g && galState.g !== NOGROUP ? `＋ 上傳到「${galState.g}」` : '＋ 上傳圖片'),
+    ...galShown().map((im) => h('div', { class: 'skin-thumb' },
       h('button', { type: 'button', class: 'pick', 'aria-pressed': String(sk.image === im.id), title: `設為預設：${im.name}`, 'aria-label': `用「${im.name}」`,
         onclick: () => { save({ image: im.id }, { now: true }); paintGallery(); } },
         h('img', { src: skinUrl(im.id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' })),
@@ -672,7 +755,8 @@ function skinSettings({ chooseColor } = {}) {
     presetRow ? h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '動漫風配色'), presetRow) : null,
     skinGradRow(),
     check('櫻花飄落（只在動漫風；系統設定「減少動態效果」時不會出現）', 'petals'),
-    h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '角色圖片'), count, poolBar, gallery, file,
+    check('經典風也用卡片：每一區放在淡色卡片上，照片當背景時字更清楚（只在經典風）', 'classic_cards'),
+    h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '角色圖片'), count, poolBar, galBar.el, gallery, file,
       h('span', { class: 'hint' }, '可以放動漫角色、偶像照片等自己的圖片。去背的 PNG 最適合「角落立牌」；風景或寬圖適合「整頁背景」。圖片存在帳本裡；備份時每張圖只在備份資料夾的 skin 裡存一次（備份檔不會變大），「下載備份檔」則把圖片包在檔案裡，適合換電腦。點縮圖設為預設；「✏️ 編輯」可以裁切、旋轉、去背、調色、加貼紙描邊；「🎨 配色」把介面顏色換成那張圖的主色。')),
     h('div', { class: 'skin-grid' },
       h('div', { class: 'field' }, h('span', null, '位置'), seg('圖片位置', SKIN_PLACES, 'place')),

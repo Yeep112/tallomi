@@ -357,30 +357,39 @@ dialog.skv-dlg { width: min(760px, calc(100vw - 32px)); }
 
 /* 1.78.6: with a picture behind the whole page, the words that sat straight on it (the totals at the top of 總覽, a page's explanation,
    the report's charts and their legend, 轉帳也算收支) get the same soft card as the sections, so they read over any picture */
-html[data-skin="anime"][data-art="background"] .page-head .sub { display: inline-block; background: var(--glass); border-radius: 12px; padding: 4px 12px; margin-top: 6px; }
-html[data-skin="anime"][data-art="background"] .worth,
-html[data-skin="anime"][data-art="background"] .inv-note,
-html[data-skin="anime"][data-art="background"] .charts,
-html[data-skin="anime"][data-art="background"] .ov-cols .tiles,
-html[data-skin="anime"][data-art="background"] #view > .empty-rich,
-html[data-skin="anime"][data-art="background"] #view .chart-box:not(.section .chart-box, .charts .chart-box, dialog .chart-box) {
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .page-head .sub { display: inline-block; background: var(--glass); border-radius: 12px; padding: 4px 12px; margin-top: 6px; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .worth,
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .inv-note,
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .charts,
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .ov-cols .tiles,
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .empty-rich,
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .chart-box:not(.section .chart-box, .charts .chart-box, dialog .chart-box) {
   background: var(--glass); border: 2px solid var(--line-2); border-radius: 22px; box-shadow: var(--shadow-soft); padding: 14px 20px 16px; }
 /* 1.78.6: the page title and its small buttons read over a dark or busy photo too (a soft light halo, round light backs for 👁 ⓘ ?) */
-html[data-skin="anime"][data-art="background"] .page-head h1 { text-shadow: 0 0 2px var(--surface), 0 0 8px var(--surface), 0 0 14px color-mix(in srgb, var(--surface) 80%, transparent); }
-html[data-skin="anime"][data-art="background"] .page-head :is(.eye, .info-btn, .guide-btn) { background: var(--glass); border-radius: 50%; box-shadow: 0 0 0 1px var(--line-2); text-shadow: none; }
-html[data-skin="anime"][data-art="background"] .page-head > .btn.ghost, html[data-skin="anime"][data-art="background"] .head-btns > .btn.ghost { background: var(--glass); }
-html[data-skin="anime"][data-art="background"] #view > .bm-bar { display: inline-flex; flex-wrap: wrap; max-width: 100%; box-sizing: border-box; background: var(--glass); border-radius: 16px; padding: 2px 12px; }
-html[data-skin="anime"][data-art="background"] #view > .controls { background: var(--glass); border-radius: 18px; padding: 10px 14px 12px; }
-html[data-skin="anime"][data-art="background"] .tr-switch { display: inline-flex; max-width: 100%; box-sizing: border-box; background: var(--glass); border-radius: 16px; padding: 4px 14px; margin-top: 6px; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .page-head h1 { text-shadow: 0 0 2px var(--surface), 0 0 8px var(--surface), 0 0 14px color-mix(in srgb, var(--surface) 80%, transparent); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .page-head :is(.eye, .info-btn, .guide-btn) { background: var(--glass); border-radius: 50%; box-shadow: 0 0 0 1px var(--line-2); text-shadow: none; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .page-head > .btn.ghost, html:is([data-skin="anime"], [data-cards])[data-art="background"] .head-btns > .btn.ghost { background: var(--glass); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .bm-bar { display: inline-flex; flex-wrap: wrap; max-width: 100%; box-sizing: border-box; background: var(--glass); border-radius: 16px; padding: 2px 12px; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .controls { background: var(--glass); border-radius: 18px; padding: 10px 14px 12px; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .tr-switch { display: inline-flex; max-width: 100%; box-sizing: border-box; background: var(--glass); border-radius: 16px; padding: 4px 14px; margin-top: 6px; }
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  html[data-skin="anime"][data-art="background"] .worth,
-  html[data-skin="anime"][data-art="background"] .inv-note,
-  html[data-skin="anime"][data-art="background"] .ov-cols .tiles,
-  html[data-skin="anime"][data-art="background"] .charts { padding: 12px 14px 14px; border-radius: 18px; }
+  html:is([data-skin="anime"], [data-cards])[data-art="background"] .worth,
+  html:is([data-skin="anime"], [data-cards])[data-art="background"] .inv-note,
+  html:is([data-skin="anime"], [data-cards])[data-art="background"] .ov-cols .tiles,
+  html:is([data-skin="anime"], [data-cards])[data-art="background"] .charts { padding: 12px 14px 14px; border-radius: 18px; }
 }
 
 /* 經典 has no glass cards: a paper-coloured veil over the background picture keeps every number readable (1.78.1) */
 html[data-skin="classic"] #skin-art.place-background::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--paper) 68%, transparent); }
+/* 1.78.7 經典風卡片 (an option): every section on a soft paper card, like 動漫風 but in the 經典 look; the veil over a background picture is
+   lighter then, since the cards carry the words */
+html[data-cards] { --glass: color-mix(in srgb, var(--surface) 92%, transparent); }
+html[data-cards] .section { background: var(--glass); border: 1px solid var(--line-2); border-radius: var(--r-3); padding: 14px 18px 16px; box-shadow: var(--shadow-soft); margin-top: 22px; }
+html[data-cards] .section-head { border-bottom-color: var(--line-2); }
+html[data-skin="classic"][data-cards] #skin-art.place-background::after { background: color-mix(in srgb, var(--paper) 38%, transparent); }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-cards] .section { padding: 12px 14px 14px; margin-top: 16px; }
+}
 
 /* 1.78.3: 標題旁也放頭像 — the switch and the choice fit a phone */
 .skin-set select { max-width: 100%; min-width: 0; }
@@ -407,3 +416,27 @@ dialog.skin-pickdlg { width: min(820px, calc(100vw - 32px)); }
 .skin-pick[aria-pressed="true"] img { opacity: 1; filter: none; }
 .skin-pick[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--brass); color: #fff; font-size: 13px; line-height: 20px; text-align: center; }
 @media (max-width: 720px) { dialog.skin-pickdlg { width: 100vw; } .skin-pickgrid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); } }
+
+/* 1.78.7 圖片庫: search by name and 分類 chips (in the gallery, 只勾這幾張… and 整理分類…) */
+.skin-filter { display: grid; gap: 8px; min-width: 0; margin: 4px 0 8px; }
+.skin-filter[hidden] { display: none; }
+.skin-q { width: 100%; max-width: 360px; box-sizing: border-box; }
+.skin-groups { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.skin-gchip { border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); padding: 4px 12px; cursor: pointer; font: inherit; font-size: 13px;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skin-gchip small { margin-left: 6px; color: var(--ink-3); font-size: 11px; }
+.skin-gchip[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.skin-gchip[aria-pressed="true"] small { color: inherit; opacity: .8; }
+.skin-gtag { display: block; font-style: normal; font-size: 11px; color: var(--ink-3); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 1.78.7 the large picture: a soft pulse while it comes, a sentence when the phone cannot get it, the name with "第 n 張，共 N 張" under it */
+.skv-wait, .skv-miss { display: none; position: absolute; inset: 0; margin: auto; pointer-events: none; }
+.skv-stage[data-state="loading"] .skv-wait { display: block; width: 46px; height: 46px; border-radius: 50%; background: var(--brass-wash, var(--hover)); animation: skv-pulse 1.1s ease-in-out infinite; }
+.skv-stage[data-state="missing"] .skv-miss { display: grid; place-items: center; padding: 0 56px; text-align: center; font-size: 13px; color: var(--ink-3); }
+.skv-stage[data-state="missing"] .skv-img { visibility: hidden; }
+@keyframes skv-pulse { 0%, 100% { transform: scale(.85); opacity: .55; } 50% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .skv-stage[data-state="loading"] .skv-wait { animation: none; } }
+.skv-name { display: grid; gap: 2px; justify-items: center; }
+.skv-name b { font-weight: 500; }
+.skv-pos { color: var(--ink-3); font-size: 12px; font-weight: 400; }
+.skv-stage[data-state="missing"], .skv-stage[data-state="loading"] { min-height: min(400px, calc(100dvh - 330px)); }

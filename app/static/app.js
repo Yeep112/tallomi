@@ -1178,12 +1178,12 @@ async function viewOverview(view) {
   // 1.78.6: on a wide computer screen the overview is two columns — the numbers, tiles, accounts and recent entries on the left, the
   // smaller cards (行程, 提醒, 預算, 目標, 走勢) on the right. Narrower, the columns dissolve (display: contents) and every block keeps
   // the order chosen in 自訂首頁 (the `order` below), so nothing moves on a phone.
-  const left = h('div', { class: 'ov-col ov-left' }), right = h('div', { class: 'ov-col ov-right' });
+  const left = h('div', { class: 'ov-col ov-left' }), right = h('div', { class: 'ov-col ov-right' }), side = typeof homeSide === 'function' ? homeSide() : HOME_SIDE_BLOCKS;
   shown.forEach((id, i) => {
     const nodes = [].concat(built[i]).filter((n) => n instanceof Node);        // a block gives one element, a few of them, or nothing
     if (id === switchAfter) nodes.push(transfersSwitch(s.month.with_transfers ? `本月含 ${s.month.transfers} 筆轉帳：轉出算支出、轉入算收入（換匯與買賣股票也是轉帳）` : ''));
     nodes.forEach((n, k) => { if (n.style) n.style.order = String(i * 10 + k); });
-    (HOME_SIDE_BLOCKS.has(id) ? right : left).append(...nodes);
+    (side.has(id) ? right : left).append(...nodes);
   });
   if (shown.length) view.append(h('div', { class: 'ov-cols' }, left, right));
   if (!shown.length) view.append(h('div', { class: 'empty' }, h('b', null, '首頁的區塊都隱藏了'), '按右上角的「自訂首頁」，選擇要顯示哪些區塊。'));
