@@ -383,7 +383,7 @@ html:is([data-skin="anime"], [data-cards])[data-art="background"] .tr-switch { d
 html[data-skin="classic"] #skin-art.place-background::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--paper) 68%, transparent); }
 /* 1.78.7 經典風卡片 (an option): every section on a soft paper card, like 動漫風 but in the 經典 look; the veil over a background picture is
    lighter then, since the cards carry the words */
-html[data-cards] { --glass: color-mix(in srgb, var(--surface) 92%, transparent); }
+html[data-cards] { --glass: color-mix(in srgb, var(--surface) var(--cards-p, 92%), transparent); }      /* 1.78.7: 不透明度 is a setting */
 html[data-cards] .section { background: var(--glass); border: 1px solid var(--line-2); border-radius: var(--r-3); padding: 14px 18px 16px; box-shadow: var(--shadow-soft); margin-top: 22px; }
 html[data-cards] .section-head { border-bottom-color: var(--line-2); }
 html[data-skin="classic"][data-cards] #skin-art.place-background::after { background: color-mix(in srgb, var(--paper) 38%, transparent); }
@@ -440,3 +440,15 @@ dialog.skin-pickdlg { width: min(820px, calc(100vw - 32px)); }
 .skv-name b { font-weight: 500; }
 .skv-pos { color: var(--ink-3); font-size: 12px; font-weight: 400; }
 .skv-stage[data-state="missing"], .skv-stage[data-state="loading"] { min-height: min(400px, calc(100dvh - 330px)); }
+
+/* 1.78.7 a picture this phone does not keep, while the computer is away */
+.skin-thumb.not-kept button.pick { position: relative; }
+.skin-thumb.not-kept button.pick::before { content: "未存到手機"; position: absolute; left: 4px; right: 4px; bottom: 4px; z-index: 1; padding: 2px 0; border-radius: 8px;
+  font-size: 10.5px; text-align: center; color: var(--ink-2); background: color-mix(in srgb, var(--surface) 85%, transparent); pointer-events: none; }
+
+/* 1.78.7 a computer window that is narrow or zoomed in (e.g. 175 % on a laptop, about 720–960 wide): the menu is a bar across the top, not a
+   card as tall as the window (it covered the whole page in 動漫風) */
+@media (max-width: 960px) and (min-width: 721px) {
+  html[data-skin="anime"] .side { position: static; height: auto; top: auto; margin: 12px 12px 0; border-radius: 22px; padding: 10px 14px; }
+  html[data-skin="anime"] .nav a { padding: 6px 10px; }
+}

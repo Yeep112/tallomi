@@ -57,7 +57,10 @@ function skinViewer(id, { avatar = false } = {}) {
   const sk = skinNow();
   if (!sk || !sk.images || !sk.images.length) return;
   const route = typeof currentRoute === 'function' ? currentRoute() : 'overview';
-  const list = skinByName(sk.images);                                 // ‹ › go through them by name, like the gallery
+  // 1.78.7: with the computer away (電腦沒開也能用) only the pictures this phone keeps are listed — the others cannot be shown
+  const away = skinAway(), kept = new Set(skinKeptIds());
+  const list = skinByName(away ? sk.images.filter((im) => kept.has(im.id)) : sk.images);     // ‹ › go through them by name, like the gallery
+  if (!list.length) { toast('電腦沒開時，只能看這支手機存著的圖片；目前還沒有存到任何一張'); return; }
   let i = Math.max(0, list.findIndex((im) => im.id === id));
   const n = list.length;
   const img = h('img', { class: 'skv-img', alt: '', draggable: 'false', decoding: 'async', fetchpriority: 'high' });
@@ -96,7 +99,8 @@ function skinViewer(id, { avatar = false } = {}) {
     img.src = skinUrl(im.id); img.alt = im.name;
     if (img.complete && img.naturalWidth) stage.dataset.state = 'ok';
     // the name, then which one of how many (names are often numbers, "101　101 / 103" read like a repeat)
-    name.replaceChildren(...[h('b', null, im.name), n > 1 ? h('small', { class: 'skv-pos' }, `第 ${i + 1} 張，共 ${n} 張`) : null, im.group ? h('small', { class: 'skv-pos' }, `分類：${im.group}`) : null].filter(Boolean));
+    name.replaceChildren(...[h('b', null, im.name), n > 1 ? h('small', { class: 'skv-pos' }, `第 ${i + 1} 張，共 ${n} 張`) : null, im.group ? h('small', { class: 'skv-pos' }, `分類：${im.group}`) : null,
+      away && sk.images.length > n ? h('small', { class: 'skv-pos skv-away' }, `電腦沒開：只列出這支手機存著的 ${n} 張（全部 ${sk.images.length} 張）`) : null].filter(Boolean));
     const showing = avatar ? skinAvatarFor(sk, route, skinImageFor(sk, route)) : skinImageFor(sk, route);
     pick.hidden = showing === im.id;
     random.hidden = !(avatar && sk.avatar_image);
@@ -256,6 +260,7 @@ function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? 
   const anime = !!sk && sk.style === 'anime';
   root.dataset.skin = anime ? 'anime' : 'classic';
   if (!anime && sk && sk.classic_cards) root.dataset.cards = '1'; else delete root.dataset.cards;      // 1.78.7 經典風卡片
+  root.style.setProperty('--cards-p', `${(sk && sk.cards_alpha) || 92}%`);                                  // …and how see-through its cards are
   try { localStorage.setItem('pw_skin', root.dataset.skin); } catch { /* storage unavailable */ }
   // the gradient layer (anime style only), fixed behind everything so it does not stretch while the page scrolls
   // (1.78.3: the screentone layer is there with every anime page, gradient or not — painted once, not on every scroll frame)
@@ -689,7 +694,7 @@ function skinSettings({ chooseColor } = {}) {
   const paintGallery = () => (paintPoolBar(), galBar.paint(), galBar.el.hidden = (sk.images || []).length < 2,
     count.textContent = (sk.images || []).length > 0 ? `共 ${(sk.images || []).length} 張${galShown().length < (sk.images || []).length ? `，顯示 ${galShown().length} 張` : ''}${galShown().length > 8 ? '（在框裡往下捲看更多）' : ''}` : '', gallery.replaceChildren(
     h('button', { type: 'button', class: 'skin-add', id: 'skin-add', onclick: () => file.click() }, galState.g && galState.g !== NOGROUP ? `＋ 上傳到「${galState.g}」` : '＋ 上傳圖片'),
-    ...galShown().map((im) => h('div', { class: 'skin-thumb' },
+    ...galShown().map((im) => h('div', { class: 'skin-thumb' + (skinAway() && !skinKeptIds().includes(im.id) ? ' not-kept' : ''), title: skinAway() && !skinKeptIds().includes(im.id) ? '未存到手機：電腦連線後才看得到' : null },
       h('button', { type: 'button', class: 'pick', 'aria-pressed': String(sk.image === im.id), title: `設為預設：${im.name}`, 'aria-label': `用「${im.name}」`,
         onclick: () => { save({ image: im.id }, { now: true }); paintGallery(); } },
         h('img', { src: skinUrl(im.id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' })),
@@ -756,6 +761,7 @@ function skinSettings({ chooseColor } = {}) {
     skinGradRow(),
     check('櫻花飄落（只在動漫風；系統設定「減少動態效果」時不會出現）', 'petals'),
     check('經典風也用卡片：每一區放在淡色卡片上，照片當背景時字更清楚（只在經典風）', 'classic_cards'),
+    range('經典風卡片的不透明度（越低越透出背景照片）', 'cards_alpha', 40, 100, '%'),
     h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '角色圖片'), count, poolBar, galBar.el, gallery, file,
       h('span', { class: 'hint' }, '可以放動漫角色、偶像照片等自己的圖片。去背的 PNG 最適合「角落立牌」；風景或寬圖適合「整頁背景」。圖片存在帳本裡；備份時每張圖只在備份資料夾的 skin 裡存一次（備份檔不會變大），「下載備份檔」則把圖片包在檔案裡，適合換電腦。點縮圖設為預設；「✏️ 編輯」可以裁切、旋轉、去背、調色、加貼紙描邊；「🎨 配色」把介面顏色換成那張圖的主色。')),
     h('div', { class: 'skin-grid' },
@@ -790,6 +796,23 @@ document.addEventListener('DOMContentLoaded', () => {
   if (view) new MutationObserver(() => { if (SKIN_AVATAR) requestAnimationFrame(skinAvatar); }).observe(view, { childList: true });
 });
 window.addEventListener('tallomi:refreshed', () => { skinApply(); setTimeout(() => skinKeep(), 4000); });
+// 1.78.7: 每天隨機換 turns over at midnight (local time) even when the app stays open, and when the phone comes back to the app on a new day
+let skinDayShown = new Date().toDateString(), skinMidnight = 0;
+function skinAtMidnight() {
+  clearTimeout(skinMidnight);
+  const now = new Date(), next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
+  skinMidnight = setTimeout(() => { skinNewDay(); skinAtMidnight(); }, Math.min(next - now, 6 * 3600e3));   // re-checked at least every 6 h (sleeping computers drift)
+}
+function skinNewDay() {
+  const d = new Date().toDateString();
+  if (d === skinDayShown) return;
+  skinDayShown = d;
+  const sk = skinNow();
+  if (sk && (sk.rotate === 'daily' || sk.avatar_too)) skinApply();
+}
+skinAtMidnight();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { skinNewDay(); skinAtMidnight(); } });
+window.addEventListener('focus', () => skinNewDay());
 window.addEventListener('resize', (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => skinApply(), 200); }; })());
 
 // ===================================================================== picture editor

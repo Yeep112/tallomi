@@ -1924,3 +1924,20 @@ img.skin-broken { visibility: hidden; }
 }
 /* the "更新中…／連不上電腦" chip floats over the page: a light shadow shows it is not part of the text under it */
 #stale-note { box-shadow: 0 4px 14px -6px rgba(0, 0, 0, .3); }
+/* 1.78.7 very narrow screens (a phone with Safari's page zoom at 125–150 %, about 260–320 wide): nothing runs over */
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .controls > .seg.rp-kinds button { white-space: normal; padding: 7px 4px; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
+  html[data-skin="anime"] .controls > .seg.rp-kinds { border-radius: var(--r-3); }
+  .cm-add .field { min-width: 0; } .cm-add .field.grow { flex: 1 1 160px; } .cm-add input, .cm-add select { width: 100%; min-width: 0; box-sizing: border-box; }
+  .tally-val .ccy { white-space: nowrap; }
+  .controls .field { min-width: 0; max-width: 100%; } .controls select { max-width: 100%; }
+}
+@media (max-width: 360px) {
+  .tally-val { font-size: 16px; } .tally-val .ccy { margin-left: 3px; font-size: 11px; }
+  .cal-nums .cal-in, .cal-nums .cal-out, .cal-nums .cal-net { font-size: 10px; letter-spacing: -.4px; }   /* (10 px is the smallest the phone audit allows) */
+  .worth.top .big { font-size: 34px; }
+  .field input, .field select, .field textarea { max-width: 100%; }
+  .field { min-width: 0; max-width: 100%; }
+  input[type="datetime-local"], input[type="date"], input[type="month"] { min-width: 0; width: 100%; box-sizing: border-box; }
+  .cal-nav { flex-wrap: wrap; } .cal-nav .cal-title { min-width: 0; }
+}
