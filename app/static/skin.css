@@ -239,15 +239,14 @@ html[data-art="background"] .app, html[data-art="corner"] .app { position: relat
 
 /* ---------- 櫻花飄落 (petals) ---------- */
 #skin-petals { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict; }
-#skin-petals i { position: absolute; top: -6vh; width: 12px; height: 9px; background: var(--petal); border-radius: 12px 1px 12px 1px; opacity: .75;
-  animation: skin-fall var(--d, 14s) linear var(--delay, 0s) infinite; left: var(--x, 50%); }
-@keyframes skin-fall {
-  0% { transform: translate(0, 0) rotate(0deg); }
-  25% { transform: translate(5vw, 28vh) rotate(110deg); }
-  50% { transform: translate(-3vw, 56vh) rotate(220deg); }
-  75% { transform: translate(4vw, 84vh) rotate(320deg); }
-  100% { transform: translate(-2vw, 112vh) rotate(420deg); }
-}
+/* 1.78.9: two simple moves instead of one zig-zag: <i> falls straight down at an even speed, <b> sways and turns, easing at each end.
+   Only transform is animated (no CSS variables inside the keyframes), so the compositor runs it without the page being repainted. */
+#skin-petals i { position: absolute; top: -6vh; left: var(--x, 50%); width: calc(12px * var(--s, 1)); height: calc(9px * var(--s, 1));
+  will-change: transform; animation: skin-fall var(--d, 14s) linear var(--delay, 0s) infinite; }
+#skin-petals b { display: block; width: 100%; height: 100%; background: var(--petal); border-radius: 12px 1px 12px 1px; opacity: .75;
+  will-change: transform; animation: skin-sway var(--sway, 3.4s) ease-in-out var(--delay, 0s) infinite alternate; }
+@keyframes skin-fall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 112vh, 0); } }
+@keyframes skin-sway { from { transform: translate3d(-3.5vw, 0, 0) rotate(-40deg); } to { transform: translate3d(3.5vw, 0, 0) rotate(140deg); } }
 @media (prefers-reduced-motion: reduce) { #skin-petals { display: none; } html[data-skin="anime"] .btn { transition: none; } }
 
 /* ---------- Settings → 外觀 → 風格 ---------- */
@@ -404,6 +403,8 @@ html[data-skin="classic"][data-cards] #skin-art.place-background::after { backgr
 
 /* 1.78.5 輪播清單的批次勾選 */
 .skin-poolbar { display: grid; gap: 6px; }
+.skin-pin-note { display: grid; gap: 6px; justify-items: start; padding: 8px 10px; border-left: 3px solid #b26a00; background: rgba(178, 106, 0, .07); border-radius: var(--r-1, 6px); }   /* 1.78.9 */
+.skin-pin-note[hidden] { display: none; }
 .skin-poolrow { flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
 dialog.skin-pickdlg { width: min(820px, calc(100vw - 32px)); }
 .skin-pickbox { display: grid; gap: 10px; min-width: 0; }

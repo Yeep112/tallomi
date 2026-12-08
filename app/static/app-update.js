@@ -281,16 +281,23 @@ function ownerPendingBar() {
     h('button', { class: 'btn sm primary', type: 'button', onclick: ownerPendingRun }, '查看並發佈'));
 }
 // 1.73.1 — CI's result for the waiting update, shown in Tallomi (what receive_update.bat will check before it applies anything).
-function ciShort(ci) { return ci && ci.state === 'ok' ? `・CI ${ci.passed} 個測試通過` : ''; }
+function ciShort(ci) { return ci && ci.state === 'ok' ? `・CI ${ci.passed} 個測試通過${ci.tier === 'quick' ? '（快速）' : ''}` : ci && ci.state === 'no_cloud' ? '・沒有雲端測試（額度用完）' : ''; }
+// 1.78.9: the cloud ran the quick set (slow screen tests left out); this computer still runs every test when it receives the update
+function ciTierNote(ci) {
+  return ci && ci.tier === 'quick' ? `（這次雲端跑快速測試${ci.skipped_slow ? `，略過 ${ci.skipped_slow} 個較慢的畫面測試` : ''}；收更新時你的電腦會跑完整測試。）` : '';
+}
 function ciBlock(ci) {
   ci = ci || { state: 'missing' };
   const link = ci.url ? h('a', { href: ci.url, target: '_blank', rel: 'noopener' }, '看 CI 紀錄') : null;
   const line = {
-    ok: [`✓ ${ci.os || 'Windows'} 上 ${ci.passed} 個測試全部通過，測的正是這台電腦套用後的 ${ci.files} 個檔案。`, 'pend-ok'],
+    ok: [`✓ ${ci.os || 'Windows'} 上 ${ci.passed} 個測試全部通過，測的正是這台電腦套用後的 ${ci.files} 個檔案。` + ciTierNote(ci), 'pend-ok'],
     mismatch: [`⚠ 這台電腦套用後的檔案和 CI 測過的不一樣（${(ci.which || []).join('、')}），收更新時會停下來、不會發佈。請跟 Claude 說一聲。`, 'pend-bad'],
     bad: ['⚠ CI 的紀錄不完整或不是「通過」，收更新時會停下來、不會發佈。請跟 Claude 說一聲。', 'pend-bad'],
     missing: ['⚠ 這個更新沒有 CI 通過的紀錄，收更新時會停下來、不會發佈。請跟 Claude 說一聲。', 'pend-bad'],
     unknown: [`CI：${ci.os || 'Windows'} 上 ${ci.passed} 個測試通過（檔案是否一致由收更新時檢查）。`, ''],
+    // 1.78.9: GitHub's monthly minutes ran out, so the cloud never ran; this computer runs every test (screen tests too) and asks once more
+    no_cloud: ['⚠ 這一版沒有雲端測試：GitHub 這個月的雲端測試額度用完，雲端沒有開跑。只靠 Claude 的本機測試' + ((ci.local || []).length ? `（${ci.local.join('；')}）` : '') +
+      '，加上收更新時這台電腦的完整測試（包含畫面測試）；黑色視窗裡還會再問你一次要不要繼續。', 'pend-warn'],
   }[ci.state] || ['CI：狀態不明', ''];
   return h('div', { class: 'pend-ci ' + line[1] }, h('p', null, h('b', null, 'CI（GitHub 上的真 Windows 測試）')), h('p', null, line[0], link ? ' ' : null, link));
 }
@@ -302,7 +309,7 @@ async function ownerPendingRun() {
       h('p', null, h('b', null, '這次更新')), list(p.notes || []),
       ciBlock(p.ci),
       (p.tested || []).length ? [h('p', null, h('b', null, 'Claude 已做的測試')), list(p.tested)] : null,
-      h('p', { class: 'muted' }, '按下後會開一個黑色視窗：先在這台電腦跑完整測試（約 3～5 分鐘），全部通過才簽章並推上網站，完成後會自動清空待發佈的更新。測試沒過就不會發佈，報告會存起來給 Claude。')) });
+      h('p', { class: 'muted' }, '按下後會開一個黑色視窗：先在這台電腦跑完整測試（有 Playwright 時包含畫面測試，約二十多分鐘），全部通過才簽章並推上網站，完成後會自動清空待發佈的更新。測試沒過就不會發佈，報告會存起來給 Claude。')) });
   if (!ok) return;
   try { await api('POST', '/api/owner-pending/run'); } catch (e) { fail(e); return; }
   toast('已開始：黑色視窗會跑測試並發佈，好了這裡會告訴你');

@@ -83,8 +83,13 @@ function skinViewer(id, { avatar = false } = {}) {
     if (avatar) return setPatch({ avatar_image: im.id }, `頭像改用「${im.name}」`);
     const patch = (own || sk.rotate !== 'fixed') ? { pages: { ...(sk.pages || {}), [route]: im.id } } : { image: im.id };
     setPatch(patch, `這一頁改用「${im.name}」`);
-  } }, avatar ? '頭像用這張' : '這一頁用這張');
+  } }, avatar ? '頭像用這張' : (sk.rotate !== 'fixed' ? '固定這一頁用這張' : '這一頁用這張'));
   const random = h('button', { type: 'button', class: 'btn sm ghost', hidden: true, onclick: () => setPatch({ avatar_image: null }, '頭像改回隨機') }, '頭像改回隨機');
+  // 1.78.9: a page fixed to one picture no longer follows 每天隨機換; said here, with the way back
+  const unpin = h('button', { type: 'button', class: 'btn sm ghost', hidden: true, onclick: () => {
+    const p = { ...(sk.pages || {}) }; delete p[route];
+    setPatch({ pages: p }, sk.rotate === 'daily' ? '這一頁的背景改回每天隨機換' : '這一頁的背景改回跟著「換圖」的設定');
+  } }, sk.rotate === 'daily' ? '這一頁改回每天隨機' : '這一頁改回跟著換');
   const edit = h('button', { type: 'button', class: 'btn sm primary', onclick: () => {
     const im = cur();
     dlg.close();
@@ -104,6 +109,8 @@ function skinViewer(id, { avatar = false } = {}) {
     const showing = avatar ? skinAvatarFor(sk, route, skinImageFor(sk, route)) : skinImageFor(sk, route);
     pick.hidden = showing === im.id;
     random.hidden = !(avatar && sk.avatar_image);
+    const own = sk.pages && sk.pages[route];
+    unpin.hidden = avatar || sk.rotate === 'fixed' || !own || own === 'none' || !sk.images.some((x) => x.id === own);
   };
   const stage = h('div', { class: 'skv-stage no-sheet-swipe', 'data-state': 'loading' }, img, prev, next,
     h('span', { class: 'skv-wait', 'aria-hidden': 'true' }), h('span', { class: 'skv-miss' }, '這張圖片現在讀不到（電腦連線後再看）'));
@@ -112,7 +119,7 @@ function skinViewer(id, { avatar = false } = {}) {
   stage.addEventListener('pointerup', (e) => { if (sx !== null && Math.abs(e.clientX - sx) > 50 && n > 1) go(e.clientX < sx ? 1 : -1); sx = null; });
   show();
   const dlg = openDialog({ title: '角色圖片', wide: true,
-    body: h('div', { class: 'skv' }, stage, name, h('div', { class: 'row-inline skv-acts' }, edit, pick, random)) });
+    body: h('div', { class: 'skv' }, stage, name, h('div', { class: 'row-inline skv-acts' }, edit, pick, random, unpin)) });
   dlg.classList.add('skv-dlg');
   dlg.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); });
   return dlg;
@@ -334,15 +341,20 @@ function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? 
   let pet = document.getElementById('skin-petals');
   if (wantPetals && !pet) {
     pet = h('div', { id: 'skin-petals', 'aria-hidden': 'true' });
+    // 1.78.9: each petal falls at an even speed (the outer <i>) and sways side to side easing in and out (the inner <b>); the old single
+    // zig-zag path turned sharply four times a fall, which looked like stutter. Only transforms move, so the phone's compositor does it.
     for (let i = 0, n = skinPhone() ? 8 : 14; i < n; i++) {
-      const p = h('i');
+      const p = h('i', null, h('b'));
       p.style.setProperty('--x', `${(i * 37 + 11) % 100}%`);
       p.style.setProperty('--d', `${11 + (i * 7) % 9}s`);
       p.style.setProperty('--delay', `${-((i * 3.1) % 14).toFixed(1)}s`);
-      p.style.transform = `scale(${0.7 + ((i * 13) % 6) / 10})`;
+      p.style.setProperty('--sway', `${(2.6 + ((i * 5) % 4) * 0.5).toFixed(1)}s`);
+      p.style.setProperty('--s', `${0.7 + ((i * 13) % 6) / 10}`);
       pet.append(p);
     }
-    document.body.prepend(pet);
+    // in front of the picture (it used to fall behind it, half hidden) and behind the page (.app sits above)
+    const artNow = document.getElementById('skin-art');
+    if (artNow) artNow.after(pet); else document.body.prepend(pet);
   } else if (!wantPetals && pet) pet.remove();
 }
 
@@ -591,6 +603,7 @@ function skinSettings({ chooseColor } = {}) {
     sk = { ...sk, [key]: [...skip] }; S.st.prefs.skin = sk;
     save({ [key]: sk[key] }, { now: true });
     skinApply(sk);
+    paintPin();
   };
   // 1.78.5 輪播清單的批次勾選: 全選／全不選／只勾這幾張…, for the background and (with 標題旁也放頭像) the avatar
   const poolBar = h('div', { class: 'skin-poolbar', id: 'skin-poolbar' });
@@ -619,6 +632,7 @@ function skinSettings({ chooseColor } = {}) {
     dlg.classList.add('skin-pickdlg');
   };
   const paintPoolBar = () => {
+    paintPin();                                               // (which pictures take part decides the 「只有 1 張」 note)
     const imgs = sk.images || [];
     if (imgs.length < 2) { poolBar.replaceChildren(); return; }
     const keys = [['skip_bg', '背景輪播'], ...(sk.avatar_too ? [['skip_avatar', '頭像輪播']] : [])];
@@ -688,12 +702,12 @@ function skinSettings({ chooseColor } = {}) {
       primary: { label: '放進分類', run: async () => { const g = name.value.trim(); if (!g) throw new Error('請填分類名稱'); await apply(g); } } });
     dlg.classList.add('skin-pickdlg');
   };
-  // 1.78.3: any number of pictures — the add button first, the pictures in a box of their own that scrolls, so the page keeps its size
+  // 1.78.3: any number of pictures, in a box of their own that scrolls, so the page keeps its size. 1.78.9: the add button comes last (asked:
+  // after looking through the pictures it is right there, no scrolling back to the top of the box to add more)
   const count = h('span', { class: 'hint', id: 'skin-count' });
   const galShown = () => skinByName(sk.images).filter((im) => fits(im, galState));
   const paintGallery = () => (paintPoolBar(), galBar.paint(), galBar.el.hidden = (sk.images || []).length < 2,
     count.textContent = (sk.images || []).length > 0 ? `共 ${(sk.images || []).length} 張${galShown().length < (sk.images || []).length ? `，顯示 ${galShown().length} 張` : ''}${galShown().length > 8 ? '（在框裡往下捲看更多）' : ''}` : '', gallery.replaceChildren(
-    h('button', { type: 'button', class: 'skin-add', id: 'skin-add', onclick: () => file.click() }, galState.g && galState.g !== NOGROUP ? `＋ 上傳到「${galState.g}」` : '＋ 上傳圖片'),
     ...galShown().map((im) => h('div', { class: 'skin-thumb' + (skinAway() && !skinKeptIds().includes(im.id) ? ' not-kept' : ''), title: skinAway() && !skinKeptIds().includes(im.id) ? '未存到手機：電腦連線後才看得到' : null },
       h('button', { type: 'button', class: 'pick', 'aria-pressed': String(sk.image === im.id), title: `設為預設：${im.name}`, 'aria-label': `用「${im.name}」`,
         onclick: () => { save({ image: im.id }, { now: true }); paintGallery(); } },
@@ -711,14 +725,37 @@ function skinSettings({ chooseColor } = {}) {
         h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': `刪除「${im.name}」`, onclick: async () => {
           if (!(await confirmBox({ title: `刪除圖片「${im.name}」？`, message: '這張圖片會從帳本刪掉，用到它的頁面會改照預設。（還原較早的備份可以找回來）', confirmLabel: '刪除', danger: true }))) return;
           try { const r = await api('DELETE', skinUrl(im.id)); sk = { ...sk, ...r.skin }; S.st.prefs.skin = sk; skinApply(sk); repaint(); } catch (err) { fail(err); }
-        } }, '刪除'))))));
+        } }, '刪除')))),
+    h('button', { type: 'button', class: 'skin-add', id: 'skin-add', onclick: () => file.click() }, galState.g && galState.g !== NOGROUP ? `＋ 上傳到「${galState.g}」` : '＋ 上傳圖片')));
 
   const pages = h('div', { class: 'skin-pages', id: 'skin-pages' });
   const paintPages = () => pages.replaceChildren(...Object.entries(SKIN_PAGE_NAMES).map(([k, name]) => h('label', null, name,
-    h('select', { name: `skin-page-${k}`, onchange: (e) => { const p = { ...(sk.pages || {}) }; if (e.target.value) p[k] = e.target.value; else delete p[k]; save({ pages: p }, { now: true }); } },
+    h('select', { name: `skin-page-${k}`, onchange: (e) => { const p = { ...(sk.pages || {}) }; if (e.target.value) p[k] = e.target.value; else delete p[k]; save({ pages: p }, { now: true }); paintPin(); } },
       h('option', { value: '', selected: !(sk.pages || {})[k] }, '照上面的設定'),
       h('option', { value: 'none', selected: (sk.pages || {})[k] === 'none' }, '這頁不顯示圖片'),
       skinByName(sk.images).map((im) => h('option', { value: im.id, selected: (sk.pages || {})[k] === im.id }, im.name))))));
+  // 1.78.9: pages fixed to one picture do not change with 每天隨機換 (nor with 每頁不同): named under 換圖, with one button back
+  const pinNote = h('div', { class: 'hint skin-pin-note', id: 'skin-pin-note', hidden: true });
+  function paintPin() {
+    const ids = new Set((sk.images || []).map((im) => im.id));
+    const fixed = Object.entries(sk.pages || {}).filter(([k, v]) => SKIN_PAGE_NAMES[k] && v && v !== 'none' && ids.has(v));
+    const bits = [];
+    if (sk.rotate !== 'fixed' && fixed.length) {
+      bits.push(h('div', null, `⚠ 這 ${fixed.length} 頁指定了固定的圖，背景不會跟著換：${fixed.map(([k]) => SKIN_PAGE_NAMES[k]).join('、')}`),
+        h('button', { type: 'button', class: 'btn sm', onclick: () => {
+          const keep = {};
+          for (const [k, v] of Object.entries(sk.pages || {})) if (v === 'none') keep[k] = v;     // 「這頁不顯示圖片」 stays
+          save({ pages: keep }, { now: true });
+          paintPages(); paintPin();
+          toast(sk.rotate === 'daily' ? '每一頁的背景都改回每天隨機換' : '每一頁的背景都改回跟著「換圖」的設定');
+        } }, sk.rotate === 'daily' ? '全部改回每天隨機換' : '全部改回跟著換'));
+    }
+    if (sk.rotate === 'daily' && (sk.images || []).length > 1 && skinPool(sk, 'skip_bg').length < 2) {
+      bits.push(h('div', null, '⚠ 只有 1 張照片勾了「背景」，背景每天都會是同一張；多勾幾張（或全部取消）就會每天換。'));
+    }
+    pinNote.replaceChildren(...bits);
+    pinNote.hidden = !bits.length;
+  }
   paintGallery(); paintPages();
 
   // 背景漸層
@@ -777,8 +814,8 @@ function skinSettings({ chooseColor } = {}) {
             h('option', { value: '' }, '隨機（照「換圖」的規則，和背景不同張）'),
             ...skinByName(sk.images).map((im) => h('option', { value: im.id, selected: sk.avatar_image === im.id }, im.name)))),
         h('span', { class: 'hint' }, '背景（整頁背景、標題區背景、角落立牌、選單下方）和頭像同時出現，各用各的圖；「每天隨機換」時兩者每天各自隨機、同一頁不會撞同一張。')),
-      h('div', { class: 'field' }, h('span', null, '換圖'), seg('換圖方式', SKIN_ROTATE, 'rotate'),
-        h('span', { class: 'hint' }, '「每天隨機換」：每個頁面每天從圖片庫隨機挑一張，同一天裡不會變，也不會連續兩天同一張；某一頁指定了圖片就用指定的。縮圖下的「背景」「頭像」勾選框決定哪些照片參與輪播（背景和頭像各一組；全部取消等於全部參與）。')),
+      h('div', { class: 'field' }, h('span', null, '換圖'), seg('換圖方式', SKIN_ROTATE, 'rotate', () => paintPin()), pinNote,
+        h('span', { class: 'hint' }, '「每天隨機換」：每個頁面每天從圖片庫隨機挑一張，同一天裡不會變，也不會連續兩天同一張；某一頁指定了圖片就固定用那張、不會跟著換（下面會列出是哪幾頁，也能一鍵改回）。縮圖下的「背景」「頭像」勾選框決定哪些照片參與輪播（背景和頭像各一組；全部取消等於全部參與）。')),
       range('大小', 'size', 15, 90, '%'), range('不透明度', 'opacity', 10, 100, '%'), range('背景模糊', 'blur', 0, 20, 'px'),
       h('div', { class: 'field' }, h('span', null, '背景大小'), seg('整頁背景的大小', SKIN_BG_FITS, 'bg_fit'),
         h('span', { class: 'hint' }, '「完整顯示」整張圖都看得到，空出來的兩邊用同一張圖模糊補滿；「填滿畫面」放大到蓋滿整個畫面（直的照片在寬螢幕上會被放很大）。')),
