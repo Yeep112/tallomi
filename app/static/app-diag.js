@@ -84,6 +84,35 @@
     }
   }, true);
 
+  // 1.79.7 換頁: how long a page change took until the new page was on screen, and the longest the screen stood still meanwhile (a page
+  // change slower than 0.7 s, or one with a stop over 0.3 s, is noted, with whether an avatar video was playing), so the effect of the
+  // avatar videos on changing pages can be read from the notes the phone sends
+  let navRun = 0;
+  window.addEventListener('hashchange', () => {
+    const run = ++navRun, t0 = performance.now(), route = where();
+    let last = t0, gap = 0;
+    const shown = () => { const v = document.getElementById('view'), a = document.querySelector('.nav a[aria-current]');
+      return v && v.firstElementChild && !v.querySelector(':scope > .skeleton') && !v.classList.contains('loading') && (!a || a.dataset.route === route); };
+    const tick = (now) => {
+      if (run !== navRun || document.visibilityState !== 'visible') return;
+      gap = Math.max(gap, now - last); last = now;
+      if (!shown() && now - t0 < 10000) { requestAnimationFrame(tick); return; }
+      // a few frames more: the stop right after the page is put in (a video starting) belongs to the change too
+      let more = 6;
+      const after = (n2) => {
+        if (run !== navRun) return;
+        gap = Math.max(gap, n2 - last); last = n2;
+        if ((more -= 1) > 0) { requestAnimationFrame(after); return; }
+        const took = last - t0, vid = [...document.querySelectorAll('video.skin-avatar')].some((x) => !x.paused);
+        if (took > 700 + 6 * 17 || gap > 300) {
+          note('slow-nav', `換頁到這頁用了 ${(took / 1000).toFixed(1)} 秒${gap > 300 ? `，畫面最久停住 ${(gap / 1000).toFixed(1)} 秒` : ''}${vid ? '（頭像影片播放中）' : ''}`, { p: route });
+        }
+      };
+      requestAnimationFrame(after);
+    };
+    requestAnimationFrame(tick);
+  });
+
   // 1.79.3: a phone sends its notes to the computer it uses (only to that computer: freezes, slow starts, cut-offs, errors, with their page
   // and timings; never an amount, a note or a name), quietly, now and then; receive_update lists them, so no screenshot is needed.
   const SENT = 'pw_diag_sent';
@@ -93,7 +122,7 @@
       if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;                // the computer's own window: nothing to send
       if (typeof LOC === 'object' && LOC && LOC.mode && LOC.mode !== 'pc') return;               // working from the phone's copy: the computer is away
       const after = Number(localStorage.getItem(SENT)) || 0;
-      const fresh = read().filter((e) => e && e.at > after && ['freeze', 'slow-start', 'cut-off', 'error', 'jank', 'slow-tap'].includes(e.k));
+      const fresh = read().filter((e) => e && e.at > after && ['freeze', 'slow-start', 'cut-off', 'error', 'jank', 'slow-tap', 'slow-nav'].includes(e.k));
       if (!fresh.length) return;
       fetch('/api/diag', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Pennyworth': '1' }, priority: 'low',
         body: JSON.stringify({ ua: navigator.userAgent.slice(0, 160), notes: fresh.slice(-100) }) })
@@ -119,7 +148,7 @@
 
 // The settings section. (Only functions here: the page builders live in app.js, which loads after this file.)
 function diagSection() {
-  const KIND = { error: '錯誤', 'cut-off': '被中斷', freeze: '停住', 'slow-start': '慢啟動', 'remote-late': '更新慢', jank: '卡頓', 'slow-tap': '點了沒反應' };
+  const KIND = { error: '錯誤', 'cut-off': '被中斷', freeze: '停住', 'slow-start': '慢啟動', 'remote-late': '更新慢', jank: '卡頓', 'slow-tap': '點了沒反應', 'slow-nav': '換頁慢' };
   const list = h('div', { class: 'rows' });
   const paint = () => {
     const v = window.pwDiag.read().slice().reverse();

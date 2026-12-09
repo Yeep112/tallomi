@@ -585,3 +585,11 @@ html.skin-dragging .app { pointer-events: none; }
 @media (min-width: 721px) { .skin-drag-bar { left: 50%; right: auto; transform: translateX(-50%); width: min(620px, calc(100vw - 32px)); } }
 /* 1.79.4 免責聲明 */
 .skin-disclaimer { margin: 4px 0 0; font-size: 12px; opacity: .85; }
+/* 1.79.5 頭像裡的位置: the video enlarged and moved inside its own circle (the avatar keeps its size and place) */
+.skin-avatar.cropped, .skin-avatar.cropped:hover { transform: var(--cr-t); clip-path: var(--cr-c); border-color: transparent; box-shadow: none; }
+.skv-avc { position: relative; width: min(100%, 260px); aspect-ratio: 1; margin: 0 auto; border-radius: 50%; overflow: hidden; background: #000; touch-action: none; cursor: grab;
+  box-shadow: 0 0 0 3px var(--brass-wash, #ddd); }
+.skv-avc:active { cursor: grabbing; }
+.skv-avc-vid { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.skv-avc-vid.cropped { transform: var(--cr-t); clip-path: var(--cr-c); }
+.page-head:has(> .skin-avatar.cropped) { overflow-x: clip; }   /* (the enlarged player never makes the page scroll sideways) */

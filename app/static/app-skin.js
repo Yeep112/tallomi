@@ -86,15 +86,15 @@ document.addEventListener('visibilitychange', () => {
 // phone (the same store as the pictures kept for 電腦沒開也能用), so the next time it shows at once, with or without a connection.
 const SKIN_VURL = new Map(), SKIN_VBAD = new Map();
 let SKIN_VQ = Promise.resolve();
-const skinSettle = () => new Promise((ok) => {
-  const go = async () => { if (typeof lsWaitQuiet === 'function') await lsWaitQuiet(4000); setTimeout(ok, 120); };
-  if (document.readyState === 'complete' && performance.now() > 2500) go(); else setTimeout(go, Math.max(0, 2500 - performance.now()));
+const skinSettle = (quiet = true) => new Promise((ok) => {      // (1.79.6: a video for the page on screen does not wait for quiet; only the opening)
+  const go = async () => { if (quiet && typeof lsWaitQuiet === 'function') await lsWaitQuiet(4000); setTimeout(ok, quiet ? 120 : 0); };
+  if (document.readyState === 'complete' && performance.now() > 1500) go(); else setTimeout(go, Math.max(0, 1500 - performance.now()));
 });
-async function skinVideoFetch(id) {
+async function skinVideoFetch(id, quiet = true) {
   try {                                                        // kept on the phone: at once, no connection needed
     if (window.caches) { const hit = await (await caches.open(SKIN_KEEP)).match(skinUrl(id), { ignoreSearch: true }); if (hit) { const b = await hit.blob(); if (b.size) return b; } }
   } catch { /* not kept */ }
-  await skinSettle();
+  if (quiet) await skinSettle(true);                          // (1.79.7: the page on screen's own video is read at once, quietly: low priority, so the book's answers still come first)
   const ac = window.AbortController ? new AbortController() : null, t = ac ? setTimeout(() => ac.abort(), 40000) : null;
   try {
     const r = await fetch(skinUrl(id), { priority: 'low', signal: ac ? ac.signal : undefined });
@@ -104,11 +104,16 @@ async function skinVideoFetch(id) {
     return b;
   } finally { if (t) clearTimeout(t); }
 }
-function skinVideoUrl(id) {
+const SKIN_VSTARTED = new Set();
+function skinVideoUrl(id, quiet = false) {
   const got = SKIN_VURL.get(id);
-  if (got) return got;
-  const p = (SKIN_VQ = SKIN_VQ.catch(() => {}).then(() => skinVideoFetch(id)))
+  // (1.79.6: the video of the page on screen goes first: not behind the ones read ahead, even if one of those waits for it)
+  if (got && (typeof got === 'string' || quiet || SKIN_VSTARTED.has(id))) return got;
+  const job = () => { if (typeof SKIN_VURL.get(id) === 'string') return null; SKIN_VSTARTED.add(id); return skinVideoFetch(id, quiet); };
+  const p = (quiet ? (SKIN_VQ = SKIN_VQ.catch(() => {}).then(job)) : Promise.resolve().then(job))
     .then((b) => {
+      if (b === null) return SKIN_VURL.get(id);
+      SKIN_VSTARTED.delete(id);
       if (!b.size) throw new Error('empty');
       const u = URL.createObjectURL(b.type && b.type.startsWith('video/') ? b : new Blob([b], { type: /\.webm$/.test(id) ? 'video/webm' : 'video/mp4' }));
       SKIN_VURL.set(id, u);
@@ -116,10 +121,21 @@ function skinVideoUrl(id) {
       if (all.length > 24) { const old = all[0], ou = SKIN_VURL.get(old); SKIN_VURL.delete(old); if (typeof ou === 'string' && !document.querySelector(`video[src="${ou}"]`)) URL.revokeObjectURL(ou); }
       return u;
     })
-    .catch(() => { SKIN_VURL.delete(id); return null; });                   // (not now: the still picture stays; tried again next time)
+    .catch(() => { SKIN_VSTARTED.delete(id); if (SKIN_VURL.get(id) === p) SKIN_VURL.delete(id); return null; });   // (not now: the still picture stays; tried again next time)
   SKIN_VURL.set(id, p);
   return p;
 }
+// 1.79.6: today's avatar videos (every page's) are read into memory ahead, quietly, one at a time, so changing pages shows each at once
+function skinVideoWarm(sk = skinNow()) {
+  if (!sk || !sk.images || skinCalm() || !(sk.avatar_too || sk.place === 'avatar')) return;
+  const now = new Date(), ids = new Set();
+  for (const r of Object.keys(SKIN_PAGE_NAMES)) {
+    const bg = skinImageFor(sk, r, now), id = skinAvatarFor(sk, r, bg, now), im = sk.images.find((x) => x.id === id);
+    if (im && im.kind === 'video' && !SKIN_VBAD.has(id)) ids.add(id);
+  }
+  [...ids].slice(0, 20).forEach((id) => skinVideoUrl(id, true));
+}
+document.addEventListener('tallomi:refreshed', () => setTimeout(() => skinVideoWarm(), 2000));
 // give <video> its video; bad(why) when it cannot show it (an error, no picture in it, or nothing after 20 s)
 function skinVideoSet(vid, id, { play = false, bad = null } = {}) {
   vid.dataset.vid = id;
@@ -159,12 +175,11 @@ function skinAvatarOff(el) {
   el.remove();
   if (SKIN_AV_EL === el) SKIN_AV_EL = null;
 }
-function skinVidSoon(v) {                                      // play once the page is drawn and the finger has let go
+// 1.79.6 (asked: 切換到該介面的時候影片就自動播放、不延遲): a page's avatar video plays as soon as it is on the page (the next frame), no
+// longer after the page settled and the finger let go; today's videos are read ahead (skinVideoWarm), so they are ready when a page opens
+function skinVidSoon(v) {
   const ticket = v.__soon = (v.__soon || 0) + 1;
-  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(async () => {
-    if (typeof lsWaitQuiet === 'function') await lsWaitQuiet(1500);
-    if (v.__soon === ticket && v.isConnected) skinVidPlay(v);
-  }, 350)));
+  requestAnimationFrame(() => { if (v.__soon === ticket && v.isConnected) skinVidPlay(v); });
 }
 function skinAvatar() {
   const head = document.querySelector('#view .page-head');
@@ -175,12 +190,16 @@ function skinAvatar() {
   const cls = `skin-avatar size-${SKIN_AVATAR.size || 'm'}${SKIN_AVATAR.flip ? ' flip' : ''}${SKIN_AVATAR.pos === 'right' ? ' pos-right' : ''}`;
   const imNow = ((skinNow() || {}).images || []).find((x) => x.id === SKIN_AVATAR.id);
   const wantTag = imNow && imNow.kind === 'video' && !skinCalm() && !SKIN_VBAD.has(SKIN_AVATAR.id) ? 'VIDEO' : 'IMG';     // (1.79.3: 省電 turns a playing one into its still picture)
-  if (old && old.parentNode === head && old.dataset.id === SKIN_AVATAR.id && old.className === cls && old.tagName === wantTag) return;
+  if (old && old.parentNode === head && old.dataset.id === SKIN_AVATAR.id && old.className.replace(' cropped', '') === cls && old.tagName === wantTag) {
+    if (old.tagName === 'VIDEO') skinAvCropApply(old, skinAvCrop(skinNow(), SKIN_AVATAR.id));      // (1.79.5: a new place inside the circle)
+    return;
+  }
   skinAvatarOff(old);
   const kept = SKIN_VPOOL.get(SKIN_AVATAR.id);
   if (kept && !skinCalm() && !SKIN_VBAD.has(SKIN_AVATAR.id)) {          // the same video as on a page shown before: its player as it was
     SKIN_VPOOL.delete(SKIN_AVATAR.id);
     kept.className = cls; kept.style.setProperty('--art-y', SKIN_AVATAR.y);
+    skinAvCropApply(kept, skinAvCrop(skinNow(), SKIN_AVATAR.id));
     head.prepend(kept); SKIN_AV_EL = kept;
     skinVidSoon(kept);
     return;
@@ -208,7 +227,61 @@ function skinAvatar() {
     img = h('img', { ...attrs, src: skinUrl(im && (im.kind === 'video' || (im.kind === 'gif' && skinCalm())) ? im.poster : id) });
   }
   img.style.setProperty('--art-y', SKIN_AVATAR.y);
+  if (img.tagName === 'VIDEO') skinAvCropApply(img, skinAvCrop(skinNow(), id));
   head.prepend(img); SKIN_AV_EL = img;
+}
+
+// 1.79.5 頭像裡的位置 (asked: 頭像中的影片位置): which part of a video shows inside the round avatar, and how close. Done when it is shown
+// (the video itself is not made again): the player is enlarged and moved, and cut to the circle (clip-path), so the avatar keeps its size.
+function skinAvCrop(sk, id) {
+  const c = sk && sk.av_crop && id && sk.av_crop[id];
+  return Array.isArray(c) && c.length === 3 ? { x: c[0] / 100, y: c[1] / 100, z: c[2] / 100 } : null;
+}
+function skinAvCropApply(el, c) {
+  if (!el) return;
+  const on = !!c && (c.z > 1.001 || Math.abs(c.x - 0.5) > 0.001 || Math.abs(c.y - 0.5) > 0.001);
+  el.classList.toggle('cropped', on);
+  if (!on) { ['--cr-t', '--cr-c', '--cr-z'].forEach((k) => el.style.removeProperty(k)); return; }
+  const z = Math.max(1, c.z), x = Math.max(0.5 / z, Math.min(1 - 0.5 / z, c.x)), y = Math.max(0.5 / z, Math.min(1 - 0.5 / z, c.y));
+  el.style.setProperty('--cr-t', `translate(${(-z * (x - 0.5) * 100).toFixed(2)}%, ${(-z * (y - 0.5) * 100).toFixed(2)}%) scale(${z.toFixed(3)})`);
+  el.style.setProperty('--cr-c', `circle(${(50 / z).toFixed(2)}% at ${(x * 100).toFixed(2)}% ${(y * 100).toFixed(2)}%)`);
+}
+function skinAvCropDialog(im, onSaved) {
+  const sk0 = skinNow() || {}, c = skinAvCrop(sk0, im.id) || { x: 0.5, y: 0.5, z: 1 };
+  const v = h('video', { class: 'skv-avc-vid', poster: skinUrl(im.poster), muted: '', loop: '', playsinline: '', 'webkit-playsinline': '', autoplay: '' });
+  v.muted = true; v.playsInline = true;
+  skinVideoSet(v, im.id, { play: true });
+  const box = h('div', { class: 'skv-avc no-sheet-swipe', role: 'img', 'aria-label': '頭像裡顯示的範圍：拖曳移動，滑桿放大' }, v);
+  const zoom = h('input', { type: 'range', name: 'skin-avc-zoom', min: 100, max: 300, step: 5, value: Math.round(c.z * 100), 'aria-label': '放大' });
+  const paint = () => { const z = c.z; c.x = Math.max(0.5 / z, Math.min(1 - 0.5 / z, c.x)); c.y = Math.max(0.5 / z, Math.min(1 - 0.5 / z, c.y)); skinAvCropApply(v, c); };
+  let from = null;
+  box.addEventListener('pointerdown', (e) => { from = { x: e.clientX, y: e.clientY, cx: c.x, cy: c.y }; box.setPointerCapture(e.pointerId); e.preventDefault(); });
+  box.addEventListener('pointermove', (e) => {
+    if (!from) return;
+    const A = box.clientWidth || 240;
+    c.x = from.cx - (e.clientX - from.x) / (A * c.z); c.y = from.cy - (e.clientY - from.y) / (A * c.z);
+    paint();
+  });
+  const up = () => { from = null; };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  zoom.addEventListener('input', () => { c.z = Number(zoom.value) / 100; paint(); });
+  paint();
+  const save = async (val) => {
+    const av_crop = { ...((skinNow() || {}).av_crop || {}) };
+    if (val) av_crop[im.id] = val; else delete av_crop[im.id];
+    const r = await api('PUT', '/api/settings', { skin: { av_crop } });
+    const skin = { ...(skinNow() || {}), av_crop: (r && r.skin && r.skin.av_crop) || av_crop };
+    skinAfterSave(skin); if (onSaved) onSaved(skin);
+  };
+  const dlg = openDialog({
+    title: `頭像裡的位置：${im.name}`,
+    body: h('div', { class: 'rows skv-avc-box' }, box, h('label', { class: 'skv-zoom' }, h('span', null, '放大'), zoom),
+      h('p', { class: 'hint' }, '拖曳影片，把臉放在圓圈中間；滑桿可以放大只看臉。只改頭像顯示的方式，影片本身不變，放大看時仍是整支影片。')),
+    extraFoot: h('button', { type: 'button', class: 'btn ghost', onclick: async () => { try { await save(null); dlg.close(); toast('頭像改回顯示整支影片'); } catch (e) { fail(e); } } }, '回到預設'),
+    primary: { label: '儲存', run: async () => { await save([Math.round(c.x * 100), Math.round(c.y * 100), Math.round(c.z * 100)]); toast('已記住頭像裡的位置'); } },
+  });
+  dlg.addEventListener('close', () => { v.pause(); });
+  return dlg;
 }
 
 // 1.79.4 背景位置: each photo can have its own place ([x, y] in %), dragged on the page itself so a face is not under the avatar or the title
@@ -307,6 +380,7 @@ function skinViewer(id, { avatar = false } = {}) {
   } }, sk.rotate === 'daily' ? '這一頁改回每天隨機' : '這一頁改回跟著換');
   // 1.79.4: drag this page's background photo on the page itself (a face under the avatar or the title)
   const bgMove = h('button', { type: 'button', class: 'btn sm ghost', hidden: true, onclick: () => { const bid = skinImageFor(sk, route); dlg.close(); setTimeout(() => skinBgDrag(bid), 50); } }, '↕ 調整背景位置');
+  const avCrop = h('button', { type: 'button', class: 'btn sm ghost', hidden: true, onclick: () => { const im = cur(); dlg.close(); setTimeout(() => skinAvCropDialog(im), 50); } }, '⊕ 頭像裡的位置');
   const edit = h('button', { type: 'button', class: 'btn sm primary', onclick: () => {
     const im = cur();
     dlg.close();
@@ -374,6 +448,7 @@ function skinViewer(id, { avatar = false } = {}) {
     const own = sk.pages && sk.pages[route];
     unpin.hidden = avatar || sk.rotate === 'fixed' || !own || own === 'none' || !sk.images.some((x) => x.id === own);
     bgMove.hidden = !['background', 'banner'].includes(document.documentElement.dataset.art || '') || !skinImageFor(sk, route);
+    avCrop.hidden = im.kind !== 'video';
   };
   const stage = h('div', { class: 'skv-stage no-sheet-swipe', 'data-state': 'loading' }, img, vid, prev, next,
     h('span', { class: 'skv-wait', 'aria-hidden': 'true' }), h('span', { class: 'skv-miss' }, '這張圖片現在讀不到（電腦連線後再看）'));
@@ -382,7 +457,7 @@ function skinViewer(id, { avatar = false } = {}) {
   stage.addEventListener('pointerup', (e) => { if (sx !== null && Math.abs(e.clientX - sx) > 50 && n > 1) go(e.clientX < sx ? 1 : -1); sx = null; });
   show();
   const dlg = openDialog({ title: '角色圖片', wide: true,
-    body: h('div', { class: 'skv' }, stage, vbar, vidMsg, name, h('div', { class: 'row-inline skv-acts' }, edit, pick, random, unpin, bgMove)) });
+    body: h('div', { class: 'skv' }, stage, vbar, vidMsg, name, h('div', { class: 'row-inline skv-acts' }, edit, pick, random, unpin, bgMove, avCrop)) });
   dlg.classList.add('skv-dlg');
   // 1.79.2: one video playing at a time (the avatar waits while the large view is open: two at once made a phone stutter)
   document.querySelectorAll('video.skin-avatar').forEach((v) => v.pause());
@@ -1732,6 +1807,7 @@ function skinSettings({ chooseColor } = {}) {
         e.currentTarget.disabled = true; e.currentTarget.textContent = '★ 目前的預設';
         toast(`預設改用「${im.name}」`);
       } }, sk.image === im.id ? '★ 目前的預設' : '★ 設為預設'),
+      im.kind === 'video' ? h('button', { type: 'button', class: 'btn sm', onclick: () => { dlg.close(); setTimeout(() => skinAvCropDialog(im, (skin) => { sk = { ...sk, ...skin }; S.st.prefs.skin = sk; }), 50); } }, '⊕ 頭像裡的位置') : null,     // 1.79.5
       im.color && chooseColor ? h('button', { type: 'button', class: 'btn sm', title: '把介面顏色換成這張圖的主色', onclick: () => chooseColor(im.color) }, '🎨 配色') : null,
       h('button', { type: 'button', class: 'btn sm danger-text', onclick: async () => {
         if (!(await confirmBox({ title: `刪除圖片「${im.name}」？`, message: '這張圖片會從帳本刪掉，用到它的頁面會改照預設。（還原較早的備份可以找回來）', confirmLabel: '刪除', danger: true }))) return;
