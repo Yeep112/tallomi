@@ -76,7 +76,7 @@ const LOC_LOG = [['POST', /^\/api\/transactions$/], ['PUT', /^\/api\/transaction
   ['POST', /^\/api\/exchange$/], ['POST', /^\/api\/invest\/trades$/], ['PUT', /^\/api\/invest\/trades\/\d+$/], ['POST', /^\/api\/invest\/trades\/delete$/], ['DELETE', /^\/api\/invest\/trades\/\d+$/],
   ['POST', /^\/api\/invest\/securities$/], ['PUT', /^\/api\/invest\/securities\/\d+$/], ['DELETE', /^\/api\/invest\/securities\/\d+$/], ['PUT', /^\/api\/invest\/settings$/],
   // 1.78.4: character pictures too (their names are their own hashes, so the computer gives them the same names when the log is sent)
-  ['POST', /^\/api\/skin\/images$/], ['PUT', /^\/api\/skin\/images\/[a-f0-9]{16}\.(webp|png|jpg|gif)$/], ['DELETE', /^\/api\/skin\/images\/[a-f0-9]{16}\.(webp|png|jpg|gif)$/], ['PUT', /^\/api\/skin\/groups$/],
+  ['POST', /^\/api\/skin\/images$/], ['PUT', /^\/api\/skin\/images\/[a-f0-9]{16}\.(webp|png|jpg|gif|mp4|webm)$/], ['DELETE', /^\/api\/skin\/images\/[a-f0-9]{16}\.(webp|png|jpg|gif|mp4|webm)$/], ['PUT', /^\/api\/skin\/groups$/],
   // 1.78.5: receipt photos (kept on the phone, sent when the computer is back), goals, dividends, the two auto-update switches, counting friends' advances
   ['POST', /^\/api\/transactions\/\d+\/receipts$/], ['DELETE', /^\/api\/receipts\/\d+$/],
   ['POST', /^\/api\/goals$/], ['PUT', /^\/api\/goals\/\d+$/], ['DELETE', /^\/api\/goals\/\d+$/],

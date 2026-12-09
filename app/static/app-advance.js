@@ -260,9 +260,9 @@ function askAmountDialog(m, t, redraw) {
       const v = input.value.trim();
       if (!v) throw new Error('請輸入這次的金額');
       m.amount = v;
-      await recordEntry(m);
-      await refresh();
+      const made = await recordEntry(m, { bg: true });
       if (host && host.isConnected) host.close();
+      if (!made.pending) await refresh();
     } } });
   return dlg;
 }

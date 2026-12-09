@@ -24,7 +24,7 @@ function openQuickAdd({ type = 'expense', category = '', date = '', seed = null,
   draw();
   const title = given || `${date ? date.slice(5).replace('-', '/') + ' ' : ''}記一筆${category ? '：' + category : ''}`;
   openDialog({ title, wide: true, body: holder,
-    primary: { label: '記下', run: async () => { const acctId = m.account_id; const made = await recordEntry(m); S.entry.account_id = acctId; if (onSaved) { try { await onSaved(m, made); } catch (e) { fail(e); } } await refresh(); } } });
+    primary: { label: '記下', run: async () => { const acctId = m.account_id; const made = await recordEntry(m, { bg: !onSaved }); S.entry.account_id = acctId; if (made.pending) return; if (onSaved) { try { await onSaved(m, made); } catch (e) { fail(e); } } await refresh(); } } });
 }
 
 // ---- the tiles

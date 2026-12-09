@@ -215,6 +215,18 @@ function lsKeep(path, data, rid) {
     lsSave();
   } catch { /* not keepable: simply not kept */ }
 }
+// the same as lsKeep for an answer already in text form (lsWarm): stored as it is
+function lsKeepText(path, b, rid) {
+  try {
+    if (path === '/api/state' || !lsKeepOn(null) || !b || LS_SKIP.test(path) || path.length > 300 || b.length > LS_MAX_ONE) return;
+    if (!lsMap) lsMap = {};
+    const was = lsMap[path];
+    lsMap[path] = { b, t: Date.now(), rid: rid || '', d: lsDay() };
+    if (was && was.b === b && was.rid === (rid || '') && was.d === lsDay()) return;
+    lsDirtyPaths.add(path);
+    lsSave();
+  } catch { /* not keepable: simply not kept */ }
+}
 function lsDrop() { lsMap = null; lsWipe = true; if (lsAway()) lsSave(true); }      // a lock: gone from the phone at once
 // The kept answer for `path` while a page is being drawn from what was kept (a fresh copy each time, pages may change what they get).
 // The entries used are noted (S.lsUsed), so the page can tell afterwards whether all of it is still current.
@@ -305,15 +317,17 @@ async function lsWarmPages(run, rid0, route0) {
       const e = lsMap && lsMap[path];
       if (e && e.rid === S.rid && e.d === lsDay()) continue;          // already current
       if (!(await lsWaitQuiet())) return;
-      if (run !== lsWarmRun || document.visibilityState !== 'visible' || S.route !== route0 || S.rid !== rid0 || !lsKeepOn() || asked >= 40) return;
+      // 1.79.4: never at the same time as the page's own refresh (a 1.5 s freeze on 帳戶 had both: 重新整理、先拿其他頁)
+      for (let w = 0; S.refreshing && w < 60; w += 1) await new Promise((ok) => setTimeout(ok, 500));
+      if (run !== lsWarmRun || document.visibilityState !== 'visible' || S.route !== route0 || S.rid !== rid0 || !lsKeepOn() || asked >= 40 || S.refreshing) return;
       asked += 1;
       try {
-        const r = await fetch(path, { headers: { 'X-Pennyworth': '1' }, cache: 'no-store' });
+        const r = await fetch(path, { headers: { 'X-Pennyworth': '1' }, cache: 'no-store', priority: 'low' });
         if (!r.ok) return;
         const rid = r.headers.get('X-Rev-Id') || '';
-        const data = await r.json();
+        const text = await r.text();                       // 1.79.4: kept as it came: not read into objects and written out again (that was the slow part)
         lsSeeRid(rid);
-        if (rid === rid0) lsKeep(path, data, rid);
+        if (rid === rid0) lsKeepText(path, text, rid);
       } catch { return; }                                  // the connection is weak right now: try again another time
       await new Promise((ok) => setTimeout(ok, 300));
     }

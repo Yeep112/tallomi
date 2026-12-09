@@ -23,6 +23,22 @@ function invMarketOpen(market) {
   return (m >= 21 * 60 + 25 && day >= 1 && day <= 5) || (m <= 5 * 60 + 5 && day >= 2 && day <= 6);      // US regular session, Taipei time (roughly)
 }
 
+// 1.79.3: new prices (or a background update) redraw the page only when nobody is typing in it: a box being typed in (股數, 價格, …) was
+// rebuilt under the finger when the prices came back. The redraw then waits until the box is left (the status line still says what came).
+async function invRepaintFree() {
+  if (!S.invRepaint || currentRoute() !== 'invest') return;
+  const a = document.activeElement;
+  if (a && a.closest && a.closest('#view') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) {
+    if (S.invPaintStatus) S.invPaintStatus();
+    if (!S.invRepaintWait) {
+      S.invRepaintWait = true;
+      a.addEventListener('blur', () => { setTimeout(() => { S.invRepaintWait = false; invRepaintFree(); }, 250); }, { once: true });
+    }
+    return;
+  }
+  await S.invRepaint();
+}
+
 async function invFetch(force) {
   if (S.invFetching) return;
   S.invFetching = true; S.invPaintStatus && S.invPaintStatus();
@@ -31,7 +47,7 @@ async function invFetch(force) {
     if (!r.throttled) S.invResult = { at: Date.now(), ...r, error: null };
   } catch (e) { S.invResult = { at: Date.now(), applied: [], pending: [], failed: [], error: e.message }; }
   finally { S.invFetching = false; S.invLastFetch = Date.now(); }
-  if (currentRoute() === 'invest' && S.invRepaint) await S.invRepaint();
+  if (currentRoute() === 'invest' && S.invRepaint) await (force ? S.invRepaint() : invRepaintFree());
 }
 
 async function invWatch() {
@@ -46,7 +62,7 @@ async function invWatch() {
       if (!S.invAutoAt || Date.now() - S.invAutoAt >= 20000) {
         const prev = S.invAuto || {};
         S.invAuto = await api('GET', '/api/invest/auto'); S.invAutoAt = Date.now();
-        if (S.invAuto.last_ok !== prev.last_ok && S.invRepaint && currentRoute() === 'invest') await S.invRepaint();
+        if (S.invAuto.last_ok !== prev.last_ok && S.invRepaint && currentRoute() === 'invest') await invRepaintFree();
         else if (S.invPaintStatus && prev.state !== S.invAuto.state) S.invPaintStatus();
       }
       await new Promise((r) => setTimeout(r, 5000));

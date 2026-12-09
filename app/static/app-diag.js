@@ -1,6 +1,7 @@
 /* Tallomi — 診斷紀錄 (1.66.0). A short note, kept on this device only, of the things that go wrong or run slowly: a script error, a page that was cut off
    while it was on the screen (a crash, or the phone running out of memory), a freeze of half a second or more, a slow start.
-   It is read in 設定 → 診斷紀錄 and copied by hand if wanted. Nothing is sent anywhere, and no amount, note or account is ever read for it:
+   It is read in 設定 → 診斷紀錄 and copied by hand if wanted. 1.79.3: a phone also sends it to its own computer (nowhere else), where receiving an
+   update lists it. No amount, note or account is ever read for it:
    only the error's own text, the file and line, the page, and timings. Loaded first (not deferred) so that errors of the other files are caught too. */
 'use strict';
 (() => {
@@ -83,7 +84,28 @@
     }
   }, true);
 
+  // 1.79.3: a phone sends its notes to the computer it uses (only to that computer: freezes, slow starts, cut-offs, errors, with their page
+  // and timings; never an amount, a note or a name), quietly, now and then; receive_update lists them, so no screenshot is needed.
+  const SENT = 'pw_diag_sent';
+  const send = () => {
+    try {
+      if (window.PW_PHONE || document.visibilityState !== 'visible' || navigator.onLine === false) return;
+      if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;                // the computer's own window: nothing to send
+      if (typeof LOC === 'object' && LOC && LOC.mode && LOC.mode !== 'pc') return;               // working from the phone's copy: the computer is away
+      const after = Number(localStorage.getItem(SENT)) || 0;
+      const fresh = read().filter((e) => e && e.at > after && ['freeze', 'slow-start', 'cut-off', 'error', 'jank', 'slow-tap'].includes(e.k));
+      if (!fresh.length) return;
+      fetch('/api/diag', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Pennyworth': '1' }, priority: 'low',
+        body: JSON.stringify({ ua: navigator.userAgent.slice(0, 160), notes: fresh.slice(-100) }) })
+        .then((r) => { if (r.ok) localStorage.setItem(SENT, String(Math.max(...fresh.map((e) => e.at)))); }).catch(() => {});
+    } catch { /* next time */ }
+  };
+  setTimeout(send, 20000);
+  setInterval(send, 180000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(send, 15000); });
+
   window.pwDiag = {
+    send,
     read, note,
     clear() { try { localStorage.removeItem(KEY); } catch { /* ignore */ } },
     start(ms, why) { if (ms > 3500) note('slow-start', `開啟到看見畫面用了 ${(ms / 1000).toFixed(1)} 秒${why ? `（${why}）` : ''}`); },       // called by app.js once the first page is drawn; 1.72.1: with where the time went

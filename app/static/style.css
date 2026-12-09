@@ -1942,3 +1942,7 @@ img.skin-broken { visibility: hidden; }
   input[type="datetime-local"], input[type="date"], input[type="month"] { min-width: 0; width: 100%; box-sizing: border-box; }
   .cal-nav { flex-wrap: wrap; } .cal-nav .cal-title { min-width: 0; }
 }
+/* 1.79.3 記帳不用等: entries saved without waiting, on their way to the computer */
+.outbox-pill { position: fixed; left: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 60; border: 0; border-radius: 999px; padding: 6px 12px;
+  background: var(--ink, #222); color: #fff; font-size: 13px; font-weight: 600; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
+@media (min-width: 721px) { .outbox-pill { bottom: 18px; left: auto; right: 18px; } }

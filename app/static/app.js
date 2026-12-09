@@ -117,7 +117,12 @@ async function api(method, path, body, isForm) {
   if (method === 'POST' && path === '/api/transactions' && !isForm && body && typeof body === 'object' && typeof outboxKeep === 'function' && !(typeof offlineOn === 'function' && offlineOn())) {
     const entry = outboxKeep({ ...body });                                // written down first (app-extras.js): an entry that was tapped survives the page being closed before the answer comes (a copy: the caller's own object stays as it was, so a second entry made from it is a new one)
     try { const r = await apiRoute(method, path, entry.body, isForm); outboxDone(entry); return r; }
-    catch (e) { outboxDone(entry); throw e; }
+    catch (e) {
+      // 1.79.3 記帳不用等: an entry saved without waiting stays in the list when the computer cannot be reached, and is sent again by itself
+      if (e && e.network && typeof OUTBOX_BG !== 'undefined' && OUTBOX_BG.has(entry.body.client_id)) outboxLive.delete(entry.body.client_id);
+      else outboxDone(entry);
+      throw e;
+    }
   }
   return apiRoute(method, path, body, isForm);
 }
@@ -273,7 +278,7 @@ function openDialog({ title, body, primary, wide, extraFoot, cancelLabel = '取�
     if (!primary) return dlg.close();
     submit.disabled = true; errBox.textContent = '';
     try { const keep = await primary.run(dlg); if (keep !== false) dlg.close(); }
-    catch (err) { errBox.textContent = err.message || String(err); }
+    catch (err) { errBox.textContent = err.message || String(err); try { errBox.scrollIntoView({ block: 'nearest' }); } catch { /* old browser */ } }   // 1.79.2: a long box hid the message below the screen
     finally { submit.disabled = false; }
   });
   dlg.appendChild(form);
@@ -1015,7 +1020,8 @@ function entryBar() {
   wrap.addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
-      await recordEntry(m);
+      const made = await recordEntry(m, { bg: true });
+      if (made.pending) { redraw(); return; }                // 1.79.3: on its way in the background; the form is ready for the next one
       await refresh();
       const f = $('input[name=amount]'); if (f && !onTouch()) f.focus();
     } catch (err) { fail(err); }
@@ -1023,9 +1029,32 @@ function entryBar() {
   return wrap;
 }
 // Save the entry in `m` as a new transaction (shared by the quick-entry bar and the "add" dialogs), then clear what should not carry over.
-async function recordEntry(m) {
+// 1.79.3 記帳不用等: a plain entry (no photos, no template, no repeat) does not keep the form open while a slow or absent connection answers.
+// After 1.2 s, or at once when the computer cannot be reached, the form closes with "同步中": the entry is written down on the phone and sent
+// in the background (again by itself until it arrives: when the connection comes back, when the app is back in front, every 20 s); the
+// entry carries its client_id, so one that did arrive is never recorded twice. A refusal (rare: the form checks first) is said in a message.
+async function recordEntry(m, { bg = false } = {}) {
   const a = acct(m.account_id);
+  const plain = bg && !(m.photos && m.photos.length) && !m.save_tpl && !m.repeat && typeof OUTBOX_BG !== 'undefined' && !(typeof offlineOn === 'function' && offlineOn());
+  if (plain) {
+    const body = { ...payload(m), client_id: newClientId() }, what = `${TYPE_LABEL[m.type]}　${num(Number(String(m.amount).replace(/,/g, '')), a ? a.currency : 'TWD')} ${a ? a.currency : ''}`;
+    OUTBOX_BG.add(body.client_id);
+    const sent = api('POST', '/api/transactions', body);
+    const quick = await Promise.race([sent.then((r) => ({ r }), (err) => ({ err })), new Promise((ok) => setTimeout(() => ok(null), 1200))]);
+    if (quick && quick.r) { OUTBOX_BG.delete(body.client_id); return recordDone(m, a, quick.r); }
+    if (quick && quick.err && !quick.err.network) { OUTBOX_BG.delete(body.client_id); throw quick.err; }
+    // slow, or the computer cannot be reached: closed now, sent in the background
+    outboxPaint();
+    toast(`已記下${what}：同步中，送到電腦後會更新畫面${quick ? '（現在連不上電腦，連上後自動送出）' : ''}`);
+    Object.assign(m, { amount: '', to_amount: '', note: '', category: '', tags: pinnedTags(), time: '', advance: '', counterparty: '', due: '', auto_settle: '', no_budget: false, no_stats: false, save_tpl: false, tpl_ask: false, repeat: false });
+    if (!quick) sent.then((r) => { OUTBOX_BG.delete(body.client_id); outboxPaint(); if (!r || !r.queued) toast(`已送到電腦：${what}`); refresh().catch(() => {}); },
+      (err) => { if (!err || !err.network) { OUTBOX_BG.delete(body.client_id); outboxPaint(); toast(`這筆沒有記成（${what}）：${(err && err.message) || err}`, true); } else outboxPaint(); });
+    return { pending: true };
+  }
   const made = await api('POST', '/api/transactions', payload(m));
+  return recordDone(m, a, made);
+}
+async function recordDone(m, a, made) {
   let lost = 0;
   if (made.queued) { toast('電腦連不上：這筆已先存在手機，電腦回來後自動補送'); if (m.photos && m.photos.length) toast('照片離線時存不了；補送後到編輯再加', true); }
   else if (m.photos && m.photos.length) lost = await uploadPhotos(made.id, m);
@@ -2544,7 +2573,7 @@ async function freshenRemote(at) {
   if ((remote || offlineOn() || locOn()) && 'serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
     navigator.serviceWorker.register('/sw.js')
       .then(() => navigator.serviceWorker.ready)
-      .then((reg) => { if (reg.active) reg.active.postMessage({ type: 'remote-page', on: remote && !phone && !offlineOn() && !locOn() }); })      // 1.72.7: keep the page itself on a phone on the computer (sw.js)
+      .then((reg) => { if (reg.active) reg.active.postMessage({ type: 'remote-page', on: remote && !phone && !offlineOn() }); })      // 1.72.7: keep the page itself on a phone on the computer (sw.js); 1.79.4: with 電腦沒開也能用 too (it waited up to 3 s for the computer: 開啟 5 秒、載入網頁 4.4 秒)
       .catch(() => {});
   }
   watchTables();

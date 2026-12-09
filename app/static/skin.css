@@ -409,6 +409,19 @@ html[data-skin="classic"][data-cards] #skin-art.place-background::after { backgr
 dialog.skin-pickdlg { width: min(820px, calc(100vw - 32px)); }
 .skin-pickbox { display: grid; gap: 10px; min-width: 0; }
 .skin-pickbox > .row-inline { flex-wrap: wrap; gap: 8px; align-items: center; }
+/* 1.79.2: the name box first, the groups already made as buttons; on a phone the pictures box leaves room for the buttons below it */
+.skin-gname { margin: 0; }
+.skin-gquick { display: flex; flex-wrap: wrap; gap: 6px; }
+.skin-gquick .btn { min-height: 32px; padding: 4px 12px; }
+.skin-gname-msg:empty { display: none; }
+/* the pictures box takes what is left of the screen, so the name box, the buttons and any message stay in sight */
+dialog.skin-pickdlg[open] { display: flex; flex-direction: column; }
+dialog.skin-pickdlg[open] > form { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+dialog.skin-pickdlg[open] > form > .dlg-head, dialog.skin-pickdlg[open] > form > .dlg-foot { flex: 0 0 auto; }
+dialog.skin-pickdlg[open] > form > .dlg-body { flex: 1 1 auto; min-height: 0; max-height: none; display: flex; flex-direction: column; }
+dialog.skin-pickdlg .skin-pickbox { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+dialog.skin-pickdlg .skin-pickbox > * { flex: 0 0 auto; }
+dialog.skin-pickdlg .skin-pickbox > .skin-pickgrid { flex: 1 1 auto; min-height: 170px; max-height: none; align-content: start; }
 .skin-pickgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; max-height: min(56vh, 520px); overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
 .skin-pick { position: relative; display: grid; gap: 3px; padding: 4px; border-radius: 12px; border: 2px solid var(--line-2); background: var(--surface); cursor: pointer; font-size: 11.5px; color: var(--ink-2); }
 .skin-pick img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; opacity: .45; filter: grayscale(.6); }
@@ -522,5 +535,53 @@ video.skin-avatar { display: block; background: var(--surface-2, #eee); cursor: 
   .skv-vbar { grid-template-columns: auto 1fr auto; } .skv-time { grid-column: 1 / -1; grid-row: 2; text-align: center; }
 }
 /* the dialog that makes a video small, and a video's own page */
-.skv-prep-vid, .ske-motion { display: block; width: min(100%, 320px); aspect-ratio: 1; object-fit: cover; margin: 0 auto; border-radius: 16px; background: #000; }
+.ske-motion { display: block; width: min(100%, 320px); aspect-ratio: 1; object-fit: cover; margin: 0 auto; border-radius: 16px; background: #000; }
+/* 1.79.1 裁切位置: the square is the avatar; drag the video inside it (the ring shows the round avatar), zoom with the slider */
+.skv-crop { position: relative; width: min(100%, 300px); aspect-ratio: 1; margin: 0 auto; overflow: hidden; border-radius: 16px; background: #000;
+  touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.skv-crop:active { cursor: grabbing; }
+.skv-crop-vid { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; }
+.skv-crop-ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0, 0, 0, .38); outline: 2px solid rgba(255, 255, 255, .85); outline-offset: -2px; pointer-events: none; }
+.skv-zoom { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; width: min(100%, 300px); margin: 0 auto; font-size: 13px; color: var(--ink-2); }
+.skv-zoom input { width: 100%; min-width: 0; }
+.skv-prep-warn { color: #8a4b00; font-weight: 600; }
 .skv-prep-prog { font-weight: 600; color: var(--ink); min-height: 1.4em; }
+
+/* 1.79.2 一次轉很多支影片 */
+.skv-batch-list { display: grid; gap: 8px; max-height: min(52vh, 460px); overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.skv-batch-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px; border-radius: 12px; background: var(--surface-2, rgba(0, 0, 0, .04)); }
+.skv-batch-row.is-skip { opacity: .55; }
+.skv-batch-row.is-done .skv-batch-st { color: var(--pos, #0B5A33); font-weight: 600; }
+.skv-batch-sq { position: relative; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; background: #000; }
+.skv-batch-thumb { width: 64px; height: 64px; display: block; }
+.skv-batch-sq .skv-crop-ring { border-radius: 50%; }
+.skv-batch-txt { display: grid; gap: 2px; min-width: 0; }
+.skv-batch-txt b { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skv-batch-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.skv-batch-acts .btn { min-height: 34px; padding: 4px 10px; }
+.skv-batch-work { display: none; width: 88px; height: 88px; object-fit: cover; border-radius: 12px; background: #000; margin: 0 auto; pointer-events: none; }
+.skv-batch.is-running .skv-batch-work { display: block; }   /* (visible while it plays: a phone may stop drawing a video it does not show) */
+@media (max-width: 720px) { .skv-batch-list { max-height: calc(100dvh - 430px); min-height: 150px; } .skv-batch-row { grid-template-columns: 56px minmax(0, 1fr) auto; } .skv-batch-sq, .skv-batch-thumb { width: 56px; height: 56px; } }
+/* 1.79.2: the square being recorded is on the page while it is made (some phones record nothing from a canvas that is not shown) */
+.skv-rec-row { display: flex; gap: 10px; align-items: center; }
+.skv-rec-host:empty { display: none; }
+.skv-rec-out { width: 64px; height: 64px; border-radius: 50%; flex: 0 0 auto; display: block; background: #000; }
+.skv-rec-out.is-floating { position: fixed; right: 12px; bottom: 12px; z-index: 2147483000; pointer-events: none; }
+.skv-batch-now { display: flex; gap: 10px; justify-content: center; align-items: center; }
+.skv-vid-msg { margin: 0; color: #8a4b00; font-weight: 600; text-align: center; }
+/* 1.79.3: today's pictures and videos on the phone */
+.skin-kept { margin: 2px 0 4px; }
+.skin-kept.is-done { color: var(--pos, #0B5A33); font-weight: 600; }
+/* 1.79.4 頭像位置: 右上角 */
+.skin-avatar.pos-right { order: 99; margin-left: auto; }
+.page-head:has(> .skin-avatar.pos-right) > h1 { margin-right: 0; }
+/* 1.79.4 背景位置: dragging the photo on the page */
+.skin-drag-layer { position: fixed; inset: 0; z-index: 2147482000; cursor: grab; touch-action: none; background: rgba(255, 255, 255, .02); }
+.skin-drag-layer:active { cursor: grabbing; }
+.skin-drag-bar { position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 2147482001; display: flex; flex-wrap: wrap; gap: 8px 12px;
+  align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 16px; background: var(--surface, #fff); color: var(--ink, #222);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .22); font-size: 14px; font-weight: 600; }
+html.skin-dragging .app { pointer-events: none; }
+@media (min-width: 721px) { .skin-drag-bar { left: 50%; right: auto; transform: translateX(-50%); width: min(620px, calc(100vw - 32px)); } }
+/* 1.79.4 免責聲明 */
+.skin-disclaimer { margin: 4px 0 0; font-size: 12px; opacity: .85; }

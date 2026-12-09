@@ -239,10 +239,26 @@ async function loadAutostart(box) {
 // A refusal (an amount of 0, a missing account...) or a computer that cannot be reached is answered to the person as before and the entry is not kept:
 // they know it was not recorded, so nothing may appear later on its own.
 const OUTBOX = 'pw_outbox', outboxLive = new Set();
+const OUTBOX_BG = new Set();                                  // 1.79.3: entries saved without waiting (recordEntry): kept and sent again until they arrive
 function outboxList() {
   try { const v = JSON.parse(localStorage.getItem(OUTBOX) || '[]'); return Array.isArray(v) ? v.filter((e) => e && e.body && e.body.client_id && Date.now() - (e.at || 0) < 7 * 86400000) : []; } catch { return []; }
 }
-function outboxSave(list) { try { if (list.length) localStorage.setItem(OUTBOX, JSON.stringify(list.slice(-50))); else localStorage.removeItem(OUTBOX); } catch { /* storage full or blocked: the entry is still sent, just not kept */ } }
+function outboxSave(list) { try { if (list.length) localStorage.setItem(OUTBOX, JSON.stringify(list.slice(-50))); else localStorage.removeItem(OUTBOX); } catch { /* storage full or blocked: the entry is still sent, just not kept */ } outboxPaint(); }
+// 1.79.3: "同步中 2 筆" at the bottom of the screen while entries saved without waiting are on their way (tap: send now)
+function outboxPaint() {
+  const waiting = outboxList().filter((e) => OUTBOX_BG.has(e.body.client_id) || !outboxLive.has(e.body.client_id)).length;
+  let pill = document.getElementById('outbox-pill');
+  if (!waiting) { if (pill) pill.remove(); return; }
+  if (!pill) {
+    pill = h('button', { type: 'button', id: 'outbox-pill', class: 'outbox-pill', onclick: () => { toast('這些記帳已存在手機，正在送到電腦；連上後會自動送出。'); outboxFlush().catch(() => {}); } });
+    document.body.appendChild(pill);
+  }
+  pill.textContent = `⟳ 同步中 ${waiting} 筆`;
+}
+function outboxRetry() { if (document.visibilityState === 'visible' && navigator.onLine !== false && outboxList().some((e) => !outboxLive.has(e.body.client_id))) outboxFlush().catch(() => {}); }
+window.addEventListener('online', () => setTimeout(outboxRetry, 1500));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(outboxRetry, 2000); });
+setInterval(outboxRetry, 20000);
 function outboxKeep(body) {
   if (!body.client_id) body.client_id = newClientId();
   if (!body.time) body.time = nowLocal().slice(0, 16);                           // the moment it was tapped, not the moment it arrives
@@ -257,10 +273,11 @@ async function outboxFlush() {
   let n = 0;
   for (const e of left) {
     outboxLive.add(e.body.client_id);
-    try { const r = await apiRoute('POST', '/api/transactions', e.body); if (!r || !r.duplicate) n += 1; outboxDone(e); }
-    catch (err) { outboxLive.delete(e.body.client_id); if (err && err.network) break; outboxDone(e); }
+    try { const r = await apiRoute('POST', '/api/transactions', e.body); if (!r || !r.duplicate) n += 1; OUTBOX_BG.delete(e.body.client_id); outboxDone(e); }
+    catch (err) { outboxLive.delete(e.body.client_id); if (err && err.network) break; OUTBOX_BG.delete(e.body.client_id); outboxDone(e); toast(`有一筆同步中的記帳沒有記成：${(err && err.message) || err}`, true); }
   }
-  if (n) { toast(`補記了 ${n} 筆上次沒送出的記帳`); try { await refresh(); } catch { /* the next action says what is wrong */ } }
+  outboxPaint();
+  if (n) { toast(`同步完成：補記了 ${n} 筆還沒送到電腦的記帳`); try { await refresh(); } catch { /* the next action says what is wrong */ } }
 }
 
 // ------------------------------------------------------------------ 1.77.1 — a report slice's entries
