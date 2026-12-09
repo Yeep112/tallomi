@@ -593,3 +593,27 @@ html.skin-dragging .app { pointer-events: none; }
 .skv-avc-vid { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
 .skv-avc-vid.cropped { transform: var(--cr-t); clip-path: var(--cr-c); }
 .page-head:has(> .skin-avatar.cropped) { overflow-x: clip; }   /* (the enlarged player never makes the page scroll sideways) */
+/* 1.79.9 到背景繼續: the small box that shows a video being made while the app is used */
+.skin-conv { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 70; display: flex; align-items: center; gap: 10px;
+  width: min(92vw, 420px); padding: 8px 10px; border-radius: 16px; background: var(--paper, #fff); color: var(--ink, #222); box-shadow: 0 6px 22px rgba(0, 0, 0, .22); font-size: 13px; }
+@media (min-width: 721px) { .skin-conv { left: auto; right: 18px; transform: none; bottom: 64px; } }
+.skin-conv-media { display: flex; gap: 6px; flex: 0 0 auto; }
+.skin-conv-media:empty { display: none; }
+.skin-conv-media > * { width: 44px !important; height: 44px !important; flex: 0 0 auto; }
+.skin-conv-media video, .skin-conv-media canvas { position: static !important; transform: none !important; object-fit: cover; border-radius: 10px; display: block; background: #000; }
+.skin-conv-media .skv-rec-host { display: flex; }
+.skin-conv-media .skv-rec-out { width: 44px; height: 44px; }
+.skin-conv-txt { flex: 1 1 auto; min-width: 0; }
+.skin-conv-txt .skv-prep-prog { margin: 0; }
+.skin-conv.is-done { background: var(--primary, #333); color: var(--on-primary, #fff); }
+.skin-conv-stop { flex: 0 0 auto; }
+/* 1.79.9 透明的地方 */
+.skv-gifbg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 14px; }
+.skv-gifbg[hidden] { display: none; }
+.skv-gifbg-opt { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.skv-gifbg-sw { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .25); display: inline-block; }
+.skv-gifbg-sw.is-white { background: #fff; }
+.skv-gifbg-sw.is-black { background: #000; }
+.skv-gifbg-sw.is-theme { background: var(--brass, #C9A8E8); }
+.skin-conv-media .skv-batch-work { display: block; margin: 0; }
+.skin-conv-media video:not([src]) { display: none; }

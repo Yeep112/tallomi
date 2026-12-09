@@ -1143,9 +1143,15 @@ const skinVideoKnown = (sk, src) => (src && ((sk && sk.images) || []).find((im) 
 // then 轉成頭像影片
 function skinVideoPrepare(file, opts = {}) {      // 1.79.2: opts.only = just choose the square and the start (for one video of a batch), nothing is made
   return new Promise((resolve) => {
-    const url = URL.createObjectURL(file);
-    const v = h('video', { class: 'skv-crop-vid', src: url, playsinline: '', 'webkit-playsinline': '', muted: '', preload: 'auto', loop: '' });
+    const gifIn = skinIsGif(file);                           // 1.79.8: a GIF is read here into a canvas that acts like the video
+    const url = gifIn ? null : URL.createObjectURL(file);
+    const v = gifIn ? skinGifClip(file) : h('video', { class: 'skv-crop-vid', src: url, playsinline: '', 'webkit-playsinline': '', muted: '', preload: 'auto', loop: '' });
     v.muted = true; v.playsInline = true;
+    if (gifIn) v.bg = opts.bg || skinGifBgPick();
+    // 1.79.9 透明的地方: shown only for a GIF with see-through parts
+    const bgRow = h('div', { class: 'skv-gifbg', role: 'radiogroup', 'aria-label': '透明的地方', hidden: true }, h('span', null, '透明的地方'),
+      ...SKIN_GIF_BGS.map(([k, label]) => h('label', { class: 'skv-gifbg-opt' }, h('input', { type: 'radio', name: 'skin-gif-bg', value: k, checked: gifIn && v.bg === k,
+        onchange: () => { v.bg = k; lsSet('pw_gif_bg', k); } }), h('i', { class: `skv-gifbg-sw is-${k}`, 'aria-hidden': 'true' }), h('span', null, label))));
     // 1.79.1 裁切位置: the square shows what the avatar will be; drag the video inside it, zoom in with the slider
     const crop = { fx: 0.5, fy: 0.5, zoom: 1, ...(opts.crop || {}) };
     const box = h('div', { class: 'skv-crop no-sheet-swipe', role: 'img', 'aria-label': '頭像的範圍：拖曳影片調整，臉放在中間' }, v, h('span', { class: 'skv-crop-ring', 'aria-hidden': 'true' }));
@@ -1171,7 +1177,7 @@ function skinVideoPrepare(file, opts = {}) {      // 1.79.2: opts.only = just ch
     const end = () => { drag = null; };
     box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
     zoomIn.addEventListener('input', () => { crop.zoom = Number(zoomIn.value) / 100; place(); });
-    const info = h('p', { class: 'hint' }, '讀取影片中…');
+    const info = h('p', { class: 'hint' }, gifIn ? '讀取動圖中…' : '讀取影片中…');
     const startIn = h('input', { type: 'range', name: 'skin-vid-start', min: 0, max: 0, step: 0.1, value: 0, 'aria-label': '從第幾秒開始' });
     const startOut = h('span', { class: 'muted' }, '從 0.0 秒開始');
     const startRow = h('label', { class: 'field', hidden: true }, h('span', null, '用哪 10 秒　', startOut), startIn);
@@ -1180,12 +1186,17 @@ function skinVideoPrepare(file, opts = {}) {      // 1.79.2: opts.only = just ch
     const recHost = h('div', { class: 'skv-rec-host' });
     const fmtNote = h('p', { class: 'hint skv-prep-warn', hidden: true });
     const paintFmt = () => {
-      const f = skinVideoFormat(sound.checked);
-      fmtNote.hidden = !!(f && (f.audio || !sound.checked));
+      const f = skinVideoFormat(sound.checked && !gifIn);
+      fmtNote.hidden = !!(f && (f.audio || !sound.checked || gifIn));
       fmtNote.textContent = !f ? SKIN_NO_MP4 : '這個瀏覽器存不了聲音，影片會沒有聲音（用手機上傳就有）。';
     };
     sound.addEventListener('change', paintFmt);
-    let len = 10, done = false;
+    let len = 10, done = false, bg = false, finishBg = null;
+    // 1.79.9 到背景繼續: the dialog goes away and the making goes on in a small box at the bottom (the video and the square being recorded
+    // move there in one step, so they keep playing); the app can be used meanwhile, only not left
+    const toBg = h('button', { type: 'button', class: 'btn', hidden: true, onclick: () => {
+      bg = true; finishBg = skinToBackground({ media: [gifIn ? null : v, recHost], prog }); dlg.close();
+    } }, '到背景繼續');
     // (a video recorded in a browser often says its length is "unknown" until it has been read to the end: ask for the end once)
     const knowLength = () => new Promise((ok) => {
       if (Number.isFinite(v.duration)) return ok();
@@ -1202,31 +1213,58 @@ function skinVideoPrepare(file, opts = {}) {      // 1.79.2: opts.only = just ch
       startIn.max = String(Math.max(0, Math.floor((d - len) * 10) / 10));
       startRow.hidden = !(d > 10.05);
       if (opts.start) { startIn.value = String(Math.min(Number(startIn.max), opts.start)); startOut.textContent = `從 ${Number(startIn.value).toFixed(1)} 秒開始`; v.currentTime = Number(startIn.value); }
-      info.textContent = `${d.toFixed(1)} 秒、${v.videoWidth}×${v.videoHeight}。拖曳影片把臉放在圈圈中間，滑桿可以放大；會縮成頭像大小（約 320 px）${d > 10.05 ? '；頭像最多 10 秒，選要從第幾秒開始' : ''}。`;
+      if (gifIn) bgRow.hidden = !v.hasAlpha;
+      info.textContent = `${d.toFixed(1)} 秒、${v.srcW || v.videoWidth}×${v.srcH || v.videoHeight}。拖曳影片把臉放在圈圈中間，滑桿可以放大；會縮成頭像大小（約 320 px）${d > 10.05 ? '；頭像最多 10 秒，選要從第幾秒開始' : ''}。`;
       place(); v.play().catch(() => {});
     });
-    v.addEventListener('error', () => { info.textContent = SKIN_NO_READ; });
+    v.addEventListener('error', () => { info.textContent = gifIn ? '這個動圖讀不出來（檔案可能壞了），換一個試試。' : SKIN_NO_READ; });
     startIn.addEventListener('input', () => { v.currentTime = Number(startIn.value); startOut.textContent = `從 ${Number(startIn.value).toFixed(1)} 秒開始`; });
     paintFmt();
     const dlg = openDialog({
-      title: `頭像影片：${file.name}`,
+      title: `${gifIn ? '動圖轉頭像影片' : '頭像影片'}：${file.name}`,
       body: h('div', { class: 'rows skv-prep' }, box,
-        h('label', { class: 'skv-zoom' }, h('span', null, '放大'), zoomIn), info, startRow,
+        h('label', { class: 'skv-zoom' }, h('span', null, '放大'), zoomIn), info, startRow, gifIn ? bgRow : null,
         opts.only ? null : h('p', { class: 'hint skin-disclaimer' }, SKIN_DISCLAIMER_SHORT),
-        opts.only ? null : h('label', { class: 'row-inline' }, sound, h('span', null, '保留聲音（頭像本身一律無聲，只在點開放大看時播）')), opts.only ? null : fmtNote, h('div', { class: 'skv-rec-row' }, recHost, prog)),
-      primary: opts.only ? { label: '好', run: async () => { done = true; resolve({ crop: { ...crop }, start: Number(startIn.value) }); } } : { label: '轉成頭像影片', run: async () => {
+        opts.only || gifIn ? null : h('label', { class: 'row-inline' }, sound, h('span', null, '保留聲音（頭像本身一律無聲，只在點開放大看時播）')), opts.only ? null : fmtNote, h('div', { class: 'skv-rec-row' }, recHost, prog)),
+      extraFoot: opts.only ? null : toBg,
+      primary: opts.only ? { label: '好', run: async () => { done = true; resolve({ crop: { ...crop }, start: Number(startIn.value), bg: gifIn ? v.bg : undefined }); } } : { label: '轉成頭像影片', run: async () => {
         if (!skinVideoFormat(false)) throw new Error(SKIN_NO_MP4);
         if (!v.videoWidth) throw new Error(SKIN_NO_READ);
         v.pause(); v.loop = false; v.currentTime = Number(startIn.value);
         const awake = skinAwake();
+        toBg.hidden = false;
         try {
-          const r = await skinVideoEncode(v, Number(startIn.value), len, sound.checked, crop, (t) => { prog.textContent = `轉檔中 ${t.toFixed(1)}／${len.toFixed(1)} 秒…（請停在這個畫面）`; }, recHost);
+          const r = await skinVideoEncode(v, Number(startIn.value), len, sound.checked && !gifIn, crop, (t) => { prog.textContent = `轉檔中 ${t.toFixed(1)}／${len.toFixed(1)} 秒…${bg ? '' : '（請停在這個畫面，或按「到背景繼續」）'}`; }, recHost);
           done = true; resolve(r);
-        } finally { awake(); }
+          if (bg) { finishBg('轉好了，正在上傳'); tidy(); }
+        } catch (err) {
+          if (!bg) throw err;
+          finishBg(`沒轉成：${err.message || err}`); tidy(); done = true; resolve(null);
+        } finally { awake(); toBg.hidden = true; }
       } },
     });
-    dlg.addEventListener('close', () => { v.pause(); skinAudioDone(v); URL.revokeObjectURL(url); if (!done) resolve(null); });
+    const tidy = () => { v.pause(); skinAudioDone(v); if (url) URL.revokeObjectURL(url); };
+    dlg.addEventListener('close', () => { if (bg && !done) return; tidy(); if (!done) resolve(null); });
   });
+}
+// 1.79.9 到背景繼續: the small box at the bottom of the screen that shows what is being made (the playing video, the square being
+// recorded, the progress) while the app is used; a batch can be stopped from it (what is done is kept). Returns finish(message).
+function skinToBackground({ media, prog, stop }) {
+  let el = document.getElementById('skin-conv');
+  if (!el) {
+    el = h('div', { class: 'skin-conv', id: 'skin-conv', role: 'status', 'aria-live': 'polite' }, h('div', { class: 'skin-conv-media' }), h('div', { class: 'skin-conv-txt' }),
+      h('button', { type: 'button', class: 'btn sm ghost skin-conv-stop' }, '停止'));
+    document.body.appendChild(el);
+  }
+  const box = el.querySelector('.skin-conv-media'), txt = el.querySelector('.skin-conv-txt'), st = el.querySelector('.skin-conv-stop');
+  box.replaceChildren(...media.filter(Boolean)); txt.replaceChildren(prog);
+  st.hidden = !stop; st.disabled = false; st.textContent = '停止';
+  st.onclick = stop ? () => { stop(); st.disabled = true; st.textContent = '轉完這支就停'; } : null;
+  el.classList.remove('is-done');
+  return (msg) => {
+    box.replaceChildren(); prog.textContent = msg; st.hidden = true; el.classList.add('is-done');
+    setTimeout(() => { if (txt.firstChild === prog && el.classList.contains('is-done')) el.remove(); }, 4000);
+  };
 }
 // 1.79.2 一次轉很多支影片: one dialog for every video chosen. Each row shows what its avatar will be (the square, the circle that shows);
 // 調整 opens the one-video dialog to move the square or choose the 10 seconds. One tap makes them all, one after another, with one <video>
@@ -1235,7 +1273,7 @@ function skinVideoPrepare(file, opts = {}) {      // 1.79.2: opts.only = just ch
 function skinVideoBatch(files, upload) {
   return new Promise((resolve) => {
     const out = { added: 0, failed: [], skipped: [] };
-    const items = files.map((f) => ({ f, url: URL.createObjectURL(f), crop: { fx: 0.5, fy: 0.5, zoom: 1 }, start: 0, len: 10, dur: 0, ok: null, src: null, known: null, state: 'wait' }));
+    const items = files.map((f) => ({ f, gif: skinIsGif(f), url: URL.createObjectURL(f), crop: { fx: 0.5, fy: 0.5, zoom: 1 }, start: 0, len: 10, dur: 0, ok: null, src: null, known: null, state: 'wait' }));
     const sound = h('input', { type: 'checkbox', name: 'skin-vid-sound', checked: true });
     const fmtNote = h('p', { class: 'hint skv-prep-warn', hidden: true });
     const paintFmt = () => { const f = skinVideoFormat(sound.checked); fmtNote.hidden = !!(f && (f.audio || !sound.checked)); fmtNote.textContent = !f ? SKIN_NO_MP4 : '這個瀏覽器存不了聲音，影片會沒有聲音（用手機上傳就有）。'; };
@@ -1245,7 +1283,10 @@ function skinVideoBatch(files, upload) {
     const work = h('video', { class: 'skv-batch-work', playsinline: '', 'webkit-playsinline': '', preload: 'auto', 'aria-hidden': 'true' });
     const recHost = h('div', { class: 'skv-rec-host' });
     work.playsInline = true;
-    let running = false, stopped = false, dlg = null;
+    let running = false, stopped = false, stopAfter = false, dlg = null, bgMode = false, finishBg = null;
+    const toBg = h('button', { type: 'button', class: 'btn', hidden: true, onclick: () => {
+      bgMode = true; finishBg = skinToBackground({ media: [work, recHost], prog, stop: () => { stopAfter = true; } }); dlg.close();
+    } }, '到背景繼續');
     const todo = () => items.filter((it) => it.ok && it.state !== 'gone' && (!it.known || it.force) && it.state !== 'done');
     const paintCount = () => { const n = todo().length; dlg.querySelector('button[type=submit]').textContent = n ? `全部轉成頭像影片（${n} 支）` : '全部轉成頭像影片'; };
     // the small square of one row: the frame at about half a second, cut the way the avatar will be
@@ -1266,7 +1307,7 @@ function skinVideoBatch(files, upload) {
       const again = h('button', { type: 'button', class: 'btn sm', hidden: true }, '照樣轉');
       const row = h('div', { class: 'skv-batch-row' }, thumbOf(it), h('div', { class: 'skv-batch-txt' }, h('b', null, it.f.name), st), h('div', { class: 'skv-batch-acts' }, again, adj, del));
       it.paint = () => {
-        const txt = { wait: '讀取中…', bad: SKIN_NO_READ.split('。')[0] + '。', ready: `${it.dur.toFixed(1)} 秒${it.dur > 10.05 ? `（用 ${it.start.toFixed(1)}–${(it.start + it.len).toFixed(1)} 秒）` : ''}`,
+        const txt = { wait: '讀取中…', bad: it.gif ? '這個動圖讀不出來。' : SKIN_NO_READ.split('。')[0] + '。', ready: `${it.dur.toFixed(1)} 秒${it.dur > 10.05 ? `（用 ${it.start.toFixed(1)}–${(it.start + it.len).toFixed(1)} 秒）` : ''}`,
           now: '轉檔中…', done: '已上傳 ✓', fail: `沒轉成：${it.err || ''}`, gone: '' }[it.state];
         st.textContent = it.known && !it.force && it.state === 'ready' ? `已經上傳過（「${it.known.name}」），會略過` : txt;
         row.classList.toggle('is-skip', !!(it.known && !it.force) || it.state === 'bad');
@@ -1279,9 +1320,10 @@ function skinVideoBatch(files, upload) {
       again.onclick = () => { it.force = true; it.paint(); };
       del.onclick = () => { it.state = 'gone'; it.paint(); };
       adj.onclick = async () => {
-        const r = await skinVideoPrepare(it.f, { only: true, crop: it.crop, start: it.start });
+        const r = await skinVideoPrepare(it.f, { only: true, crop: it.crop, start: it.start, bg: it.clip ? it.clip.bg : undefined });
         if (!r) return;
-        it.crop = r.crop; it.start = r.start; it.paint();
+        it.crop = r.crop; it.start = r.start; if (it.clip && r.bg) it.clip.bg = r.bg; it.paint();
+        if (it.clip) { it.clip.currentTime = it.start + Math.min(0.5, it.len / 3); drawThumb(it, it.clip); return; }
         const vid = h('video', { src: it.url, muted: '', playsinline: '', preload: 'auto' }); vid.muted = true;
         vid.addEventListener('loadeddata', () => { vid.currentTime = it.start + Math.min(0.5, it.len / 3); }, { once: true });
         vid.addEventListener('seeked', () => { drawThumb(it, vid); vid.removeAttribute('src'); vid.load(); }, { once: true });
@@ -1291,7 +1333,16 @@ function skinVideoBatch(files, upload) {
     items.forEach((it) => list.appendChild(rowOf(it)));
     // read them one at a time (length, size, a frame for the square) with one hidden video, and the file's fingerprint
     const probe = h('video', { muted: '', playsinline: '', preload: 'auto' }); probe.muted = true;
-    const readOne = (it) => new Promise((ok) => {
+    const readGif = async (it) => {                           // 1.79.8: a GIF is read into its own canvas, which it is made from later
+      try {
+        const clip = skinGifClip(it.f); clip.bg = skinGifBgPick(); await clip.ready;
+        it.clip = clip; it.dur = clip.duration; it.len = Math.min(10, it.dur);
+        clip.currentTime = Math.min(0.5, it.len / 3); drawThumb(it, clip);
+        it.ok = true; it.state = 'ready';
+      } catch { it.ok = false; it.state = 'bad'; }
+      it.paint();
+    };
+    const readOne = (it) => (it.gif ? readGif(it) : new Promise((ok) => {
       let over = false;
       const end = (good) => { if (over) return; over = true; it.ok = good; it.state = good ? 'ready' : 'bad'; it.paint(); ok(); };
       const timer = setTimeout(() => end(false), 15000);
@@ -1304,7 +1355,7 @@ function skinVideoBatch(files, upload) {
         probe.currentTime = Math.min(0.5, it.len / 3);
       };
       probe.src = it.url;
-    });
+    }));
     (async () => {
       for (const it of items) {
         if (it.state === 'gone') continue;
@@ -1313,7 +1364,7 @@ function skinVideoBatch(files, upload) {
       }
       probe.removeAttribute('src'); probe.load();
       const first = todo()[0];
-      if (first && !running) work.src = first.url;                // ready for the tap
+      if (first && !first.gif && !running) work.src = first.url;                // ready for the tap
     })();
     const loadInto = (it) => new Promise((ok, bad) => {
       if (work.src === it.url && work.readyState >= 1 && work.videoWidth) return ok();
@@ -1325,32 +1376,32 @@ function skinVideoBatch(files, upload) {
     const seek = (t) => new Promise((ok) => { if (Math.abs(work.currentTime - t) < 0.01) return ok(); work.onseeked = () => ok(); work.currentTime = t; setTimeout(ok, 3000); });
     paintFmt();
     dlg = openDialog({
-      title: `一次轉 ${files.length} 支頭像影片`, wide: true,
+      title: `一次轉 ${files.length} 支頭像影片`, wide: true, extraFoot: toBg,
       body: h('div', { class: 'rows skv-batch' },
-        h('p', { class: 'hint' }, '每支影片會裁成正方形、縮成頭像大小（約 320 px），超過 10 秒的用前 10 秒。圈圈是頭像看得到的地方；臉沒在中間的，按「調整」拖曳到中間。按下面的按鈕就一支接一支轉、轉好就上傳，請停在這個畫面（螢幕會保持亮著）。'),
+        h('p', { class: 'hint' }, '每支影片（動圖 GIF 也一樣）會裁成正方形、縮成頭像大小（約 320 px），超過 10 秒的用前 10 秒。圈圈是頭像看得到的地方；臉沒在中間的，按「調整」拖曳到中間。按下面的按鈕就一支接一支轉、轉好就上傳，請停在這個畫面（螢幕會保持亮著），或按「到背景繼續」先做別的。'),
         list, h('label', { class: 'row-inline' }, sound, h('span', null, '保留聲音（頭像本身一律無聲，只在點開放大看時播）')), h('p', { class: 'hint skin-disclaimer' }, SKIN_DISCLAIMER_SHORT), fmtNote, prog, h('div', { class: 'skv-batch-now' }, work, recHost)),
       cancelLabel: '關閉',
       primary: { label: '全部轉成頭像影片', run: async () => {
         if (!skinVideoFormat(false)) throw new Error(SKIN_NO_MP4);
         const queue = todo();
         if (!queue.length) throw new Error(items.some((it) => it.state === 'wait') ? '影片還在讀取，等一下再按' : '沒有要轉的影片');
-        running = true; items.forEach((it) => it.paint()); dlg.querySelector('.skv-batch').classList.add('is-running');
+        running = true; toBg.hidden = false; items.forEach((it) => it.paint()); dlg.querySelector('.skv-batch').classList.add('is-running');
         // (still inside the tap: the sound connection and a first play, so the phone lets this one element play every video with sound)
         if (sound.checked && skinVideoFormat(true) && skinVideoFormat(true).audio) skinAudioRig(work);
         work.muted = false; const blessed = work.play(); if (blessed && blessed.catch) blessed.catch(() => {});
         const awake = skinAwake();
         try {
           for (const [n, it] of queue.entries()) {
-            if (stopped) break;
+            if (stopped || stopAfter) break;                // (停止 in the small box: the one being made is finished and kept)
             it.state = 'now'; it.paint();
             let hidden = false; const seen = () => { if (document.hidden) hidden = true; };
             document.addEventListener('visibilitychange', seen);
             try {
               let made = null;
               for (let tryNo = 0; tryNo < 2 && !made; tryNo++) {
-                await loadInto(it); work.pause(); await seek(it.start);
+                if (it.gif) { it.clip.pause(); it.clip.currentTime = it.start; } else { await loadInto(it); work.pause(); await seek(it.start); }
                 hidden = document.hidden;
-                const r = await skinVideoEncode(work, it.start, it.len, sound.checked, it.crop, (t) => { prog.textContent = `第 ${n + 1}／${queue.length} 支：轉檔中 ${t.toFixed(1)}／${it.len.toFixed(1)} 秒…（請停在這個畫面）`; }, recHost);
+                const r = await skinVideoEncode(it.gif ? it.clip : work, it.start, it.len, sound.checked && !it.gif, it.crop, (t) => { prog.textContent = `第 ${n + 1}／${queue.length} 支：轉檔中 ${t.toFixed(1)}／${it.len.toFixed(1)} 秒…${bgMode ? '' : '（請停在這個畫面，或按「到背景繼續」）'}`; }, recHost);
                 // the page was left while it played (another app, the screen locked): the video stopped halfway; once back, it is made again
                 if (hidden && r.dur < it.len - 0.3 && tryNo === 0 && !stopped) {
                   prog.textContent = `第 ${n + 1} 支轉到一半離開了這個畫面，回來後會重轉`;
@@ -1366,19 +1417,21 @@ function skinVideoBatch(files, upload) {
             } catch (err) { it.state = 'fail'; it.err = err.message || String(err); out.failed.push(it.f.name); }
             finally { document.removeEventListener('visibilitychange', seen); it.paint(); }
           }
-        } finally { awake(); running = false; work.pause(); items.forEach((it) => it.paint()); dlg.querySelector('.skv-batch').classList.remove('is-running'); }
-        prog.textContent = `完成：上傳 ${out.added} 支${out.failed.length ? `，${out.failed.length} 支沒轉成（看上面的說明）` : ''}`;
+        } finally { awake(); running = false; toBg.hidden = true; work.pause(); items.forEach((it) => it.paint()); dlg.querySelector('.skv-batch').classList.remove('is-running'); }
+        prog.textContent = `完成：上傳 ${out.added} 支${out.failed.length ? `，${out.failed.length} 支沒轉成${bgMode ? '' : '（看上面的說明）'}` : ''}${stopAfter ? '（按了停止）' : ''}`;
+        if (bgMode) { finishBg(prog.textContent); tidy(); return undefined; }
         return out.failed.length ? false : undefined;          // (with a failure the dialog stays, so its reason can be read)
       } },
     });
     dlg.classList.add('skv-batch-dlg');
     paintCount();
-    dlg.addEventListener('close', () => {
-      stopped = true; work.pause(); skinAudioDone(work); work.removeAttribute('src');
-      items.forEach((it) => URL.revokeObjectURL(it.url));
+    const tidy = () => {
+      work.pause(); skinAudioDone(work); work.removeAttribute('src');
+      items.forEach((it) => { URL.revokeObjectURL(it.url); if (it.clip) it.clip.pause(); });
       out.skipped = items.filter((it) => it.known && !it.force && it.state !== 'gone').map((it) => it.known.name);
       resolve(out);
-    });
+    };
+    dlg.addEventListener('close', () => { if (bgMode && running) return; stopped = true; tidy(); });
   });
 }
 // plays the chosen part once in real time and records it, square and small (320 px), with or without its sound. Started from the button
@@ -1482,6 +1535,159 @@ async function skinGifPrepare(file) {
   c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, N, N);
   return { data, poster: c.toDataURL('image/jpeg', 0.85), color: skinColorOf(c) };
 }
+// 1.79.8 動圖轉影片: an animated GIF is turned into a small avatar video like any other video (square, drag, zoom, 10 s at most), so a big
+// GIF (a phone's GIFs are often 5–10 MB) can be used too, and it plays as smoothly as the videos. The GIF is read here, frame by frame
+// (its own timing, its transparent parts on white), into a canvas that behaves like a <video> for the dialog and the recording.
+function skinGifParse(b) {
+  const sig = String.fromCharCode(b[0], b[1], b[2]);
+  if (sig !== 'GIF' || b.length < 13) throw new Error('動圖讀不出來');
+  const u16 = (p) => b[p] | (b[p + 1] << 8);
+  const W = u16(6), H = u16(8), pk = b[10];
+  let p = 13, gct = null;
+  if (pk & 0x80) { const n = 3 << ((pk & 7) + 1); gct = b.subarray(p, p + n); p += n; }
+  const frames = [];
+  let gce = { disp: 0, trans: -1, delay: 0 };
+  const blocks = () => { const parts = []; let n = 0; while (p < b.length) { const s = b[p++]; if (!s) break; parts.push(b.subarray(p, p + s)); n += s; p += s; } return { parts, n }; };
+  while (p < b.length) {
+    const t = b[p++];
+    if (t === 0x3B) break;
+    if (t === 0x21) {
+      const label = b[p++];
+      if (label === 0xF9 && b[p] >= 4) { const f = b[p + 1]; gce = { disp: (f >> 2) & 7, trans: f & 1 ? b[p + 4] : -1, delay: u16(p + 2) }; }
+      blocks();
+      continue;
+    }
+    if (t !== 0x2C) break;                                   // (anything else: the file ends here)
+    const x = u16(p), y = u16(p + 2), w = u16(p + 4), h = u16(p + 6), f = b[p + 8]; p += 9;
+    let pal = gct;
+    if (f & 0x80) { const n = 3 << ((f & 7) + 1); pal = b.subarray(p, p + n); p += n; }
+    const min = b[p++], { parts, n } = blocks();
+    const data = new Uint8Array(n); let o = 0; for (const s of parts) { data.set(s, o); o += s.length; }
+    // (a delay of 0 or 1 hundredth of a second is shown as 0.1 s by every browser)
+    frames.push({ x, y, w, h, inter: !!(f & 0x40), pal, min, data, disp: gce.disp, trans: gce.trans, delay: (gce.delay <= 1 ? 10 : gce.delay) / 100 });
+    gce = { disp: 0, trans: -1, delay: 0 };
+  }
+  if (!W || !H || !frames.length) throw new Error('動圖讀不出來');
+  let t = 0; for (const fr of frames) { fr.at = t; t += fr.delay; }
+  return { w: W, h: H, frames, dur: t };
+}
+function skinGifLzw(min, data, n) {
+  const out = new Uint8Array(n), clear = 1 << min, eoi = clear + 1;
+  const prefix = new Uint16Array(4096), suffix = new Uint8Array(4096), stack = new Uint8Array(4097);
+  for (let i = 0; i < clear; i++) suffix[i] = i;
+  let size = min + 1, next = eoi + 1, old = -1, first = 0, cur = 0, bits = 0, p = 0, o = 0;
+  while (o < n) {
+    while (bits < size) { if (p >= data.length) return out; cur |= data[p++] << bits; bits += 8; }
+    const code = cur & ((1 << size) - 1); cur >>>= size; bits -= size;
+    if (code === clear) { size = min + 1; next = eoi + 1; old = -1; continue; }
+    if (code === eoi) break;
+    if (old === -1) { if (code < clear) { out[o++] = code; old = first = code; } continue; }
+    let top = 0, c = code;
+    if (c >= next) { stack[top++] = first; c = old; }
+    while (c >= clear && top < 4096) { stack[top++] = suffix[c]; c = prefix[c]; }
+    first = c; stack[top++] = c;
+    if (next < 4096) { prefix[next] = old; suffix[next] = first; next += 1; if (next === (1 << size) && size < 12) size += 1; }
+    old = code;
+    while (top && o < n) out[o++] = stack[--top];
+  }
+  return out;
+}
+// 1.79.9: a big GIF is read at most 640 px on its short side (each pixel of the smaller picture takes the GIF pixel under its centre), so
+// the preview of a large phone GIF keeps up; the avatar is 320 px, so it stays sharp up to 2× zoom. Transparent parts: white, black or the
+// app's own colour (SKIN_GIF_BGS), chosen in the dialog and remembered.
+const SKIN_GIF_MAX = 640;
+const SKIN_GIF_BGS = [['white', '白色'], ['black', '黑色'], ['theme', '介面色']];
+const skinGifBgPick = () => { const v = lsGet('pw_gif_bg'); return SKIN_GIF_BGS.some(([k]) => k === v) ? v : 'white'; };
+const skinGifBgColour = (k) => (k === 'black' ? '#000' : k === 'theme' ? (getComputedStyle(document.documentElement).getPropertyValue('--brass').trim() || '#C9A8E8') : '#fff');
+function skinGifClip(file) {
+  const c = document.createElement('canvas');
+  c.className = 'skv-crop-vid skv-gif'; c.setAttribute('aria-hidden', 'true');
+  let gif = null, buf = null, shown = -1, saved = null, now = 0, t0 = 0, playing = false, ended = false, raf = 0, bg = 'white';
+  let OW = 0, OH = 0, sx = null, sy = null, alpha = false;                 // the working size, and for each of its columns / rows the GIF column / row
+  const g = c.getContext('2d'), work = document.createElement('canvas'), wg = work.getContext('2d');
+  const frameAt = (t) => { const fr = gif.frames; let i = 0; while (i + 1 < fr.length && fr[i + 1].at <= t + 1e-6) i += 1; return i; };
+  const span = (map, from, n) => { let a = 0; while (a < map.length && map[a] < from) a += 1; let z = a; while (z < map.length && map[z] < from + n) z += 1; return [a, z]; };
+  const put = (k) => {                                      // draws frame k onto the frames before it (each GIF frame is a patch)
+    const fr = gif.frames[k], px = buf.data;
+    if (fr.disp === 3) saved = new Uint8ClampedArray(px);
+    const idx = skinGifLzw(fr.min, fr.data, fr.w * fr.h), pal = fr.pal;
+    const line = new Int32Array(fr.h);                      // the row of the GIF frame -> where it is in the decoded data
+    if (fr.inter) { let i = 0; for (const [st, step] of [[0, 8], [4, 8], [2, 4], [1, 2]]) for (let r = st; r < fr.h; r += step) line[r] = i++; } else for (let r = 0; r < fr.h; r++) line[r] = r;
+    const [x0, x1] = span(sx, fr.x, fr.w), [y0, y1] = span(sy, fr.y, fr.h);
+    for (let ty = y0; ty < y1; ty++) {
+      const base = line[sy[ty] - fr.y] * fr.w - fr.x;
+      for (let tx = x0; tx < x1; tx++) {
+        const v = idx[base + sx[tx]]; if (v === fr.trans || !pal || v * 3 + 2 >= pal.length) continue;
+        const q = (ty * OW + tx) * 4; px[q] = pal[v * 3]; px[q + 1] = pal[v * 3 + 1]; px[q + 2] = pal[v * 3 + 2]; px[q + 3] = 255;
+      }
+    }
+  };
+  const undo = (k) => {                                     // what frame k leaves behind for the next one
+    const fr = gif.frames[k], px = buf.data;
+    if (fr.disp === 2) { const [x0, x1] = span(sx, fr.x, fr.w), [y0, y1] = span(sy, fr.y, fr.h); for (let y = y0; y < y1; y++) px.fill(0, (y * OW + x0) * 4, (y * OW + x1) * 4); }
+    else if (fr.disp === 3 && saved) px.set(saved);
+  };
+  const paint = () => { wg.putImageData(buf, 0, 0); g.fillStyle = skinGifBgColour(bg); g.fillRect(0, 0, c.width, c.height); g.drawImage(work, 0, 0); };
+  const show = (k) => {
+    if (k === shown) return;
+    if (k < shown || shown < 0) { buf.data.fill(0); shown = -1; saved = null; }
+    for (let i = shown + 1; i <= k; i++) { if (i > 0) undo(i - 1); put(i); }
+    shown = k;
+    paint();
+  };
+  const clock = () => (playing ? Math.min(gif.dur, (performance.now() - t0) / 1000) : now);
+  const loopOn = () => {
+    raf = 0; if (!playing) return;
+    let t = (performance.now() - t0) / 1000;
+    if (t >= gif.dur) {
+      if (c.loop) { t0 += gif.dur * 1000 * Math.floor(t / gif.dur); t = (performance.now() - t0) / 1000; }
+      else { playing = false; ended = true; now = gif.dur; show(gif.frames.length - 1); c.dispatchEvent(new Event('ended')); return; }
+    }
+    show(frameAt(t));
+    raf = requestAnimationFrame(loopOn);
+  };
+  Object.defineProperties(c, {
+    videoWidth: { get: () => OW }, videoHeight: { get: () => OH },
+    srcW: { get: () => (gif ? gif.w : 0) }, srcH: { get: () => (gif ? gif.h : 0) },
+    hasAlpha: { get: () => alpha },                         // (the first picture has see-through parts, or a frame clears what it covered)
+    bg: { get: () => bg, set: (k) => { bg = k; if (gif && shown >= 0) paint(); } },
+    duration: { get: () => (gif ? gif.dur : NaN) }, ended: { get: () => ended }, paused: { get: () => !playing },
+    readyState: { get: () => (gif ? 4 : 0) },
+    currentTime: { get: () => (gif ? clock() : 0), set: (t) => {
+      if (!gif) return; now = Math.max(0, Math.min(gif.dur, Number(t) || 0)); ended = false;
+      if (playing) t0 = performance.now() - now * 1000;
+      show(frameAt(now));
+      setTimeout(() => c.dispatchEvent(new Event('seeked')), 0);
+    } },
+  });
+  c.muted = true; c.loop = true; c.isGif = true;
+  c.play = () => {
+    if (!gif) return Promise.reject(new Error('動圖還沒讀好'));
+    if (ended || now >= gif.dur) now = 0;
+    ended = false;
+    if (!playing) { playing = true; t0 = performance.now() - now * 1000; if (!raf) raf = requestAnimationFrame(loopOn); }
+    return Promise.resolve();
+  };
+  c.pause = () => { if (playing) { now = clock(); playing = false; } if (raf) { cancelAnimationFrame(raf); raf = 0; } };
+  c.load = () => {}; c.removeAttribute = () => {};
+  c.ready = file.arrayBuffer().then((ab) => {
+    gif = skinGifParse(new Uint8Array(ab));
+    const k = Math.min(1, SKIN_GIF_MAX / Math.min(gif.w, gif.h));
+    OW = Math.max(1, Math.round(gif.w * k)); OH = Math.max(1, Math.round(gif.h * k));
+    sx = new Int32Array(OW); sy = new Int32Array(OH);
+    for (let x = 0; x < OW; x++) sx[x] = Math.min(gif.w - 1, Math.floor((x + 0.5) * gif.w / OW));
+    for (let y = 0; y < OH; y++) sy[y] = Math.min(gif.h - 1, Math.floor((y + 0.5) * gif.h / OH));
+    c.width = work.width = OW; c.height = work.height = OH;
+    buf = wg.createImageData(OW, OH);
+    show(0);
+    alpha = gif.frames.some((f) => f.disp === 2); for (let i = 3; !alpha && i < buf.data.length; i += 4) if (buf.data[i] === 0) alpha = true;
+    c.dispatchEvent(new Event('loadedmetadata')); c.dispatchEvent(new Event('loadeddata'));
+    return c;
+  }).catch((e) => { c.dispatchEvent(new Event('error')); throw e; });
+  c.ready.catch(() => {});
+  return c;
+}
+const skinIsGif = (f) => f && (f.type === 'image/gif' || /\.gif$/i.test(f.name || ''));
 // a video's or GIF's own page (from the picture box or the large view): see it, rename it, and its actions (設為頭像, 配色, 刪除)
 function skinMotionEditor(im, { onSaved, actions } = {}) {
   const media = im.kind === 'video'
@@ -1587,11 +1793,14 @@ function skinSettings({ chooseColor } = {}) {
     const label = (t) => { const b = btn(); if (b) { b.textContent = t; b.disabled = !!files.length && !t.startsWith('＋'); } };
     let added = 0, first = null, defaultBefore = sk.image; const newIds = [], same = [], alike = [];
     let alikeAll = null;                                     // 1.79.0: asked once for the whole batch
-    const isVideo = (f) => /^video\//.test(f.type) || /\.(mov|mp4|m4v|webm)$/i.test(f.name);
+    // 1.79.8 動圖轉影片: where this browser can make MP4, a GIF goes the videos' way (made small here, any size); elsewhere it is kept as a GIF
+    const canMp4 = !!skinVideoFormat(false) && !!HTMLCanvasElement.prototype.captureStream;
+    const isVideo = (f) => /^video\//.test(f.type) || /\.(mov|mp4|m4v|webm)$/i.test(f.name) || (canMp4 && skinIsGif(f));
     const addVideo = async (f, v, src) => {
       const r = await api('POST', '/api/skin/images', { name: f.name.replace(/\.[^.]+$/, ''), data: v.data, poster: v.poster, dur: v.dur, audio: v.audio, color: v.color, ph: src || undefined });
       if (skinAway()) { await skinKeepNow(r.image.id, v.data); await skinKeepNow(r.image.poster, v.poster); }
-      sk = { ...sk, images: r.skin.images }; S.st.prefs.skin = sk;            // (a video never becomes the default background)
+      sk = { ...(S.st.prefs.skin || sk), images: r.skin.images }; S.st.prefs.skin = sk;     // (a video never becomes the default background;
+      // 1.79.9: from the latest settings, as videos may be made in the background while something else is changed)
       added += 1; first = first || r.image.name; newIds.push(r.image.id); SKIN_NEW.unshift(r.image.id);
       return r.image;
     };
@@ -1600,6 +1809,7 @@ function skinSettings({ chooseColor } = {}) {
     if (videos.length >= 2) {
       label(`影片 ${videos.length} 支`);
       const b = await skinVideoBatch(videos, addVideo);
+      sk = S.st.prefs.skin || sk;
       same.push(...b.skipped);
       if (b.failed.length) toast(`${b.failed.length} 支影片沒轉成：${b.failed.slice(0, 3).map((x) => `「${x}」`).join('')}${b.failed.length > 3 ? '…' : ''}`);
     }
@@ -1607,10 +1817,11 @@ function skinSettings({ chooseColor } = {}) {
     for (const [n, f] of rest.entries()) {
       label(`上傳中 ${n + 1}／${rest.length}`);
       try {
-        // 1.79.1 頭像影片: a video is made small here first (a short dialog: which 10 s, keep the sound); a GIF is kept as it is
+        // 1.79.1 頭像影片: a video is made small here first (a short dialog: which 10 s, keep the sound); 1.79.8: a GIF too (kept as it is
+        // only where this browser cannot make MP4)
         if (isVideo(f)) {
           const src = await skinVideoSourceId(f), known = skinVideoKnown(sk, src);           // 1.79.2: the same file again
-          if (known && !(await confirmBox({ title: '這支影片已經上傳過', message: `「${f.name}」和圖片庫裡的「${known.name}」是同一支影片。還要再轉一次嗎？`, confirmLabel: '再轉一次', cancelLabel: '略過' }))) { same.push(known.name); continue; }
+          if (known && !(await confirmBox({ title: skinIsGif(f) ? '這個動圖已經轉過' : '這支影片已經上傳過', message: `「${f.name}」和圖片庫裡的「${known.name}」是同一${skinIsGif(f) ? '個檔案' : '支影片'}。還要再轉一次嗎？`, confirmLabel: '再轉一次', cancelLabel: '略過' }))) { same.push(known.name); continue; }
           const v = await skinVideoPrepare(f);
           if (!v) continue;
           label(`上傳中 ${n + 1}／${rest.length}`);
@@ -1618,7 +1829,7 @@ function skinSettings({ chooseColor } = {}) {
           continue;
         }
         if (f.type === 'image/gif') {
-          if (f.size > 3 * 1024 * 1024) { toast(`「${f.name}」動圖太大（超過 3 MB），先轉成影片再上傳`); continue; }
+          if (f.size > 3 * 1024 * 1024) { toast(`「${f.name}」動圖太大（超過 3 MB），這個瀏覽器不能把它轉成影片。用手機，或電腦的 Chrome、Edge 上傳，就會自動轉成影片`); continue; }
           const g = await skinGifPrepare(f);
           const dupG = await skinDuplicateOf(sk, g.data, null);
           if (dupG && dupG.exact) { same.push(dupG.im.name); continue; }
