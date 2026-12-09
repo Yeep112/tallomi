@@ -293,14 +293,14 @@ function openDialog({ title, body, primary, wide, extraFoot, cancelLabel = '取�
   return dlg;
 }
 
-function confirmBox({ title, message, confirmLabel = '確定', danger = false, typed = null }) {
+function confirmBox({ title, message, confirmLabel = '確定', danger = false, typed = null, cancelLabel = '取消' }) {
   return new Promise((resolve) => {
     let ok = false;
     const input = typed ? h('input', { type: 'text', autocomplete: 'off', 'aria-label': `輸入 ${typed} 確認` }) : null;
     const body = h('div', { class: 'rows', style: 'padding:0;max-width:none' }, message,
       typed ? h('label', { class: 'field' }, h('span', null, `請輸入「${typed}」以確認`), input) : null);
     const dlg = openDialog({
-      title, body, primary: {
+      title, body, cancelLabel, primary: {
         label: confirmLabel, danger,
         run: async () => {
           if (typed && input.value.trim() !== typed) throw new Error(`輸入的內容不是「${typed}」`);

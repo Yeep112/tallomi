@@ -21,6 +21,23 @@ const SKIN_GRAD_SETS = [['#E6E6FA', '#DCEEFB', '黃昏天空（淺紫 → 淺藍
 
 let SKIN_AVATAR = null;            // { id, flip, y, size } while pictures show as the round picture beside each page title
 
+// 1.79.1 頭像影片: a picture can be a short video (kind "video": made small on the phone, at most 10 s) or an animated GIF (kind "gif").
+// They are for the avatar only (backgrounds, banners and standees stay photos); each has a still picture (poster) for the picture box,
+// while it loads, and when the system asks for less motion. The avatar plays without sound, round and round; opened large it has
+// sound (if kept), pause and a bar to drag.
+const skinMotion = (im) => !!im && (im.kind === 'video' || im.kind === 'gif');
+const skinStill = (im) => (im && skinMotion(im) && im.poster) || (im && im.id);
+const skinCalm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const skinImg = (sk, id) => ((sk && sk.images) || []).find((x) => x.id === id) || null;
+// the avatar's video plays only while it is on screen and the app is in front
+const SKIN_VID_SEEN = typeof IntersectionObserver === 'function'
+  ? new IntersectionObserver((es) => es.forEach((e) => { const v = e.target; v.__seen = e.isIntersecting; skinVidPlay(v); }), { threshold: 0.1 }) : null;
+function skinVidPlay(v) {
+  if (!v || v.tagName !== 'VIDEO') return;
+  if (v.__seen !== false && document.visibilityState === 'visible' && !skinCalm()) { const r = v.play(); if (r && r.catch) r.catch(() => {}); } else v.pause();
+}
+document.addEventListener('visibilitychange', () => document.querySelectorAll('video.skin-avatar').forEach(skinVidPlay));
+
 // Put the round picture beside the page title (pages redraw often: called again whenever #view changes).
 // 1.78.1: three sizes, and a tap opens the picture large (skinViewer), with 編輯 there.
 function skinAvatar() {
@@ -32,12 +49,23 @@ function skinAvatar() {
   if (old) old.remove();
   const im = ((skinNow() || {}).images || []).find((x) => x.id === SKIN_AVATAR.id);
   const id = SKIN_AVATAR.id;
-  const img = h('img', { class: cls, src: skinUrl(id), alt: '', draggable: 'false', 'data-id': id, role: 'button', tabindex: '0',
-    'aria-label': `放大角色圖片${im ? `「${im.name}」` : ''}`, title: '點一下放大',
+  const attrs = { class: cls, alt: '', draggable: 'false', 'data-id': id, role: 'button', tabindex: '0',
+    'aria-label': `放大角色${im && im.kind === 'video' ? '影片' : '圖片'}${im ? `「${im.name}」` : ''}`, title: '點一下放大',
     onclick: () => skinViewer(id, { avatar: !!SKIN_AVATAR?.second }),
-    onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skinViewer(id, { avatar: !!SKIN_AVATAR?.second }); } } });
+    onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skinViewer(id, { avatar: !!SKIN_AVATAR?.second }); } } };
+  let img;
+  if (im && im.kind === 'video' && !skinCalm()) {
+    // 1.79.1: no sound, round and round; the still picture until it plays; only while it is on screen
+    img = h('video', { ...attrs, poster: skinUrl(im.poster), src: skinUrl(id), muted: '', loop: '', playsinline: '', 'webkit-playsinline': '', preload: 'auto', disablepictureinpicture: '' });
+    img.muted = true; img.defaultMuted = true; img.loop = true; img.playsInline = true;
+    if (SKIN_VID_SEEN) SKIN_VID_SEEN.observe(img);
+    img.addEventListener('loadeddata', () => skinVidPlay(img), { once: true });
+  } else {
+    img = h('img', { ...attrs, src: skinUrl(im && (im.kind === 'video' || (im.kind === 'gif' && skinCalm())) ? im.poster : id) });
+  }
   img.style.setProperty('--art-y', SKIN_AVATAR.y);
   head.prepend(img);
+  if (img.tagName === 'VIDEO') skinVidPlay(img);
 }
 
 // after the editor or the viewer changed something: the new look everywhere, and the settings page drawn again if it is open
@@ -80,7 +108,7 @@ function skinViewer(id, { avatar = false } = {}) {
   };
   const pick = h('button', { type: 'button', class: 'btn sm', onclick: () => {
     const im = cur(), own = sk.pages && sk.pages[route];
-    if (avatar) return setPatch({ avatar_image: im.id }, `頭像改用「${im.name}」`);
+    if (avatar || skinMotion(im)) return setPatch({ avatar_image: im.id }, `頭像改用「${im.name}」`);      // (1.79.1: a video is for the avatar only)
     const patch = (own || sk.rotate !== 'fixed') ? { pages: { ...(sk.pages || {}), [route]: im.id } } : { image: im.id };
     setPatch(patch, `這一頁改用「${im.name}」`);
   } }, avatar ? '頭像用這張' : (sk.rotate !== 'fixed' ? '固定這一頁用這張' : '這一頁用這張'));
@@ -93,34 +121,72 @@ function skinViewer(id, { avatar = false } = {}) {
   const edit = h('button', { type: 'button', class: 'btn sm primary', onclick: () => {
     const im = cur();
     dlg.close();
-    skinEditor(im, { onSaved: (skin) => skinAfterSave(skin) });
+    (skinMotion(im) ? skinMotionEditor : skinEditor)(im, { onSaved: (skin) => skinAfterSave(skin) });
   } }, '✏️ 編輯');
+  // 1.79.1 a video opened large: plays with sound (if it kept any; opened by a tap, so the phone allows it), with pause, a bar to drag to
+  // any moment, and 🔇. GIFs simply play.
+  const vid = h('video', { class: 'skv-vid', playsinline: '', 'webkit-playsinline': '', loop: '', preload: 'auto', disablepictureinpicture: '', hidden: true });
+  vid.playsInline = true; vid.loop = true;
+  const playBtn = h('button', { type: 'button', class: 'btn sm skv-play', 'aria-label': '暫停', onclick: () => { if (vid.paused) vid.play().catch(() => {}); else vid.pause(); } }, '⏸');
+  const seek = h('input', { type: 'range', class: 'skv-seek', min: 0, max: 1000, value: 0, step: 1, 'aria-label': '影片位置' });
+  const clock = h('span', { class: 'skv-time' }, '0.0 秒');
+  const muteBtn = h('button', { type: 'button', class: 'btn sm skv-mute', onclick: () => { vid.muted = !vid.muted; paintVid(); } }, '🔊');
+  const vbar = h('div', { class: 'skv-vbar', hidden: true }, playBtn, seek, clock, muteBtn);
+  const vlen = () => (Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : (cur().dur || 10));
+  let dragging = false;
+  const paintVid = () => {
+    playBtn.textContent = vid.paused ? '▶' : '⏸'; playBtn.setAttribute('aria-label', vid.paused ? '播放' : '暫停');
+    muteBtn.hidden = !cur().audio; muteBtn.textContent = vid.muted ? '🔇' : '🔊'; muteBtn.setAttribute('aria-label', vid.muted ? '打開聲音' : '關掉聲音');
+    if (!dragging) seek.value = String(Math.round((vid.currentTime / vlen()) * 1000) || 0);
+    clock.textContent = `${vid.currentTime.toFixed(1)}／${vlen().toFixed(1)} 秒`;
+  };
+  ['play', 'pause', 'timeupdate', 'volumechange', 'loadedmetadata'].forEach((ev) => vid.addEventListener(ev, paintVid));
+  seek.addEventListener('input', () => { dragging = true; vid.currentTime = (Number(seek.value) / 1000) * vlen(); paintVid(); });
+  seek.addEventListener('change', () => { dragging = false; });
+  ['pointerdown', 'pointerup', 'touchstart'].forEach((ev) => vbar.addEventListener(ev, (e) => e.stopPropagation()));
   const show = () => {
     const im = cur();
     // 1.78.7: a quiet word while the picture comes (or when the phone cannot get it right now), never an empty box
     stage.dataset.state = 'loading';
-    img.onload = () => { stage.dataset.state = 'ok'; };
-    img.onerror = () => { stage.dataset.state = 'missing'; };
-    img.src = skinUrl(im.id); img.alt = im.name;
-    if (img.complete && img.naturalWidth) stage.dataset.state = 'ok';
+    const isVid = im.kind === 'video';
+    img.hidden = isVid; vid.hidden = !isVid; vbar.hidden = !isVid;
+    if (isVid) {
+      vid.onloadeddata = () => { stage.dataset.state = 'ok'; };
+      vid.onerror = () => { stage.dataset.state = 'missing'; };
+      vid.poster = skinUrl(im.poster);
+      vid.muted = !im.audio;
+      if (vid.getAttribute('src') !== skinUrl(im.id)) vid.src = skinUrl(im.id);
+      vid.play().catch(() => { vid.muted = true; vid.play().catch(() => {}); });       // (a phone that will not play sound yet: silently)
+      if (vid.readyState >= 2) stage.dataset.state = 'ok';
+      paintVid();
+    } else {
+      vid.pause();
+      img.onload = () => { stage.dataset.state = 'ok'; };
+      img.onerror = () => { stage.dataset.state = 'missing'; };
+      img.src = skinUrl(im.kind === 'gif' && skinCalm() ? im.poster : im.id); img.alt = im.name;
+      if (img.complete && img.naturalWidth) stage.dataset.state = 'ok';
+    }
     // the name, then which one of how many (names are often numbers, "101　101 / 103" read like a repeat)
     name.replaceChildren(...[h('b', null, im.name), n > 1 ? h('small', { class: 'skv-pos' }, `第 ${i + 1} 張，共 ${n} 張`) : null, im.group ? h('small', { class: 'skv-pos' }, `分類：${im.group}`) : null,
       away && sk.images.length > n ? h('small', { class: 'skv-pos skv-away' }, `電腦沒開：只列出這支手機存著的 ${n} 張（全部 ${sk.images.length} 張）`) : null].filter(Boolean));
     const showing = avatar ? skinAvatarFor(sk, route, skinImageFor(sk, route)) : skinImageFor(sk, route);
-    pick.hidden = showing === im.id;
+    pick.hidden = showing === im.id || (skinMotion(im) && sk.avatar_image === im.id);
+    pick.textContent = avatar || skinMotion(im) ? '頭像用這張' : (sk.rotate !== 'fixed' ? '固定這一頁用這張' : '這一頁用這張');
+    edit.textContent = skinMotion(im) ? '✏️ 名稱與設定' : '✏️ 編輯';
     random.hidden = !(avatar && sk.avatar_image);
     const own = sk.pages && sk.pages[route];
     unpin.hidden = avatar || sk.rotate === 'fixed' || !own || own === 'none' || !sk.images.some((x) => x.id === own);
   };
-  const stage = h('div', { class: 'skv-stage no-sheet-swipe', 'data-state': 'loading' }, img, prev, next,
+  const stage = h('div', { class: 'skv-stage no-sheet-swipe', 'data-state': 'loading' }, img, vid, prev, next,
     h('span', { class: 'skv-wait', 'aria-hidden': 'true' }), h('span', { class: 'skv-miss' }, '這張圖片現在讀不到（電腦連線後再看）'));
   let sx = null;
   stage.addEventListener('pointerdown', (e) => { sx = e.clientX; });
   stage.addEventListener('pointerup', (e) => { if (sx !== null && Math.abs(e.clientX - sx) > 50 && n > 1) go(e.clientX < sx ? 1 : -1); sx = null; });
   show();
   const dlg = openDialog({ title: '角色圖片', wide: true,
-    body: h('div', { class: 'skv' }, stage, name, h('div', { class: 'row-inline skv-acts' }, edit, pick, random, unpin)) });
+    body: h('div', { class: 'skv' }, stage, vbar, name, h('div', { class: 'row-inline skv-acts' }, edit, pick, random, unpin)) });
   dlg.classList.add('skv-dlg');
+  dlg.addEventListener('close', () => { vid.pause(); vid.removeAttribute('src'); vid.load(); });
   dlg.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); });
   return dlg;
 }
@@ -163,22 +229,25 @@ function skinDaily(n, route, now) {
 
 // 1.78.4 輪播清單: the pictures that take part in the rotation of the background (skip_bg) or of the avatar (skip_avatar) — all but the
 // ones unticked; if every one is unticked, all of them again
-function skinPool(sk, key) {
+function skinPool(sk, key, list = (sk && sk.images) || []) {
   const skip = new Set((sk && sk[key]) || []);
-  const pool = ((sk && sk.images) || []).filter((im) => !skip.has(im.id));
-  return pool.length ? pool : ((sk && sk.images) || []);
+  const pool = list.filter((im) => !skip.has(im.id));
+  return pool.length ? pool : list;
 }
 
 // Which picture this page shows: its own choice, else by the rotation rule
-function skinImageFor(sk, route, now = new Date()) {
+// (1.79.1: photos only — backgrounds, banners and standees never move; with motion, as for the round avatar, videos and GIFs too)
+function skinImageFor(sk, route, now = new Date(), motion = false) {
   if (!sk || !sk.images || !sk.images.length) return null;
+  const list = motion ? sk.images : sk.images.filter((im) => !skinMotion(im));
+  if (!list.length) return null;
   const own = sk.pages && sk.pages[route];
   if (own === 'none') return null;
-  if (own && sk.images.some((im) => im.id === own)) return own;
-  const pool = skinPool(sk, 'skip_bg');
+  if (own && list.some((im) => im.id === own)) return own;
+  const pool = skinPool(sk, 'skip_bg', list);
   if (sk.rotate === 'daily') return pool[skinDaily(pool.length, route, now)].id;
   if (sk.rotate === 'page') { const i = Math.max(0, Object.keys(SKIN_PAGE_NAMES).indexOf(route)); return pool[i % pool.length].id; }
-  return sk.images.some((im) => im.id === sk.image) ? sk.image : sk.images[0].id;
+  return list.some((im) => im.id === sk.image) ? sk.image : list[0].id;
 }
 
 // 1.78.3 — the avatar's picture when it shows together with a background (or banner, standee, side picture): its own choice, else drawn
@@ -203,13 +272,19 @@ const SKIN_KEEP = 'tallomi-skin', SKIN_KEPT = 'pw_skin_kept', SKIN_KEEP_MAX = 30
 const skinAway = () => typeof LOC !== 'undefined' && LOC.mode === 'local';
 function skinKeptIds() { try { return JSON.parse(localStorage.getItem(SKIN_KEPT) || '[]'); } catch { return []; } }
 function skinWanted(sk) {
-  const out = [], add = (id) => { if (id && !out.includes(id) && sk.images.some((im) => im.id === id)) out.push(id); };
+  const out = [], add = (id) => {
+    const im = id && sk.images.find((x) => x.id === id);
+    if (!im) return;
+    if (!out.includes(id)) out.push(id);
+    if (skinMotion(im) && im.poster && !out.includes(im.poster)) out.push(im.poster);      // 1.79.1: a video's still picture with it
+  };
   add(sk.image); add(sk.avatar_image);
   Object.values(sk.pages || {}).forEach(add);
   const today = new Date(), tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1, 12);
   for (const day of [today, tomorrow]) for (const r of Object.keys(SKIN_PAGE_NAMES)) {
     const bg = skinImageFor(sk, r, day); add(bg);
     if (sk.avatar_too) add(skinAvatarFor(sk, r, bg, day));
+    if (!sk.avatar_too) add(skinImageFor(sk, r, day, true));            // (the round avatar of a page without a background: may be a video)
   }
   return out.slice(0, SKIN_KEEP_MAX);
 }
@@ -261,13 +336,61 @@ async function skinKeep(sk = skinNow()) {
   } catch { /* try again next time */ } finally { skinKeeping = false; }
 }
 
+// 1.79.0 看得到背景 ←→ 文字清楚. With 自動 each background photo decides how opaque the cards are and how strong the soft veil over the
+// lower part of the photo is: a calm, even photo shows through more; a busy one (strong light and dark, many edges) or a dark one gets
+// more cover. The measure is taken once per photo on this device (a 96 px copy) and kept (pw_skin_read); until it is, the cards are on the
+// safe side (more opaque).
+const SKIN_READ = 'pw_skin_read';
+let skinReadNow = { p: 94, veil: 0.3, auto: true };
+function skinReadKnown() { try { return JSON.parse(localStorage.getItem(SKIN_READ) || '{}') || {}; } catch { return {}; } }
+function skinReadOf(m) {                                     // a photo's measure -> the cards' opacity (%) and the veil (0..1)
+  const busy = Math.min(1, (m.sd / 80) * 0.6 + (m.edge / 40) * 0.4);
+  let p = 84 + busy * 11 + (m.mean < 85 ? 3 : 0);
+  p = Math.round(Math.max(82, Math.min(96, p)));
+  return { p, veil: Math.round((0.10 + busy * 0.26) * 100) / 100 };
+}
+function skinMeasure(id, img) {
+  const known = skinReadKnown();
+  if (known[id] && known[id].v === 2) return;
+  try {
+    const N = 96;                                             // (fine detail — hair, patterns, text in the photo — only shows at this size)
+    const c = document.createElement('canvas'); c.width = N; c.height = N;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, N, N);
+    const d = g.getImageData(0, 0, N, N).data, L = [];
+    for (let k = 0; k < d.length; k += 4) L.push(d[k] * 0.299 + d[k + 1] * 0.587 + d[k + 2] * 0.114);
+    const mean = L.reduce((a, b) => a + b, 0) / L.length;
+    const sd = Math.sqrt(L.reduce((a, b) => a + (b - mean) ** 2, 0) / L.length);
+    let edge = 0;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N - 1; x++) edge += Math.abs(L[y * N + x] - L[y * N + x + 1]);
+    known[id] = { mean: Math.round(mean), sd: Math.round(sd), edge: Math.round(edge / (N * (N - 1))), v: 2 };
+    try { localStorage.setItem(SKIN_READ, JSON.stringify(known)); } catch { /* full: measured again next time */ }
+    skinReadLevel();
+  } catch { /* a picture that cannot be read: the middle setting stays */ }
+}
+function skinReadLevel(sk = skinNow(), root = document.documentElement) {
+  const id = root.dataset.art === 'background' ? (document.querySelector('#skin-art img.main-img') || {}).getAttribute?.('src') : null;
+  const m = id ? skinReadKnown()[decodeURIComponent((id.match(/images\/([^?]+)/) || [])[1] || '')] : null;
+  if (sk && typeof sk.read === 'number') {
+    const r = sk.read;
+    skinReadNow = { p: r, veil: Math.round(Math.max(0, (r - 40) / 60) * 0.42 * 100) / 100, auto: false };
+  } else {
+    skinReadNow = { ...(m && m.v === 2 ? skinReadOf(m) : { p: 94, veil: 0.3 }), auto: true, measured: !!(m && m.v === 2) };
+  }
+  root.style.setProperty('--glass-p', `${skinReadNow.p}%`);
+  root.style.setProperty('--cards-p', `${skinReadNow.p}%`);
+  root.style.setProperty('--veil', String(skinReadNow.veil));
+  const note = document.getElementById('skin-read-now');
+  if (note) note.textContent = skinReadNow.auto ? `自動：這張照片用 ${skinReadNow.p}%${skinReadNow.measured ? '' : '（照片讀完後會再調整）'}` : `固定 ${skinReadNow.p}%`;
+}
+
 function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? currentRoute() : 'overview') {
   const root = document.documentElement;
   if (sk && skinAway() && sk.images) { const kept = new Set(skinKeptIds()); sk = { ...sk, images: sk.images.filter((im) => kept.has(im.id)) }; }
   const anime = !!sk && sk.style === 'anime';
   root.dataset.skin = anime ? 'anime' : 'classic';
   if (!anime && sk && sk.classic_cards) root.dataset.cards = '1'; else delete root.dataset.cards;      // 1.78.7 經典風卡片
-  root.style.setProperty('--cards-p', `${(sk && sk.cards_alpha) || 92}%`);                                  // …and how see-through its cards are
+  skinReadLevel(sk, root);                                                                                    // 1.79.0: how see-through the cards are
   try { localStorage.setItem('pw_skin', root.dataset.skin); } catch { /* storage unavailable */ }
   // the gradient layer (anime style only), fixed behind everything so it does not stretch while the page scrolls
   // (1.78.3: the screentone layer is there with every anime page, gradient or not — painted once, not on every scroll frame)
@@ -286,10 +409,11 @@ function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? 
   let art = document.getElementById('skin-art');
   if (!art) { art = document.createElement('div'); art.id = 'skin-art'; art.setAttribute('aria-hidden', 'true'); document.body.prepend(art); }
   document.querySelectorAll('.skin-side-art').forEach((n) => n.remove());
-  const id = skinImageFor(sk, route);
-  skinPalette(anime, id);
-  let mode = id ? sk.place : 'none';
-  if (id && skinPhone()) mode = { small: 'avatar', banner: 'banner', background: 'background', hide: 'none' }[sk.phone] || 'avatar';
+  const id = skinImageFor(sk, route), anyId = skinImageFor(sk, route, new Date(), true);      // (1.79.1: photos / photos and videos)
+  skinPalette(anime, id);                                                   // (the colours come from the photo)
+  let mode = anyId ? sk.place : 'none';
+  if (anyId && skinPhone()) mode = { small: 'avatar', banner: 'banner', background: 'background', hide: 'none' }[sk.phone] || 'avatar';
+  if (!id && mode !== 'avatar' && mode !== 'none') mode = 'avatar';           // only videos in the box: they show as the avatar
   let free = 0;
   if (mode === 'corner') {
     const main = document.querySelector('.main');
@@ -298,7 +422,7 @@ function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? 
   }
   root.dataset.art = mode;           // CSS lifts the page above a standee or a background in either style (1.78.1: the 經典 style had the picture over the text)
   const both = !!id && sk.avatar_too && mode !== 'avatar' && mode !== 'none';         // 1.78.3: the avatar too, with a picture of its own
-  SKIN_AVATAR = mode === 'avatar' ? { id, flip: !!sk.flip, y: sk.y, size: sk.avatar_size }
+  SKIN_AVATAR = mode === 'avatar' ? { id: anyId, flip: !!sk.flip, y: sk.y, size: sk.avatar_size }
     : both ? { id: skinAvatarFor(sk, route, id), flip: false, y: 30, size: sk.avatar_size, second: true } : null;
   skinAvatar();
   // 1.78.1 標題區背景: the picture behind the top of the page, fading out downwards; it scrolls away with the page and takes no room
@@ -332,10 +456,11 @@ function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? 
       if (mode === 'background' && !fill) { fill = h('img', { class: 'fill', alt: '', draggable: 'false', decoding: 'async' }); art.prepend(fill); }
       if (mode !== 'background' && fill) { fill.remove(); fill = null; }
       if (img.getAttribute('src') !== skinUrl(id)) img.src = skinUrl(id);
-      if (mode === 'background') { img.onload = () => skinFadeEdges(img); skinFadeEdges(img); } else skinFadeEdges(img, true);
+      if (mode === 'background') { img.onload = () => { skinFadeEdges(img); skinMeasure(id, img); }; skinFadeEdges(img); if (img.complete && img.naturalWidth) skinMeasure(id, img); } else skinFadeEdges(img, true);
       if (fill && fill.dataset.id !== id) { fill.dataset.id = id; skinSoft(id).then((u) => { if (fill.dataset.id === id) fill.src = u; }); }
     }
   }
+  skinReadLevel(sk, root);
   // falling petals: only with the anime style, never when the system asks for less motion
   const wantPetals = anime && sk.petals && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let pet = document.getElementById('skin-petals');
@@ -519,20 +644,248 @@ function skinHasAlpha(c, file) {
     return false;
   } catch { return true; }
 }
+// 1.79.0: one <img> per picture for the whole session: the picture box is redrawn often (a filter, a tick, the default), and a new
+// <img> for each of 100+ pictures made them all load again (the box went blank, its scroll jumped). The same element is moved instead.
+const SKIN_IMGS = new Map();
+const SKIN_NEW = [];                                         // 1.79.0: ids uploaded since the app was opened, newest first
+function skinThumbImg(id) {
+  let i = SKIN_IMGS.get(id);
+  if (!i) {
+    i = h('img', { src: skinUrl(id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' });
+    i.addEventListener('load', () => skinPhashKeep(id, i), { once: true });
+    SKIN_IMGS.set(id, i);
+  }
+  return i;
+}
+
+// 1.79.0 上傳前比對重複: a small "looks like" fingerprint of every picture: a difference hash (64 bits, 16 hex digits) and its average
+// colour (6 hex digits; two photos laid out alike but in other colours are not the same picture). New uploads carry
+// theirs into the book; for older pictures this device works it out as their thumbnails show and keeps it (pw_skin_ph).
+const SKIN_PH = 'pw_skin_ph';
+function skinPhashOf(src) {
+  try {
+    const c = document.createElement('canvas'); c.width = 9; c.height = 8;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 9, 8);
+    g.drawImage(src, 0, 0, 9, 8);
+    const d = g.getImageData(0, 0, 9, 8).data;
+    const lum = (x, y) => { const k = (y * 9 + x) * 4; return d[k] * 0.299 + d[k + 1] * 0.587 + d[k + 2] * 0.114; };
+    let hex = '';
+    for (let y = 0; y < 8; y++) {
+      let nib = 0;
+      for (let x = 0; x < 8; x++) { nib = (nib << 1) | (lum(x, y) > lum(x + 1, y) ? 1 : 0); if (x === 3 || x === 7) { hex += nib.toString(16); nib = 0; } }
+    }
+    const avg = [0, 1, 2].map((ch) => { let t = 0; for (let k = 0; k < 72; k++) t += d[k * 4 + ch]; return Math.round(t / 72); });
+    return hex + avg.map((v) => v.toString(16).padStart(2, '0')).join('');
+  } catch { return null; }
+}
+function skinPhashKnown() { try { return JSON.parse(localStorage.getItem(SKIN_PH) || '{}') || {}; } catch { return {}; } }
+function skinPhashKeep(id, img) {
+  const sk = skinNow();
+  if (sk && (sk.images || []).some((im) => im.id === id && im.ph)) return;
+  const known = skinPhashKnown();
+  if (known[id]) return;
+  const ph = skinPhashOf(img);
+  if (!ph) return;
+  known[id] = ph;
+  try { localStorage.setItem(SKIN_PH, JSON.stringify(known)); } catch { /* full: only the comparison is less complete */ }
+}
+function skinPhashDiff(a, b) {
+  if (!a || !b || a.length !== 22 || b.length !== 22) return 99;
+  for (let ch = 0; ch < 3; ch++) {                            // a clearly different average colour: another picture
+    if (Math.abs(parseInt(a.substr(16 + ch * 2, 2), 16) - parseInt(b.substr(16 + ch * 2, 2), 16)) > 10) return 99;
+  }
+  let n = 0;
+  for (let i = 0; i < 16; i++) { let x = parseInt(a[i], 16) ^ parseInt(b[i], 16); while (x) { n += x & 1; x >>= 1; } }
+  return n;
+}
+// the same picture as one already in the book: its exact name (the book names a picture by its contents), or one that looks the same
+async function skinDuplicateOf(sk, data, ph) {
+  const imgs = (sk && sk.images) || [];
+  try {
+    if (window.crypto && crypto.subtle) {
+      const bytes = Uint8Array.from(atob(data.split(',')[1]), (ch) => ch.charCodeAt(0));
+      const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+      const same = imgs.find((im) => im.id.startsWith(hex + '.'));
+      if (same) return { im: same, exact: true };
+    }
+  } catch { /* no exact check here: the look check below still runs */ }
+  if (!ph) return null;
+  const known = skinPhashKnown();
+  let best = null;
+  for (const im of imgs) {
+    const other = im.ph || known[im.id];
+    if (!other) continue;
+    const d = skinPhashDiff(ph, other);
+    if (d <= 3 && (!best || d < best.d)) best = { im, d };
+  }
+  return best ? { im: best.im, exact: false } : null;
+}
+
+// ---- 1.79.1 頭像影片: made small on this phone or computer before it is sent ----
+const skinDataUrl = (blob, type) => new Promise((ok, bad) => {
+  const r = new FileReader();
+  r.onload = () => ok(type ? String(r.result).replace(/^data:[^,]*,/, `data:${type};base64,`) : String(r.result));
+  r.onerror = () => bad(new Error('檔案讀不出來'));
+  r.readAsDataURL(blob);
+});
+// the dialog for one video: shows it, picks the 10 seconds to use (when longer), keep the sound or not, then 轉成頭像影片
+function skinVideoPrepare(file) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const v = h('video', { class: 'skv-prep-vid', src: url, playsinline: '', 'webkit-playsinline': '', muted: '', preload: 'auto' });
+    v.muted = true; v.playsInline = true;
+    const info = h('p', { class: 'hint' }, '讀取影片中…');
+    const startIn = h('input', { type: 'range', name: 'skin-vid-start', min: 0, max: 0, step: 0.1, value: 0, 'aria-label': '從第幾秒開始' });
+    const startOut = h('span', { class: 'muted' }, '從 0.0 秒開始');
+    const startRow = h('label', { class: 'field', hidden: true }, h('span', null, '用哪 10 秒　', startOut), startIn);
+    const sound = h('input', { type: 'checkbox', name: 'skin-vid-sound', checked: true });
+    const prog = h('p', { class: 'hint skv-prep-prog', role: 'status' });
+    let len = 10, done = false;
+    // (a video recorded in a browser often says its length is "unknown" until it has been read to the end: ask for the end once)
+    const knowLength = () => new Promise((ok) => {
+      if (Number.isFinite(v.duration)) return ok();
+      const back = () => { if (Number.isFinite(v.duration)) { v.removeEventListener('durationchange', back); v.currentTime = 0; ok(); } };
+      v.addEventListener('durationchange', back);
+      v.currentTime = 1e7;
+      setTimeout(() => { v.removeEventListener('durationchange', back); ok(); }, 4000);
+    });
+    v.addEventListener('loadedmetadata', async () => {
+      await knowLength();
+      const d = Number.isFinite(v.duration) ? v.duration : 10;
+      len = Math.min(10, d);
+      startIn.max = String(Math.max(0, Math.floor((d - len) * 10) / 10));
+      startRow.hidden = !(d > 10.05);
+      info.textContent = `${d.toFixed(1)} 秒、${v.videoWidth}×${v.videoHeight}。會裁成正方形、縮成頭像大小（約 320 px）${d > 10.05 ? '；頭像最多 10 秒，選要從第幾秒開始' : ''}。`;
+    });
+    v.addEventListener('error', () => { info.textContent = '這台裝置讀不了這支影片（例如電腦的瀏覽器常讀不了 iPhone 拍的 HEVC 影片），請改用手機上傳。'; });
+    startIn.addEventListener('input', () => { v.currentTime = Number(startIn.value); startOut.textContent = `從 ${Number(startIn.value).toFixed(1)} 秒開始`; });
+    const dlg = openDialog({
+      title: `頭像影片：${file.name}`,
+      body: h('div', { class: 'rows skv-prep' }, v, info, startRow,
+        h('label', { class: 'row-inline' }, sound, h('span', null, '保留聲音（頭像本身一律無聲，只在點開放大看時播）')), prog),
+      primary: { label: '轉成頭像影片', run: async () => {
+        const r = await skinVideoEncode(v, Number(startIn.value), len, sound.checked, (t) => { prog.textContent = `轉檔中 ${t.toFixed(1)}／${len.toFixed(1)} 秒…（請停在這個畫面）`; });
+        done = true; resolve(r);
+      } },
+    });
+    dlg.addEventListener('close', () => { URL.revokeObjectURL(url); if (!done) resolve(null); });
+  });
+}
+// plays the chosen part once in real time and records it, square and small (320 px), with or without its sound. Started from the button
+// itself, so a phone lets it play with sound (the sound goes only into the recording, never to the speaker).
+function skinVideoEncode(v, start, len, keepSound, onTick) {
+  const vw = v.videoWidth, vh = v.videoHeight;
+  if (!vw || !vh) throw new Error('影片還沒讀好（或這台裝置讀不了），請稍等再按');
+  const N = 320, c = document.createElement('canvas'); c.width = N; c.height = N;
+  const g = c.getContext('2d');
+  if (typeof MediaRecorder === 'undefined' || !c.captureStream) throw new Error('這個瀏覽器不能把影片縮小，請用手機或電腦的 Chrome／Edge 上傳');
+  const side = Math.min(vw, vh), sx = (vw - side) / 2, sy = (vh - side) / 2;
+  const stream = c.captureStream(30);
+  let actx = null, audio = false;
+  if (keepSound) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      actx = new AC();
+      const src = actx.createMediaElementSource(v), dest = actx.createMediaStreamDestination();
+      src.connect(dest);                                      // (not to actx.destination: nothing comes out of the speaker)
+      const tr = dest.stream.getAudioTracks()[0];
+      if (tr) { stream.addTrack(tr); audio = true; }
+      if (actx.resume) actx.resume();
+    } catch { audio = false; }
+  }
+  v.muted = !audio; v.loop = false;
+  const types = audio ? ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+    : ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  const mimeType = types.find((t) => MediaRecorder.isTypeSupported(t));
+  if (!mimeType) throw new Error('這個瀏覽器不能把影片縮小，請用手機或電腦的 Chrome／Edge 上傳');
+  const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 900000, audioBitsPerSecond: 64000 });
+  const chunks = [];
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  const draw = () => g.drawImage(v, sx, sy, side, side, 0, 0, N, N);
+  const playing = v.play();                                   // (still inside the tap)
+  return (async () => {
+    try { await playing; } catch { v.muted = true; await v.play(); }
+    let poster = null;
+    const end = start + len;
+    draw(); rec.start(200);
+    await new Promise((ok) => {
+      let over = false;
+      const finish = () => { if (!over) { over = true; ok(); } };
+      const tick = () => {
+        if (over) return;
+        draw();
+        if (!poster && v.currentTime >= start + Math.min(0.6, len / 3)) poster = c.toDataURL('image/jpeg', 0.85);
+        onTick(Math.min(len, Math.max(0, v.currentTime - start)));
+        if (v.currentTime >= end - 0.03 || v.ended) return finish();
+        if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(tick); else requestAnimationFrame(tick);
+      };
+      tick();
+      v.addEventListener('ended', finish, { once: true });
+      setTimeout(finish, (len + 4) * 1000);                    // (a phone that stops drawing frames: the recording still ends)
+    });
+    const dur = Math.max(0.5, Math.min(len, v.currentTime - start));
+    v.pause();
+    await new Promise((ok) => { rec.onstop = ok; rec.stop(); });
+    if (actx) actx.close().catch(() => {});
+    poster = poster || c.toDataURL('image/jpeg', 0.85);
+    const type = mimeType.startsWith('video/mp4') ? 'video/mp4' : 'video/webm';
+    const blob = new Blob(chunks, { type });
+    if (blob.size < 2000) throw new Error('縮小影片失敗，請再試一次（或換一台裝置上傳）');
+    const pc = document.createElement('canvas'); pc.width = 48; pc.height = 48;
+    const pimg = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = poster; });
+    if (pimg) pc.getContext('2d').drawImage(pimg, 0, 0, 48, 48);
+    return { data: await skinDataUrl(blob, type), poster, dur: Math.round(dur * 100) / 100, audio, color: pimg ? skinColorOf(pc) : null };
+  })();
+}
+// an animated GIF is kept as it is (it plays by itself); its first frame is its still picture
+async function skinGifPrepare(file) {
+  const data = await skinDataUrl(file, 'image/gif');
+  const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('動圖讀不出來')); i.src = data; });
+  const N = 320, side = Math.min(img.naturalWidth, img.naturalHeight) || 1;
+  const c = document.createElement('canvas'); c.width = N; c.height = N;
+  c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, N, N);
+  return { data, poster: c.toDataURL('image/jpeg', 0.85), color: skinColorOf(c) };
+}
+// a video's or GIF's own page (from the picture box or the large view): see it, rename it, and its actions (設為頭像, 配色, 刪除)
+function skinMotionEditor(im, { onSaved, actions } = {}) {
+  const media = im.kind === 'video'
+    ? h('video', { class: 'ske-motion', poster: skinUrl(im.poster), src: skinUrl(im.id), muted: '', loop: '', autoplay: '', playsinline: '', 'webkit-playsinline': '' })
+    : h('img', { class: 'ske-motion', src: skinUrl(im.id), alt: '' });
+  if (media.tagName === 'VIDEO') { media.muted = true; media.playsInline = true; }
+  const name = h('input', { type: 'text', maxlength: 40, value: im.name, 'aria-label': '名稱' });
+  const dlgRef = { close: () => dlg && dlg.close() };
+  const dlg = openDialog({
+    title: im.kind === 'video' ? '頭像影片' : '動圖',
+    body: h('div', { class: 'rows ske-motion-box' }, media,
+      h('p', { class: 'hint' }, im.kind === 'video' ? `${im.dur ? `${im.dur} 秒` : '影片'}${im.audio ? '，有聲音（只在放大看時播）' : '，無聲'}。頭像只用影片和動圖，背景維持照片。` : '動圖。頭像只用影片和動圖，背景維持照片。'),
+      h('label', { class: 'field' }, h('span', null, '名稱'), name),
+      actions ? h('div', { class: 'row-inline ske-acts' }, ...actions(dlgRef)) : null),
+    primary: { label: '儲存', run: async () => {
+      const r = await api('PUT', skinUrl(im.id), { name: name.value.trim() || im.name });
+      toast('已儲存');
+      if (onSaved) onSaved(r.skin);
+    } },
+  });
+  dlg.classList.add('ske-dlg');
+  dlg.addEventListener('close', () => { if (media.tagName === 'VIDEO') { media.pause(); media.removeAttribute('src'); media.load(); } });
+  return dlg;
+}
+
 async function skinShrink(file) {
   const bmp = await createImageBitmap(file);
   const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-  const color = skinColorOf(c);
+  const color = skinColorOf(c), ph = skinPhashOf(c);
   let data = c.toDataURL('image/webp', 0.9);
   if (!data.startsWith('data:image/webp')) {
     // browsers without WebP encoding (Safari on the iPhone): 1.78.6 — a photo becomes a JPEG (a 1600 px photo as PNG was several MB, slow
     // to send over the phone's connection and heavy in the phone's offline log); only a picture with see-through parts stays PNG
     data = skinHasAlpha(c, file) ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.9);
   }
-  return { data, color };
+  return { data, color, ph };
 }
 
 // Settings → 外觀 → 風格
@@ -561,6 +914,23 @@ function skinSettings({ chooseColor } = {}) {
     return h('label', { class: 'field' }, h('span', null, label, '　', out),
       h('input', { type: 'range', min, max, value: sk[key], name: `skin-${key}`, oninput: (e) => { out.textContent = `${e.target.value}${unit}`; save({ [key]: +e.target.value }); } }));
   };
+  // 1.79.0 看得到背景 ←→ 文字清楚: 自動 (each photo decides) or a fixed level
+  const readRow = () => {
+    const auto = typeof sk.read !== 'number';
+    const out = h('span', { class: 'muted' }, auto ? '' : `${sk.read}%`);
+    const slider = h('input', { type: 'range', min: 40, max: 100, value: auto ? Math.round(skinReadNow.p) : sk.read, name: 'skin-read', 'aria-label': '看得到背景到文字清楚', disabled: auto,
+      oninput: (e) => { out.textContent = `${e.target.value}%`; save({ read: +e.target.value }); } });
+    const box = h('div', { class: 'field skin-read', id: 'skin-read' },
+      h('span', null, '背景和文字　', out),
+      h('label', { class: 'row-inline' }, h('input', { type: 'checkbox', name: 'skin-read-auto', checked: auto, onchange: (e) => {
+        const v = e.target.checked ? 'auto' : Math.round(skinReadNow.p);
+        save({ read: v }, { now: true }); box.replaceWith(readRow());
+      } }), h('span', null, '自動（每張背景照片自己決定，照片越花、越暗，卡片越不透明）')),
+      h('div', { class: 'skin-read-scale' }, h('span', null, '看得到背景'), slider, h('span', null, '文字清楚')),
+      h('span', { class: 'hint', id: 'skin-read-now' }, auto ? `自動：這張照片用 ${skinReadNow.p}%` : `固定 ${sk.read}%`),
+      h('span', { class: 'hint' }, '用在「整頁背景」和經典風卡片：卡片和頁面下半部的淡淡底色會跟著調整，照片上半部（標題區）保持清楚。'));
+    return box;
+  };
   const check = (label, key) => h('label', { class: 'row-inline' }, h('input', { type: 'checkbox', name: `skin-${key}`, checked: !!sk[key], onchange: (e) => { save({ [key]: e.target.checked }, { now: true }); if (key === 'avatar_too') { sk = { ...sk, avatar_too: e.target.checked }; paintGallery(); } } }), h('span', null, label));
 
   // after an upload, an edit or a delete: the settings page may have been drawn again meanwhile (another change refreshed it), so the
@@ -571,22 +941,56 @@ function skinSettings({ chooseColor } = {}) {
     if (live) live.replaceWith(skinSettings({ chooseColor }));
   };
   const gallery = h('div', { class: 'skin-gallery', id: 'skin-gallery' });
-  const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif', multiple: true, hidden: true, id: 'skin-file', onchange: async (e) => {
+  const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif,video/*', multiple: true, hidden: true, id: 'skin-file', onchange: async (e) => {
     const files = [...e.target.files]; e.target.value = '';
     // 1.78.6: many photos at once from the phone — one after another, with 上傳中 3／10 on the button, one message at the end
     const btn = () => document.getElementById('skin-add');
     const label = (t) => { const b = btn(); if (b) { b.textContent = t; b.disabled = !!files.length && !t.startsWith('＋'); } };
-    let added = 0, first = null, defaultBefore = sk.image; const newIds = [];
+    let added = 0, first = null, defaultBefore = sk.image; const newIds = [], same = [], alike = [];
+    let alikeAll = null;                                     // 1.79.0: asked once for the whole batch
     for (const [n, f] of files.entries()) {
       label(`上傳中 ${n + 1}／${files.length}`);
       try {
-        const { data, color } = await skinShrink(f);
-        const r = await api('POST', '/api/skin/images', { name: f.name.replace(/\.[^.]+$/, ''), data, color });
+        // 1.79.1 頭像影片: a video is made small here first (a short dialog: which 10 s, keep the sound); a GIF is kept as it is
+        if (/^video\//.test(f.type) || /\.(mov|mp4|m4v|webm)$/i.test(f.name)) {
+          const v = await skinVideoPrepare(f);
+          if (!v) continue;
+          label(`上傳中 ${n + 1}／${files.length}`);
+          const r = await api('POST', '/api/skin/images', { name: f.name.replace(/\.[^.]+$/, ''), data: v.data, poster: v.poster, dur: v.dur, audio: v.audio, color: v.color });
+          if (skinAway()) { await skinKeepNow(r.image.id, v.data); await skinKeepNow(r.image.poster, v.poster); }
+          sk = { ...sk, images: r.skin.images }; S.st.prefs.skin = sk;            // (a video never becomes the default background)
+          added += 1; first = first || r.image.name; newIds.push(r.image.id); SKIN_NEW.unshift(r.image.id);
+          continue;
+        }
+        if (f.type === 'image/gif') {
+          if (f.size > 3 * 1024 * 1024) { toast(`「${f.name}」動圖太大（超過 3 MB），先轉成影片再上傳`); continue; }
+          const g = await skinGifPrepare(f);
+          const dupG = await skinDuplicateOf(sk, g.data, null);
+          if (dupG && dupG.exact) { same.push(dupG.im.name); continue; }
+          const r = await api('POST', '/api/skin/images', { name: f.name.replace(/\.[^.]+$/, ''), data: g.data, poster: g.poster, kind: 'gif', color: g.color });
+          if (skinAway()) { await skinKeepNow(r.image.id, g.data); await skinKeepNow(r.image.poster, g.poster); }
+          sk = { ...sk, images: r.skin.images }; S.st.prefs.skin = sk;
+          added += 1; first = first || r.image.name; newIds.push(r.image.id); SKIN_NEW.unshift(r.image.id);
+          continue;
+        }
+        const { data, color, ph } = await skinShrink(f);
+        // 1.79.0 上傳前比對重複, on this phone, before anything is sent: the very same picture is skipped; one that only looks the same is asked
+        const dup = await skinDuplicateOf(sk, data, ph);
+        if (dup && dup.exact) { same.push(dup.im.name); continue; }
+        if (dup) {
+          if (alikeAll === null) {
+            alikeAll = await confirmBox({ title: '有照片看起來和已經有的一樣', message: `「${f.name}」看起來和圖片庫裡的「${dup.im.name}」一樣。這一批裡這樣的照片要照樣上傳嗎？（選「略過」就不上傳，省時間也省空間）`,
+              confirmLabel: '照樣上傳', cancelLabel: '略過' });
+          }
+          if (!alikeAll) { alike.push(dup.im.name); continue; }
+        }
+        const r = await api('POST', '/api/skin/images', { name: f.name.replace(/\.[^.]+$/, ''), data, color, ph: ph || undefined });
         if (skinAway()) await skinKeepNow(r.image.id, data);                                          // (offline: shows at once)
         sk = { ...sk, images: r.skin.images, image: sk.image || r.image.id };
         if (!r.skin.image) sk.image = r.image.id;
         S.st.prefs.skin = sk;
         added += 1; first = first || r.image.name; newIds.push(r.image.id);
+        SKIN_NEW.unshift(r.image.id);                          // 1.79.0: 剛上傳的 come first, marked 新 (until the app is opened again)
       } catch (err) { fail(err); }
     }
     label('＋ 上傳圖片');
@@ -594,8 +998,11 @@ function skinSettings({ chooseColor } = {}) {
       try { const r = await api('PUT', '/api/skin/groups', { ids: newIds, group: galState.g }); sk = { ...sk, images: r.skin.images }; S.st.prefs.skin = sk; } catch (err) { fail(err); }
     }
     if (sk.image && sk.image !== defaultBefore) { try { await api('PUT', '/api/settings', { skin: { image: sk.image } }); } catch (err) { fail(err); } }
-    if (added) toast(added === 1 ? `已加入「${first}」` : `已加入 ${added} 張圖片`);
+    const skipped = same.length + alike.length;
+    if (added || skipped) toast([added ? (added === 1 ? `已加入「${first}」` : `已加入 ${added} 張圖片`) : '',
+      skipped ? `略過 ${skipped} 張已經有的（${[...same, ...alike].slice(0, 3).map((x) => `「${x}」`).join('')}${skipped > 3 ? '…' : ''}）` : ''].filter(Boolean).join('；'));
     skinApply(sk); repaint();
+    if (added) { const g = document.getElementById('skin-gallery'); if (g) g.scrollTop = 0; }    // the new ones are first: in sight
   } });
   const pool = (key, id, on) => {
     const skip = new Set(sk[key] || []);
@@ -649,27 +1056,38 @@ function skinSettings({ chooseColor } = {}) {
   const groupCounts = () => { const m = new Map(); for (const im of sk.images || []) { const g = im.group || ''; m.set(g, (m.get(g) || 0) + 1); } return m; };
   const groupNames = () => [...groupCounts().keys()].filter(Boolean).sort((a, b) => SKIN_NAME_ORDER.compare(a, b));
   const fits = (im, st) => (!st.q || String(im.name || '').toLowerCase().includes(st.q.toLowerCase()))
-    && (!st.g || (st.g === NOGROUP ? !im.group : im.group === st.g));
+    && (!st.g || (st.g === NOGROUP ? !im.group : im.group === st.g))
+    && (!st.k || (st.k === 'motion') === skinMotion(im));         // 1.79.1 兩大類: 照片 / 影片／動圖
   // the search box and the 分類 chips; `st` = { q, g }, `changed()` repaints whatever they filter
   const filterBar = (st, changed, extra) => {
     const q = h('input', { type: 'text', inputmode: 'search', enterkeyhint: 'search', class: 'skin-q', placeholder: '搜尋名稱', 'aria-label': '用名稱搜尋圖片', value: st.q, autocomplete: 'off',
       oninput: (e) => { st.q = e.target.value.trim(); changed(); } });
     const chips = h('div', { class: 'skin-groups', role: 'group', 'aria-label': '分類' });
+    // 1.79.1 兩大類: 全部 / 照片 / 影片／動圖 (shown once there is a video or a GIF)
+    const kinds = h('div', { class: 'skin-kinds', role: 'group', 'aria-label': '照片或影片' });
+    const paintKinds = () => {
+      const all = sk.images || [], mo = all.filter(skinMotion).length;
+      if (!mo && st.k === 'motion') st.k = '';
+      kinds.hidden = !mo;
+      const tab = (k, label, n) => h('button', { type: 'button', class: 'skin-kind', 'aria-pressed': String((st.k || '') === k), onclick: () => { st.k = k; changed(); } }, label, h('small', null, String(n)));
+      kinds.replaceChildren(tab('', '全部', all.length), tab('photo', '照片', all.length - mo), tab('motion', '影片／動圖', mo));
+    };
     const paint = () => {
+      paintKinds();
       const m = groupCounts(), names = groupNames(), none = m.get('') || 0;
       if (st.g && st.g !== NOGROUP && !names.includes(st.g)) st.g = '';
       const chip = (g, label, n) => h('button', { type: 'button', class: 'skin-gchip', 'aria-pressed': String(st.g === g), onclick: () => { st.g = g; changed(); } }, label, h('small', null, String(n)));
       chips.replaceChildren(...(names.length ? [chip('', '全部', (sk.images || []).length), ...names.map((g) => chip(g, g, m.get(g))), ...(none ? [chip(NOGROUP, '未分類', none)] : [])] : []), ...(extra ? [extra()] : []));
     };
     paint();
-    return { el: h('div', { class: 'skin-filter' }, q, chips), paint };
+    return { el: h('div', { class: 'skin-filter' }, kinds, q, chips), paint };
   };
-  const galState = { q: '', g: (() => { try { return localStorage.getItem('pw_skin_group') || ''; } catch { return ''; } })() };
+  const galState = { q: '', g: (() => { try { return localStorage.getItem('pw_skin_group') || ''; } catch { return ''; } })(), k: '' };
   const galBar = filterBar(galState, () => { try { localStorage.setItem('pw_skin_group', galState.g); } catch { /* not kept */ } paintGallery(); },
     () => h('button', { type: 'button', class: 'btn sm', id: 'skin-group-edit', onclick: () => groupDialog() }, '整理分類…'));
   // 整理分類: tick pictures, then put them in a 分類 (a new name or one that exists) or take them out of theirs
   const groupDialog = () => {
-    const st = { q: galState.q, g: galState.g }, on = new Set();
+    const st = { q: galState.q, g: galState.g, k: galState.k }, on = new Set();
     const grid = h('div', { class: 'skin-pickgrid' }), info = h('span', { class: 'hint' });
     const name = h('input', { type: 'text', maxlength: 20, placeholder: '分類名稱，例如 舞台、日常', 'aria-label': '分類名稱', list: 'skin-group-names', value: st.g && st.g !== NOGROUP ? st.g : '' });
     const names = h('datalist', { id: 'skin-group-names' }, groupNames().map((g) => h('option', { value: g })));
@@ -705,35 +1123,62 @@ function skinSettings({ chooseColor } = {}) {
   // 1.78.3: any number of pictures, in a box of their own that scrolls, so the page keeps its size. 1.78.9: the add button comes last (asked:
   // after looking through the pictures it is right there, no scrolling back to the top of the box to add more)
   const count = h('span', { class: 'hint', id: 'skin-count' });
-  const galShown = () => skinByName(sk.images).filter((im) => fits(im, galState));
-  const paintGallery = () => (paintPoolBar(), galBar.paint(), galBar.el.hidden = (sk.images || []).length < 2,
-    count.textContent = (sk.images || []).length > 0 ? `共 ${(sk.images || []).length} 張${galShown().length < (sk.images || []).length ? `，顯示 ${galShown().length} 張` : ''}${galShown().length > 8 ? '（在框裡往下捲看更多）' : ''}` : '', gallery.replaceChildren(
-    ...galShown().map((im) => h('div', { class: 'skin-thumb' + (skinAway() && !skinKeptIds().includes(im.id) ? ' not-kept' : ''), title: skinAway() && !skinKeptIds().includes(im.id) ? '未存到手機：電腦連線後才看得到' : null },
-      h('button', { type: 'button', class: 'pick', 'aria-pressed': String(sk.image === im.id), title: `設為預設：${im.name}`, 'aria-label': `用「${im.name}」`,
-        onclick: () => { save({ image: im.id }, { now: true }); paintGallery(); } },
-        h('img', { src: skinUrl(im.id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' })),
-      h('span', { title: im.name }, im.name),
-      // 1.78.4 輪播清單: does this picture take part in the rotation of the background / of the avatar
-      h('div', { class: 'skin-pool' },
-        h('label', { title: '參與背景的「每天隨機換／每頁不同」' }, h('input', { type: 'checkbox', 'aria-label': `「${im.name}」參與背景輪播`, checked: !(sk.skip_bg || []).includes(im.id), onchange: (e) => pool('skip_bg', im.id, e.target.checked) }), '背景'),
-        sk.avatar_too ? h('label', { title: '參與頭像的「每天隨機換／每頁不同」' }, h('input', { type: 'checkbox', 'aria-label': `「${im.name}」參與頭像輪播`, checked: !(sk.skip_avatar || []).includes(im.id), onchange: (e) => pool('skip_avatar', im.id, e.target.checked) }), '頭像') : null),
-      h('div', { class: 'acts' },
-        typeof skinEditor === 'function' ? h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': `編輯「${im.name}」`, onclick: () => skinEditor(im, { onSaved: (skin) => {
-          sk = { ...sk, ...skin }; S.st.prefs.skin = sk; skinApply(sk); repaint();
-        } }) }, '✏️ 編輯') : null,
-        im.color && chooseColor ? h('button', { class: 'btn ghost sm', type: 'button', title: '把介面顏色換成這張圖的主色', onclick: () => chooseColor(im.color) }, '🎨 配色') : null,
-        h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': `刪除「${im.name}」`, onclick: async () => {
-          if (!(await confirmBox({ title: `刪除圖片「${im.name}」？`, message: '這張圖片會從帳本刪掉，用到它的頁面會改照預設。（還原較早的備份可以找回來）', confirmLabel: '刪除', danger: true }))) return;
-          try { const r = await api('DELETE', skinUrl(im.id)); sk = { ...sk, ...r.skin }; S.st.prefs.skin = sk; skinApply(sk); repaint(); } catch (err) { fail(err); }
-        } }, '刪除')))),
-    h('button', { type: 'button', class: 'skin-add', id: 'skin-add', onclick: () => file.click() }, galState.g && galState.g !== NOGROUP ? `＋ 上傳到「${galState.g}」` : '＋ 上傳圖片')));
+  const galShown = () => {
+    const all = skinByName(sk.images).filter((im) => fits(im, galState));
+    const fresh = SKIN_NEW.map((id) => all.find((im) => im.id === id)).filter(Boolean);
+    return [...fresh, ...all.filter((im) => !SKIN_NEW.includes(im.id))];
+  };
+  // 1.79.0: tap a picture to edit it; 設為預設, 配色 and 刪除 are in the editor (the thumbnails keep only the name and the two ticks)
+  const openEdit = (im) => (skinMotion(im) ? skinMotionEditor : skinEditor)(im, {
+    onSaved: (skin) => { sk = { ...sk, ...skin }; S.st.prefs.skin = sk; skinApply(sk); repaint(); },
+    actions: (dlg) => [
+      skinMotion(im) ? h('button', { type: 'button', class: 'btn sm', disabled: sk.avatar_image === im.id, onclick: (e) => {       // 1.79.1: videos are for the avatar
+        save({ avatar_image: im.id }, { now: true }); paintGallery();
+        e.currentTarget.disabled = true; e.currentTarget.textContent = '★ 目前的頭像';
+        toast(`頭像改用「${im.name}」${sk.avatar_too || ['avatar'].includes(sk.place) ? '' : '（「背景之外，標題旁也放頭像」打開時才看得到）'}`);
+      } }, sk.avatar_image === im.id ? '★ 目前的頭像' : '★ 設為頭像') :
+      h('button', { type: 'button', class: 'btn sm', disabled: sk.image === im.id, onclick: (e) => {
+        save({ image: im.id }, { now: true }); paintGallery();
+        e.currentTarget.disabled = true; e.currentTarget.textContent = '★ 目前的預設';
+        toast(`預設改用「${im.name}」`);
+      } }, sk.image === im.id ? '★ 目前的預設' : '★ 設為預設'),
+      im.color && chooseColor ? h('button', { type: 'button', class: 'btn sm', title: '把介面顏色換成這張圖的主色', onclick: () => chooseColor(im.color) }, '🎨 配色') : null,
+      h('button', { type: 'button', class: 'btn sm danger-text', onclick: async () => {
+        if (!(await confirmBox({ title: `刪除圖片「${im.name}」？`, message: '這張圖片會從帳本刪掉，用到它的頁面會改照預設。（還原較早的備份可以找回來）', confirmLabel: '刪除', danger: true }))) return;
+        try { const r = await api('DELETE', skinUrl(im.id)); sk = { ...sk, ...r.skin }; S.st.prefs.skin = sk; skinApply(sk); dlg.close(); repaint(); toast(`已刪除「${im.name}」`); } catch (err) { fail(err); }
+      } }, '刪除')].filter(Boolean),
+  });
+  const paintGallery = () => {
+    paintPoolBar(); galBar.paint(); galBar.el.hidden = (sk.images || []).length < 2;
+    const shown = galShown(), n = (sk.images || []).length;
+    count.textContent = n > 0 ? `共 ${n} 張${shown.length < n ? `，顯示 ${shown.length} 張` : ''}${shown.length > 8 ? '（在框裡往下捲看更多）' : ''}` : '';
+    const top = gallery.scrollTop;
+    gallery.replaceChildren(...shown.map((im) => {
+      const away = skinAway() && !skinKeptIds().includes(im.id), fresh = SKIN_NEW.includes(im.id);
+      return h('div', { class: 'skin-thumb' + (away ? ' not-kept' : '') + (sk.image === im.id ? ' is-default' : '') + (fresh ? ' is-new' : ''), 'data-id': im.id,
+        title: away ? '未存到手機：電腦連線後才看得到' : null },
+        h('button', { type: 'button', class: 'pick', 'data-id': im.id, 'aria-label': `編輯「${im.name}」`, title: skinMotion(im) ? `點一下看「${im.name}」（名稱、設為頭像、配色、刪除）` : `點一下編輯「${im.name}」（裁切、去背、調色；設為預設、配色、刪除）`,
+          onclick: () => openEdit(im) }, skinThumbImg(skinStill(im)),
+          skinMotion(im) ? h('span', { class: 'skin-badge kind', title: im.kind === 'video' ? '影片' : '動圖' }, im.kind === 'video' ? `▶ ${im.dur ? `${Math.round(im.dur)}″` : ''}` : 'GIF') : null,
+          fresh ? h('span', { class: 'skin-badge new' }, '新') : null,
+          sk.image === im.id ? h('span', { class: 'skin-badge default', title: '預設' }, '★') : null),
+        h('span', { title: im.name }, im.name),
+        // 1.78.4 輪播清單: does this picture take part in the rotation of the background / of the avatar
+        h('div', { class: 'skin-pool' },
+          h('label', { title: '參與背景的「每天隨機換／每頁不同」' }, h('input', { type: 'checkbox', 'aria-label': `「${im.name}」參與背景輪播`, checked: !(sk.skip_bg || []).includes(im.id), onchange: (e) => pool('skip_bg', im.id, e.target.checked) }), '背景'),
+          sk.avatar_too ? h('label', { title: '參與頭像的「每天隨機換／每頁不同」' }, h('input', { type: 'checkbox', 'aria-label': `「${im.name}」參與頭像輪播`, checked: !(sk.skip_avatar || []).includes(im.id), onchange: (e) => pool('skip_avatar', im.id, e.target.checked) }), '頭像') : null));
+    }),
+    // 1.78.9 last; 1.79.0 a bar that stays at the bottom of the box however far it is scrolled
+    h('button', { type: 'button', class: 'skin-add', id: 'skin-add', onclick: () => file.click() }, galState.g && galState.g !== NOGROUP ? `＋ 上傳到「${galState.g}」` : galState.k === 'motion' ? '＋ 上傳影片或動圖' : '＋ 上傳圖片或影片'));
+    gallery.scrollTop = top;
+  };
 
   const pages = h('div', { class: 'skin-pages', id: 'skin-pages' });
   const paintPages = () => pages.replaceChildren(...Object.entries(SKIN_PAGE_NAMES).map(([k, name]) => h('label', null, name,
     h('select', { name: `skin-page-${k}`, onchange: (e) => { const p = { ...(sk.pages || {}) }; if (e.target.value) p[k] = e.target.value; else delete p[k]; save({ pages: p }, { now: true }); paintPin(); } },
       h('option', { value: '', selected: !(sk.pages || {})[k] }, '照上面的設定'),
       h('option', { value: 'none', selected: (sk.pages || {})[k] === 'none' }, '這頁不顯示圖片'),
-      skinByName(sk.images).map((im) => h('option', { value: im.id, selected: (sk.pages || {})[k] === im.id }, im.name))))));
+      skinByName(sk.images.filter((im) => !skinMotion(im))).map((im) => h('option', { value: im.id, selected: (sk.pages || {})[k] === im.id }, im.name))))));   // (1.79.1: photos; videos are for the avatar)
   // 1.78.9: pages fixed to one picture do not change with 每天隨機換 (nor with 每頁不同): named under 換圖, with one button back
   const pinNote = h('div', { class: 'hint skin-pin-note', id: 'skin-pin-note', hidden: true });
   function paintPin() {
@@ -798,9 +1243,9 @@ function skinSettings({ chooseColor } = {}) {
     skinGradRow(),
     check('櫻花飄落（只在動漫風；系統設定「減少動態效果」時不會出現）', 'petals'),
     check('經典風也用卡片：每一區放在淡色卡片上，照片當背景時字更清楚（只在經典風）', 'classic_cards'),
-    range('經典風卡片的不透明度（越低越透出背景照片）', 'cards_alpha', 40, 100, '%'),
+    readRow(),
     h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '角色圖片'), count, poolBar, galBar.el, gallery, file,
-      h('span', { class: 'hint' }, '可以放動漫角色、偶像照片等自己的圖片。去背的 PNG 最適合「角落立牌」；風景或寬圖適合「整頁背景」。圖片存在帳本裡；備份時每張圖只在備份資料夾的 skin 裡存一次（備份檔不會變大），「下載備份檔」則把圖片包在檔案裡，適合換電腦。點縮圖設為預設；「✏️ 編輯」可以裁切、旋轉、去背、調色、加貼紙描邊；「🎨 配色」把介面顏色換成那張圖的主色。')),
+      h('span', { class: 'hint' }, '可以放動漫角色、偶像照片等自己的圖片。去背的 PNG 最適合「角落立牌」；風景或寬圖適合「整頁背景」。圖片存在帳本裡；備份時每張圖只在備份資料夾的 skin 裡存一次（備份檔不會變大），「下載備份檔」則把圖片包在檔案裡，適合換電腦。點一下照片進到編輯畫面：可以裁切、旋轉、去背、調色、加貼紙描邊，也在那裡「★ 設為預設」、「🎨 配色」（把介面顏色換成那張圖的主色）或刪除。剛上傳的照片排在最前面、標「新」；上傳前會先比對，已經有的照片不會重複上傳。')),
     h('div', { class: 'skin-grid' },
       h('div', { class: 'field' }, h('span', null, '位置'), seg('圖片位置', SKIN_PLACES, 'place')),
       h('div', { class: 'field' }, h('span', null, '手機上'), seg('手機上的圖片', SKIN_PHONE, 'phone'),
@@ -940,7 +1385,7 @@ function skeOpaqueBox(c) {
 }
 
 // Settings → 角色圖片 → ✏️ 編輯
-async function skinEditor(im, { onSaved } = {}) {
+async function skinEditor(im, { onSaved, actions } = {}) {
   let src;
   try {
     const blob = await skinBlob(im.id);
@@ -1156,12 +1601,15 @@ async function skinEditor(im, { onSaved } = {}) {
     const btn = e.currentTarget; btn.disabled = true;
     try { await save(true); dlg.close(); } catch (err) { fail(err); } finally { btn.disabled = false; }
   } }, '另存一張');
+  // (the picture's own actions, from the picture box, need the dialog: 刪除 closes it)
+  const dlgRef = { close: () => dlg && dlg.close() };
   const dlg = openDialog({
     title: '編輯圖片', wide: true, extraFoot: copyBtn,
     body: h('div', { class: 'ske' }, stage,
       h('div', { class: 'row-inline ske-top' }, undoBtn, resetBtn, status),
       tabs, tools,
       h('label', { class: 'field' }, h('span', null, '名稱'), name),
+      actions ? h('div', { class: 'row-inline ske-acts' }, ...actions(dlgRef)) : null,
       h('span', { class: 'hint' }, '「儲存」會取代原本這張，用到它的頁面一起換；「另存一張」保留原圖。GIF 動圖存檔後會變成靜態圖。')),
     primary: { label: '儲存', run: () => save(false) },
   });

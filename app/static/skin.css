@@ -115,7 +115,7 @@ html[data-skin="anime"] {
   --serif: var(--sans);
   --radius: 18px;
   --r-1: 10px; --r-2: 14px; --r-3: 20px;     /* 1.78.6: the shared corner sizes, rounder */
-  --glass: color-mix(in srgb, var(--surface) 90%, transparent);
+  --glass: color-mix(in srgb, var(--surface) var(--glass-p, 90%), transparent);     /* 1.79.0: 看得到背景 ←→ 文字清楚 */
   --sticker: color-mix(in srgb, var(--brass) 26%, transparent);
   --petal: color-mix(in srgb, var(--brass) 40%, #FFFFFF);   /* a light tint of the interface colour: pink on 櫻花, lilac on 薰衣草, pale blue on 天空 */
 }
@@ -296,7 +296,7 @@ html[data-grad="side"] { --grad-angle: 90deg; }
 html[data-skin="anime"][data-grad] body { background: transparent; }
 html[data-skin="anime"][data-grad] { background: var(--paper); }
 /* the cards take a little of the second colour too, so the two colours feel like one theme */
-html[data-skin="anime"][data-grad] { --glass: color-mix(in srgb, color-mix(in srgb, var(--surface) 88%, var(--grad2)) 90%, transparent); }
+html[data-skin="anime"][data-grad] { --glass: color-mix(in srgb, color-mix(in srgb, var(--surface) 88%, var(--grad2)) var(--glass-p, 90%), transparent); }
 .skin-nograd { background: repeating-linear-gradient(45deg, var(--surface) 0 4px, var(--line-2) 4px 8px) !important; }
 .skin-gradset { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line); vertical-align: middle; }
 .skin-gradsets { flex-wrap: wrap; gap: 6px; }
@@ -453,3 +453,74 @@ dialog.skin-pickdlg { width: min(820px, calc(100vw - 32px)); }
   html[data-skin="anime"] .side { position: static; height: auto; top: auto; margin: 12px 12px 0; border-radius: 22px; padding: 10px 14px; }
   html[data-skin="anime"] .nav a { padding: 6px 10px; }
 }
+
+/* 1.79.0 圖片庫: tap a picture to edit it; ★ marks the default, 新 the ones just uploaded; the upload bar stays at the bottom of the box */
+.skin-thumb button.pick { position: relative; }
+.skin-thumb.is-default button.pick { border-color: var(--brass); box-shadow: 0 0 0 3px var(--sticker, var(--brass-wash)); }
+.skin-badge { position: absolute; top: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; font-size: 11px; font-weight: 700;
+  line-height: 20px; text-align: center; pointer-events: none; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+.skin-badge.new { left: 4px; background: #d6336c; color: #fff; }
+.skin-badge.default { right: 4px; background: var(--paper, #fff); color: var(--brass, #6a4fb3); }
+.skin-gallery .skin-add { position: sticky; bottom: 0; z-index: 1; flex: 1 0 100%; width: auto; height: 44px; min-height: 44px; border-radius: 12px;
+  background: var(--paper, #fff); color: var(--ink-2); font-size: 14px; font-weight: 600; box-shadow: 0 -6px 12px -6px rgba(0, 0, 0, .18); }
+.ske-acts { flex-wrap: wrap; gap: 8px; }
+.btn.danger-text { color: var(--neg, #b3261e); }
+
+/* ---------- 1.79.0 背景上的字看得清楚 ---------- */
+/* a soft veil of the page colour over the lower part of the photo: the top (where the title and the face usually are) stays clear;
+   how strong it is follows 看得到背景 ←→ 文字清楚 (--veil, worked out per photo with 自動) */
+html[data-skin="anime"] #skin-art.place-background::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to bottom, transparent 0, transparent 16%,
+    color-mix(in srgb, var(--paper) calc(var(--veil, .18) * 100%), transparent) 42%, color-mix(in srgb, var(--paper) calc(var(--veil, .18) * 130%), transparent) 100%); }
+/* the lists and bars that sat straight on the photo get the same soft card as the sections */
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view table.ledger { background: var(--glass); border-radius: 18px; border-collapse: separate; border-spacing: 0; box-shadow: var(--shadow-soft); overflow: hidden; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .filters { background: var(--glass); border-radius: 18px; padding: 12px 14px 14px; margin-top: 14px; box-shadow: var(--shadow-soft); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .fold-btns, html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .cal-top .cal-nav { background: var(--glass); border-radius: 999px; padding: 2px 8px; box-shadow: 0 0 0 1px var(--line-2); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .cal-top .cal-nav { display: inline-flex; align-items: center; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .set-group > summary { background: var(--glass); border-radius: 16px; padding-left: 14px; padding-right: 14px; margin: 8px 0; box-shadow: 0 0 0 1px var(--line-2); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .set-group { border-bottom: 0; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > p.hint, html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .page-head + p.hint { background: var(--glass); border-radius: 12px; padding: 6px 12px; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .btn, html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .page-head .btn:not(.primary), html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .period-bar > .btn { background: var(--glass); }
+/* the small coloured numbers keep enough contrast on a see-through card */
+/* (the theme sets --income / --expense on the page itself, so the darker shades are given as colours here) */
+html:is([data-skin="anime"], [data-cards])[data-art="background"] :is(.pos, .cal-in, .cmp-d.pos, .cmp-sub.pos) { color: #0B5A33; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] :is(.neg, .cal-out, .cmp-d.neg, .cmp-sub.neg) { color: #7E241C; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"].amounts-hidden :is(.pos, .neg), html:is([data-skin="anime"], [data-cards])[data-art="background"] .amounts-hidden :is(.pos, .neg) { color: var(--ink); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .tw-down, html:is([data-skin="anime"], [data-cards])[data-art="background"] .tw.tw-down { color: #146B40; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .tw-up, html:is([data-skin="anime"], [data-cards])[data-art="background"] .tw.tw-up { color: #A82820; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .sp-badge.warn { color: #6B4A00; }
+.skin-badge.default { color: #4B3A8C; }
+html[data-skin="anime"] .side-cmd { color: var(--ink-2); }
+html[data-skin="anime"] .side-cmd kbd { opacity: 1; }
+/* the slider row */
+.skin-read-scale { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 12.5px; color: var(--ink-2); }
+.skin-read-scale input { width: 100%; min-width: 0; }
+.skin-read-scale input:disabled { opacity: .45; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .cal-in { color: #0B5A33; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .btn.ghost:not(.primary, .danger) { color: var(--ink); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .cal-cell.today :is(.cal-in, .cal-out, .cal-net, .cal-nums .cal-net.pos, .cal-nums .cal-net.neg, .cal-net.pos, .cal-net.neg) { color: #1F1800; }
+
+/* ---------- 1.79.1 頭像影片 ---------- */
+video.skin-avatar { display: block; background: var(--surface-2, #eee); cursor: pointer; }
+.skin-badge.kind { left: auto; right: 4px; top: auto; bottom: 4px; background: rgba(20, 20, 40, .72); color: #fff; font-size: 10.5px; }
+.skin-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.skin-kinds[hidden] { display: none; }
+.skin-kind { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-2);
+  background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.skin-kind small { color: var(--ink-3); font-weight: 500; }
+.skin-kind[aria-pressed="true"] { background: var(--brass); border-color: var(--brass); color: var(--on-brass, #fff); }
+.skin-kind[aria-pressed="true"] small { color: inherit; opacity: .85; }
+/* the large view of a video: the picture area, then 播放／暫停, the bar to drag, the time and 🔊 */
+.skv-vid { display: block; max-width: 100%; max-height: min(70vh, 640px); margin: 0 auto; border-radius: 12px; background: #000; }
+.skv-vid[hidden] { display: none; }
+.skv-vbar { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; margin: 10px 0 4px; }
+.skv-vbar[hidden] { display: none; }
+.skv-vbar .btn { min-width: 44px; min-height: 40px; font-size: 16px; }
+.skv-seek { width: 100%; min-width: 0; height: 32px; accent-color: var(--brass); }
+.skv-time { font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .skv-vbar { grid-template-columns: auto 1fr auto; } .skv-time { grid-column: 1 / -1; grid-row: 2; text-align: center; }
+}
+/* the dialog that makes a video small, and a video's own page */
+.skv-prep-vid, .ske-motion { display: block; width: min(100%, 320px); aspect-ratio: 1; object-fit: cover; margin: 0 auto; border-radius: 16px; background: #000; }
+.skv-prep-prog { font-weight: 600; color: var(--ink); min-height: 1.4em; }
