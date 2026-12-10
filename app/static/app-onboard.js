@@ -80,7 +80,7 @@ function onboardingWizard() {
     input.addEventListener('change', () => { const files = [...input.files]; input.value = ''; if (files.length) importWizard(files); });
     body.replaceChildren(...head('搬來舊的紀錄（選填）', '之前用別的記帳軟體嗎？到舊軟體把紀錄匯出成 CSV，在這裡選取檔案。會先給你預覽，匯入前也會自動備份，匯錯了可以還原。'),
       h('div', { class: 'row-inline' }, h('button', { class: 'btn primary', type: 'button', onclick: () => input.click() }, '選擇檔案…'), input),
-      h('p', { class: 'hint', style: 'margin:0' }, '沒有舊資料就直接按「略過」。以後隨時可以到「設定 → 匯入資料」再匯入。'),
+      h('p', { class: 'hint', style: 'margin:0' }, '沒有舊資料就直接按「略過」。以後隨時可以到「設定 → 資料 → 匯入資料」再匯入。'),
       nav('下一步', async () => next()));
   };
 
@@ -89,7 +89,7 @@ function onboardingWizard() {
     body.replaceChildren(...head('PIN 鎖（選填）', st().phone ? '設定後，每次打開 Tallomi 都要先輸入 PIN，別人拿到手機也看不到帳本。' : '設定後，每次打開 Tallomi 都要先輸入 PIN，別人用你的電腦也看不到帳本。'),
       on ? h('p', { style: 'margin:0' }, h('b', null, 'PIN 鎖已開啟。')) : h('div', { class: 'row-inline' }, h('button', { class: 'btn', type: 'button', onclick: () => pinDialog({ title: '設定 PIN', next: true, label: '開啟 PIN 鎖',
         run: async (v) => { S.st.lock = await api('PUT', '/api/lock', { pin: v.pin }); toast('PIN 鎖已開啟'); stepLock(); } }) }, '設定 PIN')),
-      st().phone ? h('p', { class: 'hint', style: 'margin:0' }, '提醒：手機版的帳本只存在這支手機的瀏覽器裡。請到「設定 → 備份與匯出」定期下載備份檔；換手機或清除瀏覽資料前一定要先備份。') : null,
+      st().phone ? h('p', { class: 'hint', style: 'margin:0' }, '提醒：手機版的帳本只存在這支手機的瀏覽器裡。請到「設定 → 資料 → 備份與匯出」定期下載備份檔；換手機或清除瀏覽資料前一定要先備份。') : null,
       nav('完成', async () => { dlg.close(); }));
   };
 

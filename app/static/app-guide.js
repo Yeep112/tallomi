@@ -174,7 +174,7 @@ function openGuide(route = S.route, focusTitle = '') {
       items.length ? h('ul', { class: 'guide-list' }, items.map(card)) : h('p', { class: 'hint' }, '這一頁沒有特別的操作。'),
       h('h4', { class: 'guide-sub' }, '每一頁都可以'),
       h('ul', { class: 'guide-list small' }, all.map(card)),
-      h('p', { class: 'hint' }, '按「試試看」會帶你到那個按鈕；想再看到使用提示，到「設定 → 外觀」按「重新顯示全部提示」。')) });
+      h('p', { class: 'hint' }, '按「試試看」會帶你到那個按鈕；想再看到使用提示，到', setJump('設定 → 外觀', 'look', '外觀'), '按「重新顯示全部提示」。')) });
   if (focusTitle) setTimeout(() => { const f = dlg.querySelector('.guide-item.focus'); if (f) f.scrollIntoView({ block: 'center' }); }, 60);
   return dlg;
 }

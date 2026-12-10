@@ -190,19 +190,31 @@ function tempAsk(done, failed, may = () => true) {
     if (!may()) return;
     if (busy) { again = true; return; }
     busy = true;
-    api('GET', '/api/temp/total').then(done, failed).finally(() => { busy = false; if (again) { again = false; ask(); } });
+    api('GET', '/api/temp/total').then((t) => { lsSet(TEMP_KEPT, JSON.stringify({ at: Date.now(), t })); done(t, 0); },
+      (e) => { const k = tempKept(); if (k) done(k.t, k.at); else failed(e); })                 // 1.80.6: away from the computer: what it said last time
+      .finally(() => { busy = false; if (again) { again = false; ask(); } });
   };
   return ask;
 }
+// 1.80.6: the computer's answer is kept on this device, so a phone shows 上次清理 and the chart with no connection (saying when it was)
+const TEMP_KEPT = 'pw_temp_total';
+function tempKept() { try { const v = JSON.parse(lsGet(TEMP_KEPT) || 'null'); return v && v.t && v.at ? v : null; } catch { return null; } }
+const tempKeptNote = (at) => (at ? `（電腦現在連不上，這是 ${new Date(at).toLocaleString('zh-TW', { hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} 從電腦拿到的）` : '');
+const TEMP_OLD_DAYS = 30;
+const tempAgeDays = (when) => { const t = Date.parse(String(when || '').replace(' ', 'T')); return Number.isFinite(t) ? (Date.now() - t) / 86400000 : 0; };
 const tempMB = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(2)} GB` : b >= 1e5 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.round(b / 1e3)} KB`);
 // 1.80.5: 「上次清理」 under the button, without looking through the folder (the computer keeps it next to the update backups)
-const tempLastText = (last) => (last ? `上次清理：${last.when}（${last.how}），${last.n ? `清掉 ${last.n} 個、空出 ${last.size || tempMB(last.bytes)}` : '沒有要清的'}` : '還沒有清理過。');
+const tempLastText = (last) => (last ? `上次清理：${last.when}（${last.how}），${last.n ? `清掉 ${last.n} 個、空出 ${last.size || tempMB(last.bytes)}` : '沒有要清的'}`
+  + (tempAgeDays(last.when) > TEMP_OLD_DAYS ? `。已經超過 ${Math.floor(tempAgeDays(last.when))} 天，可以清一次。` : '') : '還沒有清理過。');
 function tempSection() {
   const out = h('div', { class: 'temp-out', role: 'status', 'aria-live': 'polite' });
   const lastEl = h('p', { class: 'hint temp-last', style: 'margin:0' });
   const line = (r) => (r.total && r.total.count ? `到目前總共清掉 ${r.total.count} 個、${r.total.size}（從 ${r.total.since} 起，${r.total.times} 次）` : '');
-  const showLast = (t) => { lastEl.textContent = t ? tempLastText(t.last) : ''; };
-  const load = tempAsk((t) => showLast(t), () => { lastEl.textContent = ''; },
+  const showLast = (t, keptAt) => {
+    lastEl.textContent = t ? tempLastText(t.last) + tempKeptNote(keptAt) : '';
+    lastEl.classList.toggle('temp-old', !!(t && t.last && tempAgeDays(t.last.when) > TEMP_OLD_DAYS));      // 1.80.6: over a month: a reminder colour
+  };
+  const load = tempAsk((t, keptAt) => showLast(t, keptAt), () => { lastEl.textContent = ''; },
     () => { if (S.st && S.st.phone) { lastEl.textContent = '手機版沒有電腦的暫存資料夾；手機連到電腦時可以清電腦的。'; return false; } return true; });
   const btn = h('button', { type: 'button', class: 'btn', id: 'temp-clean' }, '清理暫存');
   btn.onclick = async () => {
@@ -212,7 +224,7 @@ function tempSection() {
       const s = await api('GET', '/api/temp');
       if (!s.found) {
         const r = await api('POST', '/api/temp/clean');                       // (nothing to remove, but it is still 「上次清理」)
-        showLast(r.total);
+        showLast(r.total, 0);
         out.replaceChildren(h('span', null, '找到 0 個，沒有要清的。'), h('br'), h('span', { class: 'hint' }, line(r))); return;
       }
       const kinds = Object.entries(s.kinds).map(([k, n]) => `${k} ${n} 個`).join('、');
@@ -220,7 +232,7 @@ function tempSection() {
       if (!ok) { out.textContent = `找到 ${s.found} 個（${s.size}），這次沒有清。`; return; }
       out.textContent = '清理中…';
       const r = await api('POST', '/api/temp/clean');
-      showLast(r.total);
+      showLast(r.total, 0);
       out.replaceChildren(h('b', null, `找到 ${r.found} 個，刪了 ${r.removed} 個，空出 ${r.size}`),
         r.skipped ? h('span', null, `；${r.skipped} 個正在使用，下次再清`) : null, h('br'),
         h('span', { class: 'hint' }, [r.kinds_text, line(r)].filter(Boolean).join('　')));
@@ -239,12 +251,12 @@ function tempSection() {
 function tempChart() {
   const box = h('div', { class: 'temp-chart-box', id: 'temp-chart' });
   if (S.st && S.st.phone) return box;
-  box.load = tempAsk((t) => {
+  box.load = tempAsk((t, keptAt) => {
     const hist = (t.history || []).slice(-20);
     const head = h('h3', { class: 'diag-sub' }, '每次清掉的暫存');
     if (!hist.length) { box.replaceChildren(head, h('p', { class: 'hint', style: 'margin:0' }, '收更新或按「清理暫存」清掉東西後，這裡會畫出每次清了多少。')); return; }
     const max = Math.max(1, ...hist.map((x) => x.bytes));
-    const say = h('p', { class: 'hint temp-chart-say', style: 'margin:0' }, `最近 ${hist.length} 次，最多一次 ${tempMB(max)}；累計 ${t.count} 個、${t.size}（從 ${t.since} 起）。點長條看那一次。`);
+    const say = h('p', { class: 'hint temp-chart-say', style: 'margin:0' }, `最近 ${hist.length} 次，最多一次 ${tempMB(max)}；累計 ${t.count} 個、${t.size}（從 ${t.since} 起）。點長條看那一次。${tempKeptNote(keptAt)}`);
     const bars = hist.map((x) => h('button', { type: 'button', class: 'tc-bar', style: `height:${Math.max(6, Math.round((x.bytes / max) * 100))}%`,
       title: `${x.when}　${x.how}：${x.n} 個、${tempMB(x.bytes)}`, 'aria-label': `${x.when} ${x.how}：${x.n} 個、${tempMB(x.bytes)}`,
       onclick: (e) => { bars.forEach((b) => b.classList.toggle('on', b === e.currentTarget)); say.textContent = `${x.when}　${x.how}：清掉 ${x.n} 個、空出 ${tempMB(x.bytes)}`; } }));

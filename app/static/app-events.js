@@ -225,7 +225,7 @@ async function openEventDialog(o = null, { date = '', onChange = null, people: w
       h('label', { class: 'field' }, h('span', null, '重複'), h('select', { name: 'repeat', disabled: mode === 'one', onchange: (e) => { m.repeat = e.target.value; paintRepeat(); } }, EV_REPEAT.map(([k, l]) => h('option', { value: k, selected: k === m.repeat }, l)))),
       untilBox),
     more,
-    h('p', { class: 'hint' }, '提醒會在電腦右下角跳出通知；在 iPhone 訂閱行事曆（設定 → 行事曆）後，手機也會提醒。'));
+    h('p', { class: 'hint' }, '提醒會在電腦右下角跳出通知；在 iPhone 訂閱行事曆（設定 → 同步 → 行事曆）後，手機也會提醒。'));
   paintTimes(); paintPick(); paintKinds(); paintRepeat();
   return new Promise((resolve) => {
     const dlg = openDialog({ title: o ? (mode === 'one' ? `編輯 ${evMD(o.occ)} 這一次` : '編輯行程') : `新增行程${date ? '：' + evMD(date) : ''}`, wide: true, body,
@@ -333,7 +333,7 @@ function calendarSection() {
     // Google Calendar
     if (g) {
       const gp = [h('h3', null, 'Google 日曆')];
-      if (!g.has_credentials) gp.push(h('p', { class: 'hint' }, '用和「Google 試算表」同一把服務帳戶金鑰：先到「設定 → Google 試算表」上傳 service_account.json。'));
+      if (!g.has_credentials) gp.push(h('p', { class: 'hint' }, '用和「Google 試算表」同一把服務帳戶金鑰：先到', setJump('設定 → 同步 → Google 試算表', 'sync', 'Google 試算表'), '上傳 service_account.json。'));
       else {
         const calIn = h('input', { name: 'gcal_calendar', autocomplete: 'off', placeholder: '你的 Gmail，例如 me@gmail.com', value: g.calendar || '' });
         const st = g.status || {};

@@ -416,7 +416,7 @@ function templateBar(m, redraw) {
     h('label', { class: 'tpl-save', title: '輸入好這筆交易後勾選，按「記下」時會一併存成快速範本' },
       h('input', { type: 'checkbox', checked: !!m.save_tpl, onchange: (e) => { m.save_tpl = e.target.checked; askBox.disabled = !m.save_tpl; } }), '記下後存成範本'),
     h('label', { class: 'tpl-save', title: '存成的範本以後點一下會先問金額，不會直接帶入這次的金額' }, askBox, '每次問金額'),
-    h('label', { class: 'tpl-save', title: '記下這一筆後，之後每個月同一天自動再記一筆（房租、訂閱、保費…）。到「設定 → 定期交易」可以暫停或修改。' },
+    h('label', { class: 'tpl-save', title: '記下這一筆後，之後每個月同一天自動再記一筆（房租、訂閱、保費…）。到「設定 → 帳務 → 定期交易」可以暫停或修改。' },
       h('input', { type: 'checkbox', checked: !!m.repeat, onchange: (e) => { m.repeat = e.target.checked; } }), '之後每月自動記'),
     h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openTemplateManager(m, redraw) }, '管理'))),
     clearButton(m, redraw));

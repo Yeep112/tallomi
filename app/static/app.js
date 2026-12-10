@@ -179,7 +179,7 @@ async function apiNetGo(method, path, body, isForm) {
   }
   if (r.status === 401 && data && data.pair) { location.replace('/pair' + (typeof isQuickHash === 'function' && isQuickHash(location.hash) ? location.hash : '')); throw new Error('這支手機需要重新配對'); }      // a quick-entry link survives the pairing page
   if ((r.status === 404 || r.status === 405) && path.startsWith('/api/') && (!data || data.error === '找不到' || !data.error))
-    { const err = new Error('目前執行的 Tallomi 程式是舊版，缺少這個功能。請把 Tallomi 完全結束（設定 → 結束 Tallomi），再重新開啟。'); err.status = r.status; throw err; }
+    { const err = new Error('目前執行的 Tallomi 程式是舊版，缺少這個功能。請把 Tallomi 完全結束（設定 → 關於 → 結束 Tallomi），再重新開啟。'); err.status = r.status; throw err; }
   if (!r.ok) { const err = new Error((data && data.error) || `請求失敗（${r.status}）`); err.status = r.status; throw err; }
   if (method === 'GET') lsKeep(path, data, rid);         // 1.72.6: kept for the next opening (only on a phone connected to the computer, with no PIN lock)
   return data;
@@ -1064,7 +1064,7 @@ async function recordDone(m, a, made) {
   if (m.save_tpl) { try { tplMsg = `，已${await saveEntryAsTemplate(m)}範本`; } catch (e) { toast(`交易已記下，但範本沒存成功：${e.message || e}`, true); } }
   let repMsg = '';
   if (m.repeat && !made.queued) { try { repMsg = `，之後每月 ${Number(((m.time ? String(m.time) : nowLocal()).slice(8, 10)))} 日自動記（下一次 ${await createRepeatRule(m)}）`; } catch (e) { toast(`交易已記下，但定期交易沒建成功：${e.message || e}`, true); } }
-  else if (m.repeat) toast('離線時沒辦法設定定期交易；電腦連上後再到「設定 → 定期交易」新增', true);
+  else if (m.repeat) toast('離線時沒辦法設定定期交易；電腦連上後再到「設定 → 帳務 → 定期交易」新增', true);
   if (!made.queued) toast(`已記下${m.advance ? ADV_LABEL[m.advance] + '的' : ''}${TYPE_LABEL[m.type]}　${num(Number(String(m.amount).replace(/,/g, '')), a ? a.currency : 'TWD')} ${a ? a.currency : ''}　${a ? a.name : ''}${tplMsg}${repMsg}`);
   if (lost) toast(`有 ${lost} 張照片沒存成功，交易本身已記下；可以到編輯再加一次`, true);
   if (!made.queued && typeof tipCheck === 'function') tipCheck('saved', { type: m.type, category: m.category, note: m.note, amount: m.amount, save_tpl: !!m.save_tpl, repeat: !!m.repeat, advance: m.advance, account_id: m.account_id, to_account_id: m.to_account_id });
@@ -1574,7 +1574,7 @@ function openAccountDialog(a) {
         if (isNew) await api('POST', '/api/accounts', data); else await api('PUT', `/api/accounts/${a.id}`, data);
         const needRate = ccy && ccy !== S.st.base && !S.st.rates.rates.some((r) => r.currency === ccy && r.rate);
         await afterChange(isNew ? `已新增帳戶「${data.name}」` : '已儲存');
-        if (needRate) toast(`${ccy} 還沒有匯率，請到「設定」填寫，才會算進總資產。`);
+        if (needRate) toast(`${ccy} 還沒有匯率，填了才會算進總資產。`, false, { label: '去填匯率', run: () => settingsGo('money', '幣別與匯率') });
       },
     },
   });
@@ -2009,7 +2009,7 @@ const SETTINGS_GROUPS = [
   ['look', '外觀', ['外觀'], '主題 顏色 配色 隱藏 金額 眼睛 上次 記住 頁面 開啟 啟動 提示 說明 教學'],
   ['skin', '角色圖片', ['角色圖片'], '角色 圖片 照片 背景 頭像 影片 動圖 gif 動漫 風格 輪播 每天 隨機 分類 立牌 橫幅 花瓣 省電'],
   ['money', '帳務', ['類別', '分類規則', '幣別與匯率', '定期交易'], '類別 分類規則 自動 規則 匯率 幣別 主要幣別 固定 訂閱 房租'],
-  ['sync', '同步', ['手機連線', '這支手機', 'Google 試算表', '行事曆', '離線模式', 'AI 連線'], 'sheets google 同步 金鑰 試算表 手機 tailscale 離線 ai claude chatgpt mcp 人工智慧 助理 連接器 行事曆 日曆 訂閱 iphone google calendar 提醒 通知'],
+  ['sync', '同步', ['手機連線', '這支手機', 'Google 試算表', '行事曆', '離線模式', '電腦沒開也能用', 'AI 連線'], 'sheets google 同步 金鑰 試算表 手機 tailscale 離線 ai claude chatgpt mcp 人工智慧 助理 連接器 行事曆 日曆 訂閱 iphone google calendar 提醒 通知'],
   ['quick', '快速記帳', ['快速記帳', '自動記帳（待確認）'], '快速記帳 網址 連結 捷徑 shortcut 主畫面 iphone android qr code 書籤 待確認 自動記帳 背面輕點 apple pay 交易 自動化 收件匣'],
   ['data', '資料', ['匯入資料', '匯出與備份', '備份與匯出', 'PIN 鎖', '暫存資料', '危險區'], '匯入 匯出 csv 備份 還原 pin 密碼 鎖 清除 刪除 暫存 清理 空間'],
   ['about', '關於', ['分享給其他人', '軟體更新', '發佈新版本', '意見回饋', '程式位置', '診斷紀錄', '關於這個版本', '切換版本'], '程式位置 資料夾 捷徑 路徑 分享 朋友 其他人 下載 用戶版 qr code 網址 版本 更新 回饋 意見 診斷 紀錄 錯誤 閃退 當機 卡頓 記憶體 開機 自動啟動 結束 關閉'],
@@ -2023,7 +2023,15 @@ function settingsWant() {
   return setKeyOf(lsGet(SET_LAST)) || SETTINGS_GROUPS[0][0];
 }
 // go to a group (and to one section in it); from anywhere
-function settingsGo(group, find, spot) {
+// 1.80.6: words like 「設定 → 同步 → Google 試算表」 in a hint are a link straight to that group (closing the box it is in)
+function setJump(label, group, find) {
+  return h('a', { class: 'set-jump', href: `#/settings/${setKeyOf(group) || group}`, onclick: (e) => {
+    e.preventDefault();
+    const d = e.currentTarget.closest('dialog'); if (d) d.close();
+    settingsGo(group, find);
+  } }, `「${label}」`);
+}
+function settingsGo(group, find, spot, then) {
   const k = setKeyOf(group) || 'about';
   const at = () => {
     const d = document.querySelector(`.set-group[data-key="${k}"]`);
@@ -2032,12 +2040,16 @@ function settingsGo(group, find, spot) {
     const c = sec && spot ? setControls(sec).find((x) => setControlName(x) === spot) : null;      // 1.80.5: 最近改過 points at the control itself
     if (c) { const el = c.closest('label, .field, .seg, .swatches') || c; if (typeof guideShow === 'function') guideShow(el); else el.scrollIntoView({ block: 'center' }); }
     else if (t) t.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (then) then(c);                                                                              // (1.80.6: 改回去)
   };
   if (typeof goThen === 'function') goThen(`settings/${k}`, at); else { location.hash = `#/settings/${k}`; setTimeout(at, 600); }
 }
-// 1.80.5 最近改過: the settings changed last on this device (kept here only, so it works with no connection), newest first; a tap goes back
-// to that control. A change is a field committed (change event) or a pressed choice (a colour, a 風格 button).
-const SET_RECENT = 'pw_set_recent';
+// 1.80.5 最近改過: the settings changed last, newest first; a tap goes back to that control. A change is a field committed (change event)
+// or a pressed choice (a colour, a 風格 button). 1.80.6: each one made here keeps the value it had before, so 改回去 can put it back (only
+// on this device: the values never leave it); and the phone and the computer see each other's (which setting and when, not the values):
+// each device sends its own to the computer (POST /api/set-recent) and gets back everyone's. With no connection they wait here (sent:
+// false) and go when the computer answers again; what came from the computer last time is kept too, so the list is there offline.
+const SET_RECENT = 'pw_set_recent', SET_RECENT_FAR = 'pw_set_recent_far', SET_DEV_ID = 'pw_dev_id';
 const setControls = (sec) => [...sec.querySelectorAll('input:not([type=search]), select, textarea, button[aria-pressed]')];
 function setControlName(el) {
   const grp = el.matches('button[aria-pressed]') ? el.closest('[role=group]') : null;
@@ -2045,26 +2057,107 @@ function setControlName(el) {
   const lab = grp ? grp.getAttribute('aria-label') : (el.closest('label') || {}).textContent || el.getAttribute('aria-label') || fieldName || '';
   return String(lab || '').replace(/\s+/g, ' ').trim().slice(0, 24);
 }
-function setRecentRead() { try { const v = JSON.parse(lsGet(SET_RECENT) || '[]'); return Array.isArray(v) ? v.filter((x) => x && x.k && x.t) : []; } catch { return []; } }
+const setDevKind = () => (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !window.PW_PHONE ? 'computer' : 'phone');
+function setDevId() {
+  let v = lsGet(SET_DEV_ID);
+  if (!v) { v = 'd' + Math.random().toString(36).slice(2, 10); lsSet(SET_DEV_ID, v); }
+  return v;
+}
+const setListRead = (key) => {
+  try { const v = JSON.parse(lsGet(key) || '[]'); return Array.isArray(v) ? v.filter((x) => x && x.k && x.t && x.at).map((x) => (x.id ? x : { ...x, id: `old.${x.at}`, dev: setDevKind(), sent: false })) : []; }   // (1.80.5's had no id)
+  catch { return []; }
+};
+function setRecentRead() { return setListRead(SET_RECENT); }
+// what the list shows: this device's own and the others' from the computer, the newest of each setting, 6 at most
+function setRecentShown() {
+  const mine = setRecentRead(), ids = new Set(mine.map((x) => x.id));
+  const all = [...mine.map((x) => ({ ...x, own: true })), ...setListRead(SET_RECENT_FAR).filter((x) => !ids.has(x.id))].sort((p, q) => q.at - p.at);
+  const out = [], seen = new Set();
+  for (const x of all) { const key = `${x.k}|${x.t}|${x.w || ''}`; if (seen.has(key) || !setKeyOf(x.k)) continue; seen.add(key); out.push(x); if (out.length >= 6) break; }
+  return out;
+}
+const setSnap = new WeakMap();                                      // a field's value when it got the focus (what 改回去 puts back)
+const setValueOf = (el) => (el.type === 'checkbox' || el.type === 'radio' ? { kind: 'check', v: !!el.checked } : { kind: 'value', v: String(el.value) });
+function setPrevOf(el) {
+  if (el.matches('button[aria-pressed]')) {
+    const on = el.closest('[role=group]') && el.closest('[role=group]').querySelector('button[aria-pressed="true"]');
+    return on && on !== el ? { kind: 'press', v: on.textContent.trim().slice(0, 40) } : null;
+  }
+  if (/^(file|password|hidden)$/.test(el.type || '')) return null;
+  if (el.type === 'checkbox') return { kind: 'check', v: !el.checked };                // (the change has happened: it was the other way)
+  const was = setSnap.get(el);
+  return was && was.kind === 'value' && was.v.length <= 200 && was.v !== String(el.value) ? was : null;
+}
 function setRecentNote(el) {
   const g = el && el.closest ? el.closest('.set-group') : null, sec = el.closest('section'), h2 = sec && sec.querySelector('.section-head h2');
   if (!g || !h2 || el.closest('dialog')) return;
-  const it = { k: g.dataset.key, t: h2.textContent.trim(), w: setControlName(el), at: Date.now() };
+  const it = { id: `${setDevId()}.${Date.now().toString(36)}`, k: g.dataset.key, t: h2.textContent.trim(), w: setControlName(el), at: Date.now(), dev: setDevKind(), sent: false };
+  const prev = setPrevOf(el);
+  if (prev) it.prev = prev;
   const same = (x) => x.k === it.k && x.t === it.t && (x.w || '') === it.w;
-  lsSet(SET_RECENT, JSON.stringify([it, ...setRecentRead().filter((x) => !same(x))].slice(0, 6)));
-  const box = document.querySelector('#view .set-recent');
-  if (box && box.paint) box.paint();
+  const old = setRecentRead().find(same);
+  const nowV = el.matches('button[aria-pressed]') ? el.textContent.trim().slice(0, 40) : el.type === 'checkbox' ? !!el.checked : String(el.value);
+  if (old && old.prev && Date.now() - old.at < 60000 && it.prev && old.prev.v !== nowV) it.prev = old.prev;   // (changed again within a minute: 改回去 still goes back to before — unless it is back there now)
+  lsSet(SET_RECENT, JSON.stringify([it, ...setRecentRead().filter((x) => !same(x))].slice(0, 12)));
+  setRecentPaint();
+  setRecentSoon();
+}
+function setRecentPaint() { const box = document.querySelector('#view .set-recent'); if (box && box.paint) box.paint(); }
+let setSyncTimer = 0, setSyncBusy = false;
+const setRecentSoon = () => { clearTimeout(setSyncTimer); setSyncTimer = setTimeout(setRecentSync, 1500); };
+// send this device's waiting ones and take everyone's (quietly: no message when the computer is away; they are sent next time)
+async function setRecentSync() {
+  if (setSyncBusy || window.PW_PHONE || navigator.onLine === false) return;
+  if (typeof LOC === 'object' && LOC && LOC.mode && LOC.mode !== 'pc') return;                // working from the phone's copy: the computer is away
+  if (typeof offlineOn === 'function' && offlineOn()) return;
+  setSyncBusy = true;
+  try {
+    const waiting = setRecentRead().filter((x) => !x.sent);
+    const r = await fetch('/api/set-recent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Pennyworth': '1' },
+      body: JSON.stringify({ items: waiting.map(({ id, k, t, w, at, dev }) => ({ id, k, t, w, at, dev })) }) });
+    if (!r.ok) return;
+    const j = await r.json();
+    const sent = new Set(waiting.map((x) => x.id));
+    lsSet(SET_RECENT, JSON.stringify(setRecentRead().map((x) => (sent.has(x.id) ? { ...x, sent: true } : x))));
+    if (Array.isArray(j.items)) lsSet(SET_RECENT_FAR, JSON.stringify(j.items.slice(0, 30)));
+    setRecentPaint();
+  } catch { /* next time */ } finally { setSyncBusy = false; }
+}
+window.addEventListener('online', () => setTimeout(setRecentSync, 3000));
+const setPrevText = (p) => (p.kind === 'check' ? (p.v ? '勾選' : '不勾選') : p.v === '' ? '空白' : p.v);
+// put a setting back as it was: the control is found again and changed the way a tap would (its own handler saves it)
+function setRecentUndo(x) {
+  settingsGo(x.k, x.t, x.w, (c) => {
+    if (!c) { toast('找不到這個設定了，沒有改回去', true); return; }
+    const p = x.prev;
+    if (p.kind === 'press') {
+      const grp = c.closest('[role=group]'), b = grp && [...grp.querySelectorAll('button[aria-pressed]')].find((y) => y.textContent.trim() === p.v);
+      if (!b) { toast('找不到原本的選項，沒有改回去', true); return; }
+      b.click();
+    } else if (p.kind === 'check') {
+      if (!!c.checked !== p.v) c.click();
+    } else {
+      setSnap.set(c, setValueOf(c));
+      c.value = p.v;
+      c.dispatchEvent(new Event('input', { bubbles: true }));
+      c.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    toast(`已改回去：${x.w || x.t} → ${setPrevText(p)}`);
+  });
 }
 function setRecentBox() {
   const box = h('div', { class: 'set-recent' });
   const ago = (t) => { const m = (Date.now() - t) / 60000; return m < 1 ? '剛剛' : m < 60 ? `${Math.floor(m)} 分鐘前` : m < 1440 ? `${Math.floor(m / 60)} 小時前` : `${Math.floor(m / 1440)} 天前`; };
+  const here = setDevKind();
   box.paint = () => {
-    const v = setRecentRead().filter((x) => setKeyOf(x.k));
+    const v = setRecentShown();
     box.hidden = !v.length;
     box.replaceChildren(...(v.length ? [h('h3', { class: 'set-recent-h' }, '最近改過'),
-      h('ul', null, v.map((x) => h('li', null, h('button', { type: 'button', class: 'set-recent-item', onclick: () => settingsGo(x.k, x.t, x.w) },
-        h('span', { class: 'set-recent-t' }, [SETTINGS_GROUPS.find(([k]) => k === x.k)[1], x.t, x.w].filter((y, i, a) => y && a.indexOf(y) === i).join(' › ')),
-        h('span', { class: 'set-recent-ago' }, ago(x.at))))))] : []));
+      h('ul', null, v.map((x) => h('li', { class: 'set-recent-li' },
+        h('button', { type: 'button', class: 'set-recent-item', onclick: () => settingsGo(x.k, x.t, x.w) },
+          h('span', { class: 'set-recent-t' }, [SETTINGS_GROUPS.find(([k]) => k === x.k)[1], x.t, x.w].filter((y, i, a) => y && a.indexOf(y) === i).join(' › ')),
+          h('span', { class: 'set-recent-ago' }, (!x.own || x.dev !== here ? (x.dev === 'phone' ? '手機・' : '電腦・') : '') + ago(x.at) + (x.own && !x.sent && here === 'phone' ? '・還沒送到電腦' : ''))),
+        x.own && x.prev ? h('button', { type: 'button', class: 'btn sm ghost set-undo', title: `改回：${setPrevText(x.prev)}`, onclick: () => setRecentUndo(x) }, '改回去') : null)))] : []));
   };
   box.paint();
   return box;
@@ -2096,6 +2189,7 @@ function groupSettings(nodes) {
   const main = h('div', { class: 'set-main' }, h('div', { class: 'set-subhead' }, back, subTitle), ...groups, none);
   const nav = h('nav', { class: 'set-nav', 'aria-label': '設定的分類' }, ...links, setRecentBox());
   const layout = h('div', { class: 'set-layout' }, nav, main);
+  main.addEventListener('focusin', (e) => { const el = e.target; if (el && el.matches && el.matches('input, select, textarea')) setSnap.set(el, setValueOf(el)); }, true);
   main.addEventListener('change', (e) => setRecentNote(e.target), true);          // (before the control's own handler, which may draw the page again)
   main.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button[aria-pressed]'); if (b) setRecentNote(b); }, true);
   let q = '';
@@ -2128,6 +2222,7 @@ function groupSettings(nodes) {
     if (k) lsSet(SET_LAST, k);
   };
   layout.settingsShow = show;
+  setTimeout(setRecentSync, 400);                                           // (1.80.6: the other device's changes, and this one's that waited)
   const box = h('input', { type: 'search', placeholder: '搜尋設定（例如：備份、匯率、顏色）', 'aria-label': '搜尋設定', autocomplete: 'off',
     oninput: (e) => { q = e.target.value.trim().toLowerCase(); show(); } });
   show();
@@ -2653,7 +2748,7 @@ async function freshenRemote(at) {
   if (S.lsShown) freshenRemote(S.lsShown);
   else try { await refresh(); } catch (e) {
     $('#view').replaceChildren(h('div', { class: 'empty' }, h('b', null, e.network ? '暫時連不上電腦' : '無法啟動'), h('p', null, e.message),
-      e.network ? h('p', { class: 'hint' }, '電腦開機並執行 Tallomi 後就能連上。想在電腦沒開時也能用，請在連得上電腦時到「設定 → 電腦沒開也能用」開啟，手機就會存一份帳本。') : null,
+      e.network ? h('p', { class: 'hint' }, '電腦開機並執行 Tallomi 後就能連上。想在電腦沒開時也能用，請在連得上電腦時到「設定 → 同步 → 電腦沒開也能用」開啟，手機就會存一份帳本。') : null,
       h('button', { class: 'btn primary', type: 'button', onclick: () => location.reload() }, '重試')));
     if (e.network && !S.st) {                                  // 1.72.7: the page opened from the phone's copy but the computer is away: open it again by itself once the computer answers
       const back = setInterval(() => { fetch('/api/ping', { cache: 'no-store' }).then((r) => { if (r.status < 500) { clearInterval(back); location.reload(); } }).catch(() => {}); }, 4000);

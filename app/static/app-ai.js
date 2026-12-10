@@ -223,7 +223,7 @@ function aiShowWaiting(e) {
     : h('div', null,
         h('p', { style: 'margin-top:0' }, 'AI 想要修改你的帳本：'),
         h('p', { class: 'ai-proposal' }, e.summary),
-        h('p', { class: 'hint', style: 'margin:0' }, '按「同意」才會寫入；寫入後也可以在「設定 → AI 連線」復原。'));
+        h('p', { class: 'hint', style: 'margin:0' }, '按「同意」才會寫入；寫入後也可以在「設定 → 同步 → AI 連線」復原。'));
   let decided = false;
   const dlg = openDialog({ title: isSug ? 'AI 想送出一則建議' : 'AI 想修改帳本', wide: isSug, body, cancelLabel: '不要',
     primary: { label: isSug ? '送出' : '同意', run: async () => {
