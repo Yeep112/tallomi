@@ -195,7 +195,7 @@ async function overviewTiles() {
         h('button', { class: 'btn sm', type: 'button', onclick: () => openQuickAdd({}) }, '記一筆'),
         h('button', { class: 'btn sm' + (o.edit ? ' primary' : ' ghost'), type: 'button', 'aria-pressed': String(o.edit), onclick: () => { o.edit = !o.edit; renderRoute(); } }, o.edit ? '完成' : '編輯類別'))),
     h('p', { class: 'hint tile-hint' }, o.edit ? '點一個類別來換圖示、改名、設預算或刪除；點最後的「＋」新增自己的類別。也可以直接拖曳磚塊換位置。' : '點一下磚塊記一筆；連點兩下編輯類別與圖示；拖曳磚塊換位置（手機先按住一下再拖）。'),
-    d.missing_rates.length ? h('div', { class: 'banner' }, `缺少 ${d.missing_rates.join('、')} 的匯率，這些帳戶沒有算進去。`) : null,
+    null,                                                                  // (1.80.7: 缺少匯率 is the banner at the top of the overview)
     section('expense'), section('income'));
   root.querySelectorAll('.tile-grid').forEach((g) => enableTileDrag(g, g.dataset.kind));
   return root;

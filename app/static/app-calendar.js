@@ -36,6 +36,38 @@ function holdDay(e, key, day) {
   document.addEventListener('pointermove', mv); document.addEventListener('pointerup', off); document.addEventListener('pointercancel', off);
 }
 
+// 1.80.7: a month's entries and events, kept for a few minutes while the book has not changed (S.rev), and the months on either side asked for
+// in the background once a month is on screen — so ‹ › (and the swipe) show the next month at once instead of waiting for the computer.
+const CAL_KEEP = new Map(), CAL_KEEP_MS = 5 * 60 * 1000;
+function calRange(y, m) {
+  const first = new Date(y, m - 1, 1), start = new Date(first);
+  start.setDate(1 - ((first.getDay() + 6) % 7));
+  const lastDay = new Date(y, m, 0), weeks = Math.ceil(((first.getDay() + 6) % 7 + lastDay.getDate()) / 7);
+  const end = new Date(start); end.setDate(start.getDate() + weeks * 7 - 1);
+  return { start, end, weeks, first, lastDay };
+}
+function calKey(y, m) { return `${y}-${m}|${S.st.prefs.count_transfers ? 1 : 0}`; }
+function calFetch(y, m) {
+  const { start, end } = calRange(y, m);
+  const qs = new URLSearchParams({ group: 'day', from: ymd(start), to: ymd(end), limit: 1000, transfers: S.st.prefs.count_transfers ? '1' : '0' });
+  return Promise.all([api('GET', `/api/transactions?${qs}`), evRange(ymd(start), ymd(end))]);      // 1.77.0: the events of the same weeks
+}
+async function calMonthData(y, m) {
+  const k = calKey(y, m), kept = CAL_KEEP.get(k);
+  if (kept && kept.rev === (S.rev || 0) && Date.now() - kept.at < CAL_KEEP_MS) return kept.data;
+  const data = await calFetch(y, m);
+  CAL_KEEP.set(k, { rev: S.rev || 0, at: Date.now(), data });
+  return data;
+}
+function calWarm(y, m) {
+  const run = () => [-1, 1].forEach((n) => {
+    const x = new Date(y, m - 1 + n, 1), yy = x.getFullYear(), mm = x.getMonth() + 1, k = calKey(yy, mm), kept = CAL_KEEP.get(k), rev = S.rev || 0;
+    if (kept && kept.rev === rev && Date.now() - kept.at < CAL_KEEP_MS) return;
+    calFetch(yy, mm).then((data) => { if ((S.rev || 0) === rev) CAL_KEEP.set(k, { rev, at: Date.now(), data }); }).catch(() => {});
+  });
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1500 }); else setTimeout(run, 400);
+  for (const [k, v] of CAL_KEEP) if (Date.now() - v.at > CAL_KEEP_MS) CAL_KEEP.delete(k);
+}
 async function viewCalendar(view) {
   if (!S.vsHere.cal) {                                    // 1.77.5: the month the other device (or last time) was on; "this month" stays this month
     S.vsHere.cal = true;
@@ -49,8 +81,7 @@ async function viewCalendar(view) {
   start.setDate(1 - ((first.getDay() + 6) % 7));                       // the grid starts on the Monday on or before the 1st
   const lastDay = new Date(c.y, c.m, 0), weeks = Math.ceil(((first.getDay() + 6) % 7 + lastDay.getDate()) / 7);
   const end = new Date(start); end.setDate(start.getDate() + weeks * 7 - 1);
-  const qs = new URLSearchParams({ group: 'day', from: ymd(start), to: ymd(end), limit: 1000, transfers: S.st.prefs.count_transfers ? '1' : '0' });
-  const [d, ev] = await Promise.all([api('GET', `/api/transactions?${qs}`), evRange(ymd(start), ymd(end))]);      // 1.77.0: the events of the same weeks
+  const [d, ev] = await calMonthData(c.y, c.m);                        // 1.80.7: from the months kept a moment ago when nothing changed since
   const evByDay = {};
   (ev.items || []).forEach((o) => { for (let k = o.occ; k <= o.end && k <= ymd(end); k = evAddDays(k, 1)) (evByDay[k] = evByDay[k] || []).push(o); });
   const phone = isPhone();
@@ -61,6 +92,10 @@ async function viewCalendar(view) {
   let inc = 0, exp = 0;
   Object.values(days).forEach((g) => { if (inMonth(g.key)) { inc += g.income; exp += g.expense; } });
   const today = ymd(new Date());
+  // 1.80.7 熱度: each day's spending as a shade (the busiest day of the month darkest); kept on this device
+  const heat = lsGet('pw_cal_heat') === '1';
+  const maxExp = Math.max(1, ...Object.values(days).filter((g) => inMonth(g.key)).map((g) => g.expense || 0));
+  const weekSum = !phone;                                              // 1.80.7: a computer has room for 「這週」 at the end of each week
   const go = (n) => { const x = new Date(c.y, c.m - 1 + n, 1); c.y = x.getFullYear(); c.m = x.getMonth() + 1; c.sel = ''; renderRoute(); };
 
   const cells = [];
@@ -68,7 +103,9 @@ async function viewCalendar(view) {
     const day = new Date(start); day.setDate(start.getDate() + i);
     const key = ymd(day), g = days[key], out = !inMonth(key);
     const net = g ? g.net : 0, has = g && g.count > 0, evs = evByDay[key] || [];
-    cells.push(h('button', { type: 'button', class: `cal-cell${out ? ' out' : ''}${key === today ? ' today' : ''}${key === c.sel ? ' sel' : ''}${evs.length ? ' has-ev' : ''}`, 'aria-pressed': String(key === c.sel),
+    const lvl = heat && g && !out && g.expense ? Math.sqrt(g.expense / maxExp) : 0;
+    cells.push(h('button', { type: 'button', class: `cal-cell${out ? ' out' : ''}${key === today ? ' today' : ''}${key === c.sel ? ' sel' : ''}${evs.length ? ' has-ev' : ''}${lvl ? ' hot' : ''}`, 'aria-pressed': String(key === c.sel),
+      style: lvl ? `--heat:${(lvl * 100).toFixed(0)}%` : null,
       'aria-label': `${key}${has ? `，淨額 ${num(net, base, true)}，${g.count} 筆` : '，沒有交易'}${evs.length ? `，${evs.length} 個行程：${evs.map((o) => o.title).join('、')}` : ''}`,
       onclick: () => {
         if (S.calSkip && Date.now() - (S.calHold || 0) < 3000) { S.calSkip = false; return; }   // the click that ends a long press
@@ -86,6 +123,14 @@ async function viewCalendar(view) {
         !g.income && !g.expense ? h('span', { class: 'cal-net' }, '0') : null) : null,
       evCellMarks(evs, phone),
       has ? h('span', { class: 'cal-dot', 'aria-hidden': 'true' }) : null));
+    if (weekSum && i % 7 === 6) {                                       // the week that just ended (only the days of this month)
+      let wi = 0, wo = 0;
+      for (let k = i - 6; k <= i; k++) { const dd = new Date(start); dd.setDate(start.getDate() + k); const gg = days[ymd(dd)]; if (gg && inMonth(gg.key)) { wi += gg.income; wo += gg.expense; } }
+      cells.push(h('div', { class: 'cal-wk', 'aria-label': `這週收入 ${num(wi, base)}，支出 ${num(wo, base)}` },
+        wi ? h('span', { class: 'cal-in' }, '+' + calAmount(wi)) : null, wo ? h('span', { class: 'cal-out' }, '−' + calAmount(wo)) : null,
+        wi && wo ? h('span', { class: `cal-net ${wi - wo < 0 ? 'neg' : 'pos'}` }, (wi - wo < 0 ? '−' : '+') + calAmount(wi - wo)) : null,
+        !wi && !wo ? h('span', { class: 'muted' }, '—') : null));
+    }
   }
 
   const picker = h('input', { class: 'cal-picker', tabindex: '-1', 'aria-hidden': 'true', type: 'month', value: `${c.y}-${String(c.m).padStart(2, '0')}`, 'aria-label': '跳到某個月', onchange: (e) => {
@@ -100,9 +145,11 @@ async function viewCalendar(view) {
         picker,
         h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': '下一個月', onclick: () => go(1) }, '›'),
         h('button', { class: 'btn sm', type: 'button', onclick: () => { const t = new Date(); c.y = t.getFullYear(); c.m = t.getMonth() + 1; c.sel = ymd(t); renderRoute(); } }, '今天')),
-      h('button', { class: 'btn sm primary cal-add-ev', type: 'button', onclick: () => openEventDialog(null, { date: c.sel || (inMonth(today) ? today : ymd(first)) }) }, '＋ 行程')),
-    h('div', { class: 'cal', role: 'group', 'aria-label': `${c.y} 年 ${c.m} 月` },
-      h('div', { class: 'cal-week', 'aria-hidden': 'true' }, CAL_WEEK.map((w) => h('span', null, w))),
+      h('span', { class: 'cal-acts' },
+        h('button', { class: 'btn sm' + (heat ? ' primary' : ''), type: 'button', 'aria-pressed': String(heat), title: '用顏色深淺看每天花多少', onclick: () => { lsSet('pw_cal_heat', heat ? '0' : '1'); renderRoute(); } }, '熱度'),
+        h('button', { class: 'btn sm primary cal-add-ev', type: 'button', onclick: () => openEventDialog(null, { date: c.sel || (inMonth(today) ? today : ymd(first)) }) }, '＋ 行程'))),
+    h('div', { class: 'cal' + (heat ? ' heat' : '') + (weekSum ? ' with-wk' : ''), role: 'group', 'aria-label': `${c.y} 年 ${c.m} 月` },
+      h('div', { class: 'cal-week', 'aria-hidden': 'true' }, CAL_WEEK.map((w) => h('span', null, w)), weekSum ? h('span', { class: 'cal-wk-h' }, '這週') : null),
       h('div', { class: 'cal-grid' }, cells),
       h('div', { class: 'cal-sum' },
         h('div', null, h('span', { class: 'muted' }, '收入'), h('b', { class: 'pos num' }, num(inc, base))),
@@ -123,6 +170,7 @@ async function viewCalendar(view) {
     cal.addEventListener('click', (e) => { if (Date.now() - (S.calSwiped || 0) < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
   if (d.total > d.items.length) view.append(h('div', { class: 'hint' }, `這個月份的交易太多，月曆只列出最近的 ${d.items.length} 筆明細；每天的淨額仍然是完整的。`));
+  calWarm(c.y, c.m);
 
   if (c.sel) {
     const list = (byDay[c.sel] || []).slice().reverse(), g = days[c.sel];

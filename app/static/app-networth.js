@@ -55,7 +55,7 @@ function nwDraw(d, { compact, parts }) {
   const show = (i, scrub) => {
     const v = d.net[i], diff = Math.round((v - d.net[0]) * 100) / 100, pct = nwPct(d.net[0], v);
     big.replaceChildren(num(v, base), h('small', { class: 'ccy' }, ' ' + base));
-    const tone = diff > 0 ? 'pos' : diff < 0 ? 'neg' : '';
+    const tone = diff > 0 ? 'tw-up' : diff < 0 ? 'tw-down' : '';                      // 1.80.7: a value going up or down: the same colours as prices (設定 → 外觀 → 漲跌顏色)
     delta.className = 'nw-delta ' + tone;
     delta.textContent = i === 0 ? '' : diff === 0 ? '沒有變化' : `${diff > 0 ? '▲' : '▼'} ${num(diff, base, true)}${pct == null ? '' : `（${pct > 0 ? '+' : pct < 0 ? '−' : ''}${Math.abs(pct).toFixed(1)}%）`}`;
     when.textContent = scrub ? d.labels[i] : rangeText();
@@ -94,12 +94,13 @@ function nwDraw(d, { compact, parts }) {
   const notes = [];
   if (d.approx) notes.push(`有 ${d.foreign.join('、')} 的帳戶：匯率用的是現在的，過去的數字只是近似值。`);
   if (d.stocks.some((v) => v > 0)) notes.push('股票帳戶以付出成本計算，不含股價漲跌。');
-  if (d.missing_rates.length) notes.push(`缺少 ${d.missing_rates.join('、')} 的匯率，這些帳戶沒有算進去。`);
+  // (1.80.7: 缺少匯率 is not repeated here: the overview's banner and the ⓘ beside 總資產 say it)
   return [
     h('div', { class: 'nw-read' }, big, delta, when),
     sub, chart,
     h('div', { class: 'nw-axis muted', 'aria-hidden': 'true' }, h('span', null, nwShort(first, yearApart)), h('span', null, nwShort(last, yearApart))),
-    notes.length ? h('p', { class: 'hint nw-note' }, notes.join('')) : null,
+    // 1.80.8: the day under the finger (or the mouse) shows that day's assets and debts above — said, since it was easy to miss
+    h('p', { class: 'hint nw-note' }, (onTouch() ? '按住圖左右拖，上面會顯示那一天的淨資產、資產和負債。' : '把滑鼠移到圖上（或按左右鍵），上面會顯示那一天的淨資產、資產和負債。') + notes.join('')),
   ];
 }
 

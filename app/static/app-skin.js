@@ -85,6 +85,19 @@ document.addEventListener('visibilitychange', () => {
 // 40 s; the still picture stays meanwhile and the video is tried again later (the next page, back online). Once read it is kept on the
 // phone (the same store as the pictures kept for 電腦沒開也能用), so the next time it shows at once, with or without a connection.
 const SKIN_VURL = new Map(), SKIN_VBAD = new Map();
+// 1.80.7 (asked: 另一支手機的標題旁沒有照片): a picture this device cannot show (not readable here, not kept while the computer is away, a
+// video with no still picture) is passed over for the rest of the visit — the next one by the same rule shows instead of an empty circle —
+// and a line goes into 診斷紀錄 (sent to the computer like the others), naming the picture, so the reason can be seen there.
+const SKIN_IMGBAD = new Map();
+function skinAvBad(id, why) {
+  if (!id || SKIN_IMGBAD.has(id)) return;
+  SKIN_IMGBAD.set(id, why);
+  const im = ((typeof skinNow === 'function' && skinNow()) || {}).images || [];
+  const name = (im.find((x) => x.id === id) || {}).name || id;
+  try { if (window.pwDiag) window.pwDiag.note('error', `標題旁的頭像「${name}」在這台裝置顯示不出來（${why}），改用下一張`, { p: (location.hash.match(/^#\/([a-z-]+)/) || [])[1] || '' }); } catch { /* no log */ }
+  setTimeout(() => { if (typeof skinApply === 'function') skinApply(); }, 0);
+}
+window.addEventListener('online', () => { if (SKIN_IMGBAD.size) { SKIN_IMGBAD.clear(); if (typeof skinApply === 'function') skinApply(); } });
 let SKIN_VQ = Promise.resolve();
 const skinSettle = (quiet = true) => new Promise((ok) => {      // (1.79.6: a video for the page on screen does not wait for quiet; only the opening)
   const go = async () => { if (quiet && typeof lsWaitQuiet === 'function') await lsWaitQuiet(4000); setTimeout(ok, quiet ? 120 : 0); };
@@ -218,13 +231,18 @@ function skinAvatar() {
     if (SKIN_VID_SEEN) SKIN_VID_SEEN.observe(img);
     img.addEventListener('loadeddata', () => skinVidSoon(img), { once: true });
     const vidEl = img;
-    skinVideoSet(img, id, { bad: () => {                       // 1.79.2: a video this phone cannot play: its still picture instead
+    skinVideoSet(img, id, { bad: (why) => {                    // 1.79.2: a video this phone cannot play: its still picture instead
       if (!vidEl.isConnected) return;
+      if (!im.poster) { skinAvBad(id, `影片放不出來：${why}`); return; }                    // (1.80.7: and none to show: the next picture)
       const pic = h('img', { ...attrs, src: skinUrl(im.poster) }); pic.style.setProperty('--art-y', SKIN_AVATAR ? SKIN_AVATAR.y : '');
+      pic.addEventListener('error', () => skinAvBad(id, `影片放不出來（${why}），靜止畫面也讀不到`), { once: true });
       vidEl.replaceWith(pic);
     } });
   } else {
-    img = h('img', { ...attrs, src: skinUrl(im && (im.kind === 'video' || (im.kind === 'gif' && skinCalm())) ? im.poster : id) });
+    const still = im && (im.kind === 'video' || (im.kind === 'gif' && skinCalm()));
+    if (still && !im.poster) { skinAvBad(id, '沒有靜止畫面（省電或減少動態時只顯示靜止畫面）'); return; }
+    img = h('img', { ...attrs, src: skinUrl(still ? im.poster : id) });
+    img.addEventListener('error', () => skinAvBad(id, skinAway() ? '電腦不在、手機上沒有存這張' : '圖片讀不出來'), { once: true });      // 1.80.7: the next picture instead of an empty circle
   }
   img.style.setProperty('--art-y', SKIN_AVATAR.y);
   if (img.tagName === 'VIDEO') skinAvCropApply(img, skinAvCrop(skinNow(), id));
@@ -715,6 +733,7 @@ function skinReadLevel(sk = skinNow(), root = document.documentElement) {
 function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? currentRoute() : 'overview') {
   const root = document.documentElement;
   if (sk && skinAway() && sk.images) { const kept = new Set(skinKeptIds()); sk = { ...sk, images: sk.images.filter((im) => kept.has(im.id)) }; }
+  if (sk && sk.images && SKIN_IMGBAD.size) sk = { ...sk, images: sk.images.filter((im) => !SKIN_IMGBAD.has(im.id)) };      // (1.80.7: not one this device cannot show)
   const anime = !!sk && sk.style === 'anime';
   root.dataset.skin = anime ? 'anime' : 'classic';
   if (!anime && sk && sk.classic_cards) root.dataset.cards = '1'; else delete root.dataset.cards;      // 1.78.7 經典風卡片

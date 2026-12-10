@@ -253,13 +253,15 @@ async function viewExchange(view) {
       } }, '儲存')));
   });
   const market = board.market;
+  const table = h('table', { class: 'ledger' },
+    h('thead', null, h('tr', null, h('th', null, '銀行'), h('th', { class: 'r' }, '銀行買進（你賣外幣）'), h('th', { class: 'r' }, '銀行賣出（你買外幣）'), h('th', null, '更新時間'), h('th', null, ''))),
+    h('tbody', null, rows));
+  const none = board.banks.every((b) => !b.buy && !b.sell);              // 1.80.8: nothing recorded yet: one line instead of a table of dashes
   const boardBox = h('section', { class: 'section ex-board' },
     h('div', { class: 'section-head' }, h('h2', null, `牌告匯率　${ex.ccy}`),
       h('button', { class: 'btn sm', type: 'button', onclick: async () => { try { await api('POST', '/api/rates/refresh'); toast('已更新市場參考價'); renderRoute(); } catch (e) { fail(e); } } }, '更新市場參考價')),
     statusBox,
-    h('table', { class: 'ledger' },
-      h('thead', null, h('tr', null, h('th', null, '銀行'), h('th', { class: 'r' }, '銀行買進（你賣外幣）'), h('th', { class: 'r' }, '銀行賣出（你買外幣）'), h('th', null, '更新時間'), h('th', null, ''))),
-      h('tbody', null, rows)),
+    none ? h('details', { class: 'ex-board-none' }, h('summary', null, `還沒有任何銀行的 ${ex.ccy} 牌告匯率：點這裡填寫，或按右上角取得市場參考價`), table) : table,
     h('p', { class: 'hint' }, `填銀行 App 顯示的「1 ${ex.ccy} 換多少 ${base}」。每次儲存或換匯都會記進走勢，換匯時就會自動帶入最近一次的匯率。`,
       market ? ` 市場參考中間價：${fmtRate(market.rate)}（${shortTime(market.at)}，只用來提醒你有沒有輸錯，不是銀行牌價）。` : ' 還沒有市場參考價，可按右上角取得。'));
 
@@ -328,10 +330,23 @@ async function viewExchange(view) {
     paintCmp();
   })();
 
+  // 1.80.8 外幣平均成本: what the foreign money held cost on average (from your exchanges) and what it is worth at today's rate
+  const costBox = h('section', { class: 'section ex-cost', hidden: true });
+  api('GET', '/api/fx/cost?currency=' + encodeURIComponent(ex.ccy)).then((c) => {
+    if (!c || !c.held || c.avg == null) return;
+    const tone = c.unrealized == null ? '' : c.unrealized > 0 ? 'tw-up' : c.unrealized < 0 ? 'tw-down' : '';
+    costBox.hidden = false;
+    costBox.replaceChildren(h('div', { class: 'section-head' }, h('h2', null, `你的 ${c.currency}：平均成本`)),
+      h('div', { class: 'ex-cost-row' },
+        h('div', null, h('span', { class: 'label muted' }, '平均成本'), h('b', { class: 'num' }, fmtRate(c.avg))),
+        h('div', null, h('span', { class: 'label muted' }, '現在匯率'), h('b', { class: 'num' }, c.rate ? fmtRate(c.rate) : '—')),
+        h('div', null, h('span', { class: 'label muted' }, `帳面損益（${c.base}）`), h('b', { class: 'num ' + tone }, c.unrealized == null ? '缺匯率' : num(c.unrealized, c.base, true)))),
+      h('p', { class: 'hint', style: 'margin:0' }, `從你記過的換匯算出：還持有 ${num(c.held, c.currency)} ${c.currency}（買進 ${c.buys} 次、賣出 ${c.sells} 次），賣出時用平均成本扣掉，已實現 ${num(c.realized, c.base, true)} ${c.base}。現在匯率用「設定 → 帳務 → 幣別與匯率」的匯率。`));
+  }).catch(() => {});
   const intro = pageIntro(`選銀行、方向和金額，匯率會帶入你最近記錄的牌告匯率；跟銀行 App 不一樣就直接改。換匯會記成「${base} 帳戶 ⇄ 外幣帳戶」的一筆轉帳。`);
   view.append(
     h('div', { class: 'page-head' }, h('div', null, h('h1', null, '換匯', eyeButton('exchange'), intro.btn), intro.p)),
-    h('div', { class: 'ex-grid' }, h('div', null, form), h('div', null, cmpBox, boardBox, trendBox)),
+    h('div', { class: 'ex-grid' }, h('div', null, form), h('div', null, costBox, cmpBox, boardBox, trendBox)),
     recentBox);
   exPaint();
   paintAsk();

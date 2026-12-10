@@ -98,7 +98,7 @@ async function drawBalanceChart(out, r, notice) {
     onHover: (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
     plugins: { tooltip: { itemSort: (a, b) => b.parsed.y - a.parsed.y, callbacks: { label: (c) => ` ${c.dataset.label}：${money(c)}`,
       footer: (items) => { const n = d.counts[items[0].dataIndex]; return n ? `當天 ${n} 筆交易（點一下查看）` : '當天沒有交易'; } } } },
-    scales: { x: { ticks: { maxTicksLimit: 12 } }, y: { stacked: stack, beginAtZero: stack, ticks: { callback: (v) => (isHidden() ? '' : v) } } } } });
+    scales: { x: { ticks: { maxTicksLimit: 12 } }, y: { stacked: stack, beginAtZero: stack, ticks: { callback: (v) => axisNum(v) } } } } });
   // The numbers behind the lines.
   const sum = d.series.map((s) => ({ s, st: balStats(s) })).filter((x) => x.st);
   const rows = sum.map(({ s, st }) => {

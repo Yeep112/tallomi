@@ -127,7 +127,7 @@ async function viewAdvances(view) {
   const items = d.items.filter((x) => !kindF || x.advance === kindF);
   const bills = kindF === 'claim' ? [] : (d.bills || []);                  // split bills are always paid-for-friends
   const money1 = (list) => list.map((r) => `${num(r.amount, r.currency)} ${r.currency}`).join('、');
-  const intro = pageIntro('幫朋友先付錢，或自己先墊、之後要報帳的花費，記在這裡追蹤。一桌人一起吃飯由你先付，按「分帳」一次記下每個人的份；對方還錢時按「收款」，選還到哪個帳戶（幫朋友付的算成支出，收回來算成收入；先付款待報帳的兩邊都不算）；記錯了，在收款那一行直接改帳戶。報帳可以設預計收到款項的日期，到那天自動記成已收款。逾期會在這裡、總覽和左邊選單提醒。');
+  const intro = pageIntro('幫朋友先付錢，或自己先墊、之後要報帳的花費，記在這裡追蹤。一桌人一起吃飯由你先付，按「分帳」一次記下每個人的份；對方還錢時按「收款」，選還到哪個帳戶（幫朋友付的算成支出，收回來算成收入；先付款待報帳的兩邊都不算）；記錯了，在收款那一行直接改帳戶。報帳可以設預計收到款項的日期，到那天自動記成已收款。逾期會在這裡、總覽和左邊選單提醒。', { fold: true });
   view.append(h('div', { class: 'page-head' }, h('div', null, h('h1', null, '代墊與報帳', eyeButton('advances'), intro.btn),
     intro.p),
     h('div', { class: 'page-actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => openBillDialog({}) }, '＋ 分帳'))));
@@ -182,7 +182,7 @@ async function viewAdvances(view) {
         onchange: (e) => { if (e.target.checked) S.advSel.add(it.id); else S.advSel.delete(it.id); syncRows(); } })),
       h('div', { class: 'adv-main', role: 'button', tabindex: '0', title: '點一下編輯這筆', onclick: edit, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); edit(); } } },
         h('div', null, h('b', null, it.counterparty), h('span', { class: `adv-badge ${it.state}` }, `${ADV_LABEL[it.advance]}·${ADV_STATE[it.state]}`), dueMark(it), receiptMark(it)),
-        h('div', { class: 'hint' }, `${shortTime(it.time)}　${it.category}${it.note ? '　' + it.note : ''}　${it.account}`)),
+        metaLine([shortTime(it.time), it.category, it.note, it.account])),                     // (1.80.8: breaks between the facts, not inside a word)
       h('div', { class: 'adv-nums num', onclick: edit }, 
         h('div', null, `${num(it.amount, it.currency)} ${it.currency}`),
         h('div', { class: 'hint' }, it.repaid ? `已收 ${num(it.repaid, it.currency)}` : '', open ? `　剩 ${num(it.remaining, it.currency)}` : '')),

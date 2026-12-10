@@ -77,7 +77,7 @@ function openStockDetail({ code, name, market, kind }, ctx) {
     }
     if (my !== token || !canvasBox.isConnected) return;
     paintHead(hist);
-    const pts = hist.points, up = hist.last >= hist.first, col = up ? MK_UP : MK_DOWN;
+    const pts = hist.points, up = hist.last >= hist.first, col = (up ? css('--tw-up') : css('--tw-down')) || (up ? MK_UP : MK_DOWN);      // (1.80.7: 漲跌顏色)
     const cv = h('canvas', { role: 'img', 'aria-label': `${name || code} 走勢圖` });
     canvasBox.replaceChildren(cv);
     const labels = pts.map((p) => mkWhen(p[0], rng === '1d' ? 'hm' : rng === '5d' ? 'mdhm' : rng === '5y' || rng === '1y' ? 'ym' : 'md'));

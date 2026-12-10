@@ -105,7 +105,7 @@ function svg(...shapes) {
 // (see theme.js) or the page's classes change, so drawing a chart no longer forces a style lookup per colour.
 const cssMemo = { key: null, vals: new Map() };
 const css = (name) => {
-  const el = document.documentElement, key = (el.getAttribute('style') || '') + '|' + el.className;
+  const el = document.documentElement, key = (el.getAttribute('style') || '') + '|' + el.className + '|' + (el.dataset.updown || '');
   if (cssMemo.key !== key) { cssMemo.key = key; cssMemo.vals.clear(); }
   let v = cssMemo.vals.get(name);
   if (v === undefined) { v = getComputedStyle(el).getPropertyValue(name).trim(); if (v) cssMemo.vals.set(name, v); }
@@ -146,7 +146,7 @@ async function apiNet(method, path, body, isForm) {
 async function apiNetGo(method, path, body, isForm) {
   if (method === 'GET') {                              // an answer asked ahead (app-prefetch.js) is used if it is still good; the question is also noted so the page's next visit can ask ahead
     pfNote(path);
-    const ahead = await pfTake(path);
+    const ahead = (await pfTake(path)) || (typeof pfWarmTake === 'function' ? await pfWarmTake(path) : null);      // (1.80.8: or asked in the background after the start)
     if (ahead) { lsKeep(path, ahead.data, ahead.rid); return ahead.data; }
   } else if (pfAsked.size) pfAsked.clear();            // a change is on its way: nothing asked before it may be used
   const opt = { method, headers: { 'X-Pennyworth': '1' } };
@@ -348,7 +348,9 @@ const whenState = () => (S.st ? Promise.resolve(S.st) : new Promise((res) => stW
 // localStorage is only a cache so the right colour is on screen before the first request returns.
 function applyPrefs(p) {
   lsSet('pw_color', p.color); lsSet('pw_hide', p.hide ? '1' : '0'); lsSet('pw_hide_pages', JSON.stringify(p.pages || {}));
-  Theme.apply(p.color); S.hideAll = !!p.hide; S.hidePages = { ...(p.pages || {}) }; markHidden();
+  lsSet('pw_look', JSON.stringify(p.look || {}));
+  Theme.applyLook(p.color, p.look || {}); applyNav(p.look || {});                     // 1.80.7: 跟系統變暗、漲跌顏色、手機下方選單
+  S.hideAll = !!p.hide; S.hidePages = { ...(p.pages || {}) }; markHidden();
 }
 // While amounts are hidden, green / red would still reveal income vs expense: show them in plain ink.
 function markHidden() { document.documentElement.classList.toggle('amounts-hidden', isHidden()); }
@@ -378,8 +380,8 @@ function eyeButton(page) {
 }
 
 // The short explanation under a page title. On the phone it waits behind a small "ⓘ" next to the title (the paragraph pushed the page down by 100-150px); on a computer it stays visible.
-function pageIntro(text) {
-  if (!isPhone()) return { btn: null, p: h('p', { class: 'sub' }, text) };
+function pageIntro(text, { fold = false } = {}) {                     // 1.80.8 fold: folded behind ⓘ on a computer too (long explanations)
+  if (!isPhone() && !fold) return { btn: null, p: h('p', { class: 'sub' }, text) };
   const p = h('p', { class: 'sub intro-note', hidden: true }, text);
   const btn = h('button', { class: 'info-btn', type: 'button', 'aria-label': '這一頁的說明', 'aria-expanded': 'false', title: '說明', onclick: () => {
     const open = p.hidden; p.hidden = !open; btn.setAttribute('aria-expanded', String(open)); btn.classList.toggle('on', open);
@@ -476,13 +478,55 @@ function navReveal() {
   navEdges();
 }
 { const n = document.querySelector('.nav'); if (n) n.addEventListener('scroll', navEdges, { passive: true }); }
+// 1.80.7: on a phone the tab bar holds the four pages chosen in 設定 → 外觀 (look.nav) and 更多, which lists every page; nothing to swipe sideways.
+// The other pages keep their place (and the swipe between pages keeps the whole order); on a computer the side menu lists them all.
+const NAV_DEFAULT = ['overview', 'calendar', 'transactions', 'reports'];
+function navChosen(look) { const v = (look || (S.st && S.st.prefs && S.st.prefs.look) || {}).nav; return Array.isArray(v) && v.length ? v : NAV_DEFAULT; }
+function applyNav(look) {
+  const nav = document.querySelector('.nav'); if (!nav) return;
+  const keep = new Set(navChosen(look));
+  nav.querySelectorAll('a[data-route]').forEach((a) => a.classList.toggle('nav-off', !keep.has(a.dataset.route)));
+  let more = nav.querySelector('.nav-more');
+  if (!more) {
+    more = h('button', { type: 'button', class: 'nav-more', 'aria-haspopup': 'dialog', onclick: () => openNavMore() });
+    more.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
+    more.append('更多');
+    nav.append(more);
+  }
+  navMoreMark();
+  navEdges();
+}
+try { applyNav(JSON.parse(lsGet('pw_look') || '{}') || {}); } catch { /* no bar yet */ }
+window.onThemeFlip = () => { if (S.st && typeof renderRoute === 'function') renderRoute(); };      // 1.80.7: the system went dark (or light): charts take the new colours       // (the tab bar is right before the first answer)
+function navMoreMark() {
+  const more = document.querySelector('.nav .nav-more'); if (!more) return;
+  const off = !navChosen().includes(S.route);
+  more.classList.toggle('on', off);
+  const a = document.querySelector(`.nav a[data-route="${S.route}"]`);
+  more.setAttribute('aria-label', off && a ? `更多頁面（目前在${a.textContent.trim()}）` : '更多頁面');
+}
+function openNavMore() {
+  const links = [...document.querySelectorAll('.nav a[data-route]')].filter((a) => !a.hidden);
+  const dlg = openDialog({ title: '所有頁面', body: h('div', { class: 'nav-sheet' },
+    h('div', { class: 'nav-sheet-grid' }, links.map((a) => {
+      const b = h('a', { class: 'nav-sheet-item' + (a.dataset.route === S.route ? ' on' : ''), href: a.getAttribute('href'), onclick: () => dlg.close() });
+      b.innerHTML = a.querySelector('svg') ? a.querySelector('svg').outerHTML : '';
+      b.append(a.textContent.trim());
+      return b;
+    })),
+    h('p', { class: 'hint', style: 'margin:0' }, '下方選單放哪 4 頁，可以在', setJump('設定 → 外觀', 'look', '外觀'), '換。左右滑頁面也會依序經過每一頁。')) });
+}
 window.addEventListener('resize', navEdges);
 
+// 1.80.8: while the page scrolls, moving decorations (the petals) hold still, so the frames go to the scrolling (a photo behind the page made it stutter)
+let scrollingT = 0;
+function scrollingMark() { const r = document.documentElement; if (!r.classList.contains('is-scrolling')) r.classList.add('is-scrolling'); clearTimeout(scrollingT); scrollingT = setTimeout(() => r.classList.remove('is-scrolling'), 180); }
 // The round "記一筆" button steps out of the way while the page scrolls down (it sat on top of the 編輯 button at the end of a row) and comes back as soon as the page scrolls up or reaches the top.
 {
   let lastY = window.scrollY, run = 0;
   window.addEventListener('scroll', () => {
     const y = window.scrollY, d = y - lastY; lastY = y;
+    scrollingMark();
     if (y < 80) { run = 0; document.documentElement.classList.remove('fab-away'); return; }
     run = (run > 0) === (d > 0) ? run + d : d;
     if (run > 14) document.documentElement.classList.add('fab-away');
@@ -525,7 +569,7 @@ function pageSwipeSkip(t, x) {
 function pageSwipeNav() {
   const order = [], name = {};
   for (const a of document.querySelectorAll('.nav a[data-route]')) {
-    if (a.hidden || (a.offsetParent === null && !a.getClientRects().length)) continue;
+    if (a.hidden || (a.offsetParent === null && !a.getClientRects().length && !a.classList.contains('nav-off'))) continue;     // (1.80.7: a page moved under 更多 still swipes in order)
     order.push(a.dataset.route); name[a.dataset.route] = a.textContent.trim();
   }
   return { order, name };
@@ -781,6 +825,7 @@ async function renderRoute() {
   document.querySelectorAll('.nav a').forEach((a) => {
     if (a.dataset.route === route) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
+  navMoreMark();
   navReveal();
   if (!same) {                                         // another page
     if (prev && prev !== route && view.childNodes.length && !S.charts.length && !view.querySelector('canvas, :scope > .empty, :scope > .skeleton')) routeSnaps[prev] = { nodes: [...view.childNodes], at: Date.now(), y: window.scrollY };
@@ -1081,11 +1126,14 @@ function openTxDialog(tx) {
   draw();
   const editDlg = openDialog({
     title: '編輯交易', body: holder,
-    extraFoot: h('button', { class: 'btn danger', type: 'button', style: 'margin-right:auto', onclick: async (e) => {
+    extraFoot: h('span', { class: 'row-inline', style: 'margin-right:auto;gap:8px' },
+      (tx.type === 'expense' || tx.type === 'income') && !tx.advance && !tx.settle_of && !tx.bill_id
+        ? h('button', { class: 'btn', type: 'button', onclick: () => openSplitDialog(tx) }, '拆成多個類別') : null,
+      h('button', { class: 'btn danger', type: 'button', onclick: async (e) => {
       const ok = await confirmBox({ title: '刪除這筆交易？', message: h('p', null, `${shortTime(tx.time)}　${TYPE_LABEL[tx.type]}　${num(tx.amount, tx.currency)} ${tx.currency}　${tx.account}。帳戶餘額會立刻重新計算。`), confirmLabel: '刪除', danger: true });
       if (!ok) return;
       try { const r = await api('DELETE', `/api/transactions/${tx.id}`); e.target.closest('dialog').close(); await afterChange('已刪除', undoAction(r.undo)); } catch (err) { fail(err); }
-    } }, '刪除'),
+    } }, '刪除')),
     primary: { label: '儲存修改', run: async () => {
       await api('PUT', `/api/transactions/${tx.id}`, payload(m));
       await dropReceipts(m);
@@ -1106,6 +1154,7 @@ function transfersSwitch(note) {
     note ? h('span', { class: 'hint' }, note) : null);
 }
 // Monthly budgets: one bar per category with a limit, most-used first. Green until 80 %, amber up to the limit, red beyond it.
+function budDays() { const n = new Date(), mo = (S.st.summary && S.st.summary.month) || {}; if (mo.key && mo.key !== `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`) return 0; return new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate() - n.getDate() + 1; }
 function budgetCard() {
   const list = S.st.summary.budgets || [], base = S.st.base;
   if (!list.length) return null;
@@ -1115,10 +1164,20 @@ function budgetCard() {
       h('span', { class: 'bud-nums' }, `${num(b.spent, base)} / ${num(b.limit, base)}`)),
     h('div', { class: 'bud-bar', role: 'progressbar', 'aria-label': `${b.category} 預算`, 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(b.ratio * 100)) },
       h('i', { style: `width:${Math.min(100, b.ratio * 100).toFixed(1)}%` })),
-    h('div', { class: 'bud-note' }, b.ratio > 1 ? `超出 ${num(b.spent - b.limit, base)}（${Math.round(b.ratio * 100)}%）` : `還可以花 ${num(b.limit - b.spent, base)}（已用 ${Math.round(b.ratio * 100)}%）`));
+    h('div', { class: 'bud-note' }, b.ratio > 1 ? `超出 ${num(b.spent - b.limit, base)}（${Math.round(b.ratio * 100)}%）` : `還可以花 ${num(b.limit - b.spent, base)}（已用 ${Math.round(b.ratio * 100)}%）${budDays() ? `，每天約 ${num(Math.floor((b.limit - b.spent) / budDays()), base)}` : ''}`));
   const shown = S.budAll ? list : list.slice(0, 5);
+  // 1.80.7 每天還能花: what is left of this month's budgets, spread over the days still to come (today included)
+  const now = new Date(), mo = S.st.summary.month || {};
+  const thisMonth = !mo.key || mo.key === `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
+  const limit = list.reduce((a, b) => a + b.limit, 0), spent = list.reduce((a, b) => a + b.spent, 0), left = limit - spent;
+  const perDay = thisMonth && daysLeft > 0 ? left / daysLeft : null;
+  const daily = perDay == null ? null : h('div', { class: 'bud-daily ' + (left < 0 ? 'over' : perDay < limit / new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() * 0.6 ? 'warn' : 'ok') },
+    left < 0 ? h('span', null, `這個月的預算已經超過 `, h('b', { class: 'num' }, num(-left, base)), `，還有 ${daysLeft} 天`)
+      : h('span', null, `還有 ${daysLeft} 天，每天還能花 `, h('b', { class: 'num' }, num(Math.floor(perDay), base)), h('small', { class: 'muted' }, `（有預算的 ${list.length} 類合計，剩 ${num(left, base)}）`)));
   return h('section', { class: 'section bud-card' },
     h('div', { class: 'section-head' }, h('h2', null, `${S.st.summary.month.label} 預算`), h('a', { class: 'btn sm ghost', href: '#/categories' }, '調整預算')),
+    daily,
     h('div', { class: 'rows' }, shown.map(row),
       list.length > 5 ? h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { S.budAll = !S.budAll; renderRoute(); } }, S.budAll ? '只顯示最接近上限的 5 個' : `顯示全部 ${list.length} 個`) : null));
 }
@@ -1139,7 +1198,7 @@ function wealthRow(w, base, cls) {
   const cell = (label, val, tone, tip) => h('div', { class: 'wp-cell', title: tip || null }, h('span', { class: 'label muted' }, label), h('b', { class: 'num ' + (tone || '') }, num(val, base)));
   return h('div', { class: 'wealth-parts ' + (cls || ''), role: 'group', 'aria-label': '總資產的組成' },
     cell('資產（股票）', w.stocks, '', '所有股票帳戶，依付出成本計算'),
-    cell('現金流（現金與銀行）', w.cash, '', '現金、銀行、郵局等非股票帳戶的餘額'),
+    cell('現金與銀行', w.cash, '', '現金、銀行、郵局等非股票帳戶的餘額'),
     cell('總負債', -w.debts, w.debts ? 'neg' : '', '餘額低於 0 的帳戶（例如信用卡）'),
     cell('淨資產', w.net, w.net < 0 ? 'neg' : 'pos', '淨資產 ＝ 總資產 － 總負債'));
 }
@@ -1197,7 +1256,7 @@ async function viewOverview(view) {
     review: () => (typeof reviewBlock === 'function' ? reviewBlock() : null),
     goals: () => (typeof goalsBlock === 'function' ? goalsBlock() : null),
     networth: () => (typeof netWorthTrend === 'function' ? netWorthTrend({ compact: true }) : null),
-    reminders: () => [recurringBanner(), owedBanner(), inboxBanner()],
+    reminders: async () => [recurringBanner(), owedBanner(), inboxBanner(), await cardsBanner()],      // (1.80.8: a card's payment due soon)
     events: () => (typeof eventsBlock === 'function' ? eventsBlock() : null),
     tiles: () => overviewTiles(),
     budget: () => budgetCard(),
@@ -1310,7 +1369,7 @@ function txRowEl(t, withBalance, viewer, sel, days) {
       : h('button', { class: 'chip-btn', type: 'button', title: `更換「${t.category || '未分類'}」的圖示`, 'aria-label': `更換「${t.category || '未分類'}」的圖示`, onclick: () => editCategoryIcon(t.category || '未分類') }, catChip(t.category || '未分類')),
       h('span', { class: 'cat-name' }, t.category || '')),
     h('td', { class: 'note', title: t.note }, t.note, advBadge(t), receiptMark(t), tagChips(t), eventMark(t)),
-    h('td', { class: 'c-acct' }, t.type === 'transfer' ? `${t.account} → ${t.to_account}` : t.settle_of && t.settle_from ? `${t.settle_from} → ${t.account}` : t.account),
+    (() => { const acct = t.type === 'transfer' ? `${t.account} → ${t.to_account}` : t.settle_of && t.settle_from ? `${t.settle_from} → ${t.account}` : t.account; return h('td', { class: 'c-acct', title: acct }, acct); })(),      // (1.80.8: one line; the whole name on hover)
     h('td', { class: 'r c-amt' }, amountCell(t, viewer)),
     withBalance ? balanceCell(t, viewer) : null,
     h('td', { class: 'act' }, h('button', { class: 'btn sm ghost', onclick: () => openTxDialog(t) }, '編輯')));
@@ -1318,6 +1377,12 @@ function txRowEl(t, withBalance, viewer, sel, days) {
   if (isPhone() && onTouch() && typeof enableSwipe === 'function') enableSwipe(tr, { onLeft: () => swipeDelete(t), onRight: t.settle_of ? null : () => openQuickAdd({ seed: entryFromTx(t), title: '再記一筆' }) });
   return tr;
 }
+// 1.80.7→1.80.8 精簡列表 (phone): one line an entry — category, note, amount — so a screen shows three times as many (kept on this device)
+// 1.80.8: a line of small facts (time・category・note・account) that breaks between the facts, never in the middle of one
+function metaLine(parts) {
+  return h('div', { class: 'hint meta-line' }, parts.filter(Boolean).map((p) => h('span', { class: 'meta-part' + (String(p).length > 14 ? ' long' : '') }, p)));
+}
+const txCompactCls = () => (isPhone() && lsGet('pw_tx_compact') === '1' ? ' compact' : '');
 function txTable(items, withBalance = true, viewer = null, sel = null, days = null) {
   if (!items.length) return h('div', { class: 'empty' }, h('b', null, '還沒有符合的交易'), '用上方的「記一筆」開始記帳。');
   const cols = (sel ? 1 : 0) + 7 + (withBalance ? 1 : 0);
@@ -1328,14 +1393,14 @@ function txTable(items, withBalance = true, viewer = null, sel = null, days = nu
     const entries = () => { const out = []; let last = ''; for (const t of items) { const d = dayOf(t); if (d !== last) { out.push({ key: 'd' + d, kind: 'day', day: d, folded: days.folded.has(d) }); last = d; } if (!days.folded.has(d)) out.push({ key: 't' + t.id, kind: 'tx', t }); } return out; };
     const tbody = h('tbody'); let v;
     const flip = (key) => { if (days.folded.has(key)) days.folded.delete(key); else days.folded.add(key); v.setEntries(entries()); const b = tbody.querySelector(`tr[data-day="${key}"] .day-toggle`); if (b) b.focus({ preventScroll: true }); };
-    const table = h('table', { class: 'ledger tx virt' + swipeCls }, head, tbody);
+    const table = h('table', { class: 'ledger tx virt' + swipeCls + txCompactCls() }, head, tbody);
     v = virtualBody(tbody, entries(), (e) => e.kind === 'day' ? dayHeadRow(days.map[e.day], e.day, days.base, cols, days.folded.has(e.day), flip) : txRowEl(e.t, withBalance, viewer, sel, null),
-      { cols, estimate: isPhone() ? { day: 46, tx: 92 } : { day: 40, tx: 44 } });
+      { cols, estimate: isPhone() ? { day: 46, tx: txCompactCls() ? 50 : 92 } : { day: 40, tx: 44 } });
     table._virt = v;
     table._update = (nextItems, nextDays) => { items = nextItems; days = nextDays; v.setEntries(entries()); };      // more lines arrived or days were folded: the lines already drawn stay
     return table;
   }
-  return h('table', { class: 'ledger tx' + swipeCls }, head,
+  return h('table', { class: 'ledger tx' + swipeCls + txCompactCls() }, head,
     h('tbody', null, items.flatMap((t, i) => [days && (i === 0 || dayOf(items[i - 1]) !== dayOf(t))
       ? dayHeadRow(days.map[dayOf(t)], dayOf(t), days.base, cols, days.folded.has(dayOf(t)),
         (key, row) => { const now = !days.folded.has(key); if (now) days.folded.add(key); else days.folded.delete(key); toggleDay(row.closest('table'), row, key, now); }) : null,
@@ -1401,6 +1466,73 @@ function openTxFilterDialog(f) {
     primary: { label: '套用', run: async () => { Object.assign(f, d, { limit: TX_PAGE, back: null }); renderRoute(); } },
   });
 }
+// 1.80.8 常用篩選: the filters in force saved under a name (kept with the book, so the phone and the computer share them; changeable offline)
+const TXF_SAVE_KEYS = ['q', 'type', 'account_id', 'tag', 'category', 'from', 'to'];
+function savedFilterBar(f, nFilters) {
+  const list = (S.st.prefs && S.st.prefs.tx_filters) || [];
+  if (!list.length && !nFilters) return h('div', { class: 'saved-filters', hidden: true });
+  const save = async (next) => {
+    S.st.prefs.tx_filters = next;
+    try { await api('PUT', '/api/settings', { tx_filters: next }); } catch (e) { fail(e); }
+    renderRoute();
+  };
+  const same = (x) => TXF_SAVE_KEYS.every((k) => String(x.f[k] || '') === String(f[k] || ''));
+  return h('div', { class: 'saved-filters', role: 'group', 'aria-label': '常用篩選' },
+    h('span', { class: 'muted sf-label' }, '常用篩選'),
+    ...list.map((x, i) => h('span', { class: 'sf-chip' + (same(x) ? ' on' : '') },
+      h('button', { type: 'button', class: 'sf-go', onclick: () => { Object.assign(f, TXF_DEFAULT, { group: f.group, transfers: f.transfers }, x.f, { limit: TX_PAGE, back: null }); renderRoute(); } }, x.name),
+      h('button', { type: 'button', class: 'sf-x', 'aria-label': `刪除常用篩選「${x.name}」`, title: '刪除', onclick: async () => {
+        if (await confirmBox({ title: `刪除常用篩選「${x.name}」？`, message: '只刪掉這個捷徑，交易不受影響。', confirmLabel: '刪除' })) save(list.filter((_, k) => k !== i));
+      } }, '×'))),
+    nFilters && !list.some(same) ? h('button', { type: 'button', class: 'btn sm', onclick: async () => {
+      const name = await promptBox({ title: '存成常用篩選', label: '名稱', value: f.category || (f.tag ? '#' + f.tag : '') || f.q || '常用篩選', max: 20 });
+      if (!name) return;
+      const pick = {}; TXF_SAVE_KEYS.forEach((k) => { if (f[k]) pick[k] = String(f[k]); });
+      save([...list, { name: name.trim().slice(0, 20), f: pick }].slice(-12));
+    } }, '＋ 存成常用篩選') : null);
+}
+// a small box asking for one line of text; resolves to the text, or '' when closed
+function promptBox({ title, label, value = '', max = 40 }) {
+  return new Promise((resolve) => {
+    const inp = h('input', { value, maxlength: max, autocomplete: 'off' });
+    let done = false;
+    const dlg = openDialog({ title, body: h('label', { class: 'field' }, h('span', null, label), inp),
+      primary: { label: '儲存', run: async () => { done = true; resolve(inp.value.trim()); } } });
+    dlg.addEventListener('close', () => { if (!done) resolve(''); });
+    setTimeout(() => { inp.focus(); inp.select(); }, 50);
+  });
+}
+// 1.80.8 拆成多個類別: one entry (全聯: 菜 + 日用品) becomes several of the same day, account and note, one per category; the amounts must add up
+function openSplitDialog(tx) {
+  const ccy = tx.currency, rows = [{ category: tx.category || '', amount: String(tx.amount) }, { category: '', amount: '' }];
+  const box = h('div', { class: 'split-rows' }), left = h('p', { class: 'hint split-left' });
+  const opts = h('datalist', { id: 'split-cats' }, catOptions(tx.category, tx.type).map((c) => h('option', { value: c })));
+  const total = Number(tx.amount);
+  const sum = () => rows.reduce((a, r) => a + (parseNum(r.amount) || 0), 0);
+  const paintLeft = () => { const d = Math.round((total - sum()) * 100) / 100; left.textContent = d === 0 ? `加起來剛好 ${num(total, ccy)} ${ccy}` : `還差 ${num(d, ccy, true)} ${ccy}（要加起來等於 ${num(total, ccy)}）`; left.classList.toggle('bad', d !== 0); };
+  const paint = () => {
+    box.replaceChildren(...rows.map((r, i) => h('div', { class: 'split-row' },
+      h('input', { list: 'split-cats', value: r.category, placeholder: '類別', 'aria-label': `第 ${i + 1} 份的類別`, oninput: (e) => { r.category = e.target.value; } }),
+      h('input', { inputmode: 'decimal', value: r.amount, placeholder: '金額', 'aria-label': `第 ${i + 1} 份的金額`, oninput: (e) => { r.amount = e.target.value; paintLeft(); } }),
+      rows.length > 2 ? h('button', { type: 'button', class: 'btn sm ghost', 'aria-label': `拿掉第 ${i + 1} 份`, onclick: () => { rows.splice(i, 1); paint(); } }, '×') : h('span'))),
+      h('button', { type: 'button', class: 'btn sm', onclick: () => { rows.push({ category: '', amount: '' }); paint(); } }, '＋ 再一份'));
+    paintLeft();
+  };
+  paint();
+  openDialog({ title: '拆成多個類別', body: h('div', { class: 'rows', style: 'padding:0;max-width:none' },
+    h('p', { class: 'hint', style: 'margin:0' }, `${shortTime(tx.time)}　${tx.note || ''}　${num(total, ccy)} ${ccy}：拆成幾筆同一天、同帳戶、同備註的交易，每筆一個類別。`), box, left, opts),
+    primary: { label: '拆開', run: async () => {
+      const parts = rows.filter((r) => parseNum(r.amount) > 0);
+      if (parts.length < 2) throw new Error('至少要兩份才能拆');
+      if (parts.some((r) => !r.category.trim())) throw new Error('每一份都要填類別');
+      if (Math.round((total - parts.reduce((a, r) => a + parseNum(r.amount), 0)) * 100) !== 0) throw new Error('金額加起來要等於原本的金額');
+      const base = { type: tx.type, time: tx.time, account_id: tx.account_id, note: tx.note, tags: (tx.tags || []).join(' ') };
+      await api('PUT', `/api/transactions/${tx.id}`, { ...base, amount: parts[0].amount, category: parts[0].category.trim() });
+      for (const r of parts.slice(1)) await api('POST', '/api/transactions', { ...base, amount: r.amount, category: r.category.trim(), client_id: newClientId() });
+      document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+      await afterChange(`已拆成 ${parts.length} 筆`);
+    } } });
+}
 async function viewTransactions(view) {
   if (!S.vsHere.tx) {                                    // 1.77.5: arriving: the filters the other device (or last time) left, unless something sent us here with its own
     S.vsHere.tx = true;
@@ -1411,9 +1543,13 @@ async function viewTransactions(view) {
   const nFilters = [f.q, f.type, f.account_id, f.tag, f.category, f.from || f.to].filter(Boolean).length;
   if (phone) {                                  // the list comes first: a filter button, the filters in force as small tags, and a + button for a new entry
     view.append(h('div', { class: 'page-head tx-head' }, h('h1', null, '交易', eyeButton('transactions')),
-      h('button', { class: 'btn' + (nFilters ? ' primary' : ''), type: 'button', 'aria-haspopup': 'dialog', onclick: () => openTxFilterDialog(f) }, nFilters ? `篩選（${nFilters}）` : '篩選')));
+      h('span', { class: 'head-btns' },
+        h('button', { class: 'btn' + (lsGet('pw_tx_compact') === '1' ? ' primary' : ''), type: 'button', 'aria-pressed': String(lsGet('pw_tx_compact') === '1'), title: '一筆一行，一個畫面看更多筆',
+          onclick: () => { lsSet('pw_tx_compact', lsGet('pw_tx_compact') === '1' ? '0' : '1'); renderRoute(); } }, '精簡'),
+        h('button', { class: 'btn' + (nFilters ? ' primary' : ''), type: 'button', 'aria-haspopup': 'dialog', onclick: () => openTxFilterDialog(f) }, nFilters ? `篩選（${nFilters}）` : '篩選'))));
     if (nFilters) view.append(filterChips(f));
   } else view.append(h('div', { class: 'page-head' }, h('h1', null, '交易', eyeButton('transactions'))), entryBar());
+  view.append(savedFilterBar(f, nFilters));                                // 1.80.8 常用篩選
   const listBox = h('div');
   const tallyBox = h('div');
   const selBox = h('div');
@@ -1683,20 +1819,77 @@ function accountList(rows, base) {
 function netWorthCard(accounts, base) {
   const w = wealthParts(), missing = S.st.summary.missing_rates || [];
   return h('div', { class: 'net-card' },
-    h('div', { class: 'net-main' }, h('span', { class: 'label muted' }, `總資產（${base}）`), h('b', { class: 'big num' }, num(w.gross, base), h('small', null, base))),
-    wealthRow(w, base, 'in-card'),
-    missing.length ? h('div', { class: 'hint net-note' }, `缺少 ${missing.join('、')} 的匯率，這些帳戶還沒有算進去。`) : null);
+    h('div', { class: 'net-main' }, h('span', { class: 'label muted' }, `總資產（${base}）`, rateMiss(missing)), h('b', { class: 'big num' }, num(w.gross, base), h('small', null, base))),
+    wealthRow(w, base, 'in-card'));
 }
 // The accounts page in the same three parts as the total on the overview: stock accounts, cash / bank accounts and debts (below zero, or a credit card).
 function accountGroups(rows) {
   const isCard = (a) => /信用卡|credit|visa|master|jcb/i.test(a.name || '');
   const kind = (a) => ((a.base_value != null && a.base_value < 0) || (isCard(a) && !a.stock && !(a.base_value > 0)) ? 'debt' : a.stock ? 'stock' : 'cash');
-  const defs = [['stock', '資產（股票）'], ['cash', '現金流（現金與銀行）'], ['debt', '負債']];
+  const defs = [['stock', '資產（股票）'], ['cash', '現金與銀行'], ['debt', '負債']];
   return defs.map(([k, title]) => {
     const r = rows.filter((a) => kind(a) === k);
     const sum = r.reduce((t, a) => t + (a.base_value == null ? 0 : k === 'debt' ? Math.min(0, a.base_value) : a.base_value), 0);
     return { kind: k, title, rows: r, sum };
   }).filter((g) => g.rows.length);
+}
+// 1.80.8 信用卡結帳日／繳款日: for each card, this statement's amount, what was paid since, what is left and when it is due; three days before
+// (and on the day) the overview says so. The days are kept with the book (changeable on the phone's own copy too).
+const CARD_RE = /信用卡|credit|visa|master|jcb/i;
+async function cardsBanner() {
+  const cfg = (S.st.prefs && S.st.prefs.card_cycles) || {};
+  if (!Object.keys(cfg).length) return null;
+  let r; try { r = await api('GET', '/api/cards'); } catch { return null; }
+  const soon = (r.items || []).filter((c) => c.left > 0 && c.days_left >= 0 && c.days_left <= 3);
+  if (!soon.length) return null;
+  return h('div', { class: 'banner card-due' + (soon.some((c) => c.days_left <= 1) ? ' late' : '') },
+    h('span', null, soon.map((c) => `${c.name} 還要繳 ${num(c.left, c.currency)} ${c.currency}，${c.due_date.slice(5).replace('-', '/')} 到期（${c.days_left === 0 ? '今天' : c.days_left === 1 ? '明天' : `還有 ${c.days_left} 天`}）`).join('；')),
+    h('a', { class: 'btn sm', href: '#/accounts' }, '查看'));
+}
+function cardsSection(active) {
+  const cfg = (S.st.prefs && S.st.prefs.card_cycles) || {};
+  const cards = active.filter((a) => !a.stock && (cfg[String(a.id)] || CARD_RE.test(a.name || '')));
+  if (!cards.length) return null;
+  const box = h('div', { class: 'rows card-rows' }, h('p', { class: 'hint', style: 'margin:0' }, '讀取中…'));
+  const sec = h('section', { class: 'section cards-sec' }, h('div', { class: 'section-head' }, h('h2', null, '信用卡繳款')), box);
+  const edit = (a) => {
+    const c = cfg[String(a.id)] || { close: 1, due: 15 };
+    const close = h('input', { type: 'number', min: '1', max: '31', value: c.close, 'aria-label': '每月幾號結帳' });
+    const due = h('input', { type: 'number', min: '1', max: '31', value: c.due, 'aria-label': '每月幾號繳款' });
+    const save = async (next) => { S.st.prefs.card_cycles = next; await api('PUT', '/api/settings', { card_cycles: next }); renderRoute(); };
+    openDialog({ title: `${a.name}：結帳日與繳款日`, body: h('div', { class: 'rows', style: 'padding:0;max-width:none' },
+      h('div', { class: 'grid2' }, h('label', { class: 'field' }, h('span', null, '每月幾號結帳'), close), h('label', { class: 'field' }, h('span', null, '每月幾號繳款'), due)),
+      h('p', { class: 'hint', style: 'margin:0' }, '看信用卡帳單上的「結帳日」和「繳款截止日」。繳款日比結帳日小（例如 25 號結帳、隔月 10 號繳）也可以。')),
+      extraFoot: cfg[String(a.id)] ? h('button', { class: 'btn', type: 'button', style: 'margin-right:auto', onclick: async (e) => { e.target.closest('dialog').close(); const n = { ...cfg }; delete n[String(a.id)]; await save(n); } }, '不追蹤這張卡') : null,
+      primary: { label: '儲存', run: async () => {
+        const v = { close: Math.round(Number(close.value)), due: Math.round(Number(due.value)) };
+        if (!(v.close >= 1 && v.close <= 31 && v.due >= 1 && v.due <= 31)) throw new Error('請填 1～31');
+        await save({ ...cfg, [String(a.id)]: v });
+      } } });
+  };
+  // 1.80.8: no layout jump — cards with no dates are drawn at once; tracked ones keep about their height while /api/cards answers
+  const draw = (items) => {
+    box.style.minHeight = '';
+    box.replaceChildren(...cards.map((a) => {
+      const c = items.find((x) => x.account_id === a.id);
+      if (!c) return h('div', { class: 'card-row' }, h('b', null, a.name), h('span', { class: 'hint' }, '還沒設定結帳日'), h('button', { class: 'btn sm', type: 'button', onclick: () => edit(a) }, '設定結帳日／繳款日'));
+      const md = (iso) => iso.slice(5).replace('-', '/');
+      const state = c.left <= 0 ? (c.owed > 0 ? '這期已繳清' : '這期沒有要繳的') : c.days_left < 0 ? `已過繳款日 ${-c.days_left} 天` : c.days_left === 0 ? '今天到期' : `還有 ${c.days_left} 天`;
+      return h('div', { class: 'card-row' + (c.left > 0 && c.days_left <= 3 ? ' soon' : '') },
+        h('b', null, a.name),
+        h('span', null, `${md(c.last_close)} 結帳：要繳 `, h('b', { class: 'num' }, `${num(c.owed, c.currency)} ${c.currency}`),
+          c.paid > 0 ? `，已繳 ${num(c.paid, c.currency)}` : '', c.left > 0 ? `，還差 ${num(c.left, c.currency)}` : ''),
+        h('span', { class: 'card-due-at' }, `${md(c.due_date)} 繳款　${state}`),
+        h('span', { class: 'hint' }, `那一期刷了 ${num(c.spent, c.currency)}；結帳後又刷了 ${num(c.since, c.currency)}（下一期）`),
+        h('button', { class: 'btn sm ghost', type: 'button', onclick: () => edit(a) }, '改日期'));
+    }));
+  };
+  if (!Object.keys(cfg).length) draw([]);
+  else {
+    box.style.minHeight = `${cards.reduce((n, a) => n + (cfg[String(a.id)] ? 120 : 64), 0)}px`;
+    (async () => { let items = []; try { items = (await api('GET', '/api/cards')).items || []; } catch { items = []; } draw(items); })();
+  }
+  return sec;
 }
 async function viewAccounts(view) {
   const base = S.st.base, phone = isPhone();
@@ -1720,6 +1913,7 @@ async function viewAccounts(view) {
       h('div', { class: 'head-btns' }, h('button', { class: 'btn', onclick: () => openCalibrateDialog(null) }, '校正餘額'), h('button', { class: 'btn primary', onclick: () => openAccountDialog(null) }, '新增帳戶'))),
     active.length ? netWorthCard(S.st.accounts, base) : null,
     active.length ? netWorthTrend({ compact: phone }) : null,
+    cardsSection(active),
     ...(active.length ? accountGroups(active).map((g) => h('section', { class: 'section acc-group', 'data-kind': g.kind },
       h('div', { class: 'section-head' }, h('h2', null, g.title), h('span', { class: 'acc-sub num' + (g.sum < 0 ? ' neg' : '') }, num(g.sum, base), h('small', { class: 'ccy' }, base))), list(g.rows)))
       : [h('section', { class: 'section' }, h('div', { class: 'empty' }, h('b', null, '還沒有帳戶'), '按右上角「新增帳戶」開始。'))]));
@@ -1738,7 +1932,16 @@ function chartDefaults() {
   stock.duration = 240; Chart.defaults.animation = isPhone() ? false : stock;
   Chart.defaults.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 }
-const yAxis = () => ({ beginAtZero: true, ticks: { callback: (v) => (isHidden() ? '' : v) } });
+// 1.80.7: axis numbers read like money: 400000 → 40萬, 3500 → 3,500 (they had no thousands separators)
+function axisNum(v) {
+  if (isHidden()) return '';
+  const n = Number(v); if (!Number.isFinite(n)) return v;
+  const a = Math.abs(n), sg = n < 0 ? '−' : '';
+  if (a >= 1e8) return `${sg}${+(a / 1e8).toFixed(a % 1e8 ? 1 : 0)}億`;
+  if (a >= 1e4) return `${sg}${+(a / 1e4).toFixed(a % 1e4 ? 1 : 0)}萬`;
+  return sg + a.toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+const yAxis = () => ({ beginAtZero: true, ticks: { callback: (v) => axisNum(v) } });
 function mkChart(canvas, cfg) { chartDefaults(); const c = new Chart(canvas, cfg); S.charts.push(c); return c; }
 function groupTooltip(groups, base, total) {
   return {
@@ -1949,7 +2152,11 @@ async function viewReports(view) {
       }
     } catch (e) { out.append(h('div', { class: 'empty' }, e.message)); }
   };
-  const notice = (missing) => { if (missing && missing.length) out.prepend(h('div', { class: 'banner' }, `缺少 ${missing.join('、')} 的匯率，這些帳戶沒有算進圖表。`, h('a', { class: 'btn sm', href: '#/settings/money' }, '去填匯率'))); };
+  const notice = (missing) => {                                    // 1.80.7: a small ⓘ beside the first figures (the overview says it in full)
+    const m = rateMiss(missing, '這些帳戶沒有算進圖表'); if (!m) return;
+    const at = out.querySelector('.kpis .kpi-label, .chart-box h2');
+    if (at) at.append(' ', m); else out.prepend(h('div', { class: 'rate-miss-row' }, m));
+  };
   const years = S.st.years;
   const kinds = [['pie', '圓餅圖'], ['bar', '長條圖'], ['trend', '收支趨勢'], ['balance', '帳戶餘額'], ['invest', '投資占比'], ['compare', '月比月'], ['vs', '兩段比較']];
   const controls = h('div', { class: 'controls' },
@@ -2030,6 +2237,13 @@ function setJump(label, group, find) {
     const d = e.currentTarget.closest('dialog'); if (d) d.close();
     settingsGo(group, find);
   } }, `「${label}」`);
+}
+// 1.80.7: 缺少匯率 is said once, on the overview; elsewhere a small ⓘ beside the amounts says it and leads to 帳務 → 幣別與匯率
+function rateMiss(list, what = '這些帳戶沒有算進去') {
+  if (!list || !list.length) return null;
+  const msg = `缺少 ${list.join('、')} 的匯率，${what}。`;
+  return h('button', { type: 'button', class: 'rate-miss', title: msg, 'aria-label': msg,
+    onclick: () => toast(msg, false, { label: '去填匯率', run: () => settingsGo('money', '幣別與匯率') }) }, 'ⓘ 缺匯率');
 }
 function settingsGo(group, find, spot, then) {
   const k = setKeyOf(group) || 'about';
@@ -2303,7 +2517,42 @@ async function settingsBody(view) {
   const paintSwatches = () => swatches.replaceChildren(...Theme.PRESETS.map(([hex, name]) => h('button', {
     type: 'button', class: 'swatch', 'aria-pressed': String(colorNow() === hex), title: `${name}　${hex}`, onclick: () => choose(hex),
   }, h('i', { style: `background:${hex}` }), name)));
-  const preview = (hex) => { Theme.apply(hex); };
+  const preview = (hex) => { Theme.applyLook(hex, S.st.prefs.look || {}); };
+  // 1.80.7 跟系統變暗 / 漲跌顏色 / 手機下方選單 (kept with the book: look)
+  const lookNow = () => ({ ...(S.st.prefs.look || {}) });
+  const saveLook = async (patch) => {
+    S.st.prefs.look = { ...lookNow(), ...patch }; lsSet('pw_look', JSON.stringify(S.st.prefs.look));
+    Theme.applyLook(colorNow(), S.st.prefs.look); applyNav(S.st.prefs.look); paintLook();
+    try { const r = await api('PUT', '/api/settings', { ui_look: patch }); if (r && r.prefs && r.prefs.look) S.st.prefs.look = r.prefs.look; } catch (e) { fail(e); }
+  };
+  const segBtns = (name, list, cur, pick) => h('div', { class: 'seg', role: 'group', 'aria-label': name },
+    list.map(([v, label]) => h('button', { type: 'button', 'aria-pressed': String(cur === v), onclick: () => pick(v) }, label)));
+  const lookBox = h('div', { class: 'rows look-rows' });
+  const paintLook = () => {
+    const lk = lookNow(), nav = navChosen(lk), darkNow = !!(lk.auto_dark && Theme.sysDark());
+    lookBox.replaceChildren(
+      h('label', { class: 'row-inline' }, h('input', { type: 'checkbox', checked: !!lk.auto_dark, onchange: (e) => saveLook({ auto_dark: e.target.checked }) }),
+        h('span', null, h('b', null, '跟著系統的深色模式'), '（手機或電腦切到深色時自動變暗，白天恢復上面的顏色）')),
+      lk.auto_dark ? h('div', { class: 'field' }, h('span', null, '變暗時用的顏色'),
+        segBtns('變暗時用的顏色', Theme.DARK_PRESETS.map(([hx, nm]) => [hx, nm]), lk.dark || Theme.DEFAULT_DARK, (hx) => saveLook({ dark: hx })),
+        darkNow ? h('span', { class: 'hint' }, '現在系統是深色，所以畫面是暗的；上面選的顏色在系統變回淺色時才會出現。') : null) : null,
+      h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '漲跌顏色'),
+        segBtns('漲跌顏色', [['tw', '台股：紅漲綠跌'], ['intl', '國際：綠漲紅跌']], lk.updown === 'intl' ? 'intl' : 'tw', (v) => saveLook({ updown: v })),
+        h('span', { class: 'hint' }, '股價、投資損益和淨資產的漲跌都用這個；收入綠、支出紅不受影響。')),
+      h('div', { class: 'field nav-pick' }, h('span', { style: 'font-weight:500' }, '手機下方選單（選 4 頁）'),
+        h('div', { class: 'nav-pick-list' }, [...document.querySelectorAll('.nav a[data-route]')].filter((a) => !a.hidden).map((a) => {
+          const r = a.dataset.route, on = nav.includes(r);
+          return h('label', { class: 'nav-pick-item' + (on ? ' on' : '') }, h('input', { type: 'checkbox', checked: on, 'aria-label': `下方選單放「${a.textContent.trim()}」`, onchange: (e) => {
+            const next = e.target.checked ? [...nav, r] : nav.filter((x) => x !== r);
+            if (next.length > 4) { e.target.checked = false; toast('最多放 4 頁：先取消一頁再選'); return; }
+            if (!next.length) { e.target.checked = true; toast('至少要放 1 頁'); return; }
+            const order = [...document.querySelectorAll('.nav a[data-route]')].map((x) => x.dataset.route);
+            saveLook({ nav: order.filter((x) => next.includes(x)) });
+          } }), h('span', null, a.textContent.trim()));
+        })),
+        h('span', { class: 'hint' }, '其他頁在「更多」裡；左右滑頁面仍會依序經過每一頁。電腦的左邊選單一律列出全部。')));
+  };
+  paintLook();
   const choose = async (hex, { save = true } = {}) => {
     hex = Theme.normalize(hex);
     preview(hex); S.st.prefs.color = hex; lsSet('pw_color', hex);
@@ -2315,7 +2564,7 @@ async function settingsBody(view) {
     if (Theme.isHex(t)) { hexHint.textContent = ''; preview(Theme.normalize(t)); picker.value = Theme.normalize(t).toLowerCase(); }
     else hexHint.textContent = '請輸入 6 碼，例如 #E6E6FA';
   });
-  hexIn.addEventListener('change', () => { if (Theme.isHex(hexIn.value)) choose(hexIn.value); else { hexHint.textContent = '請輸入 6 碼，例如 #E6E6FA'; Theme.apply(colorNow()); } });
+  hexIn.addEventListener('change', () => { if (Theme.isHex(hexIn.value)) choose(hexIn.value); else { hexHint.textContent = '請輸入 6 碼，例如 #E6E6FA'; preview(colorNow()); } });
   hexIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') hexIn.dispatchEvent(new Event('change')); });
   picker.addEventListener('input', () => { hexIn.value = picker.value.toUpperCase(); preview(picker.value); });
   picker.addEventListener('change', () => choose(picker.value));
@@ -2331,6 +2580,7 @@ async function settingsBody(view) {
       h('div', { class: 'row-inline hexrow' }, h('label', { class: 'field' }, h('span', null, '自訂 Hex 色碼'), h('div', { class: 'row-inline' }, picker, hexIn)),
         hexHint),
       h('p', { class: 'hint', style: 'margin:0' }, '淺色（例如薰衣草紫）會直接當作背景；較深或較飽和的顏色會當作重點色；很深的顏色會自動切成深色版面。文字對比會自動調整，換成什麼顏色都看得清楚。'),
+      lookBox,
       h('label', { class: 'row-inline' }, hideAllCb, h('span', null, h('b', null, '隱藏所有金額'), '（所有頁面都顯示成 ***）')),
       h('label', { class: 'row-inline' }, restoreCb, h('span', null, h('b', null, '開啟時回到上次的頁面'), '（只影響這台裝置；關掉就一律從總覽開始）')),
       typeof tipSettingsRow === 'function' ? tipSettingsRow() : null,      // 1.74.0: 使用提示
@@ -2754,6 +3004,7 @@ async function freshenRemote(at) {
       const back = setInterval(() => { fetch('/api/ping', { cache: 'no-store' }).then((r) => { if (r.status < 500) { clearInterval(back); location.reload(); } }).catch(() => {}); }, 4000);
     }
   }
+  if (typeof pfWarmSoon === 'function') pfWarmSoon(['exchange', 'invest']);          // 1.80.8: the two slowest first opens, asked a little later in the background
   if (window.pwDiag) {                                                       // the first page is drawn: a slow start is noted (設定 → 診斷紀錄)
     const now = performance.now(), sec = (ms) => `${(Math.max(0, ms) / 1000).toFixed(1)} 秒`;
     const parts = [S.st ? (S.st.phone ? '手機本機' : S.st.remote ? '連到電腦' : '電腦') : '沒有啟動成功'];        // 1.72.1: where the time went, so a slow start can be fixed

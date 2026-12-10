@@ -119,6 +119,16 @@ function reviewDelta(x, goodWhenUp) {
   return h('small', { class: `rv-delta ${cls}` }, `比上月${up ? '多' : '少'} ${num(Math.abs(x.change), S.st.base)}（${pctText(x.pct)}）`);
 }
 
+// 1.80.7: 「其他」 among the biggest: open those entries of that month, to give them a category
+function reviewSortOther(t, ym) {
+  if (!['其他', '未分類', ''].includes(t.category || '')) return null;
+  const y = +ym.slice(0, 4), m = +ym.slice(5, 7), last = new Date(y, m, 0).getDate();
+  return h('button', { type: 'button', class: 'btn sm rv-sort', onclick: () => {
+    document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+    S.txf = { ...S.txf, q: '', type: 'expense', account_id: '', tag: '', category: t.category || '其他', from: `${ym}-01`, to: `${ym}-${String(last).padStart(2, '0')}`, limit: TX_PAGE, back: null };
+    location.hash = '#/transactions';
+  } }, `「${t.category || '其他'}」的交易去分類`);
+}
 function reviewBody(r, { full } = {}) {
   const base = r.base;
   if (!r.has_data) return h('div', { class: 'empty' }, h('b', null, `${reviewLabel(r.month)}沒有收支紀錄`), '記了帳之後，月初這裡會整理成一張卡片。');
@@ -134,7 +144,8 @@ function reviewBody(r, { full } = {}) {
           h('span', { class: 'rv-top-amt num' }, num(t.total, base), h('small', { class: 'muted' }, `　${(t.share * 100).toFixed(0)}%`))),
         h('div', { class: 'rv-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${(t.total / max * 100).toFixed(1)}%` })),
         r.has_prev ? h('div', { class: 'rv-top-d' }, t.new ? h('small', { class: 'muted' }, '這個月新出現的類別')
-          : h('small', { class: t.change > 0 ? 'neg' : t.change < 0 ? 'pos' : 'muted' }, t.change === 0 ? '和上月一樣' : `比上月${t.change > 0 ? '多' : '少'} ${num(Math.abs(t.change), base)}（${pctText(t.pct)}）`)) : null)))));
+          : h('small', { class: t.change > 0 ? 'neg' : t.change < 0 ? 'pos' : 'muted' }, t.change === 0 ? '和上月一樣' : `比上月${t.change > 0 ? '多' : '少'} ${num(Math.abs(t.change), base)}（${pctText(t.pct)}）`)) : null,
+        reviewSortOther(t, r.month))))));
   }
   const odd = full ? r.unusual : r.unusual.slice(0, 3);
   if (odd.length) {

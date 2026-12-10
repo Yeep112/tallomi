@@ -190,6 +190,10 @@ html[data-skin="anime"] .ledger tbody tr:hover td:last-child { border-radius: 0 
 
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html[data-skin="anime"] .side { margin: 0; height: auto; top: auto; border-radius: 22px 22px 0 0; border-width: 2px 0 0; }
+  /* 1.80.7: the phone's tab bar is (almost) solid: the page under it no longer shows through the icons */
+  html[data-skin="anime"] .side { background: color-mix(in srgb, var(--surface) 97%, transparent); }
+  html[data-skin="anime"] .nav .nav-more { color: var(--ink); border-top: 0; border-radius: 16px; padding: 7px 0 6px; }
+  html[data-skin="anime"] .nav .nav-more.on { background: var(--brass-wash); color: var(--brass-ink); }
   /* 1.78.6: "more tabs this way" is a light fade with a small arrow (the dark fade of 經典 looked like a smudge on the light bar) */
   html[data-skin="anime"] .side::before, html[data-skin="anime"] .side::after { width: 34px; display: grid; align-items: center; font-size: 22px; line-height: 1; color: var(--brass); }
   html[data-skin="anime"] .side::before { content: "‹"; justify-items: start; padding-left: 4px; border-radius: 22px 0 0 0; background: linear-gradient(to right, var(--surface) 35%, transparent); }
@@ -500,12 +504,12 @@ html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > p.hint
 html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .btn, html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .page-head .btn:not(.primary), html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .period-bar > .btn { background: var(--glass); }
 /* the small coloured numbers keep enough contrast on a see-through card */
 /* (the theme sets --income / --expense on the page itself, so the darker shades are given as colours here) */
-html:is([data-skin="anime"], [data-cards])[data-art="background"] :is(.pos, .cal-in, .cmp-d.pos, .cmp-sub.pos) { color: #0B5A33; }
-html:is([data-skin="anime"], [data-cards])[data-art="background"] :is(.neg, .cal-out, .cmp-d.neg, .cmp-sub.neg) { color: #7E241C; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"] :is(.pos, .cal-in, .cmp-d.pos, .cmp-sub.pos) { color: #0B5A33; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"] :is(.neg, .cal-out, .cmp-d.neg, .cmp-sub.neg) { color: #7E241C; }
 html:is([data-skin="anime"], [data-cards])[data-art="background"].amounts-hidden :is(.pos, .neg), html:is([data-skin="anime"], [data-cards])[data-art="background"] .amounts-hidden :is(.pos, .neg) { color: var(--ink); }
-html:is([data-skin="anime"], [data-cards])[data-art="background"] .tw-down, html:is([data-skin="anime"], [data-cards])[data-art="background"] .tw.tw-down { color: #146B40; }
-html:is([data-skin="anime"], [data-cards])[data-art="background"] .tw-up, html:is([data-skin="anime"], [data-cards])[data-art="background"] .tw.tw-up { color: #A82820; }
-html:is([data-skin="anime"], [data-cards])[data-art="background"] .sp-badge.warn { color: #6B4A00; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"] { --tw-up: #A82820; --tw-down: #146B40; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"][data-updown="intl"] { --tw-up: #146B40; --tw-down: #A82820; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"] .sp-badge.warn { color: #6B4A00; }
 .skin-badge.default { color: #4B3A8C; }
 html[data-skin="anime"] .side-cmd { color: var(--ink-2); }
 html[data-skin="anime"] .side-cmd kbd { opacity: 1; }
@@ -513,9 +517,9 @@ html[data-skin="anime"] .side-cmd kbd { opacity: 1; }
 .skin-read-scale { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 12.5px; color: var(--ink-2); }
 .skin-read-scale input { width: 100%; min-width: 0; }
 .skin-read-scale input:disabled { opacity: .45; }
-html:is([data-skin="anime"], [data-cards])[data-art="background"] .cal-in { color: #0B5A33; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"] .cal-in { color: #0B5A33; }
 html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .btn.ghost:not(.primary, .danger) { color: var(--ink); }
-html:is([data-skin="anime"], [data-cards])[data-art="background"] .cal-cell.today :is(.cal-in, .cal-out, .cal-net, .cal-nums .cal-net.pos, .cal-nums .cal-net.neg, .cal-net.pos, .cal-net.neg) { color: #1F1800; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"] .cal-cell.today :is(.cal-in, .cal-out, .cal-net, .cal-nums .cal-net.pos, .cal-nums .cal-net.neg, .cal-net.pos, .cal-net.neg) { color: #1F1800; }
 
 /* ---------- 1.79.1 頭像影片 ---------- */
 video.skin-avatar { display: block; background: var(--surface-2, #eee); cursor: pointer; }

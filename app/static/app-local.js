@@ -84,7 +84,7 @@ const LOC_LOG = [['POST', /^\/api\/transactions$/], ['PUT', /^\/api\/transaction
   ['PUT', /^\/api\/invest\/auto$/], ['PUT', /^\/api\/fx\/auto$/], ['POST', /^\/api\/advances\/count-friends$/]];
 // a request whose body is a picture, not JSON (kept in the log as base64)
 const LOC_RAW = [['POST', /^\/api\/transactions\/\d+\/receipts$/]];
-const LOC_SETTINGS = ['base_currency', 'onboarded', 'skin', 'ui_color', 'ui_hide', 'ui_hide_pages', 'count_transfers', 'home_layout', 'tile_order', 'report_view', 'report_exclude', 'report_exclude_overview', 'report_bookmarks', 'view_state', 'hints_done'];     // the look of the app: these settings can be changed while away
+const LOC_SETTINGS = ['base_currency', 'onboarded', 'skin', 'ui_color', 'ui_look', 'tx_filters', 'alloc_target', 'card_cycles', 'ui_hide', 'ui_hide_pages', 'count_transfers', 'home_layout', 'tile_order', 'report_view', 'report_exclude', 'report_exclude_overview', 'report_bookmarks', 'view_state', 'hints_done'];     // the look of the app: these settings can be changed while away
 const LOC_LOCAL = [['POST', /^\/api\/lock\/(unlock|unlock-biometric|lock)$/], ['PUT', /^\/api\/rates$/], ['POST', /^\/api\/rates\/refresh$/], ['PUT', /^\/api\/fx\/rates$/],
   ['POST', /^\/api\/fx\/fetch$/], ['POST', /^\/api\/market\/refresh$/], ['POST', /^\/api\/invest\/fetch$/], ['PUT', /^\/api\/invest\/price$/], ['POST', /^\/api\/cat-rules\/preview$/],
   ['POST', /^\/api\/export(\/tag)?$/]];
@@ -517,7 +517,7 @@ function updateLocBar() {
   if (LOC.pending || LOC.problems) bar.append(h('button', { class: 'btn small', type: 'button', onclick: locJournalDialog }, '查看'));
 }
 // 1.78.5: every kind of change the phone may log, in words (the list 「手機上的變更」 and the message when they are sent)
-const LOC_SET_NAMES = { skin: '外觀與角色圖片', ui_color: '介面顏色', ui_hide: '隱藏項目', ui_hide_pages: '隱藏頁面', count_transfers: '轉帳計入', home_layout: '首頁排版', tile_order: '磚塊順序',
+const LOC_SET_NAMES = { skin: '外觀與角色圖片', ui_color: '介面顏色', ui_look: '外觀（深色、漲跌顏色、下方選單）', tx_filters: '常用篩選', alloc_target: '資產配置目標', card_cycles: '信用卡結帳日', ui_hide: '隱藏項目', ui_hide_pages: '隱藏頁面', count_transfers: '轉帳計入', home_layout: '首頁排版', tile_order: '磚塊順序',
   report_view: '報表檢視', report_exclude: '報表排除', report_exclude_overview: '總覽排除', report_bookmarks: '報表書籤', view_state: '檢視狀態', base_currency: '主要幣別', onboarded: '初次設定' };
 function locLabel(it) {
   const p = it.path, m = it.method, b = (it.body && typeof it.body === 'object') ? it.body : {};

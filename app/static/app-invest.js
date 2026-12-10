@@ -70,14 +70,45 @@ async function invWatch() {
   } catch { /* server closed */ } finally { S.invWatching = false; }
 }
 
+// 1.80.8 資產配置目標: the share of 股票 (market value) out of 股票 + 現金與銀行, against the one wanted; off by more than the band: said, with
+// about how much would move it back. Kept with the book (the phone and the computer share it; changeable on the phone's own copy).
+function invAllocBox(stockValue) {
+  const tg = S.st.prefs.alloc_target, base = S.st.base;
+  const cash = typeof wealthParts === 'function' ? wealthParts().cash : 0, all = (stockValue || 0) + cash;
+  const set = () => {
+    const pct = h('input', { type: 'number', min: '0', max: '100', step: '1', value: tg ? tg.stocks : 60, 'aria-label': '股票占幾 %' });
+    const band = h('input', { type: 'number', min: '1', max: '30', step: '1', value: tg ? tg.band : 5, 'aria-label': '差幾個百分點才提醒' });
+    openDialog({ title: '資產配置目標', body: h('div', { class: 'rows', style: 'padding:0;max-width:none' },
+      h('label', { class: 'field' }, h('span', null, '股票占（股票＋現金與銀行）的幾 %'), pct),
+      h('label', { class: 'field' }, h('span', null, '差超過幾個百分點時提醒'), band),
+      h('p', { class: 'hint', style: 'margin:0' }, '股票用庫存市值（預估），現金與銀行用帳戶餘額。')),
+      extraFoot: tg ? h('button', { class: 'btn', type: 'button', style: 'margin-right:auto', onclick: async (e) => { e.target.closest('dialog').close(); S.st.prefs.alloc_target = null; await api('PUT', '/api/settings', { alloc_target: null }); renderRoute(); } }, '不設目標') : null,
+      primary: { label: '儲存', run: async () => {
+        const v = { stocks: Math.round(Number(pct.value)), band: Math.round(Number(band.value)) || 5 };
+        if (!(v.stocks >= 0 && v.stocks <= 100)) throw new Error('請填 0～100');
+        await api('PUT', '/api/settings', { alloc_target: v }); S.st.prefs.alloc_target = v; renderRoute();
+      } } });
+  };
+  if (!tg) return h('div', { class: 'inv-alloc none' }, h('button', { class: 'btn sm', type: 'button', onclick: set }, '設定資產配置目標'), h('span', { class: 'hint' }, '例如股票 60%、現金 40%，偏離太多時這裡會提醒。'));
+  if (!(all > 0)) return null;
+  const share = stockValue / all * 100, diff = share - tg.stocks, off = Math.abs(diff) > tg.band;
+  const move = Math.abs(diff) / 100 * all;
+  return h('div', { class: 'inv-alloc' + (off ? ' off' : '') },
+    h('div', { class: 'inv-alloc-top' }, h('b', null, `股票 ${share.toFixed(0)}%`), h('span', { class: 'muted' }, `目標 ${tg.stocks}%（±${tg.band}）`),
+      h('button', { class: 'btn sm ghost', type: 'button', onclick: set }, '調整目標')),
+    h('div', { class: 'inv-alloc-bar', role: 'img', 'aria-label': `股票占 ${share.toFixed(0)}%，目標 ${tg.stocks}%` },
+      h('i', { style: `width:${Math.min(100, share).toFixed(1)}%` }), h('u', { style: `left:${tg.stocks}%` })),
+    h('span', { class: 'hint' }, off ? `${diff > 0 ? '股票比目標多' : '股票比目標少'} ${Math.abs(diff).toFixed(0)} 個百分點，大約${diff > 0 ? '賣出' : '買進'} ${num(Math.round(move), base)} ${base} 會回到目標。` : '在目標範圍內。'));
+}
 async function viewInvest(view) {
   const base = S.st.base;
   const inv = (S.inv = S.inv || { f: { side: 'buy', acct: null, unit: 'lot', qty: '', price: '', priceTouched: false, fee: '', feeTouched: false, tax: '', taxTouched: false,
     pay: null, acctAmt: '', acctTouched: false, payAmt: '', payTouched: false, time: '', note: '' }, open: {} });
   inv.gap = inv.gap || {};
   const f = inv.f;
-  let board = (S.invBoard = await api('GET', '/api/invest'));
-  S.invAuto = await api('GET', '/api/invest/auto'); S.invAutoAt = Date.now();
+  const [board0, auto0] = await Promise.all([api('GET', '/api/invest'), api('GET', '/api/invest/auto')]);      // (1.80.8: side by side, not one after the other)
+  let board = (S.invBoard = board0);
+  S.invAuto = auto0; S.invAutoAt = Date.now();
   const rates = rateTable();
   const posOf = (id) => board.positions.find((p) => p.account_id == id);
   if (!posOf(f.acct)) { f.acct = (board.positions.find((p) => p.shares > 0) || board.positions[0] || {}).account_id || null; }
@@ -156,8 +187,10 @@ async function viewInvest(view) {
           h('span', { class: 'label muted' }, '累計報酬（含已實現）'), t.total_ret == null && !t.total_pnl ? h('b', { class: 'muted' }, '—') : invMove(t.total_pnl, t.total_ret, base)),
         t.dividends ? h('div', { title: '累計報酬再加上記錄下來的股利。下面「股利與年化報酬」有每一檔的明細' },
           h('span', { class: 'label muted' }, '含股利報酬'), invMove(t.total_pnl_div, t.total_ret_div, base)) : null)));
-    kids.push(h('p', { class: 'hint inv-note' }, `損益試算是用現價推算的預估值，帳戶餘額與總資產只算「付出成本」。賣出、把錢轉回銀行帳戶之後，實際賺賠才會列入實際資產（已實現損益）。紅色代表賺、綠色代表賠。`,
-      '　庫存市值與損益已扣掉預估的賣出手續費和證交稅，數字和券商 App 一致。'));
+    // 1.80.8: how the numbers are worked out, folded behind ⓘ (four lines of small print above the list)
+    kids.push(h('details', { class: 'inv-note-fold' }, h('summary', null, 'ⓘ 這些數字怎麼算'), h('p', { class: 'hint inv-note' }, `損益試算是用現價推算的預估值，帳戶餘額與總資產只算「付出成本」。賣出、把錢轉回銀行帳戶之後，實際賺賠才會列入實際資產（已實現損益）。紅色代表賺、綠色代表賠。`,
+      '　庫存市值與損益已扣掉預估的賣出手續費和證交稅，數字和券商 App 一致。')));
+    kids.push(invAllocBox(t.value));                                         // 1.80.8 資產配置目標
     if (t.missing_prices) kids.push(h('div', { class: 'banner' }, h('span', null, `有 ${t.missing_prices} 檔還沒有股價（或缺少換算匯率），沒有算進市值。請在下表輸入現價，或到設定頁填匯率。`)));
     const posRows = (p) => {
       const open = !!inv.open[p.account_id];
@@ -527,7 +560,7 @@ async function viewInvest(view) {
       h('button', { type: 'button', 'aria-pressed': String(t === 'market'), onclick: () => setTab('market') }, '其他股票・ETF（尚未建立帳戶）'));
     if (t === 'market' && !marketBuilt) { marketBuilt = true; buildMarketTab(marketBox, marketCtx); }
   };
-  const intro = pageIntro('「我的持股」是已經建立帳戶的股票：買進是從你選的帳戶把錢轉進股票帳戶（付出成本），賣出是把成本轉出、實收轉進你選的帳戶，損益只是預估。「其他股票・ETF」列出全部上市櫃股票，可以先看走勢，再決定要不要建立帳戶。');
+  const intro = pageIntro('「我的持股」是已經建立帳戶的股票：買進是從你選的帳戶把錢轉進股票帳戶（付出成本），賣出是把成本轉出、實收轉進你選的帳戶，損益只是預估。「其他股票・ETF」列出全部上市櫃股票，可以先看走勢，再決定要不要建立帳戶。', { fold: true });
   view.append(
     h('div', { class: 'page-head' }, h('div', null, h('h1', null, '投資', eyeButton('invest'), intro.btn), intro.p)),
     h('div', { class: 'inv-tabbar' }, tabBar),
@@ -584,17 +617,17 @@ async function drawInvestShare(out, r) {
   } else {
     mkChart(cv, { type: 'bar', data: { labels: rows.map((x) => x.label), datasets: [{ data: rows.map((x) => x.amt), backgroundColor: rows.map((x) => x.color), borderRadius: 3 }] },
       options: { maintainAspectRatio: false, indexAxis: 'y', onClick: openAt(rows), onHover: pointer, plugins: { legend: { display: false }, tooltip: tip },
-        scales: { x: { ticks: { callback: (v) => (isHidden() ? '' : v) } } } } });
+        scales: { x: { ticks: { callback: (v) => axisNum(v) } } } } });
   }
   // profit or loss of each stock (an estimate until sold)
   const known = rows.filter((x) => x.pnl != null);
   if (known.length) {
     const cv2 = h('canvas', { role: 'img', 'aria-label': '各股損益試算長條圖' });
     out.append(h('div', { class: 'chart-box', style: 'margin-top:14px' }, h('h2', null, '各股損益試算（預估，賣出後才算實際）'), h('div', { class: 'chart-wrap' }, cv2)));
-    const colorOf = (v) => (isHidden() ? css('--ink-3') : v >= 0 ? '#B8322A' : '#1B7A4B');
+    const colorOf = (v) => (isHidden() ? css('--ink-3') : v >= 0 ? css('--tw-up') : css('--tw-down'));      // (1.80.7: 漲跌顏色)
     mkChart(cv2, { type: 'bar', data: { labels: known.map((x) => x.label), datasets: [{ data: known.map((x) => x.pnl), backgroundColor: known.map((x) => colorOf(x.pnl)), borderRadius: 3 }] },
       options: { maintainAspectRatio: false, onClick: openAt(known), onHover: pointer, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => { const x = known[c.dataIndex]; return ` ${num(x.pnl, base, true)} ${base}（${invPct(x.cost ? x.pnl / x.cost : null)}）`; } } } },
-        scales: { y: { ticks: { callback: (v) => (isHidden() ? '' : v) } } } } });
+        scales: { y: { ticks: { callback: (v) => axisNum(v) } } } } });
   }
   out.append(h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '明細'), h('span', { class: 'hint' }, '點一列、扇形或長條，看這檔的買賣、每批成本、股利和走勢')),
     h('div', { class: 'tablewrap' }, h('table', { class: 'ledger' },

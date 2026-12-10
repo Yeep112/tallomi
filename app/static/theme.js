@@ -63,6 +63,10 @@
       v['--side-line'] = v['--line']; v['--side-accent'] = accent;
       v['--income'] = readable(155, 0.45, 0.62, v['--hover'], 4.5, +1); v['--expense'] = readable(5, 0.65, 0.70, v['--hover'], 4.5, +1);
       v['--danger'] = v['--expense'];
+      // 1.80.7: words in a small coloured tag (待收, 有地方要留意) and the red / green of prices read on a dark page too
+      v['--warn-wash'] = mix(v['--surface'], '#E0A100', 0.22); v['--warn-ink'] = readable(42, 0.85, 0.72, v['--warn-wash'], 4.8, +1);
+      v['--rise'] = readable(4, 0.75, 0.68, v['--hover'], 4.8, +1); v['--fall'] = readable(150, 0.55, 0.60, v['--hover'], 4.8, +1);
+      for (let t = 0.12; t >= 0.02; t -= 0.02) { v['--late-wash'] = mix(v['--surface'], v['--expense'], t); if (contrast(v['--expense'], v['--late-wash']) >= 4.6) break; }
       v['--focus'] = accent; v['--shadow'] = '0 12px 40px rgba(0, 0, 0, .5)'; v['--shadow-soft'] = '0 6px 18px -12px rgba(0, 0, 0, .7)';
       v['color-scheme'] = 'dark';
     } else {                                                   // ---- light theme
@@ -81,6 +85,9 @@
       v['--side-line'] = hsl(h, st, 0.30); v['--side-accent'] = readable(h, 0.65, 0.75, v['--side'], 4.5, +1);
       v['--income'] = readable(155, 0.55, 0.28, v['--hover'], 4.8, -1); v['--expense'] = readable(5, 0.60, 0.40, v['--hover'], 4.8, -1);
       v['--danger'] = v['--expense'];
+      v['--warn-wash'] = mix(v['--surface'], '#E0A100', 0.26); v['--warn-ink'] = readable(40, 0.9, 0.30, v['--warn-wash'], 4.8, -1);
+      v['--rise'] = readable(4, 0.68, 0.42, v['--hover'], 4.8, -1); v['--fall'] = readable(150, 0.62, 0.30, v['--hover'], 4.8, -1);
+      v['--late-wash'] = mix(v['--surface'], '#E5484D', 0.16);
       v['--focus'] = readable(h, clamp(s, 0.5, 0.9), 0.40, v['--hover'], 4.5, -1);
       const [r, g, b] = toRgb(v['--ink']);
       v['--shadow'] = `0 12px 40px rgba(${r}, ${g}, ${b}, .18)`; v['--shadow-soft'] = `0 6px 18px -12px rgba(${r}, ${g}, ${b}, .35)`;
@@ -93,15 +100,41 @@
     if (typeof document === 'undefined') return;
     const el = document.documentElement;
     Object.entries(vars(input)).forEach(([k, val]) => el.style.setProperty(k, val));
+    el.dataset.dark = rgbToHsl(toRgb(isHex(input) ? normalize(input) : DEFAULT_COLOR))[2] < 0.25 ? '1' : '0';
   }
 
-  const api = { DEFAULT_COLOR, PRESETS, isHex, normalize, vars, apply, contrast };
+  // 1.80.7 外觀 extras kept with the book (look): follow the device's dark mode (auto_dark, with the dark colour `dark`), which way prices
+  // are coloured (updown: 'tw' red = up, 'intl' green = up), the four pages in the phone's tab bar (nav). Cached in localStorage (pw_look) so
+  // the right colours are there before the first answer.
+  const DARK_PRESETS = [['#1B2438', '夜藍'], ['#15171C', '墨黑'], ['#14261F', '深林']];
+  const DEFAULT_DARK = '#1B2438';
+  let lastColor = null, lastLook = {};
+  const sysDark = () => { try { return !!(typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { return false; } };
+  function effective(color, look) {
+    const lk = look || {};
+    return lk.auto_dark && sysDark() ? (isHex(lk.dark) ? normalize(lk.dark) : DEFAULT_DARK) : color;
+  }
+  function applyLook(color, look) {
+    lastColor = color; lastLook = look || {};
+    apply(effective(color, lastLook));
+    if (typeof document !== 'undefined') document.documentElement.dataset.updown = lastLook.updown === 'intl' ? 'intl' : 'tw';
+  }
+  try {
+    if (typeof matchMedia === 'function') {
+      const mq = matchMedia('(prefers-color-scheme: dark)');
+      const again = () => { if (lastColor && lastLook.auto_dark) { applyLook(lastColor, lastLook); if (typeof window !== 'undefined' && typeof window.onThemeFlip === 'function') window.onThemeFlip(); } };
+      if (mq.addEventListener) mq.addEventListener('change', again); else if (mq.addListener) mq.addListener(again);
+    }
+  } catch (e) { /* old browser */ }
+
+  const api = { DEFAULT_COLOR, PRESETS, DARK_PRESETS, DEFAULT_DARK, isHex, normalize, vars, apply, applyLook, effective, sysDark, contrast };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else {
     root.Theme = api;
     let saved = null;
-    try { saved = root.localStorage.getItem('pw_color'); } catch (e) { /* storage unavailable */ }
-    apply(saved || DEFAULT_COLOR);
+    let look = {};
+    try { saved = root.localStorage.getItem('pw_color'); look = JSON.parse(root.localStorage.getItem('pw_look') || '{}') || {}; } catch (e) { /* storage unavailable */ }
+    applyLook(saved || DEFAULT_COLOR, look);
     try { if (root.localStorage.getItem('pw_skin') === 'anime') root.document.documentElement.dataset.skin = 'anime'; } catch (e) { /* storage unavailable */ }
   }
 })(typeof window !== 'undefined' ? window : globalThis);

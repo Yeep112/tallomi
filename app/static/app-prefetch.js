@@ -74,7 +74,38 @@ async function pfTake(path) {
 function pfRoute(route) {
   if (!pfOn()) return;
   const list = pfStore()[route];
-  if (Array.isArray(list)) for (const p of list.slice(0, 8)) if (typeof p === 'string' && p.startsWith('/api/') && !PF_SKIP.test(p) && !lsFresh(p)) pfGo(p);      // (1.72.8: not what is kept and current)
+  if (Array.isArray(list)) for (const p of list.slice(0, 8)) if (typeof p === 'string' && p.startsWith('/api/') && !PF_SKIP.test(p) && !lsFresh(p) && !pfWarmHas(p)) pfGo(p);      // (1.72.8: not what is kept and current; 1.80.8: nor what was asked in the background)
+}
+
+// 1.80.8 — pages opened for the first time in a visit (換匯 took 0.7 s over a slow link: several questions one after the other): a while
+// after the first page is drawn, their questions are asked once in the background and the answers kept for a few minutes — used only while
+// the book has not changed since (X-Rev), once each, like the answers asked ahead above.
+const PF_WARM = new Map(), PF_WARM_TTL = 180000;
+function pfWarm(route) {
+  if (!pfOn()) return;
+  const list = pfStore()[route];
+  if (!Array.isArray(list)) return;
+  for (const p of list.slice(0, 8)) {
+    if (typeof p !== 'string' || !p.startsWith('/api/') || PF_SKIP.test(p) || PF_WARM.has(p)) continue;
+    const e = { at: Date.now(), p: fetch(p, { headers: { 'X-Pennyworth': '1' }, priority: 'low' }).then(async (r) => (r.ok ? { data: await r.json(), rev: Number(r.headers.get('X-Rev')) || 0, rid: r.headers.get('X-Rev-Id') || '' } : null)).catch(() => null) };
+    PF_WARM.set(p, e);
+  }
+}
+function pfWarmHas(path) { const e = PF_WARM.get(path); return !!e && Date.now() - e.at < PF_WARM_TTL; }
+async function pfWarmTake(path) {
+  const e = PF_WARM.get(path);
+  if (!e) return null;
+  PF_WARM.delete(path);
+  if (Date.now() - e.at > PF_WARM_TTL) return null;
+  const got = await e.p;
+  const known = (typeof S === 'object' && S && S.rev) || 0;
+  if (!got || got.rev < known) return null;
+  if (typeof lsSeeRid === 'function') lsSeeRid(got.rid);
+  return got;
+}
+function pfWarmSoon(routes) {
+  const go = () => routes.forEach((r) => { if (!(typeof S === 'object' && S && S.route === r)) pfWarm(r); });
+  setTimeout(() => { if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 3000 }); else go(); }, 4000);
 }
 
 // 1.62.0 — a head start. A tap takes 80–150 ms between the finger touching a tab and the page change; a slide takes longer. Those milliseconds are
