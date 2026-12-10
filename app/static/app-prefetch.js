@@ -155,11 +155,14 @@ const lsLoaded = lsAway() ? (async () => {
   if (meta && meta.build !== lsBuild() && meta.lockOff === true) {
     // 1.80.1: kept by the program before an update. Thrown away until now, so after every update each page waited for the computer once
     // (換頁慢 報表 10.1 s, 換匯 1.5 s). The answers themselves do not depend on the program on the phone: pages are drawn from them at once
-    // (never counted as current: no version), the fresh page follows; only the very first screen is not drawn from them (null below).
+    // (never counted as current: no version), the fresh page follows. 1.80.2: the very first screen after an update too (asked): drawn from
+    // them with 更新中…, then the computer's answer (as they never count as current, it is always asked); should last time's answers not
+    // draw with the new program, the boot falls back to waiting for the computer as before.
     const prev = {};
     for (const e of rows || []) if (e && typeof e.p === 'string' && typeof e.b === 'string') prev[e.p] = { b: e.b, t: e.t, rid: '', d: e.d || '' };
-    if (prev['/api/state']) lsMap = prev;
-    return null;
+    if (!prev['/api/state']) return null;
+    lsMap = prev;
+    return { build: meta.build, lockOff: true, at: prev['/api/state'].t, map: prev, older: true };
   }
   if (meta && meta.build === lsBuild() && meta.lockOff === true) {
     map = {};

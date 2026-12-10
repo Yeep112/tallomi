@@ -1942,8 +1942,9 @@ function skinSettings({ chooseColor } = {}) {
     if (on) skip.delete(id); else skip.add(id);
     sk = { ...sk, [key]: [...skip] }; S.st.prefs.skin = sk;
     save({ [key]: sk[key] }, { now: true });
-    skinApply(sk);
-    paintPin();
+    paintPin(); paintPoolBar();                                   // 1.80.2: the counts above the gallery follow a ticked box (they stood still)
+    const t = galTiles.get(id);                                   // (the box shows it already: its tile's mark is brought up to date, not made again)
+    if (t) { const a = JSON.parse(t.sig); a[key === 'skip_bg' ? 7 : 9] = !on; t.sig = JSON.stringify(a); }
   };
   // 1.78.5 輪播清單的批次勾選: 全選／全不選／只勾這幾張…, for the background and (with 標題旁也放頭像) the avatar
   const poolBar = h('div', { class: 'skin-poolbar', id: 'skin-poolbar' });
@@ -2109,12 +2110,31 @@ function skinSettings({ chooseColor } = {}) {
     const shown = galShown(), n = (sk.images || []).length;
     count.textContent = n > 0 ? `共 ${n} 張${shown.length < n ? `，顯示 ${shown.length} 張` : ''}${shown.length > 8 ? '（在框裡往下捲看更多）' : ''}` : '';
     const top = gallery.scrollTop;
+    // 1.80.2: a tile is made again only when something it shows changed (★ moved, a box ticked by 全選, renamed…); the rest are the same
+    // elements as before, so a change to one picture redraws one or two tiles, not the whole gallery
+    const kept = skinAway() ? new Set(skinKeptIds()) : null, used = new Set();
     gallery.replaceChildren(...shown.map((im) => {
-      const away = skinAway() && !skinKeptIds().includes(im.id), fresh = SKIN_NEW.includes(im.id);
+      const away = !!kept && !kept.has(im.id), fresh = SKIN_NEW.includes(im.id);
+      const sig = JSON.stringify([away, fresh, sk.image === im.id, im.name, im.kind || '', im.dur || 0, im.poster || '', (sk.skip_bg || []).includes(im.id),
+        !!sk.avatar_too, (sk.skip_avatar || []).includes(im.id)]);
+      used.add(im.id);
+      const was = galTiles.get(im.id);
+      if (was && was.sig === sig) return was.el;
+      const el = makeTile(im, away, fresh);
+      galTiles.set(im.id, { sig, el });
+      return el;
+    }),
+    // 1.78.9 last; 1.79.0 a bar that stays at the bottom of the box however far it is scrolled
+    h('button', { type: 'button', class: 'skin-add', id: 'skin-add', onclick: () => file.click() }, galState.g && galState.g !== NOGROUP ? `＋ 上傳到「${galState.g}」` : galState.k === 'motion' ? '＋ 上傳影片或動圖' : '＋ 上傳圖片或影片'));
+    for (const id of [...galTiles.keys()]) if (!(sk.images || []).some((im) => im.id === id)) galTiles.delete(id);     // (deleted pictures)
+    gallery.scrollTop = top;
+  };
+  const galTiles = new Map();
+  const makeTile = (im, away, fresh) => {
       return h('div', { class: 'skin-thumb' + (away ? ' not-kept' : '') + (sk.image === im.id ? ' is-default' : '') + (fresh ? ' is-new' : ''), 'data-id': im.id,
         title: away ? '未存到手機：電腦連線後才看得到' : null },
         h('button', { type: 'button', class: 'pick', 'data-id': im.id, 'aria-label': `編輯「${im.name}」`, title: skinMotion(im) ? `點一下看「${im.name}」（名稱、設為頭像、配色、刪除）` : `點一下編輯「${im.name}」（裁切、去背、調色；設為預設、配色、刪除）`,
-          onclick: () => openEdit(im) }, skinThumbImg(skinStill(im)),
+          onclick: () => openEdit((sk.images || []).find((x) => x.id === im.id) || im) }, skinThumbImg(skinStill(im)),     // (a kept tile: the picture as it is now)
           skinMotion(im) ? h('span', { class: 'skin-badge kind', title: im.kind === 'video' ? '影片' : '動圖' }, im.kind === 'video' ? `▶ ${im.dur ? `${Math.round(im.dur)}″` : ''}` : 'GIF') : null,
           fresh ? h('span', { class: 'skin-badge new' }, '新') : null,
           sk.image === im.id ? h('span', { class: 'skin-badge default', title: '預設' }, '★') : null),
@@ -2123,10 +2143,6 @@ function skinSettings({ chooseColor } = {}) {
         h('div', { class: 'skin-pool' },
           h('label', { title: '參與背景的「每天隨機換／每頁不同」' }, h('input', { type: 'checkbox', 'aria-label': `「${im.name}」參與背景輪播`, checked: !(sk.skip_bg || []).includes(im.id), onchange: (e) => pool('skip_bg', im.id, e.target.checked) }), '背景'),
           sk.avatar_too ? h('label', { title: '參與頭像的「每天隨機換／每頁不同」' }, h('input', { type: 'checkbox', 'aria-label': `「${im.name}」參與頭像輪播`, checked: !(sk.skip_avatar || []).includes(im.id), onchange: (e) => pool('skip_avatar', im.id, e.target.checked) }), '頭像') : null));
-    }),
-    // 1.78.9 last; 1.79.0 a bar that stays at the bottom of the box however far it is scrolled
-    h('button', { type: 'button', class: 'skin-add', id: 'skin-add', onclick: () => file.click() }, galState.g && galState.g !== NOGROUP ? `＋ 上傳到「${galState.g}」` : galState.k === 'motion' ? '＋ 上傳影片或動圖' : '＋ 上傳圖片或影片'));
-    gallery.scrollTop = top;
   };
 
   const pages = h('div', { class: 'skin-pages', id: 'skin-pages' });
