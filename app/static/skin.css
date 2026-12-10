@@ -542,7 +542,11 @@ video.skin-avatar { display: block; background: var(--surface-2, #eee); cursor: 
 .skv-crop:active { cursor: grabbing; }
 .skv-crop-vid { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; }
 .skv-crop-ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0, 0, 0, .38); outline: 2px solid rgba(255, 255, 255, .85); outline-offset: -2px; pointer-events: none; }
-.skv-zoom { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; width: min(100%, 300px); margin: 0 auto; font-size: 13px; color: var(--ink-2); }
+.skv-zoom { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto 3.2em; gap: 8px; align-items: center; width: min(100%, 360px); margin: 0 auto; font-size: 13px; color: var(--ink-2); }
+.skv-zoom-step { min-width: 34px; min-height: 34px; padding: 0; justify-content: center; font-size: 16px; }
+.skv-zoom-pct { text-align: right; font-variant-numeric: tabular-nums; }
+.skv-zoom-note { margin: 0; text-align: center; }
+.skv-zoom-note[hidden] { display: none; }
 .skv-zoom input { width: 100%; min-width: 0; }
 .skv-prep-warn { color: #8a4b00; font-weight: 600; }
 .skv-prep-prog { font-weight: 600; color: var(--ink); min-height: 1.4em; }
@@ -617,3 +621,16 @@ html.skin-dragging .app { pointer-events: none; }
 .skv-gifbg-sw.is-theme { background: var(--brass, #C9A8E8); }
 .skin-conv-media .skv-batch-work { display: block; margin: 0; }
 .skin-conv-media video:not([src]) { display: none; }
+/* 1.80.0: on a phone a row is not lit by "hover" (an iPhone keeps it lit after a tap or while scrolling, and in the 動漫 style each cell lit
+   by itself, in patches with gaps, the last one rounded); a press lights the whole row as one piece instead */
+@media (hover: none), (pointer: coarse) {
+  html[data-skin="anime"] .ledger tbody tr:hover td { background: transparent; border-radius: 0; }
+  html[data-skin="anime"] .ledger.tx tbody tr.tx-row:active { background: var(--brass-wash); border-radius: 12px; }
+}
+/* 1.80.1: a video or GIF in a rotation list shows its still picture, marked ▶ */
+.skin-pick { position: relative; }
+.skin-pick-play { position: absolute; left: 8px; bottom: 26px; font-style: normal; font-size: 12px; line-height: 1; padding: 3px 6px; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; pointer-events: none; }
+/* 1.80.1: a long press on the avatar (to open it large) selected the page title next to it on an iPhone: the avatar and the title row are
+   not text to select, and no picture menu comes up on them */
+.page-head, .page-head h1, .skin-avatar, .skv-dlg .skv-stage, .skin-pick, .skin-thumb { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.page-head input, .page-head textarea, .page-head select { -webkit-user-select: auto; user-select: auto; }   /* (a box in the title row still types) */

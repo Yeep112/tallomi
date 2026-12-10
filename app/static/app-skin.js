@@ -253,11 +253,17 @@ function skinAvCropDialog(im, onSaved) {
   skinVideoSet(v, im.id, { play: true });
   const box = h('div', { class: 'skv-avc no-sheet-swipe', role: 'img', 'aria-label': '頭像裡顯示的範圍：拖曳移動，滑桿放大' }, v);
   const zoom = h('input', { type: 'range', name: 'skin-avc-zoom', min: 100, max: 300, step: 5, value: Math.round(c.z * 100), 'aria-label': '放大' });
+  const note = h('p', { class: 'hint skv-zoom-note', role: 'status', hidden: true });
+  const kit = skinZoomKit(box, zoom, note);
   const paint = () => { const z = c.z; c.x = Math.max(0.5 / z, Math.min(1 - 0.5 / z, c.x)); c.y = Math.max(0.5 / z, Math.min(1 - 0.5 / z, c.y)); skinAvCropApply(v, c); };
   let from = null;
-  box.addEventListener('pointerdown', (e) => { from = { x: e.clientX, y: e.clientY, cx: c.x, cy: c.y }; box.setPointerCapture(e.pointerId); e.preventDefault(); });
+  box.addEventListener('pointerdown', (e) => {
+    if (c.z < 1.05) kit.bump();                              // (100%: no room to move — zoom in first)
+    from = { x: e.clientX, y: e.clientY, cx: c.x, cy: c.y }; box.setPointerCapture(e.pointerId); e.preventDefault();
+  });
   box.addEventListener('pointermove', (e) => {
     if (!from) return;
+    if (kit.pinching()) { from = { x: e.clientX, y: e.clientY, cx: c.x, cy: c.y }; return; }
     const A = box.clientWidth || 240;
     c.x = from.cx - (e.clientX - from.x) / (A * c.z); c.y = from.cy - (e.clientY - from.y) / (A * c.z);
     paint();
@@ -275,8 +281,8 @@ function skinAvCropDialog(im, onSaved) {
   };
   const dlg = openDialog({
     title: `頭像裡的位置：${im.name}`,
-    body: h('div', { class: 'rows skv-avc-box' }, box, h('label', { class: 'skv-zoom' }, h('span', null, '放大'), zoom),
-      h('p', { class: 'hint' }, '拖曳影片，把臉放在圓圈中間；滑桿可以放大只看臉。只改頭像顯示的方式，影片本身不變，放大看時仍是整支影片。')),
+    body: h('div', { class: 'rows skv-avc-box' }, box, kit.row, note,
+      h('p', { class: 'hint' }, '先放大（滑桿、＋／－、滑鼠滾輪或兩指），再拖曳影片把臉放在圓圈中間。只改頭像顯示的方式，影片本身不變，放大看時仍是整支影片。')),
     extraFoot: h('button', { type: 'button', class: 'btn ghost', onclick: async () => { try { await save(null); dlg.close(); toast('頭像改回顯示整支影片'); } catch (e) { fail(e); } } }, '回到預設'),
     primary: { label: '儲存', run: async () => { await save([Math.round(c.x * 100), Math.round(c.y * 100), Math.round(c.z * 100)]); toast('已記住頭像裡的位置'); } },
   });
@@ -1021,6 +1027,34 @@ function skinThumbImg(id) {
   return i;
 }
 
+// 1.80.1 the grids of 只勾這幾張 and 整理分類: small copies (240 px, made once and kept, read only as they come into sight) instead of every
+// picture at full size, each tile made once and kept while the dialog is open, and a tap changes only that tile. Before, every tap drew the
+// whole grid again with all the full-size pictures: on a phone with ~200 pictures the screen stood still 1–8 s per tap (停住・開著對話框)
+// and the page was ended for memory (被中斷). done() lets go of the small copies when the dialog closes.
+function skinPickTiles(onTap, extra) {
+  const tiles = new Map();
+  const tile = (im) => {
+    const key = `${im.id}|${im.group || ''}`;
+    let b = tiles.get(key);
+    if (!b) {
+      const src = skinMotion(im) && im.poster ? im.poster : im.id;
+      const img = h('img', { alt: '', decoding: 'async', draggable: 'false', 'data-id': src });
+      if (SKIN_THUMB_SEEN) SKIN_THUMB_SEEN.observe(img); else { img.loading = 'lazy'; img.src = skinUrl(src); }
+      b = h('button', { type: 'button', class: 'skin-pick', title: im.name, 'aria-label': im.name, onclick: () => onTap(im, b) }, img,
+        skinMotion(im) ? h('i', { class: 'skin-pick-play', 'aria-hidden': 'true' }, '▶') : null, h('span', null, im.name), extra ? extra(im) : null);
+      tiles.set(key, b);
+    }
+    return b;
+  };
+  const done = () => tiles.forEach((b) => {
+    const i = b.querySelector('img');
+    if (!i) return;
+    if (SKIN_THUMB_SEEN) SKIN_THUMB_SEEN.unobserve(i);
+    if (i.src.startsWith('blob:')) URL.revokeObjectURL(i.src);
+  });
+  return { tile, done };
+}
+
 // 1.79.0 上傳前比對重複: a small "looks like" fingerprint of every picture: a difference hash (64 bits, 16 hex digits) and its average
 // colour (6 hex digits; two photos laid out alike but in other colours are not the same picture). New uploads carry
 // theirs into the book; for older pictures this device works it out as their thumbnails show and keeps it (pw_skin_ph).
@@ -1156,6 +1190,8 @@ function skinVideoPrepare(file, opts = {}) {      // 1.79.2: opts.only = just ch
     const crop = { fx: 0.5, fy: 0.5, zoom: 1, ...(opts.crop || {}) };
     const box = h('div', { class: 'skv-crop no-sheet-swipe', role: 'img', 'aria-label': '頭像的範圍：拖曳影片調整，臉放在中間' }, v, h('span', { class: 'skv-crop-ring', 'aria-hidden': 'true' }));
     const zoomIn = h('input', { type: 'range', name: 'skin-vid-zoom', min: 100, max: 300, step: 5, value: Math.round(crop.zoom * 100), 'aria-label': '放大' });
+    const zoomNote = h('p', { class: 'hint skv-zoom-note', role: 'status', hidden: true });
+    const kit = skinZoomKit(box, zoomIn, zoomNote);
     const place = () => {
       const vw = v.videoWidth, vh = v.videoHeight;
       if (!vw || !vh) return;
@@ -1165,9 +1201,14 @@ function skinVideoPrepare(file, opts = {}) {      // 1.79.2: opts.only = just ch
       v.style.transform = `translate(${-(vw - side) * crop.fx * k}px, ${-(vh - side) * crop.fy * k}px)`;
     };
     let drag = null;
-    box.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, fx: crop.fx, fy: crop.fy }; box.setPointerCapture(e.pointerId); e.preventDefault(); });
+    box.addEventListener('pointerdown', (e) => {
+      const vw = v.videoWidth, vh = v.videoHeight;
+      if (vw && vh && Math.abs(vw - vh) < 2 && crop.zoom < 1.05) kit.bump();           // (a square one: no room at 100%)
+      drag = { x: e.clientX, y: e.clientY, fx: crop.fx, fy: crop.fy }; box.setPointerCapture(e.pointerId); e.preventDefault();
+    });
     box.addEventListener('pointermove', (e) => {
       if (!drag) return;
+      if (kit.pinching()) { drag = { x: e.clientX, y: e.clientY, fx: crop.fx, fy: crop.fy }; return; }
       const vw = v.videoWidth, vh = v.videoHeight, B = box.clientWidth || 280, side = Math.min(vw, vh) / crop.zoom, k = B / side;
       const room = (n) => Math.max(1e-6, (n - side) * k);                 // how far the video can move each way, in screen px
       crop.fx = vw - side > 0.5 ? Math.max(0, Math.min(1, drag.fx - (e.clientX - drag.x) / room(vw))) : 0.5;
@@ -1223,7 +1264,7 @@ function skinVideoPrepare(file, opts = {}) {      // 1.79.2: opts.only = just ch
     const dlg = openDialog({
       title: `${gifIn ? '動圖轉頭像影片' : '頭像影片'}：${file.name}`,
       body: h('div', { class: 'rows skv-prep' }, box,
-        h('label', { class: 'skv-zoom' }, h('span', null, '放大'), zoomIn), info, startRow, gifIn ? bgRow : null,
+        kit.row, zoomNote, info, startRow, gifIn ? bgRow : null,
         opts.only ? null : h('p', { class: 'hint skin-disclaimer' }, SKIN_DISCLAIMER_SHORT),
         opts.only || gifIn ? null : h('label', { class: 'row-inline' }, sound, h('span', null, '保留聲音（頭像本身一律無聲，只在點開放大看時播）')), opts.only ? null : fmtNote, h('div', { class: 'skv-rec-row' }, recHost, prog)),
       extraFoot: opts.only ? null : toBg,
@@ -1264,6 +1305,32 @@ function skinToBackground({ media, prog, stop }) {
   return (msg) => {
     box.replaceChildren(); prog.textContent = msg; st.hidden = true; el.classList.add('is-done');
     setTimeout(() => { if (txt.firstChild === prog && el.classList.contains('is-done')) el.remove(); }, 4000);
+  };
+}
+// 1.80.0 放大: －／＋ beside the slider with the % shown, the mouse wheel (or a trackpad pinch) and two fingers on the picture zoom too.
+// A picture that is already square has no room to move at 100%, so dragging seemed to do nothing: the first drag then zooms in to 150% by
+// itself (bump) and says so. Returns { row, pinching(), bump(note) }.
+function skinZoomKit(box, input, note) {
+  const pct = h('span', { class: 'skv-zoom-pct', 'aria-hidden': 'true' }, `${input.value}%`);
+  const set = (v) => {
+    const n = Math.max(+input.min, Math.min(+input.max, Math.round(v / 5) * 5));
+    if (String(n) === input.value) return;
+    input.value = String(n); input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  input.addEventListener('input', () => { pct.textContent = `${input.value}%`; });
+  const btn = (t, d, label) => h('button', { type: 'button', class: 'btn sm ghost skv-zoom-step', 'aria-label': label, onclick: () => set(+input.value + d) }, t);
+  const row = h('div', { class: 'skv-zoom' }, h('span', null, '放大'), btn('－', -25, '縮小一點'), input, btn('＋', 25, '放大一點'), pct);
+  box.addEventListener('wheel', (e) => { e.preventDefault(); set(+input.value * (e.deltaY < 0 ? 1.12 : 1 / 1.12)); }, { passive: false });
+  const fingers = new Map(); let pinch = null;
+  const gap = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+  box.addEventListener('pointerdown', (e) => { fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) pinch = { d: gap(), z: +input.value }; });
+  box.addEventListener('pointermove', (e) => { if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pinch && fingers.size === 2) set(pinch.z * gap() / pinch.d); });
+  const lift = (e) => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null; };
+  box.addEventListener('pointerup', lift); box.addEventListener('pointercancel', lift);
+  return {
+    row,
+    pinching: () => !!pinch || fingers.size > 1,
+    bump: () => { if (+input.value >= 150) return false; set(150); if (note) { note.hidden = false; note.textContent = '100% 時圓圈裡已經是整個畫面、沒地方移動，已幫你放大到 150%；滑桿或 ＋／－ 可以再調。'; } return true; },
   };
 }
 // 1.79.2 一次轉很多支影片: one dialog for every video chosen. Each row shows what its avatar will be (the square, the circle that shows);
@@ -1881,35 +1948,45 @@ function skinSettings({ chooseColor } = {}) {
   // 1.78.5 輪播清單的批次勾選: 全選／全不選／只勾這幾張…, for the background and (with 標題旁也放頭像) the avatar
   const poolBar = h('div', { class: 'skin-poolbar', id: 'skin-poolbar' });
   const setSkip = (key, list) => { save({ [key]: list }, { now: true }); paintGallery(); };
+  // 1.80.1: a background is always a photo (a video or a GIF is only ever an avatar), so the background's list shows and counts the photos
+  // only — with 影片／動圖 in it, 「照片」 then 全選這裡的 looked like it did nothing (the owner's recording); 只選這裡的 keeps exactly what is shown
+  const poolOf = (key) => (key === 'skip_bg' ? (sk.images || []).filter((im) => !skinMotion(im)) : (sk.images || []));
   const pickDialog = (key) => {
-    const imgs = skinByName(sk.images), st = { q: '', g: '' };                       // 1.78.7: with the search box and the 分類 chips
+    const imgs = skinByName(poolOf(key)), st = { q: '', g: '', k: key === 'skip_bg' ? 'photo' : '' };      // 1.78.7: with the search box and the 分類 chips
     const on = new Set(imgs.filter((im) => !(sk[key] || []).includes(im.id)).map((im) => im.id));
     const grid = h('div', { class: 'skin-pickgrid' });
     const info = h('span', { class: 'hint' });
     const shown = () => imgs.filter((im) => fits(im, st));
+    const count = () => { info.textContent = `已勾 ${on.size} / ${imgs.length} 張${on.size === 0 ? '（一張都不勾 = 全部參與）' : ''}`; };
+    const tiles = skinPickTiles((im, b) => { if (on.has(im.id)) on.delete(im.id); else on.add(im.id); b.setAttribute('aria-pressed', String(on.has(im.id))); count(); });
     const paint = () => {
-      bar.paint();
-      info.textContent = `已勾 ${on.size} / ${imgs.length} 張${on.size === 0 ? '（一張都不勾 = 全部參與）' : ''}`;
-      grid.replaceChildren(...shown().map((im) => h('button', { type: 'button', class: 'skin-pick', 'aria-pressed': String(on.has(im.id)), title: im.name, 'aria-label': im.name,
-        onclick: () => { if (on.has(im.id)) on.delete(im.id); else on.add(im.id); paint(); } },
-        h('img', { src: skinUrl(im.id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' }), h('span', null, im.name))));
+      bar.paint(); count();
+      grid.replaceChildren(...shown().map((im) => { const b = tiles.tile(im); b.setAttribute('aria-pressed', String(on.has(im.id))); return b; }));
     };
     const bar = filterBar(st, () => paint());
+    if (key === 'skip_bg') bar.el.querySelector('.skin-kinds').remove();             // (photos only: no 全部／照片／影片 tabs)
     paint();
     const dlg = openDialog({ title: key === 'skip_bg' ? '背景輪播：只勾這幾張' : '頭像輪播：只勾這幾張', wide: true,
       body: h('div', { class: 'skin-pickbox' }, bar.el,
-        h('div', { class: 'row-inline' }, h('button', { type: 'button', class: 'btn sm', onclick: () => { shown().forEach((im) => on.add(im.id)); paint(); } }, '全選這裡的'),
-          h('button', { type: 'button', class: 'btn sm', onclick: () => { shown().forEach((im) => on.delete(im.id)); paint(); } }, '全不選這裡的'), info),
-        grid, h('span', { class: 'hint' }, '點照片切換要不要參與「每天隨機換」和「每頁不同」。')),
-      primary: { label: '套用', run: () => setSkip(key, imgs.filter((im) => !on.has(im.id)).map((im) => im.id)) } });
+        key === 'skip_bg' && imgs.length < (sk.images || []).length ? h('p', { class: 'hint skin-pick-note' }, `背景只用照片，所以這裡只列 ${imgs.length} 張照片（影片和動圖只當頭像）。`) : null,
+        h('div', { class: 'row-inline skin-pick-acts' }, h('button', { type: 'button', class: 'btn sm', onclick: () => { shown().forEach((im) => on.add(im.id)); paint(); } }, '全選這裡的'),
+          h('button', { type: 'button', class: 'btn sm', onclick: () => { shown().forEach((im) => on.delete(im.id)); paint(); } }, '全不選這裡的'),
+          h('button', { type: 'button', class: 'btn sm primary', onclick: () => { on.clear(); shown().forEach((im) => on.add(im.id)); paint(); } }, '只選這裡的'), info),
+        grid, h('span', { class: 'hint' }, '點照片切換要不要參與「每天隨機換」和「每頁不同」。「只選這裡的」= 只留現在看到的（例如先點「影片／動圖」再按，頭像就只輪播影片）。')),
+      primary: { label: '套用', run: () => {
+        // (the background list keeps what it said about videos before: they are not in this list, so they are left as they were)
+        const keepOut = key === 'skip_bg' ? (sk[key] || []).filter((id) => !imgs.some((im) => im.id === id)) : [];
+        setSkip(key, [...keepOut, ...imgs.filter((im) => !on.has(im.id)).map((im) => im.id)]);
+      } } });
     dlg.classList.add('skin-pickdlg');
+    dlg.addEventListener('close', () => tiles.done());
   };
   const paintPoolBar = () => {
     paintPin();                                               // (which pictures take part decides the 「只有 1 張」 note)
-    const imgs = sk.images || [];
-    if (imgs.length < 2) { poolBar.replaceChildren(); return; }
+    if ((sk.images || []).length < 2) { poolBar.replaceChildren(); return; }
     const keys = [['skip_bg', '背景輪播'], ...(sk.avatar_too ? [['skip_avatar', '頭像輪播']] : [])];
     poolBar.replaceChildren(...keys.map(([key, label]) => {
+      const imgs = poolOf(key);                                     // 1.80.1: the background counts its photos only
       const n = imgs.length - (sk[key] || []).filter((id) => imgs.some((im) => im.id === id)).length;
       return h('div', { class: 'row-inline skin-poolrow' }, h('span', null, `${label}：${n === 0 ? '全部（一張都不勾）' : `${n} / ${imgs.length} 張`}`),
         h('button', { type: 'button', class: 'btn sm ghost', onclick: () => setSkip(key, []) }, '全選'),
@@ -1963,13 +2040,14 @@ function skinSettings({ chooseColor } = {}) {
     const quick = h('div', { class: 'skin-gquick' }, groupNames().slice(0, 12).map((g) => h('button', { type: 'button', class: 'btn sm', onclick: () => { name.value = g; nameMsg.textContent = ''; } }, g)));
     name.addEventListener('input', () => { nameMsg.textContent = ''; });
     const shown = () => skinByName(sk.images).filter((im) => fits(im, st));
+    let listed = 0;
+    const count = () => { info.textContent = `已勾 ${on.size} 張（這裡顯示 ${listed} 張）`; };
+    const tiles = skinPickTiles((im, b) => { if (on.has(im.id)) on.delete(im.id); else on.add(im.id); b.setAttribute('aria-pressed', String(on.has(im.id))); count(); },
+      (im) => (im.group ? h('em', { class: 'skin-gtag' }, im.group) : null));
     const paint = () => {
       bar.paint();
-      const list = shown();
-      info.textContent = `已勾 ${on.size} 張（這裡顯示 ${list.length} 張）`;
-      grid.replaceChildren(...list.map((im) => h('button', { type: 'button', class: 'skin-pick', 'aria-pressed': String(on.has(im.id)), title: im.name, 'aria-label': im.name,
-        onclick: () => { if (on.has(im.id)) on.delete(im.id); else on.add(im.id); paint(); } },
-        h('img', { src: skinUrl(im.id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' }), h('span', null, im.name), im.group ? h('em', { class: 'skin-gtag' }, im.group) : null)));
+      const list = shown(); listed = list.length; count();
+      grid.replaceChildren(...list.map((im) => { const b = tiles.tile(im); b.setAttribute('aria-pressed', String(on.has(im.id))); return b; }));
     };
     const bar = filterBar(st, paint);
     const apply = async (group) => {
@@ -1995,6 +2073,7 @@ function skinSettings({ chooseColor } = {}) {
         await apply(g);
       } } });
     dlg.classList.add('skin-pickdlg');
+    dlg.addEventListener('close', () => tiles.done());
   };
   // 1.78.3: any number of pictures, in a box of their own that scrolls, so the page keeps its size. 1.78.9: the add button comes last (asked:
   // after looking through the pictures it is right there, no scrolling back to the top of the box to add more)

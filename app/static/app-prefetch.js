@@ -59,7 +59,10 @@ async function pfTake(path) {
   if (!e) return null;
   pfAsked.delete(path);
   if (Date.now() - e.at > PF_TTL) return null;
-  const got = await e.p;
+  const S_ = typeof S === 'object' && S ? S : null;             // 1.80.1: waiting for an answer asked ahead is waiting for the computer too
+  if (S_) S_.netWaiting = (S_.netWaiting || 0) + 1;
+  let got;
+  try { got = await e.p; } finally { if (S_) S_.netWaiting -= 1; }
   const known = (typeof S === 'object' && S && S.rev) || 0;
   if (!got || got.rev < known) return null;              // something changed after this answer was made: ask again
   if (got.rev > known && typeof S === 'object' && S) S.rev = got.rev;
@@ -149,6 +152,15 @@ const lsLoaded = lsAway() ? (async () => {
   const os = db.transaction('kv').objectStore('kv');
   const [meta, old, rows] = await Promise.all([lsReq(os.get(LS_META)), lsReq(os.get(LS_OLD)), lsReq(os.getAll())]);
   let map = null, rec = meta;
+  if (meta && meta.build !== lsBuild() && meta.lockOff === true) {
+    // 1.80.1: kept by the program before an update. Thrown away until now, so after every update each page waited for the computer once
+    // (換頁慢 報表 10.1 s, 換匯 1.5 s). The answers themselves do not depend on the program on the phone: pages are drawn from them at once
+    // (never counted as current: no version), the fresh page follows; only the very first screen is not drawn from them (null below).
+    const prev = {};
+    for (const e of rows || []) if (e && typeof e.p === 'string' && typeof e.b === 'string') prev[e.p] = { b: e.b, t: e.t, rid: '', d: e.d || '' };
+    if (prev['/api/state']) lsMap = prev;
+    return null;
+  }
   if (meta && meta.build === lsBuild() && meta.lockOff === true) {
     map = {};
     for (const e of rows || []) if (e && typeof e.p === 'string' && typeof e.b === 'string') map[e.p] = { b: e.b, t: e.t, rid: e.rid || '', d: e.d || '' };

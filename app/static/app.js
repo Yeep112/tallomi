@@ -785,7 +785,7 @@ async function renderRoute() {
     S.charts.forEach((c) => c.destroy()); S.charts = [];
     for (const k of Object.keys(routeSnaps)) if (Date.now() - routeSnaps[k].at >= SNAP_MAX_AGE) delete routeSnaps[k];     // old pages are not kept around
     const snap = routeSnaps[route]; delete routeSnaps[route];
-    if (snap && Date.now() - snap.at < SNAP_MAX_AGE) { view.replaceChildren(...snap.nodes); viewEnter(view); window.scrollTo(0, snap.y); same = true; virtualRefresh(); }
+    if (snap && Date.now() - snap.at < SNAP_MAX_AGE) { view.replaceChildren(...snap.nodes); viewEnter(view); window.scrollTo(0, 0); same = true; virtualRefresh(); }     // 1.80.1: every page opens at its top (asked), also one kept from a moment ago
     else {
       if (lsCanDraw(route)) {                          // 1.72.8: a phone on the computer draws the page at once from the answers kept for it ...
         const used = [];

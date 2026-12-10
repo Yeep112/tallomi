@@ -316,22 +316,23 @@ async function viewInvest(view) {
         h('button', { type: 'button', 'aria-pressed': String(sell), onclick: () => { f.side = 'sell'; f.acctTouched = f.payTouched = f.taxTouched = false; paintForm(); } }, '賣出')),
       field('股票', h('select', { 'aria-label': '股票', onchange: (e) => { f.acct = +e.target.value; f.price = ''; f.priceTouched = false; f.feeTouched = f.taxTouched = f.acctTouched = f.payTouched = false; f.qty = ''; f.unit = posOf(f.acct).market === 'TW' ? f.unit : 'odd'; paintForm(); } },
         board.positions.map((x) => h('option', { value: x.account_id, selected: x.account_id == f.acct }, `${x.name || x.symbol}　${x.symbol}　持有 ${isHidden() ? HIDDEN : +x.shares.toFixed(4)} 股`)))),
-      h('div', { class: 'grid2' },
+      // 1.80.1: one grid for the numbers. Computer: 數量｜成交價, 手續費｜證交稅. Phone: 數量 across, then 成交價｜手續費 side by side (less to scroll)
+      h('div', { class: 'grid2 inv-nums' + (sell ? ' is-sell' : '') },
         field(p.market === 'TW' ? `數量（${f.unit === 'lot' ? '張，1 張 = 1000 股' : '股'}）` : '數量（股）',
           h('div', { class: 'row-inline inv-qty' }, inp('qty', 'qty', null, { label: '數量', attrs: { placeholder: '0' } }),
             p.market === 'TW' ? h('div', { class: 'seg', role: 'group', 'aria-label': '單位' },
               h('button', { type: 'button', 'aria-pressed': String(f.unit === 'lot'), onclick: () => { f.unit = 'lot'; paintForm(); } }, '整張'),
-              h('button', { type: 'button', 'aria-pressed': String(f.unit === 'odd'), onclick: () => { f.unit = 'odd'; paintForm(); } }, '零股')) : null)),
+              h('button', { type: 'button', 'aria-pressed': String(f.unit === 'odd'), onclick: () => { f.unit = 'odd'; paintForm(); } }, '零股')) : null),
+          sell && p.shares > 0 ? h('span', { class: 'hint' }, h('button', { class: 'btn sm', type: 'button', onclick: (e) => {
+            e.preventDefault();
+            if (p.market === 'TW' && p.shares % 1000 === 0) { f.unit = 'lot'; f.qty = String(p.shares / 1000); } else { f.unit = 'odd'; f.qty = String(p.shares); }
+            paintForm();
+          } }, `全部 ${invCount(p.shares)} 股`)) : null),
         field(`成交價（${p.quote_currency}）`, inp('price', 'price', 'priceTouched', { label: '成交價', after: () => { f.priceTouched = f.price.trim() !== ''; } }),
-          p.price != null ? h('span', { class: 'hint' }, `現價 ${invPrice(p.price)}`, ' ', h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { f.price = String(p.price); f.priceTouched = false; paintForm(); } }, '帶入')) : null)),
-      ask,
-      sell && p.shares > 0 ? h('div', { class: 'row-inline' }, h('button', { class: 'btn sm', type: 'button', onclick: () => {
-        if (p.market === 'TW' && p.shares % 1000 === 0) { f.unit = 'lot'; f.qty = String(p.shares / 1000); } else { f.unit = 'odd'; f.qty = String(p.shares); }
-        paintForm();
-      } }, `全部 ${invCount(p.shares)} 股`)) : null,
-      h('div', { class: 'grid2' },
+          p.price != null ? h('span', { class: 'hint' }, `現價 ${invPrice(p.price)}`, ' ', h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { f.price = String(p.price); f.priceTouched = false; paintForm(); } }, '帶入')) : null),
         field(`手續費（${p.quote_currency}）`, inp('fee', 'fee', 'feeTouched', { label: '手續費' }), p.rules.fee_rate ? h('span', { class: 'hint' }, `預設 ${(p.rules.fee_rate * 100).toFixed(4)}%${board.fee_discount < 1 ? `（${+(board.fee_discount * 10).toFixed(2)} 折）` : ''}，依實際成交單修改`) : h('span', { class: 'hint' }, '依實際成交單填寫')),
-        sell ? field(`證交稅（${p.quote_currency}）`, inp('tax', 'tax', 'taxTouched', { label: '證交稅' }), p.rules.tax_rate ? h('span', { class: 'hint' }, `預設 ${(p.rules.tax_rate * 100).toFixed(1)}%`) : null) : h('span')),
+        sell ? field(`證交稅（${p.quote_currency}）`, inp('tax', 'tax', 'taxTouched', { label: '證交稅' }), p.rules.tax_rate ? h('span', { class: 'hint' }, `預設 ${(p.rules.tax_rate * 100).toFixed(1)}%`) : null) : null),
+      ask,
       field(sell ? '賣出款項轉入哪個帳戶' : '用哪個帳戶買（轉帳到這檔股票的帳戶）', h('select', { 'aria-label': '對方帳戶', onchange: (e) => { f.pay = e.target.value === '' ? '' : +e.target.value; f.payTouched = false; paintForm(); } },
         sell ? null : h('option', { value: '', selected: f.pay === '' }, '不扣款（登錄原本就持有的股票）'),
         payOpts.map((a) => h('option', { value: a.id, selected: a.id == f.pay }, `${a.name}（${a.currency}）　餘額 ${isHidden() ? HIDDEN : num(a.balance, a.currency)}`)))),
@@ -343,13 +344,20 @@ async function viewInvest(view) {
       h('div', { class: 'grid2' },
         field('成交時間（留白 = 現在）', h('input', { type: 'datetime-local', value: f.time, 'aria-label': '時間', oninput: (e) => { f.time = e.target.value; } })),
         field('備註（選填）', h('input', { value: f.note, maxlength: 200, autocomplete: 'off', oninput: (e) => { f.note = e.target.value; } }))),
-      h('div', { class: 'row-inline' }, h('button', { class: 'btn primary', type: 'button', onclick: () => submitTrade() }, inv.editId ? '儲存修改' : sell ? '確認賣出' : '確認買進'),
-        h('span', { class: 'hint' }, sell ? '賣出會把這批股票的成本轉出，並把實收金額轉進你選的帳戶。' : '買進會從所選帳戶轉出「付出成本」到股票帳戶。'))];
+      // 1.80.0: the button to record it is at the bottom of the box (always in sight, beside 取消), not after the last field
+      h('p', { class: 'hint inv-trade-note' }, sell ? '賣出會把這批股票的成本轉出，並把實收金額轉進你選的帳戶。' : '買進會從所選帳戶轉出「付出成本」到股票帳戶。')];
     formBox.replaceChildren(...parts.filter(Boolean));
+    const sb = tradeDlg && tradeDlg.isConnected && tradeDlg.querySelector('.dlg-foot button[type=submit]');
+    if (sb) sb.textContent = tradeLabel();
     sync();
   }
-  formBox.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); submitTrade(); } });
-  async function submitTrade() {
+  const tradeLabel = () => (inv.editId ? '儲存修改' : f.side === 'sell' ? '確認賣出' : '確認買進');
+  formBox.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+    e.preventDefault();
+    if (e.target.form && e.target.form.requestSubmit) e.target.form.requestSubmit(); else submitTrade();   // (the box's own button: its message shows in the box)
+  });
+  async function submitTrade(inBox = false) {
     const c = calc();
     try {
       if (!c) throw new Error('請先選擇股票');
@@ -367,12 +375,14 @@ async function viewInvest(view) {
       Object.assign(f, { qty: '', price: '', priceTouched: false, fee: '', tax: '', feeTouched: false, taxTouched: false, acctAmt: '', acctTouched: false, payAmt: '', payTouched: false, note: '', time: '' });
       if (tradeDlg) tradeDlg.close();
       watchSync(); await refresh();
-    } catch (err) { fail(err); }
+    } catch (err) { if (inBox) throw err; fail(err); }
   }
   function openTrade() {
     if (tradeDlg && tradeDlg.isConnected) return;
     paintForm();
-    tradeDlg = openDialog({ title: '買進／賣出股票', body: formBox, wide: true });
+    tradeDlg = openDialog({ title: '買進／賣出股票', body: formBox, wide: true,
+      primary: { label: tradeLabel(), run: async () => { await submitTrade(true); return false; } } });       // (it closes the box itself when saved)
+    tradeDlg.classList.add('inv-trade-dlg');
     const q = formBox.querySelector('[name=qty]'); if (q) q.focus();
   }
   // Two quick taps: the price chart (only the Taiwan market has one). Phone: swipe a row right to buy, left to sell.
@@ -459,7 +469,9 @@ async function viewInvest(view) {
       if (t.pay_amount != null && far(t.pay_amount, c.payAuto)) { f.payAmt = String(t.pay_amount); f.payTouched = true; }
     }
     paintForm();
-    tradeDlg = openDialog({ title: '編輯買賣紀錄', body: formBox, wide: true });
+    tradeDlg = openDialog({ title: '編輯買賣紀錄', body: formBox, wide: true,
+      primary: { label: tradeLabel(), run: async () => { await submitTrade(true); return false; } } });
+    tradeDlg.classList.add('inv-trade-dlg');
     tradeDlg.addEventListener('close', () => { inv.editId = null; if (inv.draft) Object.assign(f, inv.draft); inv.draft = null; paintForm(); });
   }
 

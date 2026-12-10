@@ -90,11 +90,19 @@
   let navRun = 0;
   window.addEventListener('hashchange', () => {
     const run = ++navRun, t0 = performance.now(), route = where();
-    let last = t0, gap = 0;
+    let last = t0, gap = 0, netMs = 0, netMax = 0, skel = false;   // 1.80.1: how long it waited for the computer, how many questions at most, and
+    // whether the page had to be made from scratch (grey blocks) rather than drawn at once from what the phone kept
+    const watch = (now) => {
+      const w = (typeof S === 'object' && S && S.netWaiting) || 0;
+      if (w) { netMs += now - last; netMax = Math.max(netMax, w); }
+      const v = document.getElementById('view');
+      if (v && v.querySelector(':scope > .skeleton')) skel = true;
+    };
     const shown = () => { const v = document.getElementById('view'), a = document.querySelector('.nav a[aria-current]');
       return v && v.firstElementChild && !v.querySelector(':scope > .skeleton') && !v.classList.contains('loading') && (!a || a.dataset.route === route); };
     const tick = (now) => {
       if (run !== navRun || document.visibilityState !== 'visible') return;
+      watch(now);
       gap = Math.max(gap, now - last); last = now;
       if (!shown() && now - t0 < 10000) { requestAnimationFrame(tick); return; }
       // a few frames more: the stop right after the page is put in (a video starting) belongs to the change too
@@ -105,7 +113,9 @@
         if ((more -= 1) > 0) { requestAnimationFrame(after); return; }
         const took = last - t0, vid = [...document.querySelectorAll('video.skin-avatar')].some((x) => !x.paused);
         if (took > 700 + 6 * 17 || gap > 300) {
-          note('slow-nav', `換頁到這頁用了 ${(took / 1000).toFixed(1)} 秒${gap > 300 ? `，畫面最久停住 ${(gap / 1000).toFixed(1)} 秒` : ''}${vid ? '（頭像影片播放中）' : ''}`, { p: route });
+          const why = [netMs > 100 ? `等電腦 ${(netMs / 1000).toFixed(1)} 秒、最多 ${netMax} 個問題沒回來` : '沒有在等電腦',
+            skel ? '這頁沒有存好的畫面，從頭做' : '', vid ? '頭像影片播放中' : ''].filter(Boolean).join('、');
+          note('slow-nav', `換頁到這頁用了 ${(took / 1000).toFixed(1)} 秒${took >= 10000 ? '以上' : ''}${gap > 300 ? `，畫面最久停住 ${(gap / 1000).toFixed(1)} 秒` : ''}（${why}）`, { p: route });
         }
       };
       requestAnimationFrame(after);

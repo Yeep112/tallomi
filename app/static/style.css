@@ -1946,3 +1946,25 @@ img.skin-broken { visibility: hidden; }
 .outbox-pill { position: fixed; left: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 60; border: 0; border-radius: 999px; padding: 6px 12px;
   background: var(--ink, #222); color: #fff; font-size: 13px; font-weight: 600; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
 @media (min-width: 721px) { .outbox-pill { bottom: 18px; left: auto; right: 18px; } }
+/* 1.80.0 買進／賣出股票 on a phone: an iPhone sized the empty 成交時間 box by its own content, wider than the screen, so the column (and 備註
+   beside it) grew past the edge and the whole form slid sideways under the finger. Date boxes in a dialog now fill their column like any box, at
+   the same height; dialog columns never grow past the box; the trade box never moves sideways. */
+.dlg-body .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .dlg-body .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.dlg-body input[type="datetime-local"], .dlg-body input[type="date"] { display: block; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+@media (pointer: coarse) {
+  .dlg-body input[type="datetime-local"], .dlg-body input[type="date"] { -webkit-appearance: none; appearance: none; min-height: var(--inv-in-h, 44px); text-align: left; }
+  .dlg-body input[type="datetime-local"]::-webkit-date-and-time-value, .dlg-body input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+}
+dialog.inv-trade-dlg .dlg-body { overflow-x: hidden; }
+.inv-trade-note { margin: 0; }
+@media (hover: none), (pointer: coarse) {
+  .ledger tbody tr:hover, .ledger.tx tbody tr.tx-row:hover, .inv-lot-table tr.tx-row:hover, .inv-hist tbody tr.tx-row:hover { background: transparent; }
+  .ledger.tx tbody tr.tx-row:active, .inv-hist tbody tr.tx-row:active, .inv-lot-table tr.tx-row:active { background: color-mix(in srgb, var(--brass) 14%, transparent); }
+}
+/* 1.80.1 買進／賣出股票: the numbers in one grid; on a phone 數量 goes across and 成交價｜手續費 sit side by side */
+.dlg-body .grid2.inv-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .dlg-body .grid2.inv-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+  .dlg-body .grid2.inv-nums > .field:first-child { grid-column: 1 / -1; }
+}
