@@ -136,7 +136,7 @@ function guideFind(at, root = document.getElementById('view')) {
     for (const el of root.querySelectorAll(sel)) {
       const txt = (el.getAttribute('aria-label') || '') + ' ' + (el.textContent || '');
       if (at.text && !txt.includes(at.text)) continue;
-      if (!el.getClientRects().length && !el.closest('details:not([open])')) continue;
+      if (!el.getClientRects().length && !el.closest('details:not([open])') && !el.closest('.set-group[hidden]')) continue;      // (1.80.4: or on another page of 設定)
       found = el; break;
     }
     if (found) break;
@@ -147,6 +147,8 @@ function guideFind(at, root = document.getElementById('view')) {
 // Bring an element into view and make it glow for a moment (a ring that does not move anything around it).
 function guideShow(el, label) {
   if (!el) return false;
+  const grp = el.closest('.set-group[hidden]');                                     // 1.80.4: on another page of 設定: go there first
+  if (grp && grp.dataset.key) { location.hash = `#/settings/${grp.dataset.key}`; setTimeout(() => guideShow(el, label), 80); return true; }
   for (let d = el.closest('details:not([open])'); d; d = d.parentElement && d.parentElement.closest('details:not([open])')) d.open = true;
   const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   el.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
@@ -208,7 +210,7 @@ const TIPS = [
   { id: 'rule', when: 'saved', ok: (m) => !!m.note && !!m.category && m.type !== 'transfer' && tipCount('notecat', `${m.note}|${m.category}`) >= 3,
     text: '同一個備註又選了同一個類別。設一條分類規則，以後備註有這個字就自動分好。', act: '帶我去設定',
     textOf: (m) => `備註「${String(m.note).slice(0, 12)}」又選了「${m.category}」。設一條分類規則，以後備註有這個字就自動分到這類。`,
-    go: () => guideGo('settings', { sel: 'button', text: '新增分類規則' }, '按這裡新增分類規則') },
+    go: () => guideGo('settings/money', { sel: 'button', text: '新增分類規則' }, '按這裡新增分類規則') },
   { id: 'recurring', when: 'saved', ok: (m) => !m.repeat && RECUR_WORDS.test(String(m.note || '') + ' ' + String(m.category || '')),
     text: '看起來是每月固定的支出。勾「之後每月自動記」，到日子就自動記下，不用每次手動記。', act: '帶我做一次',
     go: (m) => { if (typeof openQuickAdd !== 'function') return; openQuickAdd({ seed: { ...m, amount: '' }, title: '記一筆' });
@@ -230,7 +232,7 @@ const TIPS = [
     text: '頁面在最上面時往下拉，拉到轉圈開始轉就會重新整理；在投資頁還會一起更新股價和匯率。', act: '知道了', go: null },
   { id: 'quickurl', when: 'saved', phone: true, ok: () => tipCount('saved', 'phone') >= 10,
     text: '常記的那一筆可以做成「快速記帳網址」放在手機主畫面，一點就記。', act: '帶我去設定',
-    go: () => guideGo('settings', { sel: 'button', text: '建立快速記帳網址' }, '按這裡建立') },
+    go: () => guideGo('settings/quick', { sel: 'button', text: '建立快速記帳網址' }, '按這裡建立') },
 ];
 
 function guideGo(route, at, label) {

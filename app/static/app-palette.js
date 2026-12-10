@@ -25,7 +25,7 @@ function goTransactions(patch = {}) {
 }
 // Run something once this page is on screen (straight away when it already is).
 function goThen(route, fn) {
-  if (currentRoute() === route) { fn(); return; }
+  if (currentRoute() === route || location.hash === '#/' + route) { fn(); return; }       // (1.80.4: also a page's part, e.g. settings/money)
   S.goAfter = fn; location.hash = '#/' + route;
 }
 function focusSearch() {

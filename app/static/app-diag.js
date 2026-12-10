@@ -175,3 +175,33 @@ function diagSection() {
   paint();
   return h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '診斷紀錄')), list);
 }
+
+// 1.80.4 設定 → 資料 → 暫存資料（清理暫存）: Tallomi's own leftovers in this computer's temporary folder (test runs, the window's old browser
+// profiles, old update folders). 清理暫存 looks first (how many, how big), then clears and says how many went, how many were in use and
+// left for next time, and the running total. The same rules as receiving an update (app/tempclean.py). The phone's own version has no
+// such folder: there the button says so; a phone connected to the computer clears the computer's.
+function tempSection() {
+  const out = h('div', { class: 'temp-out', role: 'status', 'aria-live': 'polite' });
+  const line = (r) => (r.total && r.total.count ? `到目前總共清掉 ${r.total.count} 個、${r.total.size}（從 ${r.total.since} 起，${r.total.times} 次）` : '');
+  const btn = h('button', { type: 'button', class: 'btn', id: 'temp-clean' }, '清理暫存');
+  btn.onclick = async () => {
+    if (S.st && S.st.phone) { out.textContent = '這是電腦上的暫存資料夾：手機連到電腦時再按。'; return; }
+    btn.disabled = true; out.textContent = '查看中…';
+    try {
+      const s = await api('GET', '/api/temp');
+      if (!s.found) { out.replaceChildren(h('span', null, '找到 0 個，沒有要清的。'), h('br'), h('span', { class: 'hint' }, line(s))); return; }
+      const kinds = Object.entries(s.kinds).map(([k, n]) => `${k} ${n} 個`).join('、');
+      const ok = await confirmBox({ title: '清理暫存', message: `找到 ${s.found} 個暫存資料夾（${kinds}），共 ${s.size}。都是 Tallomi 自己留下的，刪掉不影響帳本和備份；正在用的會跳過。要清掉嗎？`, confirmLabel: '清掉' });
+      if (!ok) { out.textContent = `找到 ${s.found} 個（${s.size}），這次沒有清。`; return; }
+      out.textContent = '清理中…';
+      const r = await api('POST', '/api/temp/clean');
+      out.replaceChildren(h('b', null, `找到 ${r.found} 個，刪了 ${r.removed} 個，空出 ${r.size}`),
+        r.skipped ? h('span', null, `；${r.skipped} 個正在使用，下次再清`) : null, h('br'),
+        h('span', { class: 'hint' }, [r.kinds_text, line(r)].filter(Boolean).join('　')));
+    } catch (e) { out.textContent = `沒有清成：${e.message || e}`; } finally { btn.disabled = false; }
+  };
+  return h('section', { class: 'section', id: 'temp-section' }, h('div', { class: 'section-head' }, h('h2', null, '暫存資料')),
+    h('div', { class: 'rows' },
+      h('p', { class: 'hint', style: 'margin:0' }, '測試、視窗和更新留在電腦暫存資料夾的東西。收更新時會自動清；這裡可以隨時清一次，先看找到幾個再決定。'),
+      h('div', { class: 'row-inline' }, btn), out));
+}

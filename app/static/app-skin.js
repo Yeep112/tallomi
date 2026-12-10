@@ -2207,7 +2207,7 @@ function skinSettings({ chooseColor } = {}) {
   const presetRow = chooseColor ? h('div', { class: 'swatches', role: 'group', 'aria-label': '動漫風配色' },
     SKIN_PRESETS.map(([hex, name]) => h('button', { type: 'button', class: 'swatch', title: `${name}　${hex}`, onclick: () => chooseColor(hex) }, h('i', { style: `background:${hex}` }), name))) : null;
 
-  box.append(
+  box.append(...[
     h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '風格'),
       seg('風格', [['classic', '經典'], ['anime', '動漫風 ✿']], 'style'),
       h('span', { class: 'hint' }, '動漫風：圓體字、粉彩圓角卡片、標題螢光筆、櫻花飄落。顏色一樣用上面的介面顏色，也可以點下面的配色。')),
@@ -2218,7 +2218,7 @@ function skinSettings({ chooseColor } = {}) {
       try { localStorage.setItem('pw_skin_calm', e.target.checked ? '1' : '0'); } catch { /* not kept */ }
       skinApply(); toast(e.target.checked ? '這台裝置改用靜止畫面，不播影片和櫻花' : '這台裝置恢復播放頭像影片和櫻花');
     } }), h('span', null, '省電：這台裝置不播頭像影片和櫻花，只用靜止畫面（手機開「低耗電模式」時也會自動這樣）')),
-    skinPhone() ? skinKeptRow() : null,
+    skinPhone() ? skinKeptRow() : '',                                 // (1.80.4: '' — box.append shows null as the word "null")
     check('經典風也用卡片：每一區放在淡色卡片上，照片當背景時字更清楚（只在經典風）', 'classic_cards'),
     readRow(),
     h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '角色圖片'), count, poolBar, galBar.el, gallery, file,
@@ -2250,7 +2250,7 @@ function skinSettings({ chooseColor } = {}) {
         h('span', { class: 'hint' }, '用手指把目前這張背景照片拖到想要的位置（例如臉不要被頭像或標題擋住）。每張照片記住自己的位置；上面兩個滑桿是沒調過的照片用的。')),
       check('左右翻轉', 'flip')),
     h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '每一頁用哪張'), pages,
-      h('span', { class: 'hint' }, '每一頁可以指定自己的圖片，或不顯示；沒指定的照「換圖」的設定。')));
+      h('span', { class: 'hint' }, '每一頁可以指定自己的圖片，或不顯示；沒指定的照「換圖」的設定。'))].filter((x) => x != null));
   return box;
 }
 

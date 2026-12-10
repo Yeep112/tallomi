@@ -492,6 +492,10 @@ html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .fold-bt
 html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .cal-top .cal-nav { display: inline-flex; align-items: center; }
 html:is([data-skin="anime"], [data-cards])[data-art="background"] .set-group > summary { background: var(--glass); border-radius: 16px; padding-left: 14px; padding-right: 14px; margin: 8px 0; box-shadow: 0 0 0 1px var(--line-2); }
 html:is([data-skin="anime"], [data-cards])[data-art="background"] .set-group { border-bottom: 0; }
+/* 1.80.4: the list of settings pages (and a page's ‹ 設定 / title) sit on glass too */
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .set-nav .set-link { background: var(--glass); border-radius: 16px; margin: 3px 0; box-shadow: 0 0 0 1px var(--line-2); border-bottom: 0; padding-left: 14px; padding-right: 14px; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .set-nav .set-link[aria-current="page"] { background: color-mix(in srgb, var(--brass) 14%, var(--glass)); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .set-subhead { background: var(--glass); border-radius: 16px; padding: 6px 12px; box-shadow: 0 0 0 1px var(--line-2); }
 html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > p.hint, html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .page-head + p.hint { background: var(--glass); border-radius: 12px; padding: 6px 12px; }
 html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .btn, html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .page-head .btn:not(.primary), html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .period-bar > .btn { background: var(--glass); }
 /* the small coloured numbers keep enough contrast on a see-through card */

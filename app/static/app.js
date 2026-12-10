@@ -490,7 +490,9 @@ window.addEventListener('resize', navEdges);
   }, { passive: true });
 }
 const ROUTES = { overview: viewOverview, calendar: viewCalendar, advances: viewAdvances, transactions: viewTransactions, exchange: viewExchange, invest: viewInvest, accounts: viewAccounts, reports: viewReports, categories: viewCategories, tags: viewTags, settings: viewSettings };
-function currentRoute() { const r = (location.hash || '').replace('#/', ''); return ROUTES[r] ? r : 'overview'; }
+function currentRoute() { const r = (location.hash || '').replace('#/', '').split('/')[0]; return ROUTES[r] ? r : 'overview'; }
+// 1.80.4: what follows the page in the address (#/settings/<group>); '' when nothing
+function currentSub() { const p = (location.hash || '').replace('#/', '').split('/'); return p.length > 1 ? decodeURIComponent(p.slice(1).join('/')) : ''; }
 // 1.71.0: opening the program with no page named in the address returns to the page that was open last time (this device only; Settings → 外觀 can switch it off).
 const LAST_ROUTE = 'pw_last_route', RESTORE_LAST = 'pw_restore_last';
 const restoreLastOn = () => lsGet(RESTORE_LAST) !== '0';
@@ -854,7 +856,7 @@ function afterShown() {
   lsWarmSoon();                                        // 1.72.8: once the person has stayed on a page for a moment, fetch the others ahead
   if (S.afterShow) { const f = S.afterShow; S.afterShow = null; setTimeout(f, 30); }
 }
-window.addEventListener('hashchange', () => { pfRoute(currentRoute()); renderRoute(); });     // moving to another page: its questions leave before the skeleton is even drawn
+window.addEventListener('hashchange', () => { if (S.route === 'settings' && currentRoute() === 'settings' && settingsSub()) return; pfRoute(currentRoute()); renderRoute(); });     // (1.80.4: from one group of 設定 to another: only shown)     // moving to another page: its questions leave before the skeleton is even drawn
 // Moving between pages does not pile up "previous pages": the overview stays as the one page Back returns to, and going from one page to
 // another replaces the current history entry instead of adding one. (Ctrl/⌘-click, middle click and links that open elsewhere behave as usual.)
 let homeBelow = false;                                   // the overview is the entry just below this one
@@ -1998,54 +2000,108 @@ function importReportDialog(rep, title = '匯入完成') {
     rep.backup ? h('p', { class: 'hint', style: 'margin:0' }, '匯入前已自動備份。如果匯入的結果不對，可以按下面的「還原到匯入前」退回。') : null) });
 }
 
-// Settings are six folders that open and close, with a search box on top. The sections themselves are built exactly as before (settingsBody);
-// they are only sorted into groups here, by their heading, so a new section just lands in 「關於」 until it is listed.
+// 1.80.4 設定 in pages (asked: settings had grown long; the owner chose pages). The first page lists the groups (with the search box and the
+// backup state); each group is a page of its own (#/settings/<key>): on a phone one at a time with ‹ 設定 to go back, on a computer the
+// list on the left and the group on the right. 角色圖片 (the styles and pictures, by far the biggest) has its own page and is built only
+// when opened. Moving between groups only shows another group (nothing is built again). The sections themselves are built as before
+// (settingsBody) and sorted into groups here by their heading; a new section lands in 「關於」 until it is listed.
 const SETTINGS_GROUPS = [
-  ['外觀', ['外觀'], '主題 顏色 配色 隱藏 金額 眼睛 上次 記住 頁面 開啟 啟動 提示 說明 教學'],
-  ['帳務', ['類別', '分類規則', '幣別與匯率', '定期交易'], '類別 分類規則 自動 規則 匯率 幣別 主要幣別 固定 訂閱 房租'],
-  ['同步', ['手機連線', '這支手機', 'Google 試算表', '行事曆', '離線模式', 'AI 連線'], 'sheets google 同步 金鑰 試算表 手機 tailscale 離線 ai claude chatgpt mcp 人工智慧 助理 連接器 行事曆 日曆 訂閱 iphone google calendar 提醒 通知'],
-  ['快速記帳', ['快速記帳', '自動記帳（待確認）'], '快速記帳 網址 連結 捷徑 shortcut 主畫面 iphone android qr code 書籤 待確認 自動記帳 背面輕點 apple pay 交易 自動化 收件匣'],
-  ['資料', ['匯入資料', '匯出與備份', '備份與匯出', 'PIN 鎖', '危險區'], '匯入 匯出 csv 備份 還原 pin 密碼 鎖 清除 刪除'],
-  ['關於', ['分享給其他人', '軟體更新', '發佈新版本', '意見回饋', '程式位置', '診斷紀錄', '關於這個版本', '切換版本'], '程式位置 資料夾 捷徑 路徑 分享 朋友 其他人 下載 用戶版 qr code 網址 版本 更新 回饋 意見 診斷 紀錄 錯誤 閃退 當機 卡頓 記憶體 開機 自動啟動 結束 關閉'],
+  ['look', '外觀', ['外觀'], '主題 顏色 配色 隱藏 金額 眼睛 上次 記住 頁面 開啟 啟動 提示 說明 教學'],
+  ['skin', '角色圖片', ['角色圖片'], '角色 圖片 照片 背景 頭像 影片 動圖 gif 動漫 風格 輪播 每天 隨機 分類 立牌 橫幅 花瓣 省電'],
+  ['money', '帳務', ['類別', '分類規則', '幣別與匯率', '定期交易'], '類別 分類規則 自動 規則 匯率 幣別 主要幣別 固定 訂閱 房租'],
+  ['sync', '同步', ['手機連線', '這支手機', 'Google 試算表', '行事曆', '離線模式', 'AI 連線'], 'sheets google 同步 金鑰 試算表 手機 tailscale 離線 ai claude chatgpt mcp 人工智慧 助理 連接器 行事曆 日曆 訂閱 iphone google calendar 提醒 通知'],
+  ['quick', '快速記帳', ['快速記帳', '自動記帳（待確認）'], '快速記帳 網址 連結 捷徑 shortcut 主畫面 iphone android qr code 書籤 待確認 自動記帳 背面輕點 apple pay 交易 自動化 收件匣'],
+  ['data', '資料', ['匯入資料', '匯出與備份', '備份與匯出', 'PIN 鎖', '暫存資料', '危險區'], '匯入 匯出 csv 備份 還原 pin 密碼 鎖 清除 刪除 暫存 清理 空間'],
+  ['about', '關於', ['分享給其他人', '軟體更新', '發佈新版本', '意見回饋', '程式位置', '診斷紀錄', '關於這個版本', '切換版本'], '程式位置 資料夾 捷徑 路徑 分享 朋友 其他人 下載 用戶版 qr code 網址 版本 更新 回饋 意見 診斷 紀錄 錯誤 閃退 當機 卡頓 記憶體 開機 自動啟動 結束 關閉'],
 ];
+const SET_LAST = 'pw_set_last';
+const setKeyOf = (x) => { const g = SETTINGS_GROUPS.find(([k, name]) => k === x || name === x); return g ? g[0] : ''; };
+// the group in the address (#/settings/<key>); on a computer with none named, the one looked at last
+function settingsWant() {
+  const k = setKeyOf(currentSub());
+  if (k || isPhone()) return k;
+  return setKeyOf(lsGet(SET_LAST)) || SETTINGS_GROUPS[0][0];
+}
+// go to a group (and to one section in it); from anywhere
+function settingsGo(group, find) {
+  const k = setKeyOf(group) || 'about';
+  const at = () => {
+    const d = document.querySelector(`.set-group[data-key="${k}"]`);
+    const t = d && find ? [...d.querySelectorAll('.section-head h2')].find((x) => x.textContent.includes(find)) : null;
+    if (t) t.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
+  if (typeof goThen === 'function') goThen(`settings/${k}`, at); else { location.hash = `#/settings/${k}`; setTimeout(at, 600); }
+}
 function groupSettings(nodes) {
   const titleOf = (n) => { const h2 = n.querySelector && n.querySelector('.section-head h2'); return h2 ? h2.textContent.trim() : ''; };
   const buckets = SETTINGS_GROUPS.map(() => []);
   for (const n of nodes) {
-    let i = SETTINGS_GROUPS.findIndex(([, titles]) => titles.includes(titleOf(n)));
+    let i = SETTINGS_GROUPS.findIndex(([, , titles]) => titles.includes(titleOf(n)));
     if (i < 0) i = SETTINGS_GROUPS.length - 1;
     buckets[i].push(n);
   }
-  let saved = {}; try { saved = JSON.parse(lsGet('pw_set_open') || '{}') || {}; } catch { saved = {}; }
-  const defaultOpen = !isPhone();
-  const groups = SETTINGS_GROUPS.map(([name, , words], i) => {
-    if (!buckets[i].length) return null;
+  const groups = [], links = [];
+  SETTINGS_GROUPS.forEach(([key, name, , words], i) => {
+    if (!buckets[i].length) return;
     buckets[i].forEach((n) => { if (titleOf(n) === name) n.classList.add('dup-title'); });
-    const d = h('details', { class: 'set-group', 'data-group': name, 'data-words': words },
-      h('summary', null, h('h2', null, name), h('span', { class: 'set-n' }, `${buckets[i].filter((n) => titleOf(n)).length || 1} 項`), h('span', { class: 'set-chev', 'aria-hidden': 'true' }, '›')),
+    const titles = buckets[i].map(titleOf).filter((t) => t && t !== name);
+    const d = h('details', { class: 'set-group', 'data-group': name, 'data-key': key, 'data-words': words, open: '' },
+      h('summary', null, h('h2', null, name), h('span', { class: 'set-n' }, `${titles.length || 1} 項`), h('span', { class: 'set-chev', 'aria-hidden': 'true' }, '›')),
       h('div', { class: 'set-body' }, buckets[i]));
-    d.open = name in saved ? !!saved[name] : defaultOpen;
-    d.addEventListener('toggle', () => { if (d.dataset.searching) return; saved[name] = d.open; lsSet('pw_set_open', JSON.stringify(saved)); });
-    return d;
-  }).filter(Boolean);
+    groups.push(d);
+    links.push(h('a', { class: 'set-link', href: `#/settings/${key}`, 'data-key': key },
+      h('b', null, name), h('span', { class: 'set-sub-t' }, (key === 'skin' ? ['風格', '背景與頭像', '影片', '輪播'] : key === 'look' ? ['介面顏色', '隱藏金額', '開啟的頁面', '使用提示'] : titles).slice(0, 4).join('・') || name),
+      h('span', { class: 'set-chev', 'aria-hidden': 'true' }, '›')));
+  });
   const none = h('div', { class: 'empty', hidden: true }, h('b', null, '找不到符合的設定'), '換個關鍵字試試，例如「備份」「匯率」「顏色」。');
-  const find = (q) => {
-    q = q.trim().toLowerCase();
+  const back = h('a', { class: 'btn sm ghost set-back', href: '#/settings' }, '‹ 設定');
+  const subTitle = h('h2', { class: 'set-sub-title' });
+  const main = h('div', { class: 'set-main' }, h('div', { class: 'set-subhead' }, back, subTitle), ...groups, none);
+  const nav = h('nav', { class: 'set-nav', 'aria-label': '設定的分類' }, ...links);
+  const layout = h('div', { class: 'set-layout' }, nav, main);
+  let q = '';
+  // which group is on screen (or, while searching, every group with what matches)
+  const show = () => {
+    const k = settingsWant();
+    layout.classList.toggle('is-searching', !!q);
+    layout.classList.toggle('is-home', !q && !k);
     let any = false;
     for (const d of groups) {
       const secs = [...d.querySelectorAll(':scope > .set-body > section')];
-      if (!q) { secs.forEach((x) => { x.hidden = false; }); d.hidden = false; if (d.dataset.searching) { delete d.dataset.searching; d.open = !!saved[d.dataset.group]; } continue; }
-      let hit = 0;
-      for (const x of secs) {
-        const ok = (x.textContent + ' ' + d.dataset.words + ' ' + d.dataset.group).toLowerCase().includes(q);
-        x.hidden = !ok; if (ok) hit++;
+      if (q) {
+        let hit = 0;
+        for (const x of secs) {
+          const ok = (x.textContent + ' ' + d.dataset.words + ' ' + d.dataset.group).toLowerCase().includes(q);
+          x.hidden = !ok; if (ok) hit++;
+        }
+        d.hidden = !hit; d.open = true; if (hit) { any = true; if (d.onShown) d.onShown(); }
+      } else {
+        secs.forEach((x) => { x.hidden = false; });
+        d.hidden = d.dataset.key !== k; d.open = true;
+        if (!d.hidden && d.onShown) d.onShown();
       }
-      d.hidden = !hit; if (hit) { d.dataset.searching = '1'; d.open = true; any = true; }
     }
     none.hidden = !q || any;
+    links.forEach((a) => { if (a.dataset.key === k && !q) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    const g = SETTINGS_GROUPS.find(([key]) => key === k);
+    subTitle.textContent = g ? g[1] : '';
+    if (k) lsSet(SET_LAST, k);
   };
-  const box = h('input', { type: 'search', placeholder: '搜尋設定（例如：備份、匯率、顏色）', 'aria-label': '搜尋設定', autocomplete: 'off', oninput: (e) => find(e.target.value) });
-  return [h('div', { class: 'set-search' }, box), ...groups, none];
+  layout.settingsShow = show;
+  const box = h('input', { type: 'search', placeholder: '搜尋設定（例如：備份、匯率、顏色）', 'aria-label': '搜尋設定', autocomplete: 'off',
+    oninput: (e) => { q = e.target.value.trim().toLowerCase(); show(); } });
+  show();
+  return [h('div', { class: 'set-search' }, box), layout];
+}
+// the address moved to another group of 設定: only show it (nothing is built again), at its top
+function settingsSub() {
+  const layout = document.querySelector('#view .set-layout');
+  if (!layout || !layout.settingsShow) return false;
+  layout.settingsShow();
+  window.scrollTo(0, 0);
+  const f = S.goAfter || null; S.goAfter = null;                   // (goThen() to a group: what it asked for, once the group shows)
+  if (f) setTimeout(f, 50);
+  return true;
 }
 // One place that says whether the data is safe: the last backup (and the second copy) and the Google sheet's state, each with a colour and a way to the setting.
 function statusPanel() {
@@ -2053,7 +2109,7 @@ function statusPanel() {
   const ago = (t) => { const d = (Date.now() - new Date(t).getTime()) / 86400000; return d < 1 / 24 ? '剛剛' : d < 1 ? `${Math.floor(d * 24)} 小時前` : `${Math.floor(d)} 天前`; };
   const row = (tone, title, text, ...acts) => h('div', { class: 'sp-row ' + tone }, h('span', { class: 'dot ' + (tone === 'ok' ? 'ok' : tone === 'bad' ? 'err' : tone === 'warn' ? 'off' : '') }, ''),
     h('div', { class: 'sp-main' }, h('b', null, title), h('span', null, text)), h('div', { class: 'sp-acts' }, ...acts));
-  const openGroup = (name, find) => { const g = document.querySelector(`.set-group[data-group="${name}"]`); if (g) { g.open = true; const t = [...g.querySelectorAll('.section-head h2')].find((x) => x.textContent.includes(find)); (t || g).scrollIntoView({ block: 'start', behavior: 'smooth' }); } };
+  const openGroup = (name, find) => settingsGo(name, find);          // 1.80.4: the group's own page
   (async () => {
     const rows = [];
     try {
@@ -2089,7 +2145,14 @@ async function viewSettings(view) {
   const tmp = h('div');
   await settingsBody(tmp);
   const nodes = [...tmp.childNodes], head = nodes.shift();
-  view.append(head, statusPanel(), ...groupSettings(nodes));
+  const [search, layout] = groupSettings(nodes);
+  const panel = statusPanel();
+  layout.querySelector('.set-nav').prepend(search);                  // (the search box heads the list of groups)
+  layout.querySelector('.set-nav').after(panel);
+  const sg = layout.querySelector('.set-group[data-key="skin"]');
+  if (sg) sg.onShown = () => { const ph = sg.querySelector('.set-lazy'); if (ph && typeof skinSettings === 'function') ph.replaceWith(skinSettings({ chooseColor: S.setChoose })); };
+  layout.settingsShow();                                             // (again: 角色圖片 may be the one asked for)
+  view.append(head, layout);
 }
 
 async function settingsBody(view) {
@@ -2133,13 +2196,18 @@ async function settingsBody(view) {
       h('div', { class: 'row-inline hexrow' }, h('label', { class: 'field' }, h('span', null, '自訂 Hex 色碼'), h('div', { class: 'row-inline' }, picker, hexIn)),
         hexHint),
       h('p', { class: 'hint', style: 'margin:0' }, '淺色（例如薰衣草紫）會直接當作背景；較深或較飽和的顏色會當作重點色；很深的顏色會自動切成深色版面。文字對比會自動調整，換成什麼顏色都看得清楚。'),
-      typeof skinSettings === 'function' ? skinSettings({ chooseColor: (hex) => choose(hex) }) : null,      // 1.78.0: 風格（動漫風）與角色圖片
       h('label', { class: 'row-inline' }, hideAllCb, h('span', null, h('b', null, '隱藏所有金額'), '（所有頁面都顯示成 ***）')),
       h('label', { class: 'row-inline' }, restoreCb, h('span', null, h('b', null, '開啟時回到上次的頁面'), '（只影響這台裝置；關掉就一律從總覽開始）')),
       typeof tipSettingsRow === 'function' ? tipSettingsRow() : null,      // 1.74.0: 使用提示
       h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '各頁個別隱藏'),
         h('div', { class: 'row-inline', style: 'gap:18px' }, pageChecks),
         h('span', { class: 'hint' }, '每一頁標題旁的眼睛圖示可以單獨隱藏那一頁，彼此獨立，這裡也能設定。打開「隱藏所有金額」時，所有頁面都會隱藏，各頁的個別設定先保留；關閉後就恢復。')))));
+  // 1.78.0 風格（動漫風）與角色圖片 — 1.80.4: a page of its own, built when it is opened (viewSettings)
+  S.setChoose = (hex) => choose(hex);
+  if (typeof skinSettings === 'function') {
+    view.append(h('section', { class: 'section', id: 'set-skin-sec' }, h('div', { class: 'section-head' }, h('h2', null, '角色圖片')),
+      h('div', { class: 'set-lazy hint' }, '載入中…')));
+  }
 
   // --- categories live on their own page now
   view.append(h('section', { class: 'section' },
@@ -2355,6 +2423,7 @@ async function settingsBody(view) {
   { const ps = typeof programSection === 'function' ? programSection() : null; if (ps) view.append(ps); }     // 1.76.3 — 程式位置 (app-mode.js)
 
   view.append(diagSection());
+  if (typeof tempSection === 'function') view.append(tempSection());       // 1.80.4 暫存資料（清理暫存）
   // --- danger
   view.append(h('section', { class: 'section' },
     h('div', { class: 'section-head' }, h('h2', null, '危險區')),
