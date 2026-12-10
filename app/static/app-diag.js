@@ -173,35 +173,83 @@ function diagSection() {
         h('button', { class: 'btn ghost', type: 'button', disabled: !v.length, onclick: () => { window.pwDiag.clear(); paint(); toast('已清除診斷紀錄'); } }, '清除')));
   };
   paint();
-  return h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '診斷紀錄')), list);
+  const chart = tempChart();
+  const sec = h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '診斷紀錄')), list, chart);
+  sec.onShown = () => { if (chart.load) chart.load(); };
+  return sec;
 }
 
 // 1.80.4 設定 → 資料 → 暫存資料（清理暫存）: Tallomi's own leftovers in this computer's temporary folder (test runs, the window's old browser
 // profiles, old update folders). 清理暫存 looks first (how many, how big), then clears and says how many went, how many were in use and
 // left for next time, and the running total. The same rules as receiving an update (app/tempclean.py). The phone's own version has no
 // such folder: there the button says so; a phone connected to the computer clears the computer's.
+// read 上次清理 / the running total each time a section is shown; one question at a time (shown again meanwhile: asked once more after)
+function tempAsk(done, failed, may = () => true) {
+  let busy = false, again = false;
+  const ask = () => {
+    if (!may()) return;
+    if (busy) { again = true; return; }
+    busy = true;
+    api('GET', '/api/temp/total').then(done, failed).finally(() => { busy = false; if (again) { again = false; ask(); } });
+  };
+  return ask;
+}
+const tempMB = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(2)} GB` : b >= 1e5 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.round(b / 1e3)} KB`);
+// 1.80.5: 「上次清理」 under the button, without looking through the folder (the computer keeps it next to the update backups)
+const tempLastText = (last) => (last ? `上次清理：${last.when}（${last.how}），${last.n ? `清掉 ${last.n} 個、空出 ${last.size || tempMB(last.bytes)}` : '沒有要清的'}` : '還沒有清理過。');
 function tempSection() {
   const out = h('div', { class: 'temp-out', role: 'status', 'aria-live': 'polite' });
+  const lastEl = h('p', { class: 'hint temp-last', style: 'margin:0' });
   const line = (r) => (r.total && r.total.count ? `到目前總共清掉 ${r.total.count} 個、${r.total.size}（從 ${r.total.since} 起，${r.total.times} 次）` : '');
+  const showLast = (t) => { lastEl.textContent = t ? tempLastText(t.last) : ''; };
+  const load = tempAsk((t) => showLast(t), () => { lastEl.textContent = ''; },
+    () => { if (S.st && S.st.phone) { lastEl.textContent = '手機版沒有電腦的暫存資料夾；手機連到電腦時可以清電腦的。'; return false; } return true; });
   const btn = h('button', { type: 'button', class: 'btn', id: 'temp-clean' }, '清理暫存');
   btn.onclick = async () => {
     if (S.st && S.st.phone) { out.textContent = '這是電腦上的暫存資料夾：手機連到電腦時再按。'; return; }
     btn.disabled = true; out.textContent = '查看中…';
     try {
       const s = await api('GET', '/api/temp');
-      if (!s.found) { out.replaceChildren(h('span', null, '找到 0 個，沒有要清的。'), h('br'), h('span', { class: 'hint' }, line(s))); return; }
+      if (!s.found) {
+        const r = await api('POST', '/api/temp/clean');                       // (nothing to remove, but it is still 「上次清理」)
+        showLast(r.total);
+        out.replaceChildren(h('span', null, '找到 0 個，沒有要清的。'), h('br'), h('span', { class: 'hint' }, line(r))); return;
+      }
       const kinds = Object.entries(s.kinds).map(([k, n]) => `${k} ${n} 個`).join('、');
       const ok = await confirmBox({ title: '清理暫存', message: `找到 ${s.found} 個暫存資料夾（${kinds}），共 ${s.size}。都是 Tallomi 自己留下的，刪掉不影響帳本和備份；正在用的會跳過。要清掉嗎？`, confirmLabel: '清掉' });
       if (!ok) { out.textContent = `找到 ${s.found} 個（${s.size}），這次沒有清。`; return; }
       out.textContent = '清理中…';
       const r = await api('POST', '/api/temp/clean');
+      showLast(r.total);
       out.replaceChildren(h('b', null, `找到 ${r.found} 個，刪了 ${r.removed} 個，空出 ${r.size}`),
         r.skipped ? h('span', null, `；${r.skipped} 個正在使用，下次再清`) : null, h('br'),
         h('span', { class: 'hint' }, [r.kinds_text, line(r)].filter(Boolean).join('　')));
     } catch (e) { out.textContent = `沒有清成：${e.message || e}`; } finally { btn.disabled = false; }
   };
-  return h('section', { class: 'section', id: 'temp-section' }, h('div', { class: 'section-head' }, h('h2', null, '暫存資料')),
+  const sec = h('section', { class: 'section', id: 'temp-section' }, h('div', { class: 'section-head' }, h('h2', null, '暫存資料')),
     h('div', { class: 'rows' },
       h('p', { class: 'hint', style: 'margin:0' }, '測試、視窗和更新留在電腦暫存資料夾的東西。收更新時會自動清；這裡可以隨時清一次，先看找到幾個再決定。'),
-      h('div', { class: 'row-inline' }, btn), out));
+      h('div', { class: 'row-inline' }, btn), lastEl, out));
+  sec.onShown = load;
+  return sec;
+}
+
+// 1.80.5 設定 → 診斷紀錄: a small chart of how much each clearing removed (receiving an update and 清理暫存), the newest 20; a tap on a bar
+// says when, which and how much. Only the computer has these (the phone's own version says nothing here).
+function tempChart() {
+  const box = h('div', { class: 'temp-chart-box', id: 'temp-chart' });
+  if (S.st && S.st.phone) return box;
+  box.load = tempAsk((t) => {
+    const hist = (t.history || []).slice(-20);
+    const head = h('h3', { class: 'diag-sub' }, '每次清掉的暫存');
+    if (!hist.length) { box.replaceChildren(head, h('p', { class: 'hint', style: 'margin:0' }, '收更新或按「清理暫存」清掉東西後，這裡會畫出每次清了多少。')); return; }
+    const max = Math.max(1, ...hist.map((x) => x.bytes));
+    const say = h('p', { class: 'hint temp-chart-say', style: 'margin:0' }, `最近 ${hist.length} 次，最多一次 ${tempMB(max)}；累計 ${t.count} 個、${t.size}（從 ${t.since} 起）。點長條看那一次。`);
+    const bars = hist.map((x) => h('button', { type: 'button', class: 'tc-bar', style: `height:${Math.max(6, Math.round((x.bytes / max) * 100))}%`,
+      title: `${x.when}　${x.how}：${x.n} 個、${tempMB(x.bytes)}`, 'aria-label': `${x.when} ${x.how}：${x.n} 個、${tempMB(x.bytes)}`,
+      onclick: (e) => { bars.forEach((b) => b.classList.toggle('on', b === e.currentTarget)); say.textContent = `${x.when}　${x.how}：清掉 ${x.n} 個、空出 ${tempMB(x.bytes)}`; } }));
+    box.replaceChildren(head, h('div', { class: 'tc-bars', role: 'group', 'aria-label': '每次清掉的暫存' }, bars),
+      h('div', { class: 'tc-axis' }, h('span', null, hist[0].when.slice(5, 10)), h('span', null, hist[hist.length - 1].when.slice(5, 10))), say);
+  }, () => box.replaceChildren());
+  return box;
 }

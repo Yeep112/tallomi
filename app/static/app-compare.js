@@ -19,7 +19,7 @@ async function drawCompare(out, r) {
   const prevName = d.month ? '上個月' : '去年', yoyName = '去年同月';
   const now = new Date();
   const running = d.month ? (d.year === now.getFullYear() && d.month === now.getMonth() + 1) : d.year === now.getFullYear();
-  if (d.missing_rates.length) out.append(h('div', { class: 'banner' }, `缺少 ${d.missing_rates.join('、')} 的匯率，這些帳戶沒有算進去。`, h('a', { class: 'btn sm', href: '#/settings' }, '去填匯率')));
+  if (d.missing_rates.length) out.append(h('div', { class: 'banner' }, `缺少 ${d.missing_rates.join('、')} 的匯率，這些帳戶沒有算進去。`, h('a', { class: 'btn sm', href: '#/settings/money' }, '去填匯率')));
 
   const tile = (label, value, ref, refName) => {
     const dl = ref == null ? null : cmpDelta(value, ref, kind);
@@ -99,7 +99,7 @@ async function drawCompareCustom(out, r) {
   let baseKey = (d.periods.find((p) => p.label === r.baseMonth) || d.periods[d.periods.length - 1]).key;
   r.baseMonth = label[baseKey];
   const now0 = new Date(), thisMonth = yearly ? String(now0.getFullYear()) : ym(now0.getFullYear(), now0.getMonth() + 1);
-  if (d.missing_rates.length) out.append(h('div', { class: 'banner' }, `缺少 ${d.missing_rates.join('、')} 的匯率，這些帳戶沒有算進去。`, h('a', { class: 'btn sm', href: '#/settings' }, '去填匯率')));
+  if (d.missing_rates.length) out.append(h('div', { class: 'banner' }, `缺少 ${d.missing_rates.join('、')} 的匯率，這些帳戶沒有算進去。`, h('a', { class: 'btn sm', href: '#/settings/money' }, '去填匯率')));
 
   out.append(h('div', { class: 'cmp-pick-row', style: 'margin-top:12px' }, h('label', { class: 'field' }, h('span', null, yearly ? '拿哪一年當基準（其他年份和它比）' : '拿哪個月當基準（其他月份和它比）'),
     h('select', { onchange: (e) => { r.baseMonth = e.target.value; renderRoute(); } }, d.periods.map((p) => h('option', { value: p.label, selected: p.key === baseKey }, p.label))))));

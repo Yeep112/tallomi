@@ -1190,7 +1190,7 @@ async function viewOverview(view) {
   if (S.st.notice) view.append(h('div', { class: 'banner' }, h('span', null, S.st.notice)));
   if (s.missing_rates.length) {
     view.append(h('div', { class: 'banner' }, h('span', null, `缺少 ${s.missing_rates.join('、')} 的匯率，這些帳戶還沒有算進總資產與報表。`),
-      h('a', { class: 'btn sm', href: '#/settings' }, '去填匯率')));
+      h('a', { class: 'btn sm', href: '#/settings/money' }, '去填匯率')));
   }
   const make = {
     summary: () => overviewTop(s, base),
@@ -1949,7 +1949,7 @@ async function viewReports(view) {
       }
     } catch (e) { out.append(h('div', { class: 'empty' }, e.message)); }
   };
-  const notice = (missing) => { if (missing && missing.length) out.prepend(h('div', { class: 'banner' }, `缺少 ${missing.join('、')} 的匯率，這些帳戶沒有算進圖表。`, h('a', { class: 'btn sm', href: '#/settings' }, '去填匯率'))); };
+  const notice = (missing) => { if (missing && missing.length) out.prepend(h('div', { class: 'banner' }, `缺少 ${missing.join('、')} 的匯率，這些帳戶沒有算進圖表。`, h('a', { class: 'btn sm', href: '#/settings/money' }, '去填匯率'))); };
   const years = S.st.years;
   const kinds = [['pie', '圓餅圖'], ['bar', '長條圖'], ['trend', '收支趨勢'], ['balance', '帳戶餘額'], ['invest', '投資占比'], ['compare', '月比月'], ['vs', '兩段比較']];
   const controls = h('div', { class: 'controls' },
@@ -2023,14 +2023,51 @@ function settingsWant() {
   return setKeyOf(lsGet(SET_LAST)) || SETTINGS_GROUPS[0][0];
 }
 // go to a group (and to one section in it); from anywhere
-function settingsGo(group, find) {
+function settingsGo(group, find, spot) {
   const k = setKeyOf(group) || 'about';
   const at = () => {
     const d = document.querySelector(`.set-group[data-key="${k}"]`);
     const t = d && find ? [...d.querySelectorAll('.section-head h2')].find((x) => x.textContent.includes(find)) : null;
-    if (t) t.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    const sec = t ? t.closest('section') : null;
+    const c = sec && spot ? setControls(sec).find((x) => setControlName(x) === spot) : null;      // 1.80.5: 最近改過 points at the control itself
+    if (c) { const el = c.closest('label, .field, .seg, .swatches') || c; if (typeof guideShow === 'function') guideShow(el); else el.scrollIntoView({ block: 'center' }); }
+    else if (t) t.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
   if (typeof goThen === 'function') goThen(`settings/${k}`, at); else { location.hash = `#/settings/${k}`; setTimeout(at, 600); }
+}
+// 1.80.5 最近改過: the settings changed last on this device (kept here only, so it works with no connection), newest first; a tap goes back
+// to that control. A change is a field committed (change event) or a pressed choice (a colour, a 風格 button).
+const SET_RECENT = 'pw_set_recent';
+const setControls = (sec) => [...sec.querySelectorAll('input:not([type=search]), select, textarea, button[aria-pressed]')];
+function setControlName(el) {
+  const grp = el.matches('button[aria-pressed]') ? el.closest('[role=group]') : null;
+  const field = el.closest('.field'), fieldName = field && field.firstElementChild && field.firstElementChild !== el ? field.firstElementChild.textContent : '';
+  const lab = grp ? grp.getAttribute('aria-label') : (el.closest('label') || {}).textContent || el.getAttribute('aria-label') || fieldName || '';
+  return String(lab || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+}
+function setRecentRead() { try { const v = JSON.parse(lsGet(SET_RECENT) || '[]'); return Array.isArray(v) ? v.filter((x) => x && x.k && x.t) : []; } catch { return []; } }
+function setRecentNote(el) {
+  const g = el && el.closest ? el.closest('.set-group') : null, sec = el.closest('section'), h2 = sec && sec.querySelector('.section-head h2');
+  if (!g || !h2 || el.closest('dialog')) return;
+  const it = { k: g.dataset.key, t: h2.textContent.trim(), w: setControlName(el), at: Date.now() };
+  const same = (x) => x.k === it.k && x.t === it.t && (x.w || '') === it.w;
+  lsSet(SET_RECENT, JSON.stringify([it, ...setRecentRead().filter((x) => !same(x))].slice(0, 6)));
+  const box = document.querySelector('#view .set-recent');
+  if (box && box.paint) box.paint();
+}
+function setRecentBox() {
+  const box = h('div', { class: 'set-recent' });
+  const ago = (t) => { const m = (Date.now() - t) / 60000; return m < 1 ? '剛剛' : m < 60 ? `${Math.floor(m)} 分鐘前` : m < 1440 ? `${Math.floor(m / 60)} 小時前` : `${Math.floor(m / 1440)} 天前`; };
+  box.paint = () => {
+    const v = setRecentRead().filter((x) => setKeyOf(x.k));
+    box.hidden = !v.length;
+    box.replaceChildren(...(v.length ? [h('h3', { class: 'set-recent-h' }, '最近改過'),
+      h('ul', null, v.map((x) => h('li', null, h('button', { type: 'button', class: 'set-recent-item', onclick: () => settingsGo(x.k, x.t, x.w) },
+        h('span', { class: 'set-recent-t' }, [SETTINGS_GROUPS.find(([k]) => k === x.k)[1], x.t, x.w].filter((y, i, a) => y && a.indexOf(y) === i).join(' › ')),
+        h('span', { class: 'set-recent-ago' }, ago(x.at))))))] : []));
+  };
+  box.paint();
+  return box;
 }
 function groupSettings(nodes) {
   const titleOf = (n) => { const h2 = n.querySelector && n.querySelector('.section-head h2'); return h2 ? h2.textContent.trim() : ''; };
@@ -2057,8 +2094,10 @@ function groupSettings(nodes) {
   const back = h('a', { class: 'btn sm ghost set-back', href: '#/settings' }, '‹ 設定');
   const subTitle = h('h2', { class: 'set-sub-title' });
   const main = h('div', { class: 'set-main' }, h('div', { class: 'set-subhead' }, back, subTitle), ...groups, none);
-  const nav = h('nav', { class: 'set-nav', 'aria-label': '設定的分類' }, ...links);
+  const nav = h('nav', { class: 'set-nav', 'aria-label': '設定的分類' }, ...links, setRecentBox());
   const layout = h('div', { class: 'set-layout' }, nav, main);
+  main.addEventListener('change', (e) => setRecentNote(e.target), true);          // (before the control's own handler, which may draw the page again)
+  main.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button[aria-pressed]'); if (b) setRecentNote(b); }, true);
   let q = '';
   // which group is on screen (or, while searching, every group with what matches)
   const show = () => {
@@ -2072,12 +2111,13 @@ function groupSettings(nodes) {
         let hit = 0;
         for (const x of secs) {
           const ok = (x.textContent + ' ' + d.dataset.words + ' ' + d.dataset.group).toLowerCase().includes(q);
-          x.hidden = !ok; if (ok) hit++;
+          x.hidden = !ok; if (ok) { hit++; if (x.onShown) x.onShown(); }
         }
         d.hidden = !hit; d.open = true; if (hit) { any = true; if (d.onShown) d.onShown(); }
       } else {
         secs.forEach((x) => { x.hidden = false; });
         d.hidden = d.dataset.key !== k; d.open = true;
+        if (!d.hidden) secs.forEach((x) => { if (x.onShown) x.onShown(); });          // (1.80.5: a section that reads something fresh each time it is shown)
         if (!d.hidden && d.onShown) d.onShown();
       }
     }
@@ -2436,7 +2476,7 @@ async function settingsBody(view) {
 
   {
     const autoBox = h('div', { class: 'auto-start' });
-    view.append(h('section', { class: 'section' }, h('div', { class: 'rows' }, autoBox, h('p', { class: 'hint', style: 'margin:0' }, '關掉 Tallomi 的視窗後，程式仍會留在背景執行（照常更新匯率、股價，手機也連得上）。Windows 右下角的通知區域（可能收在「^」裡）會有 Tallomi 圖示：點一下開啟，按右鍵可以開啟或結束。要完全關閉，請按下面的按鈕，或用那個圖示的「結束 Tallomi」。'), h('button', { class: 'btn', onclick: async () => {
+    view.append(h('section', { class: 'section' }, h('div', { class: 'rows' }, autoBox, h('p', { class: 'hint', style: 'margin:0' }, '關掉 Tallomi 的視窗後，程式仍會留在背景執行（照常更新外幣和股票的價格，手機也連得上）。Windows 右下角的通知區域（可能收在「^」裡）會有 Tallomi 圖示：點一下開啟，按右鍵可以開啟或結束。要完全關閉，請按下面的按鈕，或用那個圖示的「結束 Tallomi」。'), h('button', { class: 'btn', onclick: async () => {
       try { await api('POST', '/api/shutdown'); document.body.replaceChildren(h('p', { style: 'padding:40px' }, 'Tallomi 已關閉，可以關掉這個分頁。')); } catch (e) { fail(e); } } }, '結束 Tallomi'))));
     loadAutostart(autoBox).catch(() => {});
   }
