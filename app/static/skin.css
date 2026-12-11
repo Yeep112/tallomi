@@ -375,7 +375,15 @@ html:is([data-skin="anime"], [data-cards])[data-art="background"] .page-head > .
 html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .bm-bar { display: inline-flex; flex-wrap: wrap; max-width: 100%; box-sizing: border-box; background: var(--glass); border-radius: 16px; padding: 2px 12px; }
 html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .controls { background: var(--glass); border-radius: 18px; padding: 10px 14px 12px; }
 html:is([data-skin="anime"], [data-cards])[data-art="background"] .tr-switch { display: inline-flex; max-width: 100%; box-sizing: border-box; background: var(--glass); border-radius: 16px; padding: 4px 14px; margin-top: 6px; }
+/* 1.81.4: a phone's 更多選項 under the report's controls (轉帳也算收支, ＋ 存成常用報表) reads over a photo as well: one glass pill around
+   the whole fold, and the switch inside it gets no second one */
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .rp-more { width: fit-content; max-width: 100%; box-sizing: border-box; background: var(--glass); border-radius: 16px; padding: 0 12px; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .rp-more .tr-switch { display: flex; background: none; border-radius: 0; padding: 0; margin-top: 0; }
+/* 1.81.5 (asked: 總覽卡片的間距不一致，有的幾乎貼在一起): the numbers and the tiles are cards over a photo but had no space above them, so they
+   touched the card before (the week's summary, 月底預估); every card of the overview now has the same 22 px above it (16 px on a phone) */
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .ov-cols :is(.worth.top, .tiles) { margin-top: 22px; }
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html:is([data-skin="anime"], [data-cards])[data-art="background"] .ov-cols :is(.worth.top, .tiles) { margin-top: 16px; }
   html:is([data-skin="anime"], [data-cards])[data-art="background"] .worth,
   html:is([data-skin="anime"], [data-cards])[data-art="background"] .inv-note,
   html:is([data-skin="anime"], [data-cards])[data-art="background"] .ov-cols .tiles,

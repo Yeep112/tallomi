@@ -31,7 +31,13 @@
   worker.addEventListener('error', (e) => { settle.rej(new Error(e.message || 'worker')); fail(e.message || 'worker'); });
   worker.addEventListener('message', (ev) => {
     const d = ev.data;
-    if (d.type === 'stage') { const st = getSplash() && getSplash().querySelector('.stage'); if (st) st.textContent = d.m; }
+    if (d.type === 'stage') {
+      const sp = getSplash(), st = sp && sp.querySelector('.stage'); if (st) st.textContent = d.m;
+      // 1.81.4 (asked: 進度條一直是空的): while the program is being downloaded the bar fills with it; before and after it keeps moving by itself
+      const bar = sp && sp.querySelector('.bar i');
+      if (bar) { if (typeof d.p === 'number') { bar.style.animation = 'none'; bar.style.transform = 'none'; bar.style.width = `${Math.max(2, Math.round(d.p * 100))}%`; sp.dataset.dl = '1'; }
+        else if (sp.dataset.dl) { bar.style.width = '100%'; } }
+    }
     else if (d.type === 'ready') {
       settle.res();
       const rm = () => { const sp = getSplash(); if (sp) sp.remove(); };
@@ -40,12 +46,13 @@
     else if (d.type === 'error') { settle.rej(new Error(d.m)); fail(d.m); }
     else if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); }
   });
-  fetch(BASE + 'wheels.json').then((r) => r.json()).then((wheels) => worker.postMessage({ type: 'init', wheels })).catch((e) => fail(String(e)));
+  // (1.81.4: bootBytes = how much the program weighs, written in by the build: the splash shows the download as a percentage)
+  fetch(BASE + 'wheels.json').then((r) => r.json()).then((wheels) => worker.postMessage({ type: 'init', wheels, bootBytes: Number('16557519') || 0 })).catch((e) => fail(String(e)));
 
   // ---- last-seen answers. The program takes a few seconds to wake up on a phone; meanwhile the page can already be drawn from the
   // answers it got last time (a thin bar says they are being refreshed). Only reads are ever answered this way, only while the
   // program is still starting, and never for a book with a PIN lock (a locked book must not show its numbers before the PIN).
-  const BUILD = '1.81.3';
+  const BUILD = '1.81.5';
   // SHAPE says which form the kept answers have. They survive an update (the first start after an update is drawn at once too) as long as the shape is the
   // same; it is raised by hand whenever an answer loses or renames a field (tests/test_phone_answers_170.py fails when that happens without it).
   const SHAPE = 1;

@@ -18,9 +18,22 @@
     made += 1;
     const v = read(), t = clean(text);
     let hit = -1;
-    for (let i = v.length - 1; i >= 0 && i >= v.length - 12; i -= 1) if (v[i].k === kind && v[i].t === t) { hit = i; break; }          // the same thing again: one line with a count
-    if (hit >= 0) { const e = v.splice(hit, 1)[0]; e.n = (e.n || 1) + 1; e.at = Date.now(); v.push(e); } else v.push({ at: Date.now(), k: kind, t, ...(extra || {}) });
+    const base = (x) => String(x).replace(/；之前：.*$/, '');                                   // (1.81.5: what was done before it differs every time, the thing itself does not)
+    for (let i = v.length - 1; i >= 0 && i >= v.length - 12; i -= 1) if (v[i].k === kind && base(v[i].t) === base(t)) { hit = i; break; }          // the same thing again: one line with a count
+    if (hit >= 0) { const e = v.splice(hit, 1)[0]; e.n = (e.n || 1) + 1; e.at = Date.now(); e.t = t; v.push(e); } else v.push({ at: Date.now(), k: kind, t, ...(extra || {}) });
     write(v);
+  };
+  // 1.81.5 (asked: 停住前最後做了什麼): the last few things done — a tap (the button's own words, never one with digits), a page change, a question to the
+  // computer (its path, digits taken out) — kept in memory only; a freeze, a slow tap, a slow page change or an error says the last of them, so the
+  // note says what was happening and not only that the screen stood still. Nothing the person typed is ever in it.
+  const trail = [];
+  const mark = (s) => { trail.push({ at: performance.now(), s: String(s).slice(0, 40) }); if (trail.length > 6) trail.shift(); };
+  window.pwTrail = mark;
+  const lastDone = () => {
+    if (!trail.length) return '';
+    const now = performance.now(), ago = (x) => `${Math.max(0, (now - x.at) / 1000).toFixed(1)} 秒前`;
+    const l = trail.slice(-3);
+    return `；之前：${l.map((x) => x.s).join('→')}（最後一步${ago(l[l.length - 1])}）`;
   };
   const where = () => (location.hash.match(/^#\/([a-z-]+)/) || [])[1] || '';
   const build = () => ((document.querySelector('meta[name="pw-build"]') || {}).content || '').replace(/^__.*/, '');
@@ -38,12 +51,21 @@
   document.addEventListener('visibilitychange', () => alive(document.visibilityState === 'visible' ? 'visible' : 'hidden'));
   window.addEventListener('pagehide', () => { clearInterval(beat); alive('closed'); });
 
-  window.addEventListener('error', (e) => { if (e && (e.message || e.filename)) note('error', `${e.message || '錯誤'}（${(e.filename || '').split('?')[0].split('/').pop()}:${e.lineno || 0}）`, { p: where() }); });
+  // the phone version loads all its files as one (app-all.js): the file and line are told by the list at its top
+  const spot = (file, line) => {
+    if (file === 'app-all.js' && Array.isArray(window.PW_BUNDLE)) {
+      let hit = null;
+      for (const [name, start] of window.PW_BUNDLE) if (line >= start) hit = [name, start];
+      if (hit) return `${hit[0]}:${line - hit[1] + 1}`;
+    }
+    return `${file}:${line}`;
+  };
+  window.addEventListener('error', (e) => { if (e && (e.message || e.filename)) note('error', `${e.message || '錯誤'}（${spot((e.filename || '').split('?')[0].split('/').pop(), e.lineno || 0)}）${lastDone()}`, { p: where() }); });
   window.addEventListener('unhandledrejection', (e) => { const r = e && e.reason; note('error', `未處理的失敗：${(r && r.message) || r || ''}`, { p: where() }); });
   let longTasks = false;
   try {
     new PerformanceObserver((list) => {
-      for (const en of list.getEntries()) if (en.duration >= 600 && longs < 25) { longs += 1; note('freeze', `畫面停住 ${Math.round(en.duration)} 毫秒`, { p: where() }); }
+      for (const en of list.getEntries()) if (en.duration >= 600 && longs < 25) { longs += 1; note('freeze', `畫面停住 ${Math.round(en.duration)} 毫秒${lastDone()}`, { p: where() }); }
     }).observe({ type: 'longtask', buffered: false });
     longTasks = (PerformanceObserver.supportedEntryTypes || []).includes('longtask');
   } catch { /* the browser has no long-task timing */ }
@@ -61,7 +83,7 @@
     // (1.76.3: up to 20 s — a longer "gap" is the phone pausing the page, e.g. the app switcher or the lock screen, which iPhone does not always announce)
     if (!longTasks && gap > 1200 && gap < 20000 && document.visibilityState === 'visible' && now - backAt > 3000 && freezes < 25) {
       freezes += 1;
-      note('freeze', `畫面停住 ${(gap / 1000).toFixed(1)} 秒${window.pwBusy ? `（當時：${window.pwBusy()}）` : ''}`, { p: where() });
+      note('freeze', `畫面停住 ${(gap / 1000).toFixed(1)} 秒${window.pwBusy ? `（當時：${window.pwBusy()}）` : ''}${lastDone()}`, { p: where() });
     }
     setTimeout(tick, 250);
   };
@@ -77,10 +99,11 @@
     return el ? `${el.tagName.toLowerCase()}${el.classList && el.classList[0] ? '.' + el.classList[0] : ''}` : '?';
   };
   document.addEventListener('click', (e) => {
+    if (e.isTrusted) mark(`點「${label(e.target)}」`);
     const waited = performance.now() - (e.timeStamp || performance.now());
     if (e.isTrusted && waited > 800 && waited < 60000 && performance.now() - backAt > 1500 && slowTaps < 25) {
       slowTaps += 1;
-      note('slow-tap', `點「${label(e.target)}」等了 ${(waited / 1000).toFixed(1)} 秒才有反應${window.pwBusy ? `（當時：${window.pwBusy()}）` : ''}`, { p: where() });
+      note('slow-tap', `點「${label(e.target)}」等了 ${(waited / 1000).toFixed(1)} 秒才有反應${window.pwBusy ? `（當時：${window.pwBusy()}）` : ''}${lastDone()}`, { p: where() });
     }
   }, true);
 
@@ -90,6 +113,7 @@
   let navRun = 0;
   window.addEventListener('hashchange', () => {
     const run = ++navRun, t0 = performance.now(), route = where();
+    mark(`換到「${route || '?'}」頁`);
     let last = t0, gap = 0, netMs = 0, netMax = 0, skel = false;   // 1.80.1: how long it waited for the computer, how many questions at most, and
     // whether the page had to be made from scratch (grey blocks) rather than drawn at once from what the phone kept
     const watch = (now) => {

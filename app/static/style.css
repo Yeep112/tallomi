@@ -2299,3 +2299,305 @@ html.is-scrolling #skin-petals :is(i, b) { animation-play-state: paused; }
 .skin-av-status { margin: 2px 0 6px; padding: 6px 10px; border-radius: 8px; background: var(--hover); color: var(--ink-2); }
 /* 1.81.2: the 用戶版 shows a receipt full width on a tap (no new tab there) */
 .rc-view img.rc-full { width: 100%; max-width: none; max-height: none; height: auto; }
+/* ---- 1.81.4 排版 (asked after a review of every page) ---- */
+/* 報表: on a computer the year / period / 依 fields lie in the controls row as before; on a phone they share ONE row and the rarely
+   changed choices (轉帳也算收支, 存成常用報表) fold under 更多選項, so the chart starts about 200 px higher */
+.rp-when { display: contents; }
+.rp-more { display: none; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .rp-when { display: flex; flex: 1 1 100%; gap: 8px; align-items: flex-end; min-width: 0; }
+  .rp-when > .field { flex: 0 0 auto; min-width: 0; }
+  .rp-when > .field.rp-f-grow { flex: 1 1 0; }
+  .rp-when > .field select { width: 100%; min-width: 0; }
+  .controls:has(> .rp-when) { padding: 12px 0 6px; }
+  .rp-more { display: block; margin: 2px 0 6px; }
+  .rp-more > summary { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 4px; cursor: pointer; font-size: 13.5px; color: var(--ink-2); list-style: none; }
+  .rp-more > summary::-webkit-details-marker { display: none; }
+  .rp-more > summary::before { content: '▸'; color: var(--ink-3); }
+  .rp-more[open] > summary::before { content: '▾'; }
+  .rp-more-body { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 2px 4px 8px; }
+  .rp-more-body .tr-switch { margin: 0; }
+  .kpis { margin-top: 8px; gap: 6px 12px; }
+}
+/* 交易: under a day's heading the entries show only their time (the heading says the date) */
+.ledger.tx.by-day td.when :is(.yr, .md) { display: none; }
+.ledger.tx .c-sel .sel-hit { display: grid; place-items: center; min-width: 26px; min-height: 26px; cursor: pointer; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  /* 交易列表 on a phone: two lines an entry (was three). Line 1: tick box, (轉帳／調整), category, amount; line 2: note, time, account.
+     支出／收入 are not written out (the colour and the sign of the amount say it); the whole line opens the editor, so no 編輯 button. */
+  .ledger.tx:not(.compact) tr.tx-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; grid-template-areas: "sel kind cat amt amt" "sel note note when acct"; align-items: center; gap: 1px 0; padding: 7px 2px; }
+  .ledger.tx:not(.compact) tr.tx-row[hidden] { display: none; }
+  .ledger.tx:not(.compact) tr.tx-row .c-sel { grid-area: sel; align-self: stretch; margin-right: 6px; }
+  .ledger.tx:not(.compact) tr.tx-row .c-sel .sel-hit { min-width: 34px; height: 100%; }
+  .ledger.tx:not(.compact) tr.tx-row .c-kind { grid-area: kind; margin-right: 8px; }
+  .ledger.tx:not(.compact) tr.tx-row .c-kind:has(.kind.expense), .ledger.tx:not(.compact) tr.tx-row .c-kind:has(.kind.income) { display: none; }
+  .ledger.tx:not(.compact) tr.tx-row .c-cat { grid-area: cat; min-width: 0; }
+  .ledger.tx:not(.compact) tr.tx-row .c-amt { grid-area: amt; margin-left: 8px; justify-self: end; white-space: nowrap; }
+  .ledger.tx:not(.compact) tr.tx-row .note { grid-area: note; min-width: 0; font-size: 13.5px; line-height: 1.35; }
+  .ledger.tx:not(.compact) tr.tx-row .note:empty { height: auto; }
+  .ledger.tx:not(.compact) tr.tx-row .when { grid-area: when; margin-left: 10px; justify-self: end; white-space: nowrap; color: var(--ink-3); }
+  .ledger.tx:not(.compact) tr.tx-row .c-acct { grid-area: acct; margin-left: 8px; justify-self: end; min-width: 0; max-width: 46vw; }
+  .ledger.tx:not(.compact) tr.tx-row .act { display: none; }
+  .ledger.tx tr { contain-intrinsic-size: auto 62px; }
+  /* 記一筆／編輯 on a phone: 帳戶 and 這筆是 (or the two accounts of a transfer) in one row; the three kinds in three equal parts;
+     the category comes right after the amount */
+  .dlg-body .grid2.tx-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .dlg-body .grid2.tx-form > *, .dlg-body .grid2.tx-form > .adv-box > * { grid-column: 1 / -1; order: 5; }
+  .dlg-body .grid2.tx-form > .seg { order: 1; display: flex; width: 100%; }
+  .dlg-body .grid2.tx-form > .seg button { flex: 1 1 0; }
+  .dlg-body .grid2.tx-form > .field:has(> input[name=amount]) { order: 2; }
+  .dlg-body .grid2.tx-form > .cat-quick { order: 3; }
+  .dlg-body .grid2.tx-form > .cat-field { order: 3; }
+  .dlg-body .grid2.tx-form .pair { grid-column: auto; order: 4; }
+  .dlg-body .grid2.tx-form > .more-fields { order: 6; }
+  /* the form is short enough for the pad to fit under it: the boxes say what they are themselves (the names stay for screen readers) */
+  .dlg-body .grid2.tx-form > .field:has(> input[name=amount]) > span, .dlg-body .grid2.tx-form > .f-note > span, .dlg-body .grid2.tx-form > .cat-field > span,
+  .dlg-body .grid2.tx-form .pair > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .dlg-body .grid2.tx-form input.amt { font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; min-height: 50px; }
+  .dlg-body .rows > .tpl-bar > .tpl-label:not(.tpl-fold-btn) { display: none; }
+  /* an entry with a mark under its note (代墊, tags, an event) takes a third line: the note has the whole width, time and account follow */
+  .ledger.tx:not(.compact) tr.tx-row:has(.note > :is(.adv-badge, .tx-tags, .ev-mark)) { grid-template-areas: "sel kind cat amt amt" "sel note note note note" "sel when when when acct"; }
+}
+/* the most used categories, one tap each (記一筆 on a phone) */
+.cat-quick { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 1px 0 2px; margin-bottom: -4px; }
+.cat-quick::-webkit-scrollbar { display: none; }
+.cq-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 12px 4px 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.cq-chip.on { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary) inset; font-weight: 600; }
+.cq-chip .cico { margin: 0; }
+/* the built-in number pad (a touch screen): four rows of big keys at the bottom of the form */
+.amt-pad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 4px; -webkit-user-select: none; user-select: none; touch-action: manipulation;
+  position: sticky; bottom: 0; z-index: 2; padding: 6px 0 2px; background: var(--surface); }      /* a short screen: the pad stays in sight, the form scrolls behind it */
+.amt-pad[hidden] { display: none; }
+.pad-key { min-height: 48px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: 500 21px/1 var(--sans); font-variant-numeric: tabular-nums; cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent; }
+.pad-key.fn { background: var(--hover); font-size: 19px; color: var(--ink-2); }
+.pad-key:active { background: color-mix(in srgb, var(--primary) 16%, var(--surface)); }
+@media (max-height: 720px) { .pad-key { min-height: 42px; font-size: 19px; } }
+@media (max-height: 600px) { .amt-pad { gap: 5px; } .pad-key { min-height: 36px; font-size: 18px; } }      /* (a browser with its bars showing, a phone on its side) */
+input.amt.pad-on { caret-color: var(--primary); }
+
+/* 交易 on a computer (asked: a 1366×768 laptop showed an entry and a half on the first screen): the filters in one row with the name
+   beside each box, and the totals in one line; the small print is behind ⓘ 說明 */
+@media (min-width: 721px) and (min-height: 501px), (min-width: 721px) and (pointer: fine) {
+  .filters { padding: 2px 0 8px; gap: 6px 12px; align-items: center; }
+  .filters > .field { flex-direction: row; align-items: center; gap: 6px; }
+  .filters > .field > span { white-space: nowrap; }
+  .filters input[type="search"] { width: 170px; }
+  .filters select { max-width: 150px; }
+  .filters input[type="date"] { width: 138px; }
+  .period-bar { margin: 10px 0 6px; }
+  .entry { margin-top: 12px; padding: 9px 14px; }
+  .tally { align-items: center; gap: 4px 18px; padding: 6px 14px; margin-bottom: 6px; }
+  .tally-cell { flex-direction: row; align-items: baseline; gap: 8px; }
+  .tally-val { font-size: 18px; }
+  .tally .tally-toggle small { display: none; }                    /* (只影響這頁): in the box's title */
+  .tally-info { align-self: center; font-size: 13px; }
+  .tally-info > summary { list-style: none; cursor: pointer; color: var(--ink-3); padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
+  .tally-info > summary::-webkit-details-marker { display: none; }
+  .tally-info > summary:hover { background: var(--hover); color: var(--ink); }
+  .tally-info[open] { flex-basis: 100%; }
+  .tally-info[open] > summary { display: inline-block; }
+  .entry .tpl-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+}
+/* a wide screen: the list of entries may use the room (the account's name is no longer cut short) */
+@media (min-width: 1500px) {
+  .main:has(> #view > .period-bar) { max-width: 1520px; }
+  .ledger.tx td.c-acct { max-width: 24em; }
+}
+/* small buttons take a bigger tap (a touch screen): the three round buttons beside a page's title, the month arrows, small buttons */
+@media (pointer: coarse) {
+  .page-head :is(.eye, .info-btn, .guide-btn) { position: relative; }
+  .page-head :is(.eye, .info-btn, .guide-btn)::after { content: ''; position: absolute; inset: -7px -3px; }
+  .page-head .eye { margin-left: 6px; } .page-head .info-btn { margin-left: 6px; }
+}
+@media (max-width: 720px) and (pointer: coarse) {
+  .btn.sm { min-height: 36px; }
+  .tally-toggle { min-height: 40px; }
+  .ledger.tx .c-cat .chip-btn { min-width: 36px; min-height: 36px; }
+}
+/* ---- 1.81.4 美觀 ---- */
+/* 類別: a thin bar says how much of the month the category took (or how much of its budget); on a computer it sits in the middle of the row */
+.cm-share.tile-bud { width: auto; flex: 1 1 140px; max-width: 320px; display: flex; align-items: center; gap: 8px; }
+.cm-share.tile-bud .tile-bar-track { flex: 1 1 auto; }
+.cm-share.tile-bud small { flex: 0 0 auto; min-width: 3.6em; text-align: left; color: var(--ink-3); }
+@media (min-width: 900px) {
+  .cm-main { display: grid; grid-template-columns: minmax(200px, 320px) minmax(140px, 1fr); column-gap: 28px; row-gap: 2px; align-items: center; }
+  .cm-main > b, .cm-main > .hint { grid-column: 1; }
+  .cm-mline { display: contents; }
+  .cm-mline > .cm-month { grid-column: 1; }
+  .cm-mline > :is(.cm-bud, .cm-share) { grid-column: 2; grid-row: 1 / span 3; align-self: center; max-width: 420px; }
+}
+.cm-add-fold > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; color: var(--ink-2); list-style: none; }
+.cm-add-fold > summary::-webkit-details-marker { display: none; }
+.cm-add-fold[open] > summary { margin-bottom: 8px; }
+/* a long explanation behind one small row */
+.hint-fold { margin: 0; }
+.hint-fold > summary { display: flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer; color: var(--ink-3); font-size: 13px; list-style: none; }
+.hint-fold > summary::-webkit-details-marker { display: none; }
+.hint-fold > summary:hover { color: var(--ink); }
+.hint-fold[open] > summary { color: var(--ink-2); }
+.hint-fold > .hint { margin: 0 0 6px; }
+/* 投資: 這些數字怎麼算 and (until one is set) 設定資產配置目標 at the foot of the figures' card */
+.worth > .worth-foot { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-top: -6px; padding-top: 4px; border-top: 1px solid var(--line-2); }
+.worth-foot .inv-note-fold > summary { min-height: 36px; padding: 0 2px; background: transparent; border: 0; border-radius: 6px; }
+.worth-foot .inv-note-fold[open] { flex-basis: 100%; }
+.worth-foot .inv-alloc.none { margin: 0; padding: 0; border: 0; background: transparent; }
+.worth-foot .inv-alloc.none .hint { display: none; }
+.worth-foot .inv-alloc.none .btn { background: transparent; }
+/* 標籤: the actions in one row (two on a narrow phone); 設預算 is one of them until a budget is set */
+.tag-acts .tag-bud.none { display: contents; }
+.tag-acts .tag-bud.none .hint { display: none; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .tag-acts { gap: 6px; }
+  .tag-acts .btn { flex: 1 1 0; min-width: 0; padding-left: 6px; padding-right: 6px; white-space: nowrap; font-size: 13.5px; }
+}
+/* the smallest text is 12 px where there is room (the calendar's amounts and the small labels were 10–11.5 px) */
+.badge, .tag-chip.sm, .cmp-sub, .bk-tag, .mk-badge { font-size: 12px; }
+.cal-nums .cal-in, .cal-nums .cal-out, .cal-nums .cal-net, .cal-in, .cal-out, .cal-ev { font-size: 12px; }
+.cal-up > span { font-size: 11.5px; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .cal-nums .cal-in, .cal-nums .cal-out, .cal-nums .cal-net { font-size: 12px; letter-spacing: -.35px; }
+  .cal-up > span { font-size: 11px; }
+}
+@media (max-width: 374px) { .cal-nums .cal-in, .cal-nums .cal-out, .cal-nums .cal-net { font-size: 11px; letter-spacing: -.4px; } }
+@media (max-width: 340px) { .cal-up > span { font-size: 10px; } }
+
+/* ---- 1.81.4 信用卡對帳: the statement's entries as a tick list (the whole row is the tap target), a summary that stays in view while the list scrolls */
+.recon { gap: 10px; }
+.recon-top { align-items: end; }
+.recon-sum { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; justify-content: space-between; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2, var(--surface)); position: sticky; top: 0; z-index: 2; }
+.recon-sum.ok { border-color: var(--income); }
+.recon-sum.off { border-color: var(--expense); }
+.recon-diff { font-weight: 600; }
+.recon-tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.recon-tools .check { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin: 0; cursor: pointer; font-size: 13px; color: var(--ink-2); }
+.recon-list { display: grid; border-top: 1px solid var(--line-2); }
+.recon-list > label.recon-row { display: grid; grid-template-columns: 24px 3.2em 26px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 44px; padding: 4px 4px; border-bottom: 1px solid var(--line-2); cursor: pointer; }
+.recon-row:hover { background: var(--brass-wash); }
+.recon-row > input { width: 20px; height: 20px; margin: 0; accent-color: var(--brass); }
+.recon-row .recon-day { color: var(--ink-3); font-size: 13px; }
+.recon-row .recon-chip { display: inline-flex; width: 26px; justify-content: center; }
+.recon-row .recon-what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recon-row .recon-what small { font-size: 12px; }
+.recon-row .recon-amt { text-align: right; font-weight: 600; }
+.recon-row.on .recon-what, .recon-row.on .recon-day { color: var(--ink-3); }
+.recon-row.on .recon-amt { font-weight: 500; }
+.card-recon.done { color: var(--income); }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .recon-top { gap: 8px; }                                                  /* (one box a row on a phone, as every form in a dialog: the period's text needs the width) */
+  .recon-list > label.recon-row { grid-template-columns: 24px 2.9em 24px minmax(0, 1fr) auto; gap: 6px; min-height: 48px; }      /* (a phone gives every label with a tick box 32px: these rows are the tap target, so 48) */
+  .recon-sum { font-size: 14px; }
+}
+/* ---- 1.81.5 帳單 CSV: what the file said, and the lines the book lacks (each with 「補記」) */
+.recon-csv { display: grid; gap: 8px; }
+.recon-csv:empty { display: none; }
+.recon-csv-sum { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; font-size: 13px; color: var(--ink-2); }
+.recon-csv-sum b { color: var(--ink); }
+.recon-miss { display: grid; gap: 2px; }
+.recon-miss > b.hint { font-weight: 600; margin-bottom: 2px; }
+.recon-row.miss { display: grid; grid-template-columns: 3.2em minmax(0, 1fr) auto auto; gap: 8px; align-items: center; min-height: 44px; padding: 2px 4px; border-bottom: 1px dashed var(--line-2); }
+.recon-row.miss:hover { background: transparent; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .recon-row.miss { grid-template-columns: 2.9em minmax(0, 1fr) auto auto; gap: 6px; min-height: 48px; }
+}
+/* ---- 1.81.4 自動找固定扣款: what was found, above the list of rules; one line on the overview */
+.recur-suggest { display: grid; gap: 0; padding: 8px 12px 4px; margin-bottom: 10px; border: 1px dashed color-mix(in srgb, var(--brass) 60%, transparent); border-radius: 12px; background: var(--brass-wash); }
+.recur-suggest-head { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; padding-bottom: 4px; }
+.recur-suggest .tpl-row:last-child { border-bottom: 0; }
+.recur-suggest .tpl-main .hint { white-space: normal; }
+.banner.recur-found { margin-top: 10px; }
+.recur-found-n b { color: var(--ink-2); }
+
+/* ---- 1.81.4, second batch (asked 2026-12-11 13:47, after a look at the public version as a new user sees it) */
+/* a box that has its own buttons (the first-start setup): what closes it sits small beside the title */
+.dlg-head.with-act { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dlg-head.with-act h3 { min-width: 0; }
+.dlg-later { flex: none; color: var(--ink-3); }
+/* 今天／昨天／選日期 under the amount */
+.day-pick { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.day-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font: inherit; font-size: 13.5px; line-height: 1.2; padding: 4px 12px; border-radius: 999px; cursor: pointer; min-height: 30px; white-space: nowrap; }
+.day-btn:hover { background: var(--hover); }
+.day-btn[aria-pressed="true"] { background: var(--brass-wash); border-color: var(--brass); color: var(--ink); font-weight: 600; }
+.day-other { position: relative; display: inline-flex; }
+.day-date { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+@media (pointer: coarse) { .day-btn { min-height: 36px; padding: 6px 14px; } .day-date { pointer-events: auto; } }      /* a finger taps the date box itself: the phone's own date wheel opens */
+.entry .day-pick { flex: 0 0 auto; gap: 4px; }
+.entry .day-btn { min-height: 28px; padding: 3px 10px; font-size: 13px; }
+/* 支出／收入／轉帳: three parts of the same width, everywhere */
+.seg.type-seg { display: inline-grid; grid-template-columns: repeat(3, minmax(4.4em, 1fr)); }
+.seg.type-seg > button { text-align: center; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+/* an amount that is exactly zero is grey, whatever it would be coloured (see zeroTone in app.js) */
+.pos.zero, .neg.zero { color: var(--ink-3) !important; }
+/* numbers in one typeface: the totals were in the headings' serif, every other amount in the sans */
+.entry .amt, .worth .big, .tally-val, .chart-box .total, .ex-amt, .net-main .big, .w-net, .nw-big { font-family: var(--sans); }
+.worth .big { font-weight: 600; letter-spacing: -1.4px; }
+.tally-val, .chart-box .total, .net-main .big, .w-net, .nw-big { font-weight: 600; }
+.tx-hold-hint { margin: 2px 2px 6px; }
+/* a phone: the tick boxes come with a long press (table.hold-sel; .selecting while lines are being chosen) */
+table.ledger.tx.hold-sel:not(.selecting) .c-sel { display: none; }
+table.ledger.tx.hold-sel .tx-row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+table.ledger.tx.hold-sel.selecting .tx-row.picked { background: color-mix(in srgb, var(--brass) 14%, transparent); }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .ledger.tx.hold-sel:not(.selecting):not(.compact) tr.tx-row { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "kind cat amt amt" "note note when acct"; }
+  .ledger.tx.hold-sel:not(.selecting):not(.compact) tr.tx-row:has(.note > :is(.adv-badge, .tx-tags, .ev-mark)) { grid-template-areas: "kind cat amt amt" "note note note note" "when when when acct"; }
+  .dlg-body .grid2.tx-form > .day-pick { order: 2; }
+  .dlg-body .grid2.tx-form > .seg.type-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* a computer: the tiles of the overview were about 200 px wide, two or three to a row — now five or six (asked) */
+@media (min-width: 721px) and (min-height: 501px), (min-width: 721px) and (pointer: fine) {
+  /* at least 104 px each, and never more than six to a row: five in the overview's left column on a 1280–1366 screen (with or without
+     the wider cards of a photo look), six on anything wider */
+  .tile-grid { grid-template-columns: repeat(auto-fill, minmax(max(104px, calc((100% - 50px) / 6)), 1fr)); gap: 10px; }
+  .tile-grid .tile { min-height: 126px; padding: 10px 6px 9px; gap: 5px; border-radius: 16px; }
+  .tile-grid .tile .cico.xl { --chip: 44px; }
+  /* (the sizes a phone's tiles have, which are about as wide — and the ones the overview already uses: 12, 13, 16, 20; see 1.80.7 總覽字級) */
+  .tile-grid .tile .tile-name, .ov-cols .tile-grid .tile .tile-name { font-size: 13px; line-height: 1.25; max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  .tile-grid .tile .tile-amt, .ov-cols .tile-grid .tile .tile-amt { font-size: 16px; }
+  .tile-grid .tile .tile-bud small, .ov-cols .tile-grid .tile .tile-bud small { font-size: 12px; }
+}
+.dlg-head:focus { outline: none; }
+.grid2 > .seg.type-seg { align-self: end; }
+/* the bar of a selection (已勾選 N 筆 …) stays at the top of the screen while the list scrolls: its holder has no box of its own
+   (it scrolled away with the top of the list — a line chosen far down, by a long press on a phone, showed no bar at all) */
+.sel-slot { display: contents; }
+/* 月曆: a day is a plain column (it was a grid inside a grid, 35–42 of them): the same picture, laid out in about a third of the time
+   (measured 2.4 → 0.7 ms for the month on this machine; a phone is several times slower) */
+.cal-cell { display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+.cal-nums { display: flex; flex-direction: column; align-items: center; }
+
+/* ---- 1.81.5 ---- */
+/* 總覽「最近的紀錄」: the short form of the 交易 list (no year, no 類型 column, no 編輯 button) */
+.ledger.tx.recent-tx :is(th:nth-child(2), td.c-kind, th.c-act, td.act) { display: none; }
+.ledger.tx.recent-tx td.when .yr { display: none; }
+.ledger.tx.recent-tx td.when .md { margin-right: 6px; }
+/* a fixed layout: the date, category, account and amount keep their room and the note takes what is left (a long note or its small badges
+   are cut with …, the whole line opens the entry) — the amount must never be pushed out of the card */
+.ledger.tx.recent-tx { table-layout: fixed; width: 100%; }
+.ledger.tx.recent-tx th:nth-child(1) { width: 8.2em; }
+.ledger.tx.recent-tx th:nth-child(3) { width: 8em; }
+.ledger.tx.recent-tx th:nth-child(5) { width: 20%; }
+.ledger.tx.recent-tx th:nth-child(6) { width: 8.4em; }
+.ledger.tx.recent-tx td.note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: none; }
+.ledger.tx.recent-tx td.c-amt { white-space: nowrap; }
+/* 範本列 on a phone: 「範本（N） ›」 folds the chips and the 存成範本 line away (1.81.5) */
+.tpl-fold-btn { display: none; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .tpl-fold-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 13.5px; color: var(--ink-2); cursor: pointer; }
+  .tpl-fold-btn .set-chev { display: inline-block; transition: transform .15s; transform: rotate(90deg); }
+  .tpl-bar.folded .tpl-fold-btn .set-chev { transform: none; }
+  .tpl-bar.folded > :is(.tpl-chips, .tpl-more) { display: none; }
+  .tpl-bar { align-items: center; }
+}
+/* 1.81.5 磚塊: a category tile with nothing this month is smaller and paler (and turns solid when it is used); an account's currency sits under the amount */
+.tile.unused:not(.editing) { min-height: 124px; gap: 5px; padding-top: 10px; padding-bottom: 8px; opacity: .74; }
+.tile.unused .cico.xl { --chip: 44px; }
+.tile.unused .tile-amt { font-size: 16px; font-weight: 600; }
+.tile.unused:hover, .tile.unused:focus-visible { opacity: 1; }
+.tile-amt small.tile-ccy { display: block; margin-top: 1px; font-size: 12px; line-height: 1.2; }
+.tile-amt.long { font-size: 19px; letter-spacing: 0; }
+.tile-amt { overflow-wrap: anywhere; max-width: 100%; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .tile.unused:not(.editing) { min-height: 96px; }
+  .tile.unused .cico.xl { --chip: 34px; }
+  .tile.unused .tile-amt { font-size: 14px; }
+  .tile-amt.long { font-size: 14px; }
+}

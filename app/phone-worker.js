@@ -3,7 +3,31 @@
 import { loadPyodide } from './pyodide/pyodide.mjs';
 
 let py, handle, ready = null, saving = Promise.resolve();
-const say = (type, m) => postMessage({ type, m });
+const say = (type, m, p) => postMessage(p == null ? { type, m } : { type, m, p });      // (p: how far a download is, 0–1, for the bar)
+
+// 1.81.4 (asked: the first opening downloads about 19 MB and the screen only said 「載入程式…」): while the program is being fetched the
+// splash says how far it is. Every file this worker asks its own site for is counted as it arrives (a copy of the answer is read beside
+// the real one, which is handed on untouched); the whole is known from the build (bootBytes). Nothing is counted once the program runs.
+const dl = { on: false, got: 0, sum: 0, expect: 0, said: 0 };
+const realFetch = self.fetch.bind(self);
+self.fetch = async (input, init) => {
+  const r = await realFetch(input, init);
+  try {
+    const url = new URL(typeof input === 'string' ? input : input.url, self.location.href);
+    if (!dl.on || !r.ok || !r.body || (init && init.method && init.method !== 'GET') || url.origin !== self.location.origin) return r;
+    dl.sum += Number(r.headers.get('content-length')) || 0;
+    const rd = r.clone().body.getReader();
+    (async () => { try { for (;;) { const { done, value } = await rd.read(); if (done) break; dl.got += value.byteLength; dlTell(); } } catch { /* the real answer says what went wrong */ } })();
+  } catch { /* counting never gets in the way of loading */ }
+  return r;
+};
+function dlTell(force) {
+  const now = Date.now();
+  if (!dl.on || (!force && now - dl.said < 200)) return;
+  dl.said = now;
+  const all = Math.max(dl.expect, dl.sum, dl.got), mb = (n) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0);
+  if (all > 0) say('stage', `載入程式… ${Math.min(99, Math.floor(dl.got / all * 100))}%（已下載 ${mb(dl.got)}／${mb(all)} MB）`, Math.min(0.99, dl.got / all));
+}
 
 async function fetchBytes(url) {
   const r = await fetch(url);
@@ -11,19 +35,26 @@ async function fetchBytes(url) {
   return new Uint8Array(await r.arrayBuffer());
 }
 
+const LOCK_WAIT = 10000;                                  // ms to wait for a book another (closing) window still holds
 async function boot() {
   // Only one window may own the book at a time: two copies saving into the same browser storage would overwrite each other.
   if (self.navigator && navigator.locks) {
-    const got = await new Promise((resolve) => {
-      navigator.locks.request('pennyworth-book', { ifAvailable: true }, (lock) => {
-        if (!lock) { resolve(false); return undefined; }
-        resolve(true);
-        return new Promise(() => {});                    // hold it until this window is closed
-      });
-    });
+    // 1.81.4: a reload (pull to refresh, 立即更新, the phone reopening the app) can start this worker before the old page's worker has
+    // gone — while that one is still starting the program it holds the book for a moment longer, and the new page said "已經在另一個視窗
+    // 開著" (seen in 3 of 8 quick reloads). So when the book is held, wait for it (up to LOCK_WAIT) before saying another window has it.
+    const hold = (resolve) => (lock) => { if (!lock) { resolve(false); return undefined; } resolve(true); return new Promise(() => {}); };   // held until this window is closed
+    let got = await new Promise((resolve) => { navigator.locks.request('pennyworth-book', { ifAvailable: true }, hold(resolve)); });
+    if (!got) {
+      say('stage', '等上一個視窗關閉…');
+      const ac = new AbortController();
+      const timer = setTimeout(() => ac.abort(), LOCK_WAIT);
+      got = await new Promise((resolve) => { navigator.locks.request('pennyworth-book', { signal: ac.signal }, hold(resolve)).catch(() => resolve(false)); });
+      clearTimeout(timer);
+    }
     if (!got) throw new Error('BUSY');
   }
   say('stage', '載入程式…');
+  dl.on = true;
   // Everything the program is made of is asked for right away, while Pyodide itself is still starting: the downloads and the
   // start-up do not wait for each other. A site built with a compiled copy (bundle.zip) hands over ready-made .pyc files, so the
   // phone does not have to compile the program on every start; without one, the plain wheels and app.zip are used.
@@ -41,8 +72,9 @@ async function boot() {
     py.loadPackage(['sqlite3', 'ssl', 'jinja2', 'markupsafe', 'click', 'pyodide-http']),
     new Promise((res, rej) => py.FS.syncfs(true, (e) => (e ? rej(e) : res()))),
   ]);
-  say('stage', '讀取你的帳本…');
   const got = await files;
+  dl.on = false;                                        // everything has arrived
+  say('stage', '讀取你的帳本…');
   if (got.bundle) {
     py.FS.writeFile('/tmp/bundle.zip', got.bundle);
   } else {
@@ -119,6 +151,7 @@ onmessage = async (ev) => {
   const d = ev.data;
   if (d.type === 'init') {
     self.__wheels = d.wheels;
+    dl.expect = Number(d.bootBytes) || 0;
     ready = boot().then(() => say('ready')).catch((e) => say('error', String((e && e.message) || e)));
     return;
   }

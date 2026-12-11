@@ -11,16 +11,22 @@ async function fetchBytes(url) {
   return new Uint8Array(await r.arrayBuffer());
 }
 
+const LOCK_WAIT = 10000;                                  // ms to wait for a book another (closing) window still holds
 async function boot(d) {
   // one window at a time owns the copy: two windows saving into the same browser storage would overwrite each other
   if (self.navigator && navigator.locks) {
-    const got = await new Promise((resolve) => {
-      navigator.locks.request('tallomi-local-book', { ifAvailable: true }, (lock) => {
-        if (!lock) { resolve(false); return undefined; }
-        resolve(true);
-        return new Promise(() => {});
-      });
-    });
+    // 1.81.4: a reload (pull to refresh, 立即更新, the phone reopening the app) can start this worker before the old page's worker has
+    // gone — while that one is still starting the program it holds the book for a moment longer, and the new page said "已經在另一個視窗
+    // 開著" (seen in 3 of 8 quick reloads). So when the book is held, wait for it (up to LOCK_WAIT) before saying another window has it.
+    const hold = (resolve) => (lock) => { if (!lock) { resolve(false); return undefined; } resolve(true); return new Promise(() => {}); };   // held until this window is closed
+    let got = await new Promise((resolve) => { navigator.locks.request('tallomi-local-book', { ifAvailable: true }, hold(resolve)); });
+    if (!got) {
+      say('stage', '等上一個視窗關閉…');
+      const ac = new AbortController();
+      const timer = setTimeout(() => ac.abort(), LOCK_WAIT);
+      got = await new Promise((resolve) => { navigator.locks.request('tallomi-local-book', { signal: ac.signal }, hold(resolve)).catch(() => resolve(false)); });
+      clearTimeout(timer);
+    }
     if (!got) throw new Error('BUSY');
   }
   say('stage', '載入程式…');
