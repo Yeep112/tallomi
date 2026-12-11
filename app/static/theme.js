@@ -137,4 +137,19 @@
     applyLook(saved || DEFAULT_COLOR, look);
     try { if (root.localStorage.getItem('pw_skin') === 'anime') root.document.documentElement.dataset.skin = 'anime'; } catch (e) { /* storage unavailable */ }
   }
+  // 1.81.5 (asked 2026-12-11, 記帳時，然後「整套軟體都是」): every text box puts the cursor at the END when it is tapped into (金額、備註、名稱、配對碼…), so that
+  // a change or new text goes on after what is there. A phone puts the cursor where the finger landed a moment AFTER the box got the focus, so it is put
+  // again for a short while; text the person selected by hand, or a cursor moved later, is left alone. (Lives here because the pairing page loads this file too.)
+  if (root.document && root.document.addEventListener) {
+    const SKIP = new Set(['checkbox', 'radio', 'file', 'range', 'color', 'button', 'submit', 'reset', 'image', 'date', 'time', 'datetime-local', 'month', 'week', 'number']);
+    const toEnd = (el) => {
+      try { const n = el.value.length; if (el.selectionStart === el.selectionEnd && el.selectionStart !== n) el.setSelectionRange(n, n); } catch (e) { /* a type that has no cursor */ }
+    };
+    root.document.addEventListener('focusin', (ev) => {
+      const el = ev.target;
+      if (!el || !(el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') || el.readOnly || el.disabled || SKIP.has(el.type)) return;
+      const at = Date.now();
+      for (const t of [0, 40, 120, 250, 400]) root.setTimeout(() => { if (root.document.activeElement === el && Date.now() - at < 700) toEnd(el); }, t);
+    });
+  }
 })(typeof window !== 'undefined' ? window : globalThis);

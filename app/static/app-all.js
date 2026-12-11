@@ -5230,8 +5230,8 @@ function invAllocBox(stockValue) {
   const tg = S.st.prefs.alloc_target, base = S.st.base;
   const cash = typeof wealthParts === 'function' ? wealthParts().cash : 0, all = (stockValue || 0) + cash;
   const set = () => {
-    const pct = h('input', { type: 'number', min: '0', max: '100', step: '1', value: tg ? tg.stocks : 60, 'aria-label': '股票占幾 %' });
-    const band = h('input', { type: 'number', min: '1', max: '30', step: '1', value: tg ? tg.band : 5, 'aria-label': '差幾個百分點才提醒' });
+    const pct = h('input', { type: 'text', inputmode: 'numeric', maxlength: 3, min: '0', max: '100', step: '1', value: tg ? tg.stocks : 60, 'aria-label': '股票占幾 %' });
+    const band = h('input', { type: 'text', inputmode: 'numeric', maxlength: 2, min: '1', max: '30', step: '1', value: tg ? tg.band : 5, 'aria-label': '差幾個百分點才提醒' });
     openDialog({ title: '資產配置目標', body: h('div', { class: 'rows', style: 'padding:0;max-width:none' },
       h('label', { class: 'field' }, h('span', null, '股票占（股票＋現金與銀行）的幾 %'), pct),
       h('label', { class: 'field' }, h('span', null, '差超過幾個百分點時提醒'), band),
@@ -13691,6 +13691,9 @@ async function apiNetGo(method, path, body, isForm, again) {
   // again later; any other change says it is not known whether it went through, and the page is read again to show what the computer has.
   // 1.81.5 (asked: 回答沒收完整時先自動再問一次，才顯示「連不上」): a question, and an entry with its client_id, is first asked once more by itself (half a second later,
   // when a link that dropped has usually come back); only when that fails too does it count as not reachable
+  // (a page that is being left — reloaded, closed, gone to another address — cuts every answer on its way: that is not a connection that failed,
+  // and it must leave no line in the 診斷紀錄 and ask nothing again; found 2026-12-11 on the owner's PC by test_diag_166)
+  if (!whole && r.status !== 204 && pwLeaving) throw gone();
   if (!whole && r.status !== 204) {
     const safe = method === 'GET' || (method === 'POST' && path === '/api/transactions' && body && body.client_id);
     if (window.pwDiag && pwDiag.note) pwDiag.note('cut-answer', `${method} ${path.split('?')[0]} 的回答沒有收完整（${safe ? (again ? '再問一次也一樣，當成連不上' : '自動再問一次') : '不確定有沒有成功'}）`);
@@ -13703,6 +13706,10 @@ async function apiNetGo(method, path, body, isForm, again) {
   if (method === 'GET') lsKeep(path, data, rid);         // 1.72.6: kept for the next opening (only on a phone connected to the computer, with no PIN lock)
   return data;
 }
+
+let pwLeaving = false;
+for (const ev of ['beforeunload', 'pagehide']) window.addEventListener(ev, () => { pwLeaving = true; });
+window.addEventListener('pageshow', () => { pwLeaving = false; });           // (back from the cache: the page is in use again)
 
 function toast(msg, err, action) {
   const t = h('div', { class: 'toast' + (err ? ' err' : '') + (action ? ' has-act' : '') }, h('span', { class: 'toast-msg' }, msg));
@@ -15738,8 +15745,8 @@ function cardsSection(active) {
   const sec = h('section', { class: 'section cards-sec' }, h('div', { class: 'section-head' }, h('h2', null, '信用卡繳款')), box);
   const edit = (a) => {
     const c = cfg[String(a.id)] || { close: 1, due: 15 };
-    const close = h('input', { type: 'number', min: '1', max: '31', value: c.close, 'aria-label': '每月幾號結帳' });
-    const due = h('input', { type: 'number', min: '1', max: '31', value: c.due, 'aria-label': '每月幾號繳款' });
+    const close = h('input', { type: 'text', inputmode: 'numeric', maxlength: 2, min: '1', max: '31', value: c.close, 'aria-label': '每月幾號結帳' });
+    const due = h('input', { type: 'text', inputmode: 'numeric', maxlength: 2, min: '1', max: '31', value: c.due, 'aria-label': '每月幾號繳款' });
     const lim = h('input', { name: 'card-limit', inputmode: 'decimal', autocomplete: 'off', value: c.limit ? String(c.limit) : '', placeholder: '例如 100000（可不填）', 'aria-label': '信用額度' });
     const save = async (next) => { S.st.prefs.card_cycles = next; await api('PUT', '/api/settings', { card_cycles: next }); renderRoute(); };
     openDialog({ title: `${a.name}：結帳日與繳款日`, body: h('div', { class: 'rows', style: 'padding:0;max-width:none' },
@@ -15796,7 +15803,7 @@ function cardsSection(active) {
 // 1.81.2 分期付款: the whole price, how many months, what it was; every part is recorded on its day by itself (a recurring entry on the card)
 function openInstallment(a) {
   const amt = h('input', { name: 'amount', inputmode: 'decimal', autocomplete: 'off', placeholder: '整筆的金額，例如 36000', 'aria-label': '整筆金額' });
-  const parts = h('input', { type: 'number', name: 'inst-parts', min: '2', max: '60', value: '12', 'aria-label': '期數' });
+  const parts = h('input', { type: 'text', inputmode: 'numeric', maxlength: 2, name: 'inst-parts', min: '2', max: '60', value: '12', 'aria-label': '期數' });
   const cat = h('input', { name: 'inst-cat', list: 'inst-cats', autocomplete: 'off', placeholder: '例如 3C', 'aria-label': '類別' });
   const note = h('input', { name: 'inst-note', maxlength: 200, autocomplete: 'off', placeholder: '例如 手機', 'aria-label': '買了什麼' });
   const first = h('input', { type: 'date', name: 'inst-first', value: ymd(new Date()), 'aria-label': '第一期的日期' });
