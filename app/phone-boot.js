@@ -45,7 +45,7 @@
   // ---- last-seen answers. The program takes a few seconds to wake up on a phone; meanwhile the page can already be drawn from the
   // answers it got last time (a thin bar says they are being refreshed). Only reads are ever answered this way, only while the
   // program is still starting, and never for a book with a PIN lock (a locked book must not show its numbers before the PIN).
-  const BUILD = '1.80.8';
+  const BUILD = '1.81.3';
   // SHAPE says which form the kept answers have. They survive an update (the first start after an update is drawn at once too) as long as the shape is the
   // same; it is raised by hand whenever an answer loses or renames a field (tests/test_phone_answers_170.py fails when that happens without it).
   const SHAPE = 1;
@@ -108,7 +108,8 @@
     const url = new URL(req.url);
     if (url.origin !== location.origin || !/\/api\//.test(url.pathname)) return real(input, opt);
     const path = url.pathname.slice(url.pathname.indexOf('/api/')) + url.search;
-    if (!engineReady && req.method === 'GET') {
+    const isPic = /^\/api\/skin\/images\//.test(path);          // (1.81.2: a picture is bytes, never kept as a text answer)
+    if (!engineReady && req.method === 'GET' && !isPic) {
       await BC.ready;
       const hit = BC.find(path);
       if (hit) { window.__phoneStale++; return new Response(hit.b, { status: 200, headers: { 'content-type': 'application/json', 'x-tallomi-stale': '1' } }); }
@@ -121,7 +122,7 @@
     worker.postMessage({ id, method: req.method, path, headers: hdrs, body });
     const d = await reply;
     const nullBody = [101, 204, 205, 304].includes(d.status);
-    if (req.method === 'GET' && d.status === 200) { try { BC.keep(path, d.status, d.headers || {}, new TextDecoder().decode(d.body)); } catch { /* not text */ } }
+    if (req.method === 'GET' && d.status === 200 && !isPic) { try { BC.keep(path, d.status, d.headers || {}, new TextDecoder().decode(d.body)); } catch { /* not text */ } }
     else if (req.method === 'PUT' && /^\/api\/lock\b/.test(path) && d.status < 400) BC.drop();
     if (req.method !== 'GET' && req.method !== 'HEAD' && d.status < 400 && window.__phoneWarm) window.__phoneWarm.wrote();
     return new Response(nullBody ? null : d.body, { status: d.status, headers: d.headers });
@@ -190,8 +191,23 @@
         if (mine.waiting && navigator.serviceWorker.controller && quiet()) mine.waiting.postMessage('SKIP_WAITING');
       } else if (Date.now() - checked > 20 * 60 * 1000) { checked = Date.now(); mine.update().catch(() => {}); }   // a long-running app asks for news now and then
     });
+    // 1.81.2 (asked: the 用戶版 on an iPhone 15 Plus showed no avatar): a character picture shown by <img>/<video> is asked of the service
+    // worker, which hands it here — answered by this page's own program, where the 用戶版 keeps its pictures (the website has none)
+    navigator.serviceWorker.addEventListener('message', async (e) => {
+      if (!e.data || e.data.type !== 'pw-pic' || !e.ports || !e.ports[0]) return;
+      const port = e.ports[0];
+      try {
+        const r = await window.fetch(e.data.path);
+        const body = await r.arrayBuffer();
+        port.postMessage({ status: r.status, type: r.headers.get('content-type') || '', body }, [body]);
+      } catch { port.postMessage({ status: 503, type: '', body: null }); }
+    });
     let reloading = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloading || !window.__pwHadController) return; reloading = true; location.reload(); });
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // the very first opening: the pictures asked for before the service worker took over could not come — the page asks once more now
+      if (!window.__pwHadController) { window.dispatchEvent(new Event('pw-pics-ready')); return; }
+      if (reloading) return; reloading = true; location.reload();
+    });
     window.__pwHadController = !!navigator.serviceWorker.controller;
   }
 })();

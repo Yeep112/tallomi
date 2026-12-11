@@ -127,7 +127,10 @@ function forgetPhotos(m) { (m.photos || []).forEach((p) => URL.revokeObjectURL(p
 function openReceiptViewer(t) {
   openDialog({
     title: `收據照片（${t.receipts.length}）`, wide: true,
-    body: h('div', { class: 'rc-view' }, t.receipts.map((id) => h('a', { href: `/api/receipts/${id}`, target: '_blank', rel: 'noopener', title: '用新分頁開啟原圖' }, h('img', { src: `/api/receipts/${id}`, alt: '收據' })))),
+    // 1.81.2: on the 用戶版 (the phone site) a new tab has no program to answer it — the picture opens full size right here instead
+    body: h('div', { class: 'rc-view' }, t.receipts.map((id) => h('a', { href: `/api/receipts/${id}`, target: '_blank', rel: 'noopener', title: '用新分頁開啟原圖',
+      onclick: (e) => { if (!window.__phoneReady) return; e.preventDefault(); const im = e.currentTarget.querySelector('img'); im.classList.toggle('rc-full'); } },
+      h('img', { src: `/api/receipts/${id}`, alt: '收據' })))),
   });
 }
 function receiptMark(t) {
@@ -452,7 +455,7 @@ function rdParts(d, g, ctx, members, opt = null) {
       h('div', { class: 'muted' }, `${rdPeriod(ctx)}${ctx.share == null ? '' : `・佔${word} ${(ctx.share * 100).toFixed(1)}%`}・${d.count} 筆`))),
     stats, bars];
   if (d.by_member && d.by_member.length) {
-    parts.push(h('h3', { class: 'rd-h' }, `「其他」包含 ${d.by_member.length} 項`),
+    parts.push(h('h3', { class: 'rd-h' }, g.subs ? `「${g.label}」和它的子類別（${d.by_member.length} 項）` : `「其他」包含 ${d.by_member.length} 項`),      // (1.80.9 子類別)
       h('div', { class: 'rd-members' }, d.by_member.map((m) => h('button', { type: 'button', class: 'rd-member', onclick: (e) => { e.target.closest('dialog').close();
         openReportDetail({ label: m.label, total: m.total }, { ...ctx, periods: null, vs: null, share: m.total / (d.total || 1) * ctx.share, hidden: null, toggle: null }, [m.label]); } },
         h('span', null, m.label), h('b', { class: 'num' }, num(m.total, base))))));

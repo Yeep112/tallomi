@@ -67,6 +67,7 @@ const LOC_LOG = [['POST', /^\/api\/transactions$/], ['PUT', /^\/api\/transaction
   ['POST', /^\/api\/advances\/\d+\/(settle|write-off|reopen)$/], ['POST', /^\/api\/advances\/delete$/], ['POST', /^\/api\/undo$/],
   ['POST', /^\/api\/accounts$/], ['PUT', /^\/api\/accounts\/order$/], ['PUT', /^\/api\/accounts\/\d+$/], ['DELETE', /^\/api\/accounts\/\d+$/], ['POST', /^\/api\/accounts\/\d+\/(calibrate|reset)$/],
   ['POST', /^\/api\/categories$/], ['PUT', /^\/api\/categories$/], ['DELETE', /^\/api\/categories$/], ['PUT', /^\/api\/budgets$/], ['PUT', /^\/api\/category-icons$/],
+  ['PUT', /^\/api\/categories\/parent$/], ['PUT', /^\/api\/tag-budgets$/], ['POST', /^\/api\/fx\/alert-hits\/seen$/], ['POST', /^\/api\/installments$/],                                          // 1.80.9: 子類別, 標籤預算
   ['POST', /^\/api\/icon-library$/], ['DELETE', /^\/api\/icon-library$/],
   ['POST', /^\/api\/templates$/], ['PUT', /^\/api\/templates\/order$/], ['PUT', /^\/api\/templates\/\d+$/], ['DELETE', /^\/api\/templates\/\d+$/],
   ['POST', /^\/api\/inbox(\/remove|\/clear)?$/], ['POST', /^\/api\/bills$/], ['PUT', /^\/api\/bills\/\d+$/], ['DELETE', /^\/api\/bills\/\d+$/],
@@ -84,7 +85,7 @@ const LOC_LOG = [['POST', /^\/api\/transactions$/], ['PUT', /^\/api\/transaction
   ['PUT', /^\/api\/invest\/auto$/], ['PUT', /^\/api\/fx\/auto$/], ['POST', /^\/api\/advances\/count-friends$/]];
 // a request whose body is a picture, not JSON (kept in the log as base64)
 const LOC_RAW = [['POST', /^\/api\/transactions\/\d+\/receipts$/]];
-const LOC_SETTINGS = ['base_currency', 'onboarded', 'skin', 'ui_color', 'ui_look', 'tx_filters', 'alloc_target', 'card_cycles', 'ui_hide', 'ui_hide_pages', 'count_transfers', 'home_layout', 'tile_order', 'report_view', 'report_exclude', 'report_exclude_overview', 'report_bookmarks', 'view_state', 'hints_done'];     // the look of the app: these settings can be changed while away
+const LOC_SETTINGS = ['base_currency', 'onboarded', 'skin', 'ui_color', 'ui_look', 'tx_filters', 'alloc_target', 'card_cycles', 'fx_alerts', 'fx_alert_hourly', 'ui_hide', 'ui_hide_pages', 'count_transfers', 'home_layout', 'tile_order', 'report_view', 'report_exclude', 'report_exclude_overview', 'report_bookmarks', 'view_state', 'hints_done'];     // the look of the app: these settings can be changed while away
 const LOC_LOCAL = [['POST', /^\/api\/lock\/(unlock|unlock-biometric|lock)$/], ['PUT', /^\/api\/rates$/], ['POST', /^\/api\/rates\/refresh$/], ['PUT', /^\/api\/fx\/rates$/],
   ['POST', /^\/api\/fx\/fetch$/], ['POST', /^\/api\/market\/refresh$/], ['POST', /^\/api\/invest\/fetch$/], ['PUT', /^\/api\/invest\/price$/], ['POST', /^\/api\/cat-rules\/preview$/],
   ['POST', /^\/api\/export(\/tag)?$/]];
@@ -517,7 +518,7 @@ function updateLocBar() {
   if (LOC.pending || LOC.problems) bar.append(h('button', { class: 'btn small', type: 'button', onclick: locJournalDialog }, '查看'));
 }
 // 1.78.5: every kind of change the phone may log, in words (the list 「手機上的變更」 and the message when they are sent)
-const LOC_SET_NAMES = { skin: '外觀與角色圖片', ui_color: '介面顏色', ui_look: '外觀（深色、漲跌顏色、下方選單）', tx_filters: '常用篩選', alloc_target: '資產配置目標', card_cycles: '信用卡結帳日', ui_hide: '隱藏項目', ui_hide_pages: '隱藏頁面', count_transfers: '轉帳計入', home_layout: '首頁排版', tile_order: '磚塊順序',
+const LOC_SET_NAMES = { skin: '外觀與角色圖片', ui_color: '介面顏色', ui_look: '外觀（深色、漲跌顏色、下方選單）', tx_filters: '常用篩選', alloc_target: '資產配置目標', card_cycles: '信用卡結帳日與額度', fx_alerts: '到價提醒', fx_alert_hourly: '到價提醒每小時檢查', ui_hide: '隱藏項目', ui_hide_pages: '隱藏頁面', count_transfers: '轉帳計入', home_layout: '首頁排版', tile_order: '磚塊順序',
   report_view: '報表檢視', report_exclude: '報表排除', report_exclude_overview: '總覽排除', report_bookmarks: '報表書籤', view_state: '檢視狀態', base_currency: '主要幣別', onboarded: '初次設定' };
 function locLabel(it) {
   const p = it.path, m = it.method, b = (it.body && typeof it.body === 'object') ? it.body : {};
@@ -639,6 +640,9 @@ function locCarryDesc(it) {
   if (/^\/api\/transactions\/\d+$/.test(it.path)) return `${it.method === 'DELETE' ? '刪除' : '修改'}交易 #${id}` + (b.note ? `（${b.note}）` : '');
   if (it.path === '/api/accounts' && it.method === 'POST') return `新增帳戶「${b.name || ''}」`;
   if (it.path === '/api/categories' && it.method === 'POST') return `新增類別「${b.name || ''}」`;
+  if (it.path === '/api/categories/parent') return b.parent ? `把類別「${b.name || ''}」放到「${b.parent}」底下` : `類別「${b.name || ''}」移出上層類別`;
+  if (it.path === '/api/installments') return `分期付款 ${b.amount || ''}（${b.parts || ''} 期）`;
+  if (it.path === '/api/tag-budgets') return `標籤「${b.tag || ''}」的預算`;
   return `其他變更（${it.path.replace('/api/', '')}）`;
 }
 

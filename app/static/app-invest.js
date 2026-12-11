@@ -191,12 +191,18 @@ async function viewInvest(view) {
     kids.push(h('details', { class: 'inv-note-fold' }, h('summary', null, 'ⓘ 這些數字怎麼算'), h('p', { class: 'hint inv-note' }, `損益試算是用現價推算的預估值，帳戶餘額與總資產只算「付出成本」。賣出、把錢轉回銀行帳戶之後，實際賺賠才會列入實際資產（已實現損益）。紅色代表賺、綠色代表賠。`,
       '　庫存市值與損益已扣掉預估的賣出手續費和證交稅，數字和券商 App 一致。')));
     kids.push(invAllocBox(t.value));                                         // 1.80.8 資產配置目標
+    kids.push(invBenchBox(board));                                           // 1.81.1 跟大盤比（0050）
     if (t.missing_prices) kids.push(h('div', { class: 'banner' }, h('span', null, `有 ${t.missing_prices} 檔還沒有股價（或缺少換算匯率），沒有算進市值。請在下表輸入現價，或到設定頁填匯率。`)));
     const posRows = (p) => {
       const open = !!inv.open[p.account_id];
       const gap = Math.abs(p.balance_gap) >= 0.005;
-      const tr = h('tr', { class: (p.shares > 0 ? '' : 'archived') + ' tap2', title: '點一下買進或賣出；點兩下看走勢；手機向右滑買進、向左滑賣出', ...rowTapDouble(() => pick('buy', p), () => trend(p)) },
-        h('td', { class: 'name' }, h('div', null, p.name || p.symbol), h('div', { class: 'hint' }, `${p.symbol}　帳戶 ${p.account}${p.currency !== p.quote_currency ? `（${p.currency}，股價 ${p.quote_currency}）` : ''}`)),
+      // 1.81.1: on a phone a holding is one line (name, value and return) until 詳細 opens the rest (this device remembers per stock)
+      const wide = !!(inv.wide || (inv.wide = invWideRead()))[p.account_id];
+      const tr = h('tr', { class: (p.shares > 0 ? '' : 'archived') + ' tap2' + (p.shares > 0 ? ' inv-pos' : '') + (wide ? ' inv-wide' : ''), title: '點一下買進或賣出；點兩下看走勢；手機向右滑買進、向左滑賣出', ...rowTapDouble(() => pick('buy', p), () => trend(p)) },
+        h('td', { class: 'name' }, h('div', null, p.name || p.symbol), h('div', { class: 'hint' }, `${p.symbol}　帳戶 ${p.account}${p.currency !== p.quote_currency ? `（${p.currency}，股價 ${p.quote_currency}）` : ''}`),
+          p.shares > 0 ? h('div', { class: 'inv-oneline' }, h('span', { class: 'num' }, p.value == null ? '—' : `${num(p.value, p.currency)} ${p.currency}`),
+            p.ret != null ? h('span', { class: 'num tw' + twTone(p.pnl) }, invPct(p.ret)) : null,
+            h('button', { class: 'btn sm ghost inv-more', type: 'button', 'aria-expanded': String(wide), onclick: (e) => { e.stopPropagation(); inv.wide[p.account_id] = !wide; invWideKeep(inv.wide); paintTop(); } }, wide ? '收起 ▴' : '詳細 ▾')) : null),
         h('td', { class: 'r' }, invCount(p.shares), p.shares >= 1000 && p.market === 'TW' ? h('div', { class: 'hint' }, isHidden() ? '' : `${+(p.shares / 1000).toFixed(3)} 張`) : null),
         h('td', { class: 'r' }, p.shares > 0 ? money(p.cost, p.currency, { tag: false }) : '—', p.avg_cost ? h('div', { class: 'hint' }, isHidden() ? '' : `均價 ${invPrice(p.avg_cost)}`) : null),
         h('td', { class: 'r' }, priceCell(p)),
@@ -779,4 +785,87 @@ function openHoldingDetail(x, { board, total, by, base }) {
   if (p.market === 'TW') load();
   getHolding().then(() => { if (dlg.open) { paintHistory(); paintStats(); } }).catch(() => { /* keeps what the board had */ });
   return dlg;
+}
+
+// 1.81.1: which holdings are opened up on a phone (this device)
+function invWideRead() { try { const v = JSON.parse(lsGet('pw_inv_wide') || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } }
+function invWideKeep(v) { try { lsSet('pw_inv_wide', JSON.stringify(v)); } catch { /* not kept */ } }
+
+// 1.81.1 跟大盤比: "what if the same money had gone into 0050 on the same days". Each buy is copied as a buy of 0050 for the same amount on
+// that day, each sell as selling 0050 for the same amount; at the end your holdings (plus dividends) are set against the 0050 copy.
+// 1.81.2: 0050 with its dividends (Yahoo's dividend-adjusted closes, when given), and a period to choose: 今年 / 近一年 / 從第一次買進.
+// For a period that starts after the first buy, what you held on its first day counts as put in on that day on both sides (at that day's
+// closing prices, from each stock's own history).
+const INV_BENCH = '0050', INV_BENCH_KEPT = {};      // (curves kept 10 minutes: the top of the page is redrawn often)
+const INV_BENCH_SPANS = [['ytd', '今年'], ['1y', '近一年'], ['all', '從第一次買進']];
+async function invHist(sym, rng) {
+  const key = `${sym}|${rng}`, k = INV_BENCH_KEPT[key];
+  if (k && Date.now() - k.at < 10 * 60 * 1000) return k.hist;
+  const hist = await api('GET', `/api/market/history?symbol=${encodeURIComponent(sym)}&range=${rng}`);
+  INV_BENCH_KEPT[key] = { at: Date.now(), hist };
+  return hist;
+}
+function invPriceAt(pts, iso) {                                      // the last close on or before that day
+  const t = new Date(`${iso.slice(0, 10)}T23:59:59`).getTime() / 1000;
+  let p = null; for (const [ts, c] of pts) { if (ts <= t) p = c; else break; } return p;
+}
+function invBenchBox(board) {
+  const base = board.base;
+  const trades = (board.trades || []).filter((x) => (x.pay_currency || x.currency) === base && x.pay_amount > 0).slice().sort((a, b) => a.time.localeCompare(b.time));
+  const box = h('section', { class: 'section inv-bench' });
+  if (!trades.length) return box;
+  const span = INV_BENCH_SPANS.some(([k]) => k === lsGet('pw_inv_bench')) ? lsGet('pw_inv_bench') : 'all';
+  const seg = h('span', { class: 'seg sm', role: 'group', 'aria-label': '比較期間' }, INV_BENCH_SPANS.map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(k === span),
+    onclick: () => { lsSet('pw_inv_bench', k); box.replaceWith(invBenchBox(board)); } }, l)));
+  const body = h('div', { class: 'inv-bench-body' }, h('p', { class: 'hint' }, `讀取 ${INV_BENCH} 的走勢中…`));
+  box.append(h('div', { class: 'section-head' }, h('h2', null, `跟大盤比（${INV_BENCH}）`), seg), body);
+  const first = trades[0].time.slice(0, 10), today = ymd(new Date());
+  const yearAgo = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 1); return ymd(d); })();
+  let from = span === 'ytd' ? `${today.slice(0, 4)}-01-01` : span === '1y' ? yearAgo : first;
+  if (from < first) from = first;                                    // nothing held before the first buy
+  const startsLater = from > first;
+  const rngFor = (iso) => ((Date.now() - new Date(`${iso}T00:00:00`).getTime()) / 86400000 <= 360 ? '1y' : '5y');
+  const say = (t) => body.replaceChildren(h('p', { class: 'hint' }, t));
+  (async () => {
+    let bh;
+    try { bh = await invHist(INV_BENCH, rngFor(from)); } catch (e) { say(`讀不到 ${INV_BENCH} 的走勢（${e.message}），連上網路後再看。`); return; }
+    const adj = bh && bh.adj && bh.adj.length >= 2, bpts = adj ? bh.adj : (bh && bh.points) || [];
+    if (bpts.length < 2) { say(`${INV_BENCH} 的走勢資料不夠，暫時不能比。`); return; }
+    if (invPriceAt(bpts, from) == null) { say(`${from} 早於讀得到的 ${INV_BENCH} 走勢，換一個比較短的期間看看。`); return; }
+    // what was held on the first day of the period (a later start): shares from the trades before it, at that day's closes
+    let v0 = 0;
+    if (startsLater) {
+      const held = {};
+      for (const x of trades) if (x.time.slice(0, 10) < from) held[x.symbol] = (held[x.symbol] || 0) + (x.side === 'buy' ? x.shares : -x.shares);
+      for (const [sym, sh] of Object.entries(held)) {
+        if (!(sh > 1e-9)) continue;
+        let p = null;
+        try { p = invPriceAt((await invHist(sym, rngFor(from))).points || [], from); } catch { p = null; }
+        if (p == null) { say(`讀不到 ${sym} 在 ${from} 的股價，這個期間暫時不能比，可以改看「從第一次買進」。`); return; }
+        v0 += sh * p;
+      }
+    }
+    let units = v0 / invPriceAt(bpts, from), paid = 0, got = 0;
+    for (const x of trades) {
+      if (x.time.slice(0, 10) < from) continue;
+      const pr = invPriceAt(bpts, x.time) || invPriceAt(bpts, from);
+      if (x.side === 'buy') { units += x.pay_amount / pr; paid += x.pay_amount; } else { units -= x.pay_amount / pr; got += x.pay_amount; }
+    }
+    const now = adj ? bpts[bpts.length - 1][1] : (bh.price || bpts[bpts.length - 1][1]);
+    const t = board.totals;
+    const divs = (board.dividends || []).filter((d) => d.currency === base && d.time.slice(0, 10) >= from).reduce((a, d) => a + d.amount, 0);
+    const mine = Math.round((t.value || 0) + divs + got - paid - v0), bench = Math.round(units * now + got - paid - v0), diff = mine - bench, put = v0 + paid;
+    const pct = (v) => (put ? `${v >= 0 ? '+' : ''}${(v / put * 100).toFixed(1)}%` : '');
+    body.replaceChildren(
+      h('div', { class: 'inv-bench-row' },
+        h('div', null, h('span', { class: 'label muted' }, '你的持股'), h('b', { class: 'num tw' + twTone(mine) }, num(mine, base, true)), h('small', { class: 'tw' + twTone(mine) }, pct(mine))),
+        h('div', null, h('span', { class: 'label muted' }, `同樣的錢買 ${INV_BENCH}`), h('b', { class: 'num tw' + twTone(bench) }, num(bench, base, true)), h('small', { class: 'tw' + twTone(bench) }, pct(bench))),
+        h('div', null, h('span', { class: 'label muted' }, '差距'), h('b', { class: 'num tw' + twTone(diff) }, num(diff, base, true)), h('small', { class: 'muted' }, diff >= 0 ? `比 ${INV_BENCH} 多賺` : `比 ${INV_BENCH} 少賺`))),
+      h('p', { class: 'hint', style: 'margin:0' },
+        startsLater ? `從 ${from} 算起：那天你的持股值 ${num(Math.round(v0), base)} ${base}（用那天的收盤價），兩邊都當作那天投入；` : `從 ${from} 第一次買進算起，`,
+        `之後投入 ${num(paid, base)} ${base}${got ? `、賣出拿回 ${num(got, base)}` : ''}。每一筆買賣都假設在同一天改成買賣同樣金額的 ${INV_BENCH}（用當天收盤價），所以兩邊投入的錢一樣。`,
+        adj ? `${INV_BENCH} 用含配息的還原股價（配息再投入）` : `${INV_BENCH} 這邊讀不到含配息的股價，沒算配息`,
+        `；你這邊已扣預估的賣出費用和稅${divs ? '，加上這段期間記錄的股利' : ''}。只算用 ${base} 付款的買賣。`));
+  })();
+  return box;
 }

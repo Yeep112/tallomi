@@ -50,7 +50,19 @@ function calKey(y, m) { return `${y}-${m}|${S.st.prefs.count_transfers ? 1 : 0}`
 function calFetch(y, m) {
   const { start, end } = calRange(y, m);
   const qs = new URLSearchParams({ group: 'day', from: ymd(start), to: ymd(end), limit: 1000, transfers: S.st.prefs.count_transfers ? '1' : '0' });
-  return Promise.all([api('GET', `/api/transactions?${qs}`), evRange(ymd(start), ymd(end))]);      // 1.77.0: the events of the same weeks
+  // 1.81.0: and what is still coming on the days after today (recurring entries, credit-card payment days), shown faintly
+  const tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
+  const upFrom = ymd(start) > ymd(tmr) ? ymd(start) : ymd(tmr);
+  const up = upFrom <= ymd(end) ? api('GET', `/api/upcoming?from=${upFrom}&to=${ymd(end)}`).catch(() => ({ items: [] })) : Promise.resolve({ items: [] });
+  return Promise.all([api('GET', `/api/transactions?${qs}`), evRange(ymd(start), ymd(end)), up]);      // 1.77.0: the events of the same weeks
+}
+// 1.81.0: an expected amount in a day's small box: 1.5萬 from ten thousand up (the box is narrow on a phone)
+function calUpAmount(v) { const a = Math.abs(v); if (isHidden()) return num(a, S.st.base); return a >= 10000 ? `${+(a / 10000).toFixed(1)}萬` : num(Math.round(a), S.st.base); }
+// 1.81.0: one expected event as a short line (the cell's label and the day under the grid)
+function calUpText(u, base) {
+  const word = u.kind === 'card' ? '信用卡繳款' : u.type === 'income' ? '定期收入' : u.type === 'transfer' ? '定期轉帳' : '定期支出';
+  const amt = u.amount == null ? '金額還不知道' : `${u.type === 'income' ? '+' : u.type === 'transfer' ? '' : '−'}${num(u.amount, u.currency || base)} ${u.currency || base}`;
+  return { word, amt };
 }
 async function calMonthData(y, m) {
   const k = calKey(y, m), kept = CAL_KEEP.get(k);
@@ -81,7 +93,9 @@ async function viewCalendar(view) {
   start.setDate(1 - ((first.getDay() + 6) % 7));                       // the grid starts on the Monday on or before the 1st
   const lastDay = new Date(c.y, c.m, 0), weeks = Math.ceil(((first.getDay() + 6) % 7 + lastDay.getDate()) / 7);
   const end = new Date(start); end.setDate(start.getDate() + weeks * 7 - 1);
-  const [d, ev] = await calMonthData(c.y, c.m);                        // 1.80.7: from the months kept a moment ago when nothing changed since
+  const [d, ev, up] = await calMonthData(c.y, c.m);                    // 1.80.7: from the months kept a moment ago when nothing changed since
+  const upByDay = {};
+  ((up && up.items) || []).forEach((u) => { (upByDay[u.date] = upByDay[u.date] || []).push(u); });
   const evByDay = {};
   (ev.items || []).forEach((o) => { for (let k = o.occ; k <= o.end && k <= ymd(end); k = evAddDays(k, 1)) (evByDay[k] = evByDay[k] || []).push(o); });
   const phone = isPhone();
@@ -102,11 +116,13 @@ async function viewCalendar(view) {
   for (let i = 0; i < weeks * 7; i++) {
     const day = new Date(start); day.setDate(start.getDate() + i);
     const key = ymd(day), g = days[key], out = !inMonth(key);
-    const net = g ? g.net : 0, has = g && g.count > 0, evs = evByDay[key] || [];
+    const net = g ? g.net : 0, has = g && g.count > 0, evs = evByDay[key] || [], ups = upByDay[key] || [];
+    const upOut = ups.reduce((a, u) => a + (u.type === 'income' || u.type === 'transfer' || u.base_amount == null ? 0 : u.base_amount), 0);
+    const upIn = ups.reduce((a, u) => a + (u.type === 'income' && u.base_amount != null ? u.base_amount : 0), 0);
     const lvl = heat && g && !out && g.expense ? Math.sqrt(g.expense / maxExp) : 0;
     cells.push(h('button', { type: 'button', class: `cal-cell${out ? ' out' : ''}${key === today ? ' today' : ''}${key === c.sel ? ' sel' : ''}${evs.length ? ' has-ev' : ''}${lvl ? ' hot' : ''}`, 'aria-pressed': String(key === c.sel),
       style: lvl ? `--heat:${(lvl * 100).toFixed(0)}%` : null,
-      'aria-label': `${key}${has ? `，淨額 ${num(net, base, true)}，${g.count} 筆` : '，沒有交易'}${evs.length ? `，${evs.length} 個行程：${evs.map((o) => o.title).join('、')}` : ''}`,
+      'aria-label': `${key}${has ? `，淨額 ${num(net, base, true)}，${g.count} 筆` : '，沒有交易'}${evs.length ? `，${evs.length} 個行程：${evs.map((o) => o.title).join('、')}` : ''}${ups.length ? `，預計：${ups.map((u) => `${u.name} ${calUpText(u, base).amt}`).join('、')}` : ''}`,
       onclick: () => {
         if (S.calSkip && Date.now() - (S.calHold || 0) < 3000) { S.calSkip = false; return; }   // the click that ends a long press
         // 1.77.0: the first tap shows the day (its events and entries) under the grid; tapping the chosen day again records a spending on it
@@ -122,6 +138,9 @@ async function viewCalendar(view) {
         g.income && g.expense ? h('span', { class: `cal-net ${net < 0 ? 'neg' : 'pos'}` }, (net < 0 ? '−' : net > 0 ? '+' : '') + calAmount(net)) : null,
         !g.income && !g.expense ? h('span', { class: 'cal-net' }, '0') : null) : null,
       evCellMarks(evs, phone),
+      ups.length && !has ? h('span', { class: 'cal-up', 'aria-hidden': 'true', title: ups.map((u) => `${calUpText(u, base).word}：${u.name} ${calUpText(u, base).amt}`).join('\n') },
+        upOut ? h('span', { class: 'cal-up-out' }, '−' + calUpAmount(upOut)) : null, upIn ? h('span', { class: 'cal-up-in' }, '+' + calUpAmount(upIn)) : null,
+        !upOut && !upIn ? h('span', { class: 'cal-up-mark' }, ups.some((u) => u.kind === 'card') ? '繳' : '定') : null) : null,
       has ? h('span', { class: 'cal-dot', 'aria-hidden': 'true' }) : null));
     if (weekSum && i % 7 === 6) {                                       // the week that just ended (only the days of this month)
       let wi = 0, wo = 0;
@@ -155,7 +174,7 @@ async function viewCalendar(view) {
         h('div', null, h('span', { class: 'muted' }, '收入'), h('b', { class: 'pos num' }, num(inc, base))),
         h('div', null, h('span', { class: 'muted' }, '支出'), h('b', { class: 'neg num' }, num(exp, base))),
         h('div', null, h('span', { class: 'muted' }, '結餘'), h('b', { class: 'num ' + (inc - exp >= 0 ? 'pos' : 'neg') }, num(inc - exp, base, true)))),
-      calEventSum(ev, inMonth, today)),
+      calEventSum(ev, inMonth, today), calUpSum(up, inMonth, base)),
     transfersSwitch(S.st.prefs.count_transfers ? '已把轉帳算進來：轉出算支出、轉入算收入，每天的數字和上面的合計都含轉帳' : '轉帳不算收支，月曆只看收入和支出'));
   // phone: slide the month grid left for the next month, right for the one before
   const cal = view.querySelector('.cal');
@@ -183,6 +202,10 @@ async function viewCalendar(view) {
           h('button', { class: 'btn primary', type: 'button', id: 'cal-day-tx', onclick: () => openQuickAdd({ date: c.sel }) }, '＋ 記一筆'))),
       h('h3', { class: 'cal-day-h' }, '行程'),
       evDaySection(c.sel, ev.items || [], null),
+      (upByDay[c.sel] || []).length ? h('h3', { class: 'cal-day-h' }, '預計（還沒發生）') : null,
+      (upByDay[c.sel] || []).length ? h('ul', { class: 'cal-up-list' }, upByDay[c.sel].map((u) => { const t = calUpText(u, base); return h('li', { class: 'cal-up-row' },
+        h('span', { class: 'cal-up-word' }, t.word), h('b', null, u.name), h('span', { class: 'hint' }, u.kind === 'card' ? (u.known ? '這期還沒繳的' : '下一期，結帳後才知道金額') : u.account),
+        h('span', { class: 'num cal-up-amt' + (u.type === 'income' ? ' pos' : u.type === 'transfer' ? '' : ' neg') }, t.amt)); })) : null,
       h('h3', { class: 'cal-day-h' }, '收支'),
       list.length ? pickableList(list) : h('div', { class: 'empty' }, h('b', null, '這一天還沒有交易'), `按「＋ 記一筆」，或再點一次月曆上的 ${md}，直接記在這一天。`)));
   }
@@ -196,4 +219,13 @@ function calEventSum(ev, inMonth, today) {
   const planned = ahead.reduce((s, o) => s + Number(o.budget), 0);
   return h('div', { class: 'cal-evsum' }, h('span', null, `這個月 ${mine.length} 個行程`),
     planned ? h('span', null, `還沒到的預計花 `, h('b', { class: 'num' }, num(planned, ev.base || S.st.base))) : null);
+}
+
+// 1.81.0 — under the month's totals: what the recurring entries and card payments still to come this month add up to
+function calUpSum(up, inMonth, base) {
+  const mine = ((up && up.items) || []).filter((u) => inMonth(u.date) && u.base_amount != null && u.type !== 'transfer');
+  if (!mine.length) return null;
+  const out = mine.filter((u) => u.type !== 'income').reduce((a, u) => a + u.base_amount, 0), inc = mine.filter((u) => u.type === 'income').reduce((a, u) => a + u.base_amount, 0);
+  return h('div', { class: 'cal-evsum cal-upsum' }, h('span', null, '還沒到的定期交易和繳款：'),
+    out ? h('span', null, '預計扣 ', h('b', { class: 'num neg' }, num(out, base))) : null, inc ? h('span', null, '預計進帳 ', h('b', { class: 'num pos' }, num(inc, base))) : null);
 }

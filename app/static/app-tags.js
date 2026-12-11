@@ -23,6 +23,35 @@ function pinBar() {
 
 // ------------------------------------------------------------------- the page
 const money0 = (v, base) => `${num(v, base)} ${base}`;
+const TAG_SEL_KEY = 'pw_tag_sel';
+// 1.80.9: the dates of a tag that never break in the middle: 2026/1/3 – 1/10 (the year once when both are in the same year)
+function tagSpan(first, last) {
+  if (!first) return '';
+  const p = (iso) => iso.split('-').map(Number);
+  const [ya, ma, da] = p(first), [yb, mb, db] = p(last || first);
+  const a = `${ya}/${ma}/${da}`;
+  if (first === last || !last) return h('span', { class: 'tag-span' }, h('span', null, a));
+  return h('span', { class: 'tag-span' }, h('span', null, a), ' – ', h('span', null, ya === yb ? `${mb}/${db}` : `${yb}/${mb}/${db}`));
+}
+// 1.80.9 標籤預算: the whole tag's spending against what it may cost
+function tagBudgetBox(d) {
+  const cap = Number((S.st.tag_budgets || {})[Object.keys(S.st.tag_budgets || {}).find((k) => k.toLowerCase() === d.tag.toLowerCase())]) || 0;
+  const base = d.base;
+  const set = h('button', { class: 'btn sm', type: 'button', onclick: () => openTagBudget(d.tag, cap) }, cap ? '改預算' : '設定這個標籤的預算');
+  if (!cap) return h('div', { class: 'tag-bud none' }, h('span', { class: 'hint' }, '旅行或專案可以設一個總預算，看還剩多少。'), set);
+  const used = Number(d.expense) || 0, pct = Math.round(used / cap * 100), tone = used > cap ? 'over' : pct >= 80 ? 'warn' : 'ok';
+  return h('div', { class: `tag-bud tile-bud ${tone}` },
+    h('div', { class: 'tag-bud-top' }, h('b', null, `預算 ${money0(cap, base)}`), h('em', null, used > cap ? `超支 ${money0(used - cap, base)}` : `還剩 ${money0(cap - used, base)}`), set),
+    h('span', { class: 'tile-bar-track', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, pct)}%` })),
+    h('small', { class: 'hint' }, `已用 ${pct}%`));
+}
+function openTagBudget(tag, cap) {
+  const input = h('input', { name: 'tag-budget', inputmode: 'decimal', autocomplete: 'off', value: cap ? String(cap) : '', placeholder: '例如 30000、3萬 或 30k', 'aria-label': '標籤預算' });
+  openDialog({ title: `#${tag} 的預算`,
+    body: h('div', { class: 'rows', style: 'padding:0;max-width:none' }, h('label', { class: 'field' }, h('span', null, `整個標籤的預算（${S.st.base}）`), input),
+      h('p', { class: 'hint', style: 'margin:0' }, '算的是這個標籤全部的支出（不是每個月）。留空代表不設預算。')),
+    primary: { label: '儲存', run: async () => { await api('PUT', '/api/tag-budgets', { tag, amount: input.value }); await afterChange(input.value.trim() ? '已設定標籤預算' : '已移除標籤預算'); } } });
+}
 
 async function viewTags(view) {
   const tags = S.st.tag_list || [];
@@ -32,11 +61,14 @@ async function viewTags(view) {
     view.append(emptyState('🏷️', '還沒有標籤', '記帳或編輯交易時，在「標籤」欄輸入，例如 日本旅行。也可以在「交易」頁按「選取多筆」，一次替很多筆加上標籤。', { label: '到交易頁加標籤', href: '#/transactions' }));
     return;
   }
+  if (!S.tagSel) S.tagSel = lsGet(TAG_SEL_KEY) || '';                     // 1.80.9: opens on the tag looked at last time (this device)
   if (!tags.some((t) => t.tag === S.tagSel)) S.tagSel = tags[0].tag;
   const body = h('div');
   const chips = h('div', { class: 'tag-tabs', role: 'group', 'aria-label': '選擇標籤' }, tags.map((t) => h('button', {
-    class: 'tag-chip big', type: 'button', 'aria-pressed': String(t.tag === S.tagSel), onclick: () => { S.tagSel = t.tag; chips.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(tags[i].tag === t.tag))); draw(); },
-  }, `#${t.tag}`, h('em', null, ` ${t.count}`))));
+    class: 'tag-chip big', type: 'button', 'aria-pressed': String(t.tag === S.tagSel), 'aria-label': `#${t.tag}，${t.count} 筆`,
+    onclick: () => { S.tagSel = t.tag; lsSet(TAG_SEL_KEY, t.tag); chips.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(tags[i].tag === t.tag))); draw(); },
+  }, `#${t.tag}`, h('span', { class: 'tag-n', 'aria-hidden': 'true' }, String(t.count)))));       // (1.80.9: the count as a small badge)
+  setTimeout(() => { const on = chips.querySelector('[aria-pressed="true"]'); if (on && chips.isConnected && on.offsetTop > chips.offsetTop + 60) on.scrollIntoView({ block: 'nearest' }); }, 0);
   view.append(chips, body);
   let seq = 0;
   async function draw() {
@@ -55,7 +87,7 @@ function paintTag(d) {
   const base = d.base;
   const cell = (label, value, cls = '', sub = null) => h('div', { class: 'tally-cell' }, h('span', { class: 'tally-label' }, label),
     h('b', { class: `tally-val ${cls}` }, value), sub ? h('span', { class: 'hint' }, sub) : null);
-  const span = d.first ? (d.first === d.last ? d.first : `${d.first} ～ ${d.last}`) : '';
+  const span = tagSpan(d.first, d.last);
   const pinned = splitTags(pinnedTags()).some((t) => t.toLowerCase() === d.tag.toLowerCase());
   const notes = [];
   if (d.kinds.transfer || d.kinds.adjust) notes.push(S.st.prefs.count_transfers ? `含 ${d.kinds.transfer} 筆轉帳（轉出算支出、轉入算收入）` : `另有 ${d.kinds.transfer} 筆轉帳、${d.kinds.adjust} 筆調整沒有算進去`);
@@ -66,8 +98,12 @@ function paintTag(d) {
       d.income ? cell('總收入', money0(d.income, base), 'pos') : null,
       d.income ? cell('淨額', money0(d.net, base), d.net >= 0 ? 'pos' : 'neg') : null,
       cell('期間', d.days ? `${d.days} 天` : '—', '', span),
-      d.avg_per_day != null && d.expense ? cell('平均每天', money0(d.avg_per_day, base), '', `有花錢的有 ${d.spent_days} 天`) : null,
+      d.avg_per_day != null && d.expense ? cell('平均每天', money0(Math.round(d.avg_per_day), base), '', `有花錢的有 ${d.spent_days} 天`) : null,
       cell('筆數', `${d.entries} 筆`)),
+    tagBudgetBox(d),
+    (d.foreign || []).length ? h('div', { class: 'tag-fx' }, h('span', { class: 'tally-label' }, '外幣支出'),          // 1.81.1: a trip abroad in its own money too
+      d.foreign.map((f) => h('span', { class: 'tag-fx-item' }, h('b', { class: 'num' }, `${f.currency} ${num(f.amount, f.currency)}`),
+        f.base == null ? h('small', { class: 'muted' }, `（缺匯率）`) : h('small', { class: 'muted' }, ` ≈ ${num(f.base, base)} ${base}`), h('small', { class: 'muted' }, `・${f.count} 筆`)))) : null,
     notes.length ? h('p', { class: 'hint', style: 'margin:0 0 10px' }, notes.join('；') + '。每筆交易的金額都依目前匯率換算。') : null,
     h('div', { class: 'head-btns tag-acts' },
       h('button', { class: 'btn', type: 'button', onclick: () => showTag(d.tag) }, '看這個標籤的全部交易'),

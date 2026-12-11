@@ -334,9 +334,20 @@ function ownerPublishSection() {
       : [h('span', { class: 'muted' }, '還沒檢查')];
     const last = r && PEND_TEXT[r.state] ? h('p', { class: 'muted', style: 'margin:4px 0' }, `上次：${r.when || ''}　${PEND_TEXT[r.state](r)[0]}`,
       (r.failures || []).length ? [' ', h('button', { class: 'btn sm', type: 'button', onclick: () => showFailures(r) }, `看是哪些（${r.failures.length}）`)] : null) : null;
+    // 1.81.3: 閒置時先測試 — what the background run found for the waiting version, and the switch
+    const pt = p.pretest || {};
+    const ptFor = p.state === 'waiting' && pt.version === p.version;
+    const pre = !(S.st.prefs && S.st.prefs.pretest_idle === false) && p.state === 'waiting' ? h('p', { class: 'pend-pre', style: 'margin:4px 0' },
+      pt.running ? '背景測試中：電腦閒置時正在跑完整測試（低優先、不開視窗），好了會通知你。'
+        : ptFor && pt.state === 'passed' ? [h('b', { class: 'pos' }, '✓ 背景測試已通過'), `（${pt.when}，${pt.summary || '全部通過'}）。按「查看並發佈」會直接發佈，不用再等測試。`]
+        : ptFor && pt.state === 'failed' ? [h('b', { class: 'neg' }, '背景測試沒有全部通過'), `（${pt.when}）`, (pt.failures || []).length ? [' ', h('button', { class: 'btn sm', type: 'button', onclick: () => showFailures(pt) }, `看是哪些（${pt.failures.length}）`)] : null]
+        : h('span', { class: 'muted' }, '電腦閒置 10 分鐘後（插著電源時）會自動在背景先跑完整測試，收更新時就不用再等。')) : null;
+    const preSwitch = h('label', { class: 'row-inline', style: 'margin-top:6px' }, h('input', { type: 'checkbox', name: 'pretest-idle', checked: !(S.st.prefs && S.st.prefs.pretest_idle === false),
+      onchange: async (e) => { try { await api('PUT', '/api/settings', { pretest_idle: e.target.checked }); S.st.prefs.pretest_idle = e.target.checked; paint(); } catch (err) { e.target.checked = !e.target.checked; fail(err); } } }),
+      ' 電腦閒置時先在背景跑完整測試');
     box.replaceChildren(
       h('p', { style: 'margin-top:0' }, h('b', null, `這台電腦的版本 ${S.st.version}`), h('br'), ...line),
-      last,
+      last, pre,
       h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin-top:8px' },
         h('button', { class: 'btn', type: 'button', onclick: async (e) => {
           e.target.disabled = true; e.target.textContent = '檢查中…';
@@ -344,7 +355,8 @@ function ownerPublishSection() {
           paint();
         } }, '檢查待發佈更新'),
         p.state === 'waiting' ? h('button', { class: 'btn primary', type: 'button', onclick: ownerPendingRun }, '查看並發佈') : null),
-      h('p', { class: 'hint' }, 'Claude 測試好的更新會放在 GitHub 的 pending。按「查看並發佈」會開一個黑色視窗：先在這台電腦跑完整測試，全部通過才簽章並推上網站，好了這裡會顯示結果。私鑰不會離開這台電腦。'));
+      preSwitch,
+      h('p', { class: 'hint' }, 'Claude 測試好的更新會放在 GitHub 的 pending。按「查看並發佈」會開一個黑色視窗：先在這台電腦跑完整測試（閒置時已經在背景測過、而且全部通過的話就不再跑），全部通過才簽章並推上網站，好了這裡會顯示結果。私鑰不會離開這台電腦。'));
   };
   ownerSectionPaint = paint;
   paint();

@@ -28,7 +28,10 @@ function periodFigures(g, base) {
 function dayHeadRow(g, key, base, cols, folded, onToggle) {
   const btn = h('button', { type: 'button', class: 'day-toggle', 'aria-expanded': String(!folded), title: folded ? '展開這一天' : '收起這一天',
     onclick: () => onToggle(key, btn.closest('tr')) }, h('span', { class: 'day-chev', 'aria-hidden': 'true' }, folded ? '▸' : '▾'), h('b', { class: 'day-name' }, periodLabel('day', key)));
-  return h('tr', { class: 'day-row' + (folded ? ' folded' : ''), 'data-day': key }, h('td', { colspan: cols }, h('div', { class: 'day-head' }, btn, g ? periodFigures(g, base) : null)));
+  // 1.81.2 (asked: 點整列都可以展開或收起，不用一定要點文字): a tap anywhere on the day's row folds it, not only on the date
+  return h('tr', { class: 'day-row' + (folded ? ' folded' : ''), 'data-day': key,
+    onclick: (e) => { if (e.target.closest('button, a, input, select, label') && !btn.contains(e.target)) return; if (!btn.contains(e.target)) btn.click(); } },
+    h('td', { colspan: cols }, h('div', { class: 'day-head' }, btn, g ? periodFigures(g, base) : null)));
 }
 
 // fold / unfold one day without redrawing the table

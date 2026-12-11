@@ -122,7 +122,24 @@ async function viewExchange(view) {
   const toIn = h('input', { class: 'ex-amt', name: 'to_amount', inputmode: 'decimal', autocomplete: 'off', placeholder: '0', value: ex.toAmount, 'aria-label': `買入 ${toCcy} 金額`,
     oninput: (e) => { ex.toAmount = e.target.value; ex.toEdited = e.target.value.trim() !== ''; sync(true); } });
   const rateIn = h('input', { class: 'ex-rate', name: 'rate', inputmode: 'decimal', autocomplete: 'off', placeholder: '輸入銀行 App 上的匯率', value: ex.rate, 'aria-label': '匯率',
-    oninput: (e) => { ex.rate = e.target.value; ex.rateTouched = true; sync(); } });
+    oninput: (e) => { ex.rate = e.target.value; ex.rateTouched = true; sync(); paintCostCmp(); } });
+  // 1.81.1: this rate against what the foreign money held cost on average (filled once /api/fx/cost answers)
+  let costData = null;
+  const costCmp = h('div', { class: 'ex-costcmp hint', 'aria-live': 'polite' });
+  const paintCostCmp = () => {
+    const r = parseNum(ex.rate), c = costData;
+    if (!c || c.avg == null || !(r > 0)) { costCmp.replaceChildren(); return; }
+    const d = r - c.avg, same = Math.abs(d) < 1e-9;
+    if (same) { costCmp.replaceChildren(`和你的平均成本 ${fmtRate(c.avg)} 一樣`); return; }
+    if (buying) {
+      costCmp.replaceChildren(`比你的平均成本 ${fmtRate(c.avg)} `, h('b', { class: d < 0 ? 'tw-up' : 'tw-down' }, `${d < 0 ? '便宜' : '貴'} ${fmtRate(Math.abs(d))}`),
+        d < 0 ? '，買進後平均成本會降低' : '，買進後平均成本會變高');
+    } else {
+      const amt = parseNum(ex.amount), gain = amt > 0 ? amt * d : null;
+      costCmp.replaceChildren(`比你的平均成本 ${fmtRate(c.avg)} `, h('b', { class: d > 0 ? 'tw-up' : 'tw-down' }, `${d > 0 ? '高' : '低'} ${fmtRate(Math.abs(d))}`),
+        gain != null ? `，這次賣出大約${gain >= 0 ? '賺' : '賠'} ${num(Math.abs(gain), base)} ${base}` : '，填金額可以看這次大約賺賠多少');
+    }
+  };
   const info = h('div', { class: 'ex-info', 'aria-live': 'polite' });
   const ask = h('div', { class: 'ex-ask', role: 'status', 'aria-live': 'polite' });
   const paintAsk = () => {
@@ -214,6 +231,7 @@ async function viewExchange(view) {
     h('div', { class: 'ex-pair' }, boxFrom, swap, boxTo),
     ask,
     h('label', { class: 'field' }, h('span', null, `匯率（1 ${ex.ccy} = ? ${base}）`), rateIn),
+    costCmp,
     h('div', { class: 'hint' }, quoteNote, ex.rateTouched && q ? h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { ex.rate = q.text; ex.rateTouched = false; ex.toEdited = false; ex.toAmount = ''; renderRoute(); } }, '還原成記錄的匯率') : null),
     effLine, info,
     h('div', { class: 'grid2' },
@@ -334,6 +352,7 @@ async function viewExchange(view) {
   const costBox = h('section', { class: 'section ex-cost', hidden: true });
   api('GET', '/api/fx/cost?currency=' + encodeURIComponent(ex.ccy)).then((c) => {
     if (!c || !c.held || c.avg == null) return;
+    costData = c; paintCostCmp();
     const tone = c.unrealized == null ? '' : c.unrealized > 0 ? 'tw-up' : c.unrealized < 0 ? 'tw-down' : '';
     costBox.hidden = false;
     costBox.replaceChildren(h('div', { class: 'section-head' }, h('h2', null, `你的 ${c.currency}：平均成本`)),
@@ -346,11 +365,37 @@ async function viewExchange(view) {
   const intro = pageIntro(`選銀行、方向和金額，匯率會帶入你最近記錄的牌告匯率；跟銀行 App 不一樣就直接改。換匯會記成「${base} 帳戶 ⇄ 外幣帳戶」的一筆轉帳。`);
   view.append(
     h('div', { class: 'page-head' }, h('div', null, h('h1', null, '換匯', eyeButton('exchange'), intro.btn), intro.p)),
-    h('div', { class: 'ex-grid' }, h('div', null, form), h('div', null, costBox, cmpBox, boardBox, trendBox)),
+    h('div', { class: 'ex-grid' }, h('div', null, form), h('div', null, costBox, fxAlertBox(ex.ccy, base), cmpBox, boardBox, trendBox)),
     recentBox);
   exPaint();
   paintAsk();
   sync();
   drawTrend().catch(fail);
   exWatch();
+}
+
+// 1.81.1 到價提醒: "USD 低於 31.5 時提醒我". Checked whenever the banks' rates are read (twice a day, and 立即從官網更新); a hit shows on the
+// overview of every device and, on the computer, as a Windows notification. Kept with the book (changeable on the phone's copy too).
+function fxAlertBox(ccy, base) {
+  const all = () => (S.st.prefs.fx_alerts || []);
+  const box = h('section', { class: 'section ex-alerts' });
+  const save = async (next) => { try { const old = S.st.prefs.fx_alerts; S.st.prefs.fx_alerts = next; await api('PUT', '/api/settings', { fx_alerts: next.map(({ ccy: c, dir, rate }) => ({ ccy: c, dir, rate })) }); paint(); if (old && old.length > next.length) toast('已刪除到價提醒'); } catch (e) { fail(e); } };
+  const dirSel = h('select', { name: 'fx-alert-dir', 'aria-label': '低於或高於' }, h('option', { value: 'below' }, '低於（想買）'), h('option', { value: 'above' }, '高於（想賣）'));
+  const rateIn = h('input', { name: 'fx-alert-rate', inputmode: 'decimal', autocomplete: 'off', placeholder: '例如 31.5', 'aria-label': '提醒的匯率' });
+  const paint = () => {
+    const mine = all().filter((a) => a.ccy === ccy);
+    box.replaceChildren(h('div', { class: 'section-head' }, h('h2', null, `到價提醒（${ccy}）`)),
+      mine.length ? h('ul', { class: 'ex-alert-list' }, mine.map((a) => h('li', null, h('span', null, `${ccy} ${a.dir === 'below' ? '賣出價低於' : '買入價高於'} `, h('b', { class: 'num' }, fmtRate(a.rate))),
+        h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': `刪除提醒 ${ccy} ${a.dir === 'below' ? '低於' : '高於'} ${a.rate}`, onclick: () => save(all().filter((x) => x !== a)) }, '刪除')))) : '',
+      h('form', { class: 'ex-alert-add', onsubmit: (e) => { e.preventDefault(); const r = parseNum(rateIn.value); if (!(r > 0)) { toast('請填匯率，例如 31.5', true); return; }
+        save([...all(), { ccy, dir: dirSel.value, rate: r }]).then(() => { rateIn.value = ''; }); } },
+        h('span', null, `${ccy} 的牌告`), dirSel, rateIn, h('span', null, base), h('button', { class: 'btn sm primary', type: 'submit' }, '新增提醒')),
+      h('label', { class: 'row-inline ex-alert-hourly' }, h('input', { type: 'checkbox', name: 'fx-alert-hourly', checked: !!S.st.prefs.fx_alert_hourly, onchange: async (e) => {      // 1.81.2
+        const on = e.target.checked; S.st.prefs.fx_alert_hourly = on;
+        try { await api('PUT', '/api/settings', { fx_alert_hourly: on }); toast(on ? '電腦開著時，每小時檢查一次有設提醒的幣別' : '改回每天檢查兩次'); } catch (err) { e.target.checked = !on; S.st.prefs.fx_alert_hourly = !on; fail(err); } } }),
+        h('span', null, h('b', null, '每小時檢查'), '（電腦開著、有網路時，每小時另外讀一次有設提醒的幣別）')),
+      h('p', { class: 'hint', style: 'margin:0' }, '每天自動更新匯率（上午、下午各一次）、打開「每小時檢查」時每小時，以及按「立即從官網更新」時檢查；到價時總覽會顯示，電腦開著時右下角也會跳通知。每個提醒一天最多提醒一次。「低於」看銀行的賣出價（你買外幣的價），「高於」看買入價（你賣外幣的價）。'));
+  };
+  paint();
+  return box;
 }

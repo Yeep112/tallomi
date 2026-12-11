@@ -98,6 +98,12 @@ function skinAvBad(id, why) {
   setTimeout(() => { if (typeof skinApply === 'function') skinApply(); }, 0);
 }
 window.addEventListener('online', () => { if (SKIN_IMGBAD.size) { SKIN_IMGBAD.clear(); if (typeof skinApply === 'function') skinApply(); } });
+// 1.81.2: the 用戶版's first opening — pictures asked for before its service worker took over could not come; asked once more now
+window.addEventListener('pw-pics-ready', () => {
+  SKIN_IMGBAD.clear();
+  document.querySelectorAll('img.skin-broken').forEach((im) => { const s = im.getAttribute('src'); if (s) { im.removeAttribute('src'); im.setAttribute('src', s); } });
+  if (typeof skinApply === 'function') skinApply();
+});
 let SKIN_VQ = Promise.resolve();
 const skinSettle = (quiet = true) => new Promise((ok) => {      // (1.79.6: a video for the page on screen does not wait for quiet; only the opening)
   const go = async () => { if (quiet && typeof lsWaitQuiet === 'function') await lsWaitQuiet(4000); setTimeout(ok, quiet ? 120 : 0); };
@@ -490,6 +496,23 @@ function skinViewer(id, { avatar = false } = {}) {
   return dlg;
 }
 
+// 1.81.2 (asked: an iPhone 15 Plus on iOS 27 shows no avatar): one line in 設定 → 角色圖片 saying what this device does with the avatar and
+// why there is none — so a screenshot of it tells the reason, also on a phone whose diagnostics never reach the computer (the 用戶版)
+let SKIN_AV_STATUS = '';
+function skinAvStatusPaint(sk, mode) {
+  const all = (skinNow() || {}).images || [];
+  const bad = [...SKIN_IMGBAD].map(([id, why]) => `「${(all.find((x) => x.id === id) || {}).name || id}」${why}`);
+  let t;
+  if (!all.length) t = (typeof S !== 'undefined' && S.st && (S.st.phone || window.PW_PHONE)) ? '沒有頭像：這支手機的帳本裡還沒有角色圖片（用戶版是自己的帳本，電腦上傳的照片不會自動過來，要在這支手機上傳）' : '沒有頭像：還沒有上傳角色圖片';
+  else if (!sk || !sk.images || !sk.images.length) t = skinAway() ? '沒有頭像：電腦沒開，這支手機上沒有存好的照片（連上電腦一次就會存）' : '沒有頭像：這台裝置讀不到任何一張照片';
+  else if (SKIN_AVATAR && SKIN_AVATAR.id) t = `顯示中：標題旁是「${(all.find((x) => x.id === SKIN_AVATAR.id) || {}).name || '照片'}」`;
+  else if (mode === 'none') t = '沒有頭像：這一頁設定為不顯示圖片';
+  else t = `目前用「${{ corner: '角落立牌', background: '整頁背景', banner: '標題區背景', side: '選單下方', avatar: '標題旁頭像（這一頁沒有可用的照片）' }[mode] || mode}」，標題旁沒有頭像（要頭像可以把「手機上」選成「標題旁頭像」，或勾「背景之外，標題旁也放頭像」）`;
+  if (bad.length) t += `；讀不到：${bad.join('、')}`;
+  SKIN_AV_STATUS = t;
+  const el = document.getElementById('skin-av-status');
+  if (el && el.textContent !== t) el.textContent = t;
+}
 function skinNow() { return (typeof S !== 'undefined' && S.st && S.st.prefs && S.st.prefs.skin) || null; }
 // 1.78.6: ?v=2 — 1.78.4–1.78.5 could leave an empty picture in the phone browser's own cache for a year (the working copy has the names
 // only and answered with an empty picture); the new address is asked for afresh. The picture behind it never changes (its name is its hash).
@@ -773,6 +796,7 @@ function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? 
   SKIN_AVATAR = mode === 'avatar' ? { id: anyId, flip: !!sk.flip, y: pos[1], size: sk.avatar_size, pos: sk.avatar_pos }
     : both ? { id: skinAvatarFor(sk, route, id), flip: false, y: 30, size: sk.avatar_size, second: true, pos: sk.avatar_pos } : null;
   skinAvatar();
+  skinAvStatusPaint(sk, mode, root.dataset.art);
   // 1.78.1 標題區背景: the picture behind the top of the page, fading out downwards; it scrolls away with the page and takes no room
   let ban = document.querySelector('.main > .skin-banner');
   const main = document.querySelector('.main');
@@ -2226,7 +2250,14 @@ function skinSettings({ chooseColor } = {}) {
   const presetRow = chooseColor ? h('div', { class: 'swatches', role: 'group', 'aria-label': '動漫風配色' },
     SKIN_PRESETS.map(([hex, name]) => h('button', { type: 'button', class: 'swatch', title: `${name}　${hex}`, onclick: () => chooseColor(hex) }, h('i', { style: `background:${hex}` }), name))) : null;
 
-  box.append(...[
+  // 1.80.9: the long list in four parts that fold (風格與配色・圖片庫 open; 位置與大小・每一頁用哪張 folded until opened); this device remembers
+  const part = (key, title, open, ...kids) => {
+    const d = h('details', { class: 'skin-part', 'data-part': key, open: skinPartOpen(key, open) }, h('summary', null, h('span', null, title), h('span', { class: 'set-chev', 'aria-hidden': 'true' }, '›')),
+      h('div', { class: 'skin-part-body' }, ...kids.filter((x) => x != null && x !== '')));
+    d.addEventListener('toggle', () => skinPartKeep(key, d.open));
+    return d;
+  };
+  const styleKids = [
     h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '風格'),
       seg('風格', [['classic', '經典'], ['anime', '動漫風 ✿']], 'style'),
       h('span', { class: 'hint' }, '動漫風：圓體字、粉彩圓角卡片、標題螢光筆、櫻花飄落。顏色一樣用上面的介面顏色，也可以點下面的配色。')),
@@ -2239,10 +2270,14 @@ function skinSettings({ chooseColor } = {}) {
     } }), h('span', null, '省電：這台裝置不播頭像影片和櫻花，只用靜止畫面（手機開「低耗電模式」時也會自動這樣）')),
     skinPhone() ? skinKeptRow() : '',                                 // (1.80.4: '' — box.append shows null as the word "null")
     check('經典風也用卡片：每一區放在淡色卡片上，照片當背景時字更清楚（只在經典風）', 'classic_cards'),
-    readRow(),
-    h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '角色圖片'), count, poolBar, galBar.el, gallery, file,
+    readRow()];
+  box.append(
+    part('style', '風格與配色', true, ...styleKids),
+    part('gallery', '角色圖片', true,
+    h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '角色圖片'), h('p', { class: 'hint skin-av-status', id: 'skin-av-status', role: 'status' }, SKIN_AV_STATUS || '頭像狀態：檢查中…'), count, poolBar, galBar.el, gallery, file,
       h('span', { class: 'hint' }, '可以放動漫角色、偶像照片等自己的圖片。去背的 PNG 最適合「角落立牌」；風景或寬圖適合「整頁背景」。圖片存在帳本裡；備份時每張圖只在備份資料夾的 skin 裡存一次（備份檔不會變大），「下載備份檔」則把圖片包在檔案裡，適合換電腦。點一下照片進到編輯畫面：可以裁切、旋轉、去背、調色、加貼紙描邊，也在那裡「★ 設為預設」、「🎨 配色」（把介面顏色換成那張圖的主色）或刪除。剛上傳的照片排在最前面、標「新」；上傳前會先比對，已經有的照片不會重複上傳。'),
-      h('p', { class: 'hint skin-disclaimer', id: 'skin-disclaimer' }, SKIN_DISCLAIMER)),
+      h('p', { class: 'hint skin-disclaimer', id: 'skin-disclaimer' }, SKIN_DISCLAIMER))),
+    part('place', '位置、大小與換圖', false,
     h('div', { class: 'skin-grid' },
       h('div', { class: 'field' }, h('span', null, '位置'), seg('圖片位置', SKIN_PLACES, 'place')),
       h('div', { class: 'field' }, h('span', null, '手機上'), seg('手機上的圖片', SKIN_PHONE, 'phone'),
@@ -2267,10 +2302,18 @@ function skinSettings({ chooseColor } = {}) {
       range('背景左右位置', 'x', 0, 100, '%'), range('背景上下位置', 'y', 0, 100, '%'),
       h('div', { class: 'field' }, h('button', { type: 'button', class: 'btn sm', id: 'skin-bg-drag', onclick: () => skinBgDrag(skinImageFor(skinNow(), currentRoute())) }, '↕ 在頁面上拖曳背景'),
         h('span', { class: 'hint' }, '用手指把目前這張背景照片拖到想要的位置（例如臉不要被頭像或標題擋住）。每張照片記住自己的位置；上面兩個滑桿是沒調過的照片用的。')),
-      check('左右翻轉', 'flip')),
+      check('左右翻轉', 'flip'))),
+    part('pages', '每一頁用哪張', false,
     h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '每一頁用哪張'), pages,
-      h('span', { class: 'hint' }, '每一頁可以指定自己的圖片，或不顯示；沒指定的照「換圖」的設定。'))].filter((x) => x != null));
+      h('span', { class: 'hint' }, '每一頁可以指定自己的圖片，或不顯示；沒指定的照「換圖」的設定。'))));
   return box;
+}
+const SKIN_PARTS_KEY = 'pw_skin_parts';
+function skinPartOpen(key, dflt) {
+  try { const v = JSON.parse(localStorage.getItem(SKIN_PARTS_KEY) || '{}'); return typeof v[key] === 'boolean' ? v[key] : dflt; } catch { return dflt; }
+}
+function skinPartKeep(key, open) {
+  try { const v = JSON.parse(localStorage.getItem(SKIN_PARTS_KEY) || '{}'); v[key] = open; localStorage.setItem(SKIN_PARTS_KEY, JSON.stringify(v)); } catch { /* not kept */ }
 }
 
 window.addEventListener('hashchange', () => skinApply());
