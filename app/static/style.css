@@ -2208,7 +2208,7 @@ html.is-scrolling #skin-petals :is(i, b) { animation-play-state: paused; }
 /* ---------- 1.80.9 設定 → 角色圖片 in parts that fold ---------- */
 .skin-part { border-top: 1px solid var(--line-2); }
 .skin-part:first-of-type { border-top: 0; }
-.skin-part > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-weight: 600; color: var(--ink); }
+.skin-part > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; font-weight: 600; color: var(--ink); }
 .skin-part > summary::-webkit-details-marker { display: none; }
 .skin-part > summary .set-chev { transition: transform .15s; color: var(--ink-3); }
 .skin-part[open] > summary .set-chev { transform: rotate(90deg); }
@@ -2270,7 +2270,7 @@ html.is-scrolling #skin-petals :is(i, b) { animation-play-state: paused; }
 .ex-alert-add input { width: 7.5em; }
 .ex-costcmp { margin: -4px 0 6px; min-height: 1.4em; }
 /* 1.81.1 投資：手機上每檔一行，按「詳細」才展開 */
-.inv-oneline { display: none; }
+.inv-oneline { display: none; cursor: pointer; }
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   .ledger.stack tr.inv-pos .inv-oneline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px; font-size: 15px; }
   .ledger.stack tr.inv-pos .inv-oneline .inv-more { margin-left: auto; }
@@ -2585,6 +2585,7 @@ table.ledger.tx.hold-sel.selecting .tx-row.picked { background: color-mix(in srg
   .tpl-fold-btn .set-chev { display: inline-block; transition: transform .15s; transform: rotate(90deg); }
   .tpl-bar.folded .tpl-fold-btn .set-chev { transform: none; }
   .tpl-bar.folded > :is(.tpl-chips, .tpl-more) { display: none; }
+  .tpl-bar.folded .tpl-fold-btn { flex: 1 1 100%; justify-content: space-between; min-height: 44px; }      /* 1.81.7: the whole folded line is the button */
   .tpl-bar { align-items: center; }
 }
 /* 1.81.5 磚塊: a category tile with nothing this month is smaller and paler (and turns solid when it is used); an account's currency sits under the amount */

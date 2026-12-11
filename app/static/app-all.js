@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1702],["app-extras.js",1926],["app-tags.js",2443],["app-compare.js",2595],["app-periods.js",2871],["app-list.js",2941],["app-advance.js",3157],["app-tiles.js",3591],["app-calendar.js",3951],["app-events.js",4184],["app-exchange.js",4548],["app-market.js",4952],["app-invest.js",5155],["app-dividend.js",6035],["app-goals.js",6180],["app-phone.js",6375],["app-onphone.js",6454],["app-import.js",6645],["app-onboard.js",6797],["app-lock.js",6902],["app-mode.js",7024],["app-update.js",7314],["app-offline.js",7681],["app-local.js",7945],["app-recurring.js",8642],["app-rules.js",9117],["app-palette.js",9187],["app-skin.js",9318],["app-listkeys.js",11988],["app-balance.js",12088],["app-bills.js",12209],["app-networth.js",12366],["app-home.js",12505],["app-quick.js",12591],["app-guide.js",12915],["app-ai.js",13219],["app.js",13485]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1702],["app-extras.js",1926],["app-tags.js",2443],["app-compare.js",2595],["app-periods.js",2871],["app-list.js",2941],["app-advance.js",3157],["app-tiles.js",3591],["app-calendar.js",3951],["app-events.js",4184],["app-exchange.js",4548],["app-market.js",4952],["app-invest.js",5155],["app-dividend.js",6035],["app-goals.js",6180],["app-phone.js",6375],["app-onphone.js",6454],["app-import.js",6645],["app-onboard.js",6797],["app-lock.js",6902],["app-mode.js",7024],["app-update.js",7315],["app-offline.js",7683],["app-local.js",7947],["app-recurring.js",8644],["app-rules.js",9138],["app-palette.js",9208],["app-skin.js",9339],["app-listkeys.js",12009],["app-balance.js",12109],["app-bills.js",12230],["app-networth.js",12387],["app-home.js",12526],["app-quick.js",12612],["app-guide.js",12936],["app-ai.js",13240],["app.js",13506]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -5361,7 +5361,7 @@ async function viewInvest(view) {
       const wide = !!(inv.wide || (inv.wide = invWideRead()))[p.account_id];
       const tr = h('tr', { class: (p.shares > 0 ? '' : 'archived') + ' tap2' + (p.shares > 0 ? ' inv-pos' : '') + (wide ? ' inv-wide' : ''), title: '點一下買進或賣出；點兩下看走勢；手機向右滑買進、向左滑賣出', ...rowTapDouble(() => pick('buy', p), () => trend(p)) },
         h('td', { class: 'name' }, h('div', null, p.name || p.symbol), h('div', { class: 'hint' }, `${p.symbol}　帳戶 ${p.account}${p.currency !== p.quote_currency ? `（${p.currency}，股價 ${p.quote_currency}）` : ''}`),
-          p.shares > 0 ? h('div', { class: 'inv-oneline' }, h('span', { class: 'num' }, p.value == null ? '—' : `${num(p.value, p.currency)} ${p.currency}`),
+          p.shares > 0 ? h('div', { class: 'inv-oneline', onclick: (e) => { if (e.target.closest('.inv-more')) return; e.stopPropagation(); inv.wide[p.account_id] = !wide; invWideKeep(inv.wide); paintTop(); } }, h('span', { class: 'num' }, p.value == null ? '—' : `${num(p.value, p.currency)} ${p.currency}`),
             p.ret != null ? h('span', { class: 'num tw' + twTone(p.pnl) }, invPct(p.ret)) : null,
             h('button', { class: 'btn sm ghost inv-more', type: 'button', 'aria-expanded': String(wide), onclick: (e) => { e.stopPropagation(); inv.wide[p.account_id] = !wide; invWideKeep(inv.wide); paintTop(); } }, wide ? '收起 ▴' : '詳細 ▾')) : null),
         h('td', { class: 'r' }, invCount(p.shares), p.shares >= 1000 && p.market === 'TW' ? h('div', { class: 'hint' }, isHidden() ? '' : `${+(p.shares / 1000).toFixed(3)} 張`) : null),
@@ -7198,6 +7198,7 @@ const PROG_RESULT = {
   tests_failed: (r) => ['bad', `✗ ${r.version} 測試沒通過，沒有發佈`, `${(r.failures || []).length ? `${r.failures.length} 個測試沒過` : '有測試沒過'}${r.summary ? `（${r.summary}）` : ''}；把測試報告傳給 Claude`],
   publish_failed: (r) => ['bad', `✗ ${r.version} 發佈沒有成功`, `測試都通過了${r.summary ? `（${r.summary}）` : ''}，是推上網站時出了問題`],
   conflict: (r) => ['bad', `✗ ${r.version} 沒有套用`, `有檔案跟 Claude 拿到的不一樣：${r.detail || ''}`],
+  version_taken: (r) => ['bad', `✗ ${r.version} 沒有套用`, `${r.detail || 'GitHub 上已經有這個版本'}，版本號要調高`],
   wrong_base: (r) => ['bad', `✗ ${r.version} 沒有套用`, r.detail || '版本對不上'],
   no_ci: (r) => ['bad', `✗ ${r.version} 沒有套用`, r.detail || '沒有雲端測試通過的紀錄'],
   no_pytest: (r) => ['bad', `✗ ${r.version} 沒有發佈`, `沒辦法先測試：${r.detail || '這台電腦沒有 pytest'}`],
@@ -7468,6 +7469,7 @@ const PEND_TEXT = {
     : '網站沒有變。把測試報告傳給 Claude，它修好後會再放上來。', 'bad'],
   publish_failed: (r) => [`Tallomi ${r.version} 發佈沒有成功`, '測試都通過了，是推上網站時出了問題，網站沒有變。把記錄傳給 Claude。', 'bad'],
   conflict: (r) => [`Tallomi ${r.version} 先停下來了`, `這些檔案跟 Claude 拿到的不一樣，為了不蓋掉你的修改沒有套用：${r.detail || ''}。把它們傳給 Claude。`, 'bad'],
+  version_taken: (r) => [`Tallomi ${r.version} 沒有套用`, `${r.detail || 'GitHub 上已經有這個版本'}，版本號要調高。跟 Claude 說一聲就好。`, 'bad'],
   wrong_base: (r) => [`Tallomi ${r.version} 沒有套用`, `${r.detail || '版本對不上'}。跟 Claude 說一聲就好。`, 'bad'],
   no_ci: (r) => [`Tallomi ${r.version} 沒有套用`, `${r.detail || '沒有 CI 通過的紀錄'}。跟 Claude 說一聲就好。`, 'bad'],
   no_pytest: (r) => [`Tallomi ${r.version} 沒有發佈`, `沒辦法先測試：${r.detail || '這台電腦沒有 pytest'}`, 'bad'],
@@ -8832,7 +8834,8 @@ function csvColumns(table, around) {
     const amount = find(r, [/[臺台]幣金額|新台幣|NTD/i, /金額|Amount/i], /外幣|原幣|Foreign/i);
     const debit = find(r, [/支出|提款|借方|Debit/i]), credit = find(r, [/存入|存款|貸方|退款|Credit/i]);
     const text = find(r, [/摘要|說明|商店|特店|店名|消費明細|交易明細|備註|Description|Memo|Merchant/i]);
-    if (date >= 0 && (amount >= 0 || debit >= 0 || credit >= 0)) return { header: i, date, amount, debit, credit, text };
+    const fx = find(r, [/外幣金額|原幣金額|消費金額.*外幣|Foreign.*Amount|Original.*Amount/i]), fxc = find(r, [/外幣幣別|消費幣別|原幣幣別|^幣別$|Currency/i]);       // 1.81.7: the foreign amount and its currency
+    if (date >= 0 && (amount >= 0 || debit >= 0 || credit >= 0)) return { header: i, date, amount, debit, credit, text, fx, fxc };
   }
   const sample = table.slice(0, 40), width = Math.max(...sample.map((r) => r.length), 0), score = [];
   for (let c = 0; c < width; c += 1) {
@@ -8844,7 +8847,7 @@ function csvColumns(table, around) {
   const nums = score.filter((x) => x.c !== dateC.c && x.nums >= Math.max(2, dateC.dates * 0.6)).sort((a, b) => b.c - a.c);
   if (!nums.length) return null;
   const textC = score.filter((x) => x.c !== dateC.c && x.c !== nums[0].c).sort((a, b) => b.len - a.len)[0];
-  return { header: -1, date: dateC.c, amount: nums[0].c, debit: -1, credit: -1, text: textC ? textC.c : -1 };
+  return { header: -1, date: dateC.c, amount: nums[0].c, debit: -1, credit: -1, text: textC ? textC.c : -1, fx: -1, fxc: -1 };
 }
 // -> { rows: [{ date, amount, text }], bad } or null when the file has no date and amount columns
 function reconCsvRows(text, around) {
@@ -8859,18 +8862,36 @@ function reconCsvRows(text, around) {
       amt = d == null && c == null ? null : (d || 0) - (c || 0);
     }
     if (!date || amt == null || amt === 0) { if (r.some((v) => v) && date) bad += 1; return; }
-    rows.push({ date, amount: Math.round(amt * 1e6) / 1e6, text: col.text >= 0 ? (r[col.text] || '') : '' });
+    const fa = col.fx >= 0 ? csvAmount(r[col.fx]) : null, fc = col.fxc >= 0 ? String(r[col.fxc] || '').trim().toUpperCase() : '';
+    const row = { date, amount: Math.round(amt * 1e6) / 1e6, text: col.text >= 0 ? (r[col.text] || '') : '' };
+    if (fa != null && fa !== 0 && fc && fc !== 'TWD' && fc !== 'NTD') row.fx = `${fc} ${Math.abs(fa)}`;           // a purchase in another currency: kept to show and to put in the note
+    rows.push(row);
   });
   return { rows, bad };
 }
-// The statement's lines against the card's entries: the same amount, the nearest day (at most 7 days apart), each used once.
+// 1.81.7: how alike a statement line's shop name and an entry's note / category are (0 … 1): one inside the other counts 1, otherwise the share of two-letter pieces
+function reconSim(a, b) {
+  const norm = (x) => String(x || '').toLowerCase().replace(/[\s,.\-_()（）【】\[\]*\/\\:：、。]/g, '');
+  const A = norm(a), B = norm(b);
+  if (!A || !B) return 0;
+  if (A.includes(B) || B.includes(A)) return 1;
+  const bi = (x) => { const o = new Set(); for (let i = 0; i + 1 < x.length; i += 1) o.add(x.slice(i, i + 2)); return o; };
+  const x = bi(A), y = bi(B);
+  if (!x.size || !y.size) return 0;
+  let n = 0; x.forEach((g) => { if (y.has(g)) n += 1; });
+  return n / (x.size + y.size - n);
+}
+// The statement's lines against the card's entries: the same amount, the nearest day (at most 7 days apart; a shop name that fits counts for up to two days), each used once.
 // -> { pairs: [[row, entry]], rowsLeft: [rows the book lacks], entriesLeft: [entries the statement lacks], outside: [rows of other statements] }
 function reconMatch(rows, entries, start, end) {
   const day = (iso) => Math.round(Date.parse(iso.slice(0, 10) + 'T00:00:00Z') / 864e5);
   const lo = day(start) - 7, hi = day(end) + 7;
   const inside = rows.filter((r) => day(r.date) >= lo && day(r.date) <= hi), outside = rows.filter((r) => !(day(r.date) >= lo && day(r.date) <= hi));
   const cand = [];
-  inside.forEach((r, i) => entries.forEach((e, j) => { const dd = Math.abs(day(r.date) - day(e.time)); if (dd <= 7 && Math.abs(r.amount - e.amount) < 0.005) cand.push([dd, i, j]); }));
+  inside.forEach((r, i) => entries.forEach((e, j) => {
+    const dd = Math.abs(day(r.date) - day(e.time));
+    if (dd <= 7 && Math.abs(r.amount - e.amount) < 0.005) cand.push([dd - 2 * Math.max(reconSim(r.text, e.note), reconSim(r.text, e.category) * 0.5), i, j]);
+  }));
   cand.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
   const usedR = new Set(), usedE = new Set(), pairs = [];
   cand.forEach(([, i, j]) => { if (usedR.has(i) || usedE.has(j)) return; usedR.add(i); usedE.add(j); pairs.push([inside[i], entries[j]]); });
@@ -8954,7 +8975,7 @@ async function openCardRecon(a, key) {
   const paintCsv = () => {
     if (!csv) { csvBox.replaceChildren(); return; }
     const ccy = st.currency, left = csv.rowsLeft, miss = (r) => h('div', { class: 'recon-row miss' },
-      h('span', { class: 'recon-day num' }, reconMd(r.date)), h('span', { class: 'recon-what' }, r.text || (r.amount < 0 ? '退款' : '支出')),
+      h('span', { class: 'recon-day num' }, reconMd(r.date)), h('span', { class: 'recon-what' }, r.text || (r.amount < 0 ? '退款' : '支出'), r.fx ? h('small', { class: 'muted' }, `　${r.fx}`) : null),
       h('b', { class: 'recon-amt num' + (r.amount < 0 ? ' pos' : '') }, num(r.amount, ccy)),
       h('button', { class: 'btn sm', type: 'button', name: 'recon-miss-add', onclick: () => addMissing(r) }, '補記'));
     csvBox.replaceChildren(
@@ -9015,7 +9036,7 @@ async function openCardRecon(a, key) {
     try { await save(); } catch (e) { fail(e); return; }
     const k = st.statement_key;
     dlg.close();
-    openQuickAdd({ type: r.amount < 0 ? 'income' : 'expense', date: r.date, seed: { type: r.amount < 0 ? 'income' : 'expense', account_id: a.id, amount: String(Math.abs(r.amount)), note: r.text || '' },
+    openQuickAdd({ type: r.amount < 0 ? 'income' : 'expense', date: r.date, seed: { type: r.amount < 0 ? 'income' : 'expense', account_id: a.id, amount: String(Math.abs(r.amount)), note: [r.text || '', r.fx ? `（${r.fx}）` : ''].join('') },
       title: `${a.name}：補記帳單上的一筆`, onSaved: async () => { await refresh(); openCardRecon(a, k); } });
   };
   cycleSel.addEventListener('change', async () => { const k = cycleSel.value; try { await save(); await load(k); } catch (e) { fail(e); } });
@@ -13710,6 +13731,16 @@ async function apiNetGo(method, path, body, isForm, again) {
 let pwLeaving = false;
 for (const ev of ['beforeunload', 'pagehide']) window.addEventListener(ev, () => { pwLeaving = true; });
 window.addEventListener('pageshow', () => { pwLeaving = false; });           // (back from the cache: the page is in use again)
+
+// 1.81.7 (asked: 所有收起／展開都要整條都能點): a tap on the padding around a fold's heading (above it, or beside the text) opens or closes the fold too;
+// the heading itself is already a whole-row tap (<summary>). Only the heading's height counts — a tap in the opened body or below it does nothing.
+document.addEventListener('click', (e) => {
+  const d = e.target;
+  if (!d || d.tagName !== 'DETAILS') return;
+  const s = d.querySelector(':scope > summary');
+  if (!s || e.clientY > s.getBoundingClientRect().bottom) return;
+  e.preventDefault(); d.open = !d.open;
+});
 
 function toast(msg, err, action) {
   const t = h('div', { class: 'toast' + (err ? ' err' : '') + (action ? ' has-act' : '') }, h('span', { class: 'toast-msg' }, msg));
