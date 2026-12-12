@@ -659,3 +659,9 @@ html.skin-dragging .app { pointer-events: none; }
    not text to select, and no picture menu comes up on them */
 .page-head, .page-head h1, .skin-avatar, .skv-dlg .skv-stage, .skin-pick, .skin-thumb { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .page-head input, .page-head textarea, .page-head select { -webkit-user-select: auto; user-select: auto; }   /* (a box in the title row still types) */
+/* 1.81.10: a thumbnail that would not load (tried again by itself when it is in sight) */
+/* 1.81.11: a small copy that could not be read (3 tries): the tile says so and waits for 重試 (no more reads by itself) */
+.skin-thumb button.pick:has(img.thumb-bad)::after, .skin-pick:has(img.thumb-bad)::before { content: "沒讀到"; position: absolute; left: 0; right: 0; top: 38%; text-align: center; font-size: 12px; color: var(--ink-2); pointer-events: none; }
+.skin-thumb img.thumb-bad, .skin-pick img.thumb-bad { opacity: .45; }
+.skin-thumb-bad { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.skin-thumb-bad[hidden] { display: none; }

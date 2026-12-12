@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1702],["app-extras.js",1926],["app-tags.js",2443],["app-compare.js",2595],["app-periods.js",2871],["app-list.js",2941],["app-advance.js",3157],["app-tiles.js",3591],["app-calendar.js",3951],["app-events.js",4184],["app-exchange.js",4548],["app-market.js",4952],["app-invest.js",5155],["app-dividend.js",6074],["app-goals.js",6219],["app-phone.js",6414],["app-onphone.js",6493],["app-import.js",6684],["app-onboard.js",6836],["app-lock.js",6941],["app-mode.js",7063],["app-update.js",7354],["app-offline.js",7722],["app-local.js",7986],["app-recurring.js",8683],["app-rules.js",9177],["app-palette.js",9247],["app-skin.js",9378],["app-listkeys.js",12179],["app-balance.js",12279],["app-bills.js",12400],["app-networth.js",12557],["app-home.js",12696],["app-quick.js",12782],["app-guide.js",13106],["app-ai.js",13410],["app.js",13676]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1702],["app-extras.js",1926],["app-tags.js",2443],["app-compare.js",2595],["app-periods.js",2871],["app-list.js",2941],["app-advance.js",3157],["app-tiles.js",3591],["app-calendar.js",3951],["app-events.js",4184],["app-exchange.js",4548],["app-market.js",4952],["app-invest.js",5155],["app-dividend.js",6107],["app-goals.js",6252],["app-phone.js",6447],["app-onphone.js",6526],["app-import.js",6718],["app-onboard.js",6870],["app-lock.js",6975],["app-mode.js",7097],["app-update.js",7388],["app-offline.js",7756],["app-local.js",8020],["app-recurring.js",8717],["app-rules.js",9211],["app-palette.js",9281],["app-skin.js",9412],["app-listkeys.js",12522],["app-balance.js",12622],["app-bills.js",12743],["app-networth.js",12900],["app-home.js",13039],["app-quick.js",13125],["app-guide.js",13449],["app-ai.js",13812],["app.js",14078]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -5343,7 +5343,9 @@ async function viewInvest(view) {
           h('span', { class: 'label muted' }, '含股利報酬'), invMove(t.total_pnl_div, t.total_ret_div, base)) : null)));
     // 1.80.8: how the numbers are worked out, folded behind ⓘ (four lines of small print above the list)
     const worthCard = kids[kids.length - 1];
-    const noteFold = (h('details', { class: 'inv-note-fold' }, h('summary', null, 'ⓘ 這些數字怎麼算'), h('p', { class: 'hint inv-note' }, `損益試算是用現價推算的預估值，帳戶餘額與總資產只算「付出成本」。賣出、把錢轉回銀行帳戶之後，實際賺賠才會列入實際資產（已實現損益）。紅色代表賺、綠色代表賠。`,
+    const prevFold = top.querySelector('.inv-note-fold');                 // the fold as it is on screen right now (the toggle event comes a moment late, a redraw right after a tap would miss it)
+    const noteFold = (h('details', { class: 'inv-note-fold', open: prevFold ? prevFold.open : S.invNoteOpen, ontoggle: (e) => { S.invNoteOpen = e.target.open; } },   // 1.81.12: stays open when prices arrive and the page is redrawn
+      h('summary', null, 'ⓘ 這些數字怎麼算'), h('p', { class: 'hint inv-note' }, `損益試算是用現價推算的預估值，帳戶餘額與總資產只算「付出成本」。賣出、把錢轉回銀行帳戶之後，實際賺賠才會列入實際資產（已實現損益）。紅色代表賺、綠色代表賠。`,
       '　庫存市值與損益已扣掉預估的賣出手續費和證交稅，數字和券商 App 一致。'), invGestureHelp()));
     // 1.81.4 (asked: several cards of one line each looked scattered): 這些數字怎麼算 and, until a target is set, 設定資產配置目標 sit at the
     // foot of the figures' own card; a target that is set keeps its card with the bar
@@ -5409,6 +5411,7 @@ async function viewInvest(view) {
       h('div', { class: 'section-head' }, h('h2', null, '庫存'), h('div', { class: 'row-inline' }, statusBox,
         h('button', { class: 'btn sm primary', type: 'button', onclick: () => openTrade() }, '買進／賣出'),
         h('button', { class: 'btn sm', type: 'button', onclick: () => manageDialog() }, '管理股票'))),
+      invAllBar(inv, board, paintTop),
       board.positions.length
         ? h('div', { class: 'tablewrap' }, h('table', { class: 'ledger inv-table' },
           h('thead', null, h('tr', null, h('th', null, '股票'), h('th', { class: 'r' }, '庫存股數'), h('th', { class: 'r' }, '付出成本'), h('th', { class: 'r' }, '現價'), h('th', { class: 'r' }, '今日漲跌'),
@@ -5949,9 +5952,27 @@ function openHoldingDetail(x, { board, total, by, base }) {
   return dlg;
 }
 
-// 1.81.1: which holdings are opened up on a phone (this device)
-function invWideRead() { try { const v = JSON.parse(lsGet('pw_inv_wide') || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } }
-function invWideKeep(v) { try { lsSet('pw_inv_wide', JSON.stringify(v)); } catch { /* not kept */ } }
+// Which holdings are opened up with 詳細 on a phone. 1.81.1 kept it on this device; 1.81.9 keeps it in the book (view_state.inv.wide = the account ids,
+// comma-separated), so a second phone — and a browser that cleared its storage — opens the same ones. What an earlier version kept on this device
+// is taken into the book once (only if the book has no answer yet) and then forgotten here.
+function invWideRead() {
+  const vs = typeof vsGet === 'function' ? vsGet('inv') : null;
+  if (vs && typeof vs.wide === 'string') { try { localStorage.removeItem('pw_inv_wide'); } catch { /* fine */ } return Object.fromEntries(vs.wide.split(',').filter(Boolean).map((id) => [id, true])); }
+  let old = {};
+  try { const v = JSON.parse(lsGet('pw_inv_wide') || '{}'); old = v && typeof v === 'object' ? v : {}; } catch { old = {}; }
+  if (Object.values(old).some(Boolean)) { invWideKeep(old); try { localStorage.removeItem('pw_inv_wide'); } catch { /* fine */ } }
+  return old;
+}
+function invWideKeep(v) {
+  const ids = Object.keys(v || {}).filter((k) => v[k]);
+  if (typeof vsSave === 'function') vsSave('inv', { wide: ids.join(',') });
+}
+// 全部展開／全部收起: opens every holding that is held (or shuts them all)
+function invWideAll(inv, board, open) {
+  inv.wide = inv.wide || {};
+  board.positions.filter((p) => p.shares > 0).forEach((p) => { inv.wide[p.account_id] = open; });
+  invWideKeep(inv.wide);
+}
 
 // 1.81.1 跟大盤比: "what if the same money had gone into 0050 on the same days". Each buy is copied as a buy of 0050 for the same amount on
 // that day, each sell as selling 0050 for the same amount; at the end your holdings (plus dividends) are set against the 0050 copy.
@@ -6068,6 +6089,18 @@ function invGestureHelp() {
   }
   return h('div', { class: 'inv-gesture-help' }, h('p', { class: 'hint' }, phone ? '手機上每一檔的手勢：' : '電腦上每一檔的操作：'), g,
     phone ? h('p', { class: 'hint' }, '點一下數字會等一下，看你是不是要點第二下，所以買進視窗晚一點才出現；展開的檔數這支手機會記住。') : null);
+}
+
+// 1.81.9 (asked): on a phone a holding is one line until 詳細 opens it; this opens or shuts all of them at once (shown from two held stocks on, phone only),
+// and says the gestures once the first time (the card is closed with 知道了, in the book, so it stays closed on every device)
+function invAllBar(inv, board, repaint) {
+  const held = board.positions.filter((p) => p.shares > 0);
+  const tour = typeof tourCard === 'function' ? tourCard('inv-gestures', '每一檔的手勢：點數字＝買進、點兩下＝走勢、向右滑＝買進、向左滑＝賣出；「詳細」那一條展開或收起。詳細的圖在上面的「ⓘ 這些數字怎麼算」裡。') : null;
+  if (held.length < 2 && !tour) return null;
+  const wide = inv.wide || (inv.wide = invWideRead());
+  const allOpen = held.length > 0 && held.every((p) => wide[p.account_id]);
+  return h('div', { class: 'inv-allbar' }, tour,
+    held.length >= 2 ? h('button', { class: 'btn sm ghost inv-all', type: 'button', 'aria-expanded': String(allOpen), onclick: () => { invWideAll(inv, board, !allOpen); repaint(); } }, allOpen ? '全部收起 ▴' : '全部展開 ▾') : null);
 }
 ;
 /* ---- app-dividend.js ---- */
@@ -6662,6 +6695,7 @@ async function phoneSettings(view) {
 
   view.append(lockSection());
 
+  { const wn = typeof whatsNewSection === 'function' ? whatsNewSection() : null; if (wn) view.append(wn); }
   { const fs = feedbackSection(); if (fs) view.append(fs); }
 
   view.append(h('section', { class: 'section' },
@@ -9427,6 +9461,9 @@ function skinAvatarTodayPatch(sk, route, id) {                // route null = ev
 const SKIN_DISCLAIMER = '免責聲明：角色圖片和影片都是使用者自己選擇、自己上傳的，請確認你有權使用（例如自己拍攝、已取得授權，或只在自己的裝置上個人使用）。'
   + '這些圖片和影片只存在你自己的帳本、備份和裝置裡，Tallomi 不提供、不審查、也不會把它們傳給任何人；內容的來源、權利與相關責任都由使用者自行負責，與開發者無關。';
 const SKIN_DISCLAIMER_SHORT = '圖片和影片的來源由你自己決定，請確認有權使用；相關責任由使用者自行負責，與開發者無關。';
+// 1.81.10 欣賞背景: pictures picked by hand while the page is hidden. Only held here (never saved, never the rotation's own draw: that is worked out from
+// the date and the page, nothing is used up), so when the page comes back the rotation shows what it would have shown.
+const SKIN_PEEK = { on: false, bg: null, av: null }, SKIN_SHOWN = { bg: null, av: null };      // (SKIN_SHOWN: what skinApply drew last)
 const skinImg = (sk, id) => ((sk && sk.images) || []).find((x) => x.id === id) || null;
 // the avatar's video plays only while it is on screen and the app is in front
 const SKIN_VID_SEEN = typeof IntersectionObserver === 'function'
@@ -9771,7 +9808,7 @@ function skinAvCropDialog(im, onSaved) {
   };
   const dlg = openDialog({
     title: `頭像裡的位置：${im.name}`,
-    body: h('div', { class: 'rows skv-avc-box' }, box, kit.panel,
+    body: h('div', { class: 'rows skv-avc-box' }, (typeof tourCard === 'function' ? tourCard('avatar-crop', '第一次用：手指拖曳圖片來移動，兩指（或滑桿）縮放；下面的上下左右鈕可以微調，「置中」只移動、「還原預設」全部回到原樣。縮到 100% 以下就看得到整張，圖片外的空白用「圖片色／白／黑／透明」補。') : null), box, kit.panel,
       h('p', { class: 'hint' }, `拖曳${isVid ? '影片' : '圖片'}、用上下左右鈕移動，滑桿、＋／－、滑鼠滾輪、兩指或直接輸入百分比縮放；縮到 100% 以下會看到整張，圖片外的空白用「圖片色／白／黑／透明」補上。移動和縮放各自獨立。只改頭像顯示的方式，${isVid ? '影片' : '圖片'}本身不變，放大看時仍是整張。`)),
     extraFoot: h('button', { type: 'button', class: 'btn ghost', onclick: async () => { try { await save(null); dlg.close(); toast('頭像改回預設的樣子'); } catch (e) { fail(e); } } }, '回到預設'),
     primary: { label: '儲存', run: async () => { await save(skinCropIsHome(c) ? null : skinCropStore(c)); toast('已記住頭像裡的位置'); } },
@@ -10097,22 +10134,23 @@ function skinWanted(sk) {
   }
   return out.slice(0, SKIN_KEEP_MAX);
 }
-async function skinBlob(id) {
+async function skinBlob(id, ms) {
   try { const c = await caches.open(SKIN_KEEP), hit = await c.match(skinUrl(id), { ignoreSearch: true }); if (hit) { const b = await hit.blob(); if (b.size) return b; } } catch { /* no cache */ }
-  const r = await fetch(skinUrl(id));
-  if (!r.ok) throw new Error('這張圖片讀不出來');
-  const b = await r.blob();
-  if (!b.size) throw new Error('這張圖片在手機上沒有存，電腦連線後再試');
-  return b;
+  // 1.81.10: ms = give up after that long (a read stuck on a weak 4G / VPN line never ended before and held its place in the thumbnails' queue)
+  const ctl = ms && typeof AbortController === 'function' ? new AbortController() : null, timer = ctl ? setTimeout(() => ctl.abort(), ms) : 0;
+  try {
+    const r = await fetch(skinUrl(id), ctl ? { signal: ctl.signal } : undefined);
+    if (!r.ok) throw new Error('這張圖片讀不出來');
+    const b = await r.blob();
+    if (!b.size) throw new Error('這張圖片在手機上沒有存，電腦連線後再試');
+    return b;
+  } finally { clearTimeout(timer); }
 }
 // a picture added or edited while the computer is away: kept on the phone at once, so it shows before the computer has it
 async function skinKeepNow(id, dataUrl) {
   try {
     if (!window.caches) return;
-    const [head, b64] = String(dataUrl).split(',', 2), type = (head.match(/^data:([^;]+)/) || [])[1] || 'image/png';
-    const bin = atob(b64), buf = new Uint8Array(bin.length);                         // (decoded here: the page may not fetch data: addresses)
-    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-    const blob = new Blob([buf], { type });
+    const blob = skinDataBlob(dataUrl);                                               // (decoded here: the page may not fetch data: addresses)
     await (await caches.open(SKIN_KEEP)).put(skinUrl(id), new Response(blob, { headers: { 'Content-Type': blob.type } }));
     const kept = skinKeptIds(); if (!kept.includes(id)) { kept.push(id); localStorage.setItem(SKIN_KEPT, JSON.stringify(kept)); }
   } catch { /* shown once the computer is back */ }
@@ -10249,7 +10287,8 @@ function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? 
   let art = document.getElementById('skin-art');
   if (!art) { art = document.createElement('div'); art.id = 'skin-art'; art.setAttribute('aria-hidden', 'true'); document.body.prepend(art); }
   document.querySelectorAll('.skin-side-art').forEach((n) => n.remove());
-  const id = skinImageFor(sk, route), anyId = skinImageFor(sk, route, new Date(), true);      // (1.79.1: photos / photos and videos)
+  const pk = SKIN_PEEK.on && sk && sk.images ? { bg: sk.images.some((im) => im.id === SKIN_PEEK.bg && !skinMotion(im)) ? SKIN_PEEK.bg : null, av: sk.images.some((im) => im.id === SKIN_PEEK.av) ? SKIN_PEEK.av : null } : {};
+  const id = pk.bg || skinImageFor(sk, route), anyId = skinImageFor(sk, route, new Date(), true);      // (1.79.1: photos / photos and videos; 1.81.10: a hand-picked one while the page is hidden)
   skinPalette(anime, id);                                                   // (the colours come from the photo)
   let mode = anyId ? sk.place : 'none';
   if (anyId && skinPhone()) mode = { small: 'avatar', banner: 'banner', background: 'background', hide: 'none' }[sk.phone] || 'avatar';
@@ -10263,8 +10302,9 @@ function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? 
   root.dataset.art = mode;           // CSS lifts the page above a standee or a background in either style (1.78.1: the 經典 style had the picture over the text)
   const both = !!id && sk.avatar_too && mode !== 'avatar' && mode !== 'none';         // 1.78.3: the avatar too, with a picture of its own
   const pos = skinBgPos(sk, id);                                // 1.79.4: this photo's own place, if it was dragged
-  SKIN_AVATAR = mode === 'avatar' ? { id: anyId, flip: !!sk.flip, y: pos[1], size: sk.avatar_size, pos: sk.avatar_pos }
-    : both ? { id: skinAvatarFor(sk, route, id), flip: false, y: 30, size: sk.avatar_size, second: true, pos: sk.avatar_pos } : null;
+  SKIN_AVATAR = mode === 'avatar' ? { id: pk.av || anyId, flip: !!sk.flip, y: pos[1], size: sk.avatar_size, pos: sk.avatar_pos }
+    : both ? { id: pk.av || skinAvatarFor(sk, route, id), flip: false, y: 30, size: sk.avatar_size, second: true, pos: sk.avatar_pos } : null;
+  SKIN_SHOWN.bg = id; SKIN_SHOWN.av = SKIN_AVATAR ? SKIN_AVATAR.id : null;
   skinAvatar();
   skinAvStatusPaint(sk, mode, root.dataset.art);
   // 1.78.1 標題區背景: the picture behind the top of the page, fading out downwards; it scrolls away with the page and takes no room
@@ -10500,42 +10540,180 @@ function skinHasAlpha(c, file) {
 // <img> for each of 100+ pictures made them all load again (the box went blank, its scroll jumped). The same element is moved instead.
 const SKIN_IMGS = new Map();
 const SKIN_NEW = [];                                         // 1.79.0: ids uploaded since the app was opened, newest first
-// 1.79.3 小縮圖: the picture box shows a small copy (240 px) of each picture, made on this device the first time it comes into sight and kept
-// (Cache Storage "tallomi-thumb"), so a box of 140 photos neither decodes 140 full photos nor reads them again; two are made at a time
+// 1.79.3 小縮圖: the picture box shows a small copy (240 px) of each picture, made on this device and kept (Cache Storage "tallomi-thumb"), so a
+// box of 140 photos neither decodes 140 full photos nor reads them again.
+// 1.81.11 (asked 2026-12-12: 只要抓過一次縮圖就直接沿用，不用一直重複抓取，只有新上傳的需要): a picture is read over the network for its small copy
+// at most once on a device.
+//  * kept copies are read on their own lane (6 at a time, no network), so they never wait behind a download; only pictures that have no small
+//    copy yet go to the network lane (2 at a time, with the time limit and the tries of 1.81.10);
+//  * the small copy's address is kept for the whole session (SKIN_THUMB_URLS): every <img> of that picture — the box, 只勾這幾張, 整理分類,
+//    a dialog opened again — gets it at once, without reading anything;
+//  * a picture uploaded here has its small copy made from the file itself (skinThumbNow): nothing is downloaded for it;
+//  * a tile that fails is not asked for again and again: after 3 reads it is left pale and a line above the box offers 重試;
+//  * a kept copy is only made again when it really cannot be shown (twice in a row), never because a tile came into sight again;
+//  * small copies of deleted pictures are cleared, and the phone is asked not to clear the kept ones (navigator.storage.persist).
 const SKIN_THUMB = 'tallomi-thumb';
-let skinThumbQ = Promise.resolve(), skinThumbBusy = 0;
-const SKIN_THUMB_SEEN = typeof IntersectionObserver === 'function' && window.createImageBitmap && window.caches
-  ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { SKIN_THUMB_SEEN.unobserve(e.target); skinThumbLoad(e.target); } }), { rootMargin: '300px' }) : null;
-async function skinThumbMake(id) {
-  const c = await caches.open(SKIN_THUMB), key = `/thumb/${id}`;
-  const hit = await c.match(key);
-  if (hit) { const b = await hit.blob(); if (b.size) return b; }
-  const full = await skinBlob(id);
+const SKIN_THUMB_OK = !!(window.createImageBitmap && window.caches);
+const SKIN_THUMB_URLS = new Map(), SKIN_THUMB_JOBS = new Map(), SKIN_THUMB_FAILS = new Map(), SKIN_THUMB_ERRS = new Map(), SKIN_THUMB_BAD = new Set();
+const SKIN_THUMB_STAT = { kept: 0, made: 0, net: 0 };                                          // (this session: read from the device / made / reads over the network)
+let SKIN_THUMB_MS = 25000;                                                                   // (let: a test shortens it)
+const SKIN_THUMB_TRIES = 3;
+const skinLane = (max) => {
+  let busy = 0; const wait = [];
+  const pump = () => { while (busy < max && wait.length) { const w = wait.shift(); busy += 1; Promise.resolve().then(w.fn).then(w.ok, w.no).finally(() => { busy -= 1; pump(); }); } };
+  return (fn) => new Promise((ok, no) => { wait.push({ fn, ok, no }); pump(); });
+};
+const skinThumbKeptLane = skinLane(6), skinThumbNetLane = skinLane(2);
+const skinThumbKey = (id) => `/thumb/${id}`;
+async function skinThumbKept(id) {                                                           // the small copy kept on this device, or null (never the network)
+  const hit = await (await caches.open(SKIN_THUMB)).match(skinThumbKey(id));
+  if (!hit) return null;
+  const b = await hit.blob();
+  return b.size ? b : null;
+}
+let skinThumbAsked = false;
+async function skinThumbFrom(id, full) {                                                     // make the small copy from the picture itself and keep it
   const bm = await createImageBitmap(full, { resizeWidth: 240, resizeQuality: 'medium' });
   const cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height;
   cv.getContext('2d').drawImage(bm, 0, 0); if (bm.close) bm.close();
   const small = await new Promise((ok) => cv.toBlob(ok, 'image/webp', 0.82));
   if (!small || !small.size) return full;
-  try { await c.put(key, new Response(small, { headers: { 'Content-Type': small.type } })); } catch { /* full: made again next time */ }
+  try { await (await caches.open(SKIN_THUMB)).put(skinThumbKey(id), new Response(small, { headers: { 'Content-Type': small.type } })); } catch { /* full: made again next time */ }
+  SKIN_THUMB_STAT.made += 1;
+  if (!skinThumbAsked && typeof isPhone === 'function' && isPhone()) {                         // (a phone clears what a site keeps when it runs short: ask it not to)
+    skinThumbAsked = true;
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch { /* ignore */ }
+  }
   return small;
 }
-function skinThumbLoad(i) {
-  const id = i.dataset.id;
-  const run = async () => {
-    try { const b = await skinThumbMake(id); i.src = URL.createObjectURL(b); }
-    catch { i.src = skinUrl(id); }                             // (no small copy here: the picture itself, as before)
-  };
-  if (skinThumbBusy < 2) { skinThumbBusy += 1; run().finally(() => { skinThumbBusy -= 1; }); }
-  else skinThumbQ = skinThumbQ.then(run, run);
+async function skinThumbNet(id) {                                                            // read the picture (the network lane) and make its small copy
+  for (let n = SKIN_THUMB_FAILS.get(id) || 0; n < SKIN_THUMB_TRIES; n = SKIN_THUMB_FAILS.get(id) || 0) {
+    let full = null;
+    try { SKIN_THUMB_STAT.net += 1; full = await skinThumbNetLane(() => skinBlob(id, SKIN_THUMB_MS)); } catch { full = null; }
+    if (!full) {
+      SKIN_THUMB_FAILS.set(id, n + 1);
+      if (n + 1 < SKIN_THUMB_TRIES) await new Promise((ok) => setTimeout(ok, 1500 * (n + 1) * (n + 1)));      // (the lane is free while it waits)
+      continue;
+    }
+    try { return await skinThumbFrom(id, full); } catch { return full; }                     // (a kind this browser cannot make small: the picture itself, read this once)
+  }
+  SKIN_THUMB_BAD.add(id); skinThumbBadPaint();
+  throw new Error('這張圖片讀不到');
+}
+// the address of a picture's small copy: one job per picture however many tiles ask; again = the copy in use could not be shown
+function skinThumbUrl(id, again) {
+  if (!again && SKIN_THUMB_URLS.has(id)) return Promise.resolve(SKIN_THUMB_URLS.get(id));
+  let job = SKIN_THUMB_JOBS.get(id);
+  if (job) return job;
+  job = (async () => {
+    const old = SKIN_THUMB_URLS.get(id);
+    let b = null;
+    if (again) {
+      SKIN_THUMB_URLS.delete(id);
+      const n = (SKIN_THUMB_ERRS.get(id) || 0) + 1; SKIN_THUMB_ERRS.set(id, n);
+      if (n >= 2) { try { await (await caches.open(SKIN_THUMB)).delete(skinThumbKey(id)); } catch { /* fine */ } }      // the kept copy itself is broken: made anew
+      if (n > 2) { SKIN_THUMB_BAD.add(id); skinThumbBadPaint(); }
+    }
+    try { b = await skinThumbKeptLane(() => skinThumbKept(id)); if (b) SKIN_THUMB_STAT.kept += 1; } catch { b = null; }
+    if (!b) {
+      if (SKIN_THUMB_BAD.has(id)) throw new Error('這張圖片讀不到');
+      b = await skinThumbNet(id);
+    }
+    const u = URL.createObjectURL(b);
+    SKIN_THUMB_URLS.set(id, u);
+    if (old) setTimeout(() => URL.revokeObjectURL(old), 4000);
+    return u;
+  })();
+  SKIN_THUMB_JOBS.set(id, job);
+  job.then(() => SKIN_THUMB_JOBS.delete(id), () => SKIN_THUMB_JOBS.delete(id));
+  return job;
+}
+// a picture added on this device: its small copy from the file that was just uploaded (no download, now or later)
+function skinDataBlob(dataUrl) {
+  const [head, b64] = String(dataUrl).split(',', 2), type = (head.match(/^data:([^;]+)/) || [])[1] || 'image/png';
+  const bin = atob(b64), buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return new Blob([buf], { type });
+}
+async function skinThumbNow(id, dataUrl) {
+  if (!SKIN_THUMB_OK || !id || !dataUrl || SKIN_THUMB_URLS.has(id) || SKIN_THUMB_JOBS.has(id)) return;
+  const job = (async () => {
+    const b = await skinThumbFrom(id, skinDataBlob(dataUrl));
+    const u = URL.createObjectURL(b); SKIN_THUMB_URLS.set(id, u);
+    return u;
+  })();
+  SKIN_THUMB_JOBS.set(id, job);
+  try { await job; } catch { /* made the usual way when it is shown */ } finally { SKIN_THUMB_JOBS.delete(id); }
+}
+// small copies of pictures that are no longer in the book (once a session, while the list is the computer's own)
+let skinThumbSwept = false;
+async function skinThumbSweep(sk) {
+  if (skinThumbSwept || !SKIN_THUMB_OK || !sk || !(sk.images || []).length || skinAway()) return;
+  skinThumbSwept = true;
+  try {
+    const live = new Set(); sk.images.forEach((im) => { live.add(skinThumbKey(im.id)); if (im.poster) live.add(skinThumbKey(im.poster)); });
+    const c = await caches.open(SKIN_THUMB);
+    for (const req of await c.keys()) { const k = decodeURIComponent(new URL(req.url).pathname); if (k.startsWith('/thumb/') && !live.has(k)) await c.delete(req); }
+  } catch { /* next time */ }
+}
+// 「有 N 張縮圖沒讀到 [重試]」 above the picture box (設定 → 角色圖片)
+function skinThumbBadRow() {
+  const row = h('p', { class: 'hint skin-thumb-bad', id: 'skin-thumb-bad', role: 'status', hidden: true });
+  setTimeout(skinThumbBadPaint, 0);
+  return row;
+}
+function skinThumbBadPaint() {
+  const row = document.getElementById('skin-thumb-bad'); if (!row) return;
+  const n = SKIN_THUMB_BAD.size;
+  row.hidden = !n;
+  if (n) row.replaceChildren(`有 ${n} 張縮圖沒讀到（網路太慢或電腦沒回應），先不再自動重抓。`, h('button', { type: 'button', class: 'btn sm', onclick: skinThumbRetry }, '重試'));
+}
+function skinThumbRetry() {
+  const ids = [...SKIN_THUMB_BAD];
+  SKIN_THUMB_BAD.clear(); ids.forEach((id) => { SKIN_THUMB_FAILS.delete(id); SKIN_THUMB_ERRS.delete(id); });
+  skinThumbBadPaint();
+  document.querySelectorAll('img.thumb-bad[data-id]').forEach((i) => skinThumbLoad(i));
+  ids.forEach((id) => { const i = SKIN_IMGS.get(id); if (i && !i.isConnected) skinThumbLoad(i); });
+  toast(`重新讀 ${ids.length} 張縮圖…`);
+}
+// give a tile its small copy: at once when this session already has it, else from the device, else (first time on this device) from the picture
+function skinThumbLoad(i, again) {
+  const id = i && i.dataset && i.dataset.id;
+  if (!id || i.dataset.busy) return;
+  const have = !again && SKIN_THUMB_URLS.get(id);
+  if (have) { if (i.getAttribute('src') !== have) i.src = have; i.classList.remove('thumb-bad'); return; }
+  if (!SKIN_THUMB_OK) { if (!i.getAttribute('src')) i.src = skinUrl(id); return; }
+  i.dataset.busy = '1';
+  skinThumbUrl(id, again).then((u) => { if (i.getAttribute('src') !== u) i.src = u; i.classList.remove('thumb-bad'); }, () => { i.classList.add('thumb-bad'); })
+    .finally(() => { delete i.dataset.busy; });
+}
+const SKIN_THUMB_SEEN = typeof IntersectionObserver === 'function' && SKIN_THUMB_OK
+  ? new IntersectionObserver((es) => es.forEach((e) => {
+    const i = e.target;
+    if (!e.isIntersecting || !i.isConnected || i.getAttribute('src') || i.classList.contains('thumb-bad')) return;      // (a pale one waits for 重試)
+    skinThumbLoad(i);
+  }), { rootMargin: '300px' }) : null;
+function skinThumbGuard(img) {
+  img.addEventListener('error', () => {                                                       // the copy in use could not be shown: from the device again, then made anew, then left
+    const id = img.dataset.id, src = img.getAttribute('src');
+    if (!id || !src || !src.startsWith('blob:')) return;
+    if (SKIN_THUMB_URLS.get(id) && SKIN_THUMB_URLS.get(id) !== src) { img.src = SKIN_THUMB_URLS.get(id); return; }       // (another tile already has the new one)
+    img.removeAttribute('src');
+    skinThumbLoad(img, true);
+  });
+  const have = SKIN_THUMB_URLS.get(img.dataset.id);
+  if (have) img.src = have;                                                                  // already read this session: no waiting, no reading
+  else if (SKIN_THUMB_SEEN) SKIN_THUMB_SEEN.observe(img);
+  else { img.loading = 'lazy'; img.src = skinUrl(img.dataset.id); }
 }
 function skinThumbImg(id) {
   let i = SKIN_IMGS.get(id);
   if (!i) {
-    i = h('img', { alt: '', loading: 'lazy', decoding: 'async', draggable: 'false', 'data-id': id });
+    i = h('img', { alt: '', loading: 'lazy', decoding: 'async', draggable: 'false', 'data-id': id });      // (lazy: a tile far down the box is not decoded until it is near)
     // (1.79.3: the fingerprint is taken when the phone is idle: worked out for 140 pictures at once it froze the settings page for seconds)
     i.addEventListener('load', () => (window.requestIdleCallback || setTimeout)(() => skinPhashKeep(id, i), { timeout: 3000 }), { once: true });
     SKIN_IMGS.set(id, i);
-    if (SKIN_THUMB_SEEN) SKIN_THUMB_SEEN.observe(i); else i.src = skinUrl(id);
+    skinThumbGuard(i);
   }
   return i;
 }
@@ -10552,18 +10730,16 @@ function skinPickTiles(onTap, extra) {
     if (!b) {
       const src = skinMotion(im) && im.poster ? im.poster : im.id;
       const img = h('img', { alt: '', decoding: 'async', draggable: 'false', 'data-id': src });
-      if (SKIN_THUMB_SEEN) SKIN_THUMB_SEEN.observe(img); else { img.loading = 'lazy'; img.src = skinUrl(src); }
+      skinThumbGuard(img);
       b = h('button', { type: 'button', class: 'skin-pick', title: im.name, 'aria-label': im.name, onclick: () => onTap(im, b) }, img,
         skinMotion(im) ? h('i', { class: 'skin-pick-play', 'aria-hidden': 'true' }, '▶') : null, h('span', null, im.name), extra ? extra(im) : null);
       tiles.set(key, b);
     }
     return b;
   };
-  const done = () => tiles.forEach((b) => {
+  const done = () => tiles.forEach((b) => {                                                     // (the small copies stay for the session: the next dialog shows them at once)
     const i = b.querySelector('img');
-    if (!i) return;
-    if (SKIN_THUMB_SEEN) SKIN_THUMB_SEEN.unobserve(i);
-    if (i.src.startsWith('blob:')) URL.revokeObjectURL(i.src);
+    if (i && SKIN_THUMB_SEEN) SKIN_THUMB_SEEN.unobserve(i);
   });
   return { tile, done };
 }
@@ -11417,6 +11593,7 @@ function skinSettings({ chooseColor } = {}) {
     const addVideo = async (f, v, src) => {
       const r = await api('POST', '/api/skin/images', { name: f.name.replace(/\.[^.]+$/, ''), data: v.data, poster: v.poster, dur: v.dur, audio: v.audio, color: v.color, ph: src || undefined });
       if (skinAway()) { await skinKeepNow(r.image.id, v.data); await skinKeepNow(r.image.poster, v.poster); }
+      skinThumbNow(r.image.poster, v.poster);                          // 1.81.11: the small copy from the file itself
       sk = { ...(S.st.prefs.skin || sk), images: r.skin.images }; S.st.prefs.skin = sk;     // (a video never becomes the default background;
       // 1.79.9: from the latest settings, as videos may be made in the background while something else is changed)
       added += 1; first = first || r.image.name; newIds.push(r.image.id); SKIN_NEW.unshift(r.image.id);
@@ -11453,6 +11630,7 @@ function skinSettings({ chooseColor } = {}) {
           if (dupG && dupG.exact) { same.push(dupG.im.name); continue; }
           const r = await api('POST', '/api/skin/images', { name: f.name.replace(/\.[^.]+$/, ''), data: g.data, poster: g.poster, kind: 'gif', color: g.color });
           if (skinAway()) { await skinKeepNow(r.image.id, g.data); await skinKeepNow(r.image.poster, g.poster); }
+          skinThumbNow(r.image.poster, g.poster);
           sk = { ...sk, images: r.skin.images }; S.st.prefs.skin = sk;
           added += 1; first = first || r.image.name; newIds.push(r.image.id); SKIN_NEW.unshift(r.image.id);
           continue;
@@ -11470,6 +11648,7 @@ function skinSettings({ chooseColor } = {}) {
         }
         const r = await api('POST', '/api/skin/images', { name: f.name.replace(/\.[^.]+$/, ''), data, color, ph: ph || undefined });
         if (skinAway()) await skinKeepNow(r.image.id, data);                                          // (offline: shows at once)
+        skinThumbNow(r.image.id, data);
         sk = { ...sk, images: r.skin.images, image: sk.image || r.image.id };
         if (!r.skin.image) sk.image = r.image.id;
         S.st.prefs.skin = sk;
@@ -11657,6 +11836,7 @@ function skinSettings({ chooseColor } = {}) {
       } }, '刪除')].filter(Boolean),
   });
   const paintGallery = () => {
+    skinThumbSweep(sk);
     paintPoolBar(); galBar.paint(); galBar.el.hidden = (sk.images || []).length < 2;
     const shown = galShown(), n = (sk.images || []).length;
     count.textContent = n > 0 ? `共 ${n} 張${shown.length < n ? `，顯示 ${shown.length} 張` : ''}${shown.length > 8 ? '（在框裡往下捲看更多）' : ''}` : '';
@@ -11782,7 +11962,7 @@ function skinSettings({ chooseColor } = {}) {
   box.append(
     part('style', '風格與配色', true, ...styleKids),
     part('gallery', '角色圖片', true,
-    h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '角色圖片'), h('p', { class: 'hint skin-av-status', id: 'skin-av-status', role: 'status' }, SKIN_AV_STATUS || '頭像狀態：檢查中…'), count, poolBar, galBar.el, gallery, file,
+    h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '角色圖片'), h('p', { class: 'hint skin-av-status', id: 'skin-av-status', role: 'status' }, SKIN_AV_STATUS || '頭像狀態：檢查中…'), count, skinThumbBadRow(), poolBar, galBar.el, gallery, file,
       h('span', { class: 'hint' }, '可以放動漫角色、偶像照片等自己的圖片。去背的 PNG 最適合「角落立牌」；風景或寬圖適合「整頁背景」。圖片存在帳本裡；備份時每張圖只在備份資料夾的 skin 裡存一次（備份檔不會變大），「下載備份檔」則把圖片包在檔案裡，適合換電腦。點一下照片進到編輯畫面：可以裁切、旋轉、去背、調色、加貼紙描邊，也在那裡「★ 設為預設」、「🎨 配色」（把介面顏色換成那張圖的主色）或刪除。剛上傳的照片排在最前面、標「新」；上傳前會先比對，已經有的照片不會重複上傳。'),
       h('p', { class: 'hint skin-disclaimer', id: 'skin-disclaimer' }, SKIN_DISCLAIMER))),
     part('place', '位置、大小與換圖', false,
@@ -12148,6 +12328,7 @@ async function skinEditor(im, { onSaved, actions } = {}) {
     if (!data.startsWith('data:image/webp')) data = canvas.toDataURL('image/png');
     const r = await api('PUT', skinUrl(im.id), { data, name: copy && nm === im.name ? undefined : nm, color: skinColorOf(canvas), copy });
     if (skinAway()) await skinKeepNow(r.image.id, data);                                              // (offline: shows at once)
+    skinThumbNow(r.image.id, data);
     toast(copy ? `已另存「${r.image.name}」` : `已儲存「${r.image.name}」`);
     if (onSaved) onSaved(r.skin, r.image);
   };
@@ -12173,6 +12354,168 @@ async function skinEditor(im, { onSaved, actions } = {}) {
   window.addEventListener('resize', onResize);
   dlg.addEventListener('close', () => window.removeEventListener('resize', onResize));
   return dlg;
+}
+
+// ---- 1.81.9 欣賞背景 (asked 2026-12-12): every page can hide everything on it so the background picture shows alone ----------------------------
+// A small button (the sidebar on a computer, above the + on a phone) turns the page off: html.peek-bg hides .app (and the + and the button) and a
+// full-screen layer is left that brings it all back on a tap anywhere, Esc, a page change or a dialog opening. Nothing is saved or sent: it is only
+// what is on screen right now (same code on the PC, on the phone through Tailscale and in the 用戶版, no network needed).
+// 1.81.10: the layer has a few small buttons — 換背景 / 換頭像 (the next picture, only for looking: see SKIN_PEEK), and 頭像：藏起來／留著 (the choice is
+// kept on this device: pw_peek_av). 1.81.11: ‹ = the one before, a sideways swipe or ← → does the same; 這頁用這張 / 今天頭像用這張 saves what
+// was picked (the only thing here that changes the book); a video or 動圖 can be looked at as the background too (peekMedia). The page title banner (標題區背景) is a background too and stays.
+const PEEK_AV = 'pw_peek_av';
+function skinUsable(sk) {                                           // the pictures skinApply can show (not one this device cannot read)
+  let list = (sk && sk.images) || [];
+  if (skinAway()) { const kept = new Set(skinKeptIds()); list = list.filter((im) => kept.has(im.id)); }
+  if (SKIN_IMGBAD.size) list = list.filter((im) => !SKIN_IMGBAD.has(im.id));
+  return list;
+}
+// the pictures 換背景 / 換頭像 can go through: every one this device can show; for the background also videos and 動圖 (1.81.11: the layer plays
+// them itself, see peekMedia — the page's own background is photos only), but no video in 省電 or one this device could not play
+function peekList(kind) {
+  const calm = skinCalm();
+  return skinUsable(skinNow()).filter((im) => !skinMotion(im) || kind === 'av' || (im.kind === 'video' ? !calm && !SKIN_VBAD.has(im.id) : true));
+}
+let PEEK_DIR = 1;
+function peekNext(kind, dir = 1) {                                    // 'bg' | 'av'; dir 1 = the next picture in the box after the one shown, -1 = the one before
+  const sk = skinNow(); if (!sk) return;
+  const list = peekList(kind);
+  if (list.length < 2) { toast('圖片庫裡只有一張，沒有別張可以換'); return; }
+  PEEK_DIR = dir < 0 ? -1 : 1;
+  const cur = SKIN_PEEK[kind] || SKIN_SHOWN[kind], other = kind === 'bg' ? SKIN_SHOWN.av : (SKIN_PEEK.bg || SKIN_SHOWN.bg), both = !!SKIN_AVATAR && !!SKIN_AVATAR.second;
+  let i = list.findIndex((im) => im.id === cur);
+  if (i < 0) i = PEEK_DIR > 0 ? -1 : 0;
+  for (let k = 0; k < list.length; k++) {
+    i = (i + PEEK_DIR + list.length) % list.length;
+    if (!both || list[i].id !== other || list.length < 3) break;       // (the avatar and the background are never the same picture)
+  }
+  SKIN_PEEK[kind] = list[i].id;
+  skinApply();
+  peekMedia();
+  peekTools();
+  peekSay(`${kind === 'bg' ? '背景' : '頭像'}：${list[i].name}（第 ${i + 1} 張，共 ${list.length} 張）`);
+}
+function peekSay(text) { const n = document.querySelector('body > .peek-back .peek-say'); if (n) { n.textContent = text; n.style.animation = 'none'; void n.offsetWidth; n.style.animation = ''; } }
+// a video or 動圖 picked as the background while the page is hidden: played by a full-screen element of the layer's own (the page's background
+// stays what the rotation drew, under it); gone with the layer
+function peekMedia() {
+  const root = document.documentElement, old = document.getElementById('peek-media');
+  const sk = skinNow(), im = SKIN_PEEK.on && SKIN_PEEK.bg ? skinImg(sk, SKIN_PEEK.bg) : null;
+  if (!im || !skinMotion(im)) {
+    if (old) { try { if (old.pause) old.pause(); } catch { /* fine */ } old.remove(); }
+    root.classList.remove('peek-playing');
+    return;
+  }
+  if (old && old.dataset.id === im.id) return;
+  if (old) { try { if (old.pause) old.pause(); } catch { /* fine */ } old.remove(); }
+  let el;
+  if (im.kind === 'video') {
+    el = h('video', { id: 'peek-media', class: 'peek-media', 'data-id': im.id, poster: im.poster ? skinUrl(im.poster) : null, muted: '', loop: '', autoplay: '', playsinline: '', 'webkit-playsinline': '', preload: 'auto', disablepictureinpicture: '' });
+    el.muted = true; el.defaultMuted = true; el.loop = true; el.playsInline = true;
+    skinVideoSet(el, im.id, { play: true, bad: (why) => {              // one this device cannot play: said, and on to the next
+      if (!SKIN_PEEK.on || SKIN_PEEK.bg !== im.id) return;
+      peekNext('bg', PEEK_DIR);
+      peekSay(`「${im.name}」放不出來（${why}），換下一張`);
+    } });
+  } else el = h('img', { id: 'peek-media', class: 'peek-media', 'data-id': im.id, src: skinUrl(im.id), alt: '' });
+  if (sk.bg_fit === 'cover') el.classList.add('fit-cover');
+  const art = document.getElementById('skin-art');
+  if (art) art.after(el); else document.body.prepend(el);
+  root.classList.add('peek-playing');
+}
+// 「這頁用這張」/「今天頭像用這張」: what was picked while looking becomes the book's own choice (the same change the large-picture viewer makes)
+async function peekKeep(kind) {
+  const sk = skinNow(), route = typeof currentRoute === 'function' ? currentRoute() : 'overview', id = SKIN_PEEK[kind], im = skinImg(sk, id);
+  if (!sk || !im || (kind === 'bg' && skinMotion(im))) return;
+  const own = sk.pages && sk.pages[route];
+  const patch = kind === 'av' ? skinAvatarTodayPatch(sk, route, id) : (own || sk.rotate !== 'fixed') ? { pages: { ...(sk.pages || {}), [route]: id } } : { image: id };
+  const msg = kind === 'av' ? `今天這一頁的頭像改用「${im.name}」（明天照常每天隨機）` : `這一頁的背景固定用「${im.name}」（設定 → 外觀可以改回來）`;
+  try {
+    await api('PUT', '/api/settings', { skin: patch });
+    SKIN_PEEK[kind] = null;
+    skinAfterSave({ ...skinNow(), ...patch });
+    peekTools(); peekSay('已存：' + msg); toast(msg);
+  } catch (e) { peekSay('沒有存成功，等一下再試'); if (typeof fail === 'function') fail(e); }
+}
+function peekCan() {                                                  // what can be changed right now
+  const art = document.documentElement.dataset.art, sk = skinNow();
+  const bgOk = !!sk && ['background', 'corner', 'banner'].includes(art) && peekList('bg').length > 1;
+  const avOk = !!SKIN_AVATAR && !!sk && peekList('av').length > 1;
+  return { bgOk, avOk, keep: document.documentElement.classList.contains('peek-av') };
+}
+function peekTools() {                                                // the small buttons of the layer follow what can be changed now
+  const bar = document.querySelector('body > .peek-back .peek-tools'); if (!bar) return;
+  const { bgOk, avOk, keep } = peekCan(), sk = skinNow();
+  const b = (label, fn, cls = '', aria = null) => h('button', { type: 'button', class: 'peek-tool ' + cls, 'aria-label': aria, onclick: (e) => { e.stopPropagation(); fn(); } }, label);
+  const pair = (what, kind) => h('span', { class: 'peek-pair' }, b('‹', () => peekNext(kind, -1), 'step', `上一張${what}`), b(`換${what}`, () => peekNext(kind, 1), '', `下一張${what}`));
+  const bgIm = SKIN_PEEK.bg && skinImg(sk, SKIN_PEEK.bg), avIm = SKIN_PEEK.av && skinImg(sk, SKIN_PEEK.av);
+  bar.replaceChildren(...[
+    bgOk ? pair('背景', 'bg') : null,
+    avOk && keep ? pair('頭像', 'av') : null,
+    bgIm && !skinMotion(bgIm) ? b('這頁用這張', () => peekKeep('bg'), 'keep', `這一頁的背景固定用「${bgIm.name}」`) : null,
+    avIm && keep ? b('今天頭像用這張', () => peekKeep('av'), 'keep', `今天這一頁的頭像用「${avIm.name}」`) : null,
+    SKIN_AVATAR ? b(keep ? '藏起頭像' : '顯示頭像', () => { peekAvatar(!keep); peekTools(); }) : null,
+    b('回來', () => peekBg(false), 'back')].filter(Boolean));
+}
+function peekAvatar(on) {
+  document.documentElement.classList.toggle('peek-av', !!on);
+  try { localStorage.setItem(PEEK_AV, on ? '1' : '0'); } catch { /* not kept */ }
+}
+function peekBg(on) {
+  const root = document.documentElement;
+  const want = on == null ? !root.classList.contains('peek-bg') : !!on;
+  if (want === root.classList.contains('peek-bg')) return want;
+  root.classList.toggle('peek-bg', want);
+  document.querySelectorAll('body > .peek-back').forEach((n) => n.remove());
+  if (want) {
+    document.querySelectorAll('dialog[open]').forEach((d) => { try { d.close(); } catch { /* fine */ } });
+    let keep = false; try { keep = localStorage.getItem(PEEK_AV) === '1'; } catch { /* default */ }
+    root.classList.toggle('peek-av', keep);
+    SKIN_PEEK.on = true; SKIN_PEEK.bg = SKIN_PEEK.av = null;
+    // a tap anywhere brings the page back; a sideways swipe (1.81.11) goes to the next / the one before (the background, or the avatar when only it can change)
+    let from = null, swiped = 0;
+    const layer = h('div', { class: 'peek-back no-page-swipe', role: 'button', tabindex: '0', 'aria-label': '把畫面顯示回來',
+      onclick: () => { if (Date.now() - swiped > 500) peekBg(false); },
+      onkeydown: (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); peekBg(false); }
+        if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target === layer) { const c = peekCan(), kind = c.bgOk ? 'bg' : c.avOk && c.keep ? 'av' : null; if (kind) { e.preventDefault(); peekNext(kind, e.key === 'ArrowRight' ? 1 : -1); } }
+      } },
+      h('div', { class: 'peek-tools' }), h('span', { class: 'peek-say' }, '點一下畫面就回來'));
+    layer.addEventListener('pointerdown', (e) => { from = e.target.closest('.peek-tool') ? null : { x: e.clientX, y: e.clientY }; });
+    layer.addEventListener('pointerup', (e) => {
+      const f = from; from = null; if (!f) return;
+      const dx = e.clientX - f.x, dy = e.clientY - f.y;
+      if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      const c = peekCan(), kind = c.bgOk ? 'bg' : c.avOk && c.keep ? 'av' : null;
+      swiped = Date.now();                                             // (the click that follows a swipe does not bring the page back)
+      if (kind) peekNext(kind, dx < 0 ? 1 : -1);
+    });
+    layer.addEventListener('pointercancel', () => { from = null; });
+    document.body.append(layer);
+    peekTools();
+    { const c = peekCan(); if (c.bgOk || (c.avOk && c.keep)) peekSay(`點一下畫面就回來；左右滑${c.bgOk ? '換背景' : '換頭像'}`); }
+    const back = document.querySelector('body > .peek-back'); if (back) back.focus({ preventScroll: true });
+  } else {
+    root.classList.remove('peek-av');
+    const touched = SKIN_PEEK.bg || SKIN_PEEK.av;
+    SKIN_PEEK.on = false; SKIN_PEEK.bg = SKIN_PEEK.av = null;
+    peekMedia();
+    if (touched) skinApply();                                       // back to what the rotation draws (nothing was used up or saved)
+  }
+  return want;
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.documentElement.classList.contains('peek-bg')) { e.preventDefault(); peekBg(false); } });
+window.addEventListener('hashchange', () => peekBg(false));
+function ensurePeek() {
+  if (!document.querySelector('body > .peek-btn')) {
+    document.body.append(h('button', { class: 'peek-btn', type: 'button', 'aria-label': '隱藏畫面，欣賞背景', title: '隱藏畫面，欣賞背景', onclick: () => peekBg(true) }, h('span', { 'aria-hidden': 'true' }, '🖼')));
+  }
+  const foot = document.querySelector('.side-foot');
+  if (foot && !foot.querySelector('#peek-open')) {
+    const cmd = foot.querySelector('#cmd-open');
+    const b = h('button', { class: 'side-cmd', id: 'peek-open', type: 'button', title: '隱藏畫面，欣賞背景', onclick: () => peekBg(true) }, h('span', null, '欣賞背景'), h('kbd', null, '隱藏畫面'));
+    if (cmd) cmd.after(b); else foot.prepend(b);
+  }
 }
 ;
 /* ---- app-listkeys.js ---- */
@@ -13172,6 +13515,7 @@ const GUIDE = {
     { t: '其他股票・ETF', d: '列出全部上市櫃股票，先看走勢再決定要不要建立帳戶。', s: ['按上方的「其他股票・ETF」'], at: { sel: 'button', text: '其他股票' } },
     { t: '資產配置', d: '看錢分在哪些標的、哪些幣別。', s: ['往下看「資產配置」，選「依標的」或「依幣別」'], at: { sel: '#view h2', text: '資產配置' } },
     { t: '管理股票', d: '新增或修改要追蹤的股票。', s: ['按「管理股票」'], at: { sel: 'button', text: '管理股票' } },
+    { t: '每一檔的手勢', d: '點數字＝買進，點兩下＝走勢，向右滑＝買進，向左滑＝賣出，「詳細」那一條展開或收起。', s: ['按「ⓘ 這些數字怎麼算」，裡面有手勢圖'], only: 'phone', at: { sel: '.inv-note-fold' } },
   ],
   accounts: [
     { t: '新增帳戶', d: '銀行、現金、信用卡、股票各自一個帳戶，可以用不同幣別。', s: ['按「新增帳戶」', '填名稱、幣別、期初餘額'], at: { sel: 'button', text: '新增帳戶' } },
@@ -13404,6 +13748,64 @@ function tipSettingsRow() {
     h('label', { class: 'row-inline' }, box, h('span', null, h('b', null, '顯示使用提示'), '（每則只出現一次）')),      // 1.76.4: same column as the other checkboxes
     h('button', { class: 'btn sm', type: 'button', onclick: () => { try { localStorage.removeItem(TIP_SEEN); localStorage.removeItem(TIP_OFF); } catch { /* ignore */ } box.checked = true; tipShownThisRun = 0; toast('全部提示會在用到時再出現一次'); } }, '重新顯示全部提示'),
     h('p', { class: 'hint', style: 'margin:4px 0 0' }, '每一頁標題旁的「?」列出那一頁可以做的所有事。'));
+}
+
+
+// ---- 3. 這版有哪些新功能 (1.81.9) and the first-time cards ------------------------------------------------------------------------------
+// A small card said once the first time a new thing is on screen (the avatar's 頭像裡的位置, the investment page's gestures). 知道了 closes it
+// for good — on this device at once and in the book (hints_done), so no other device or cleared browser brings it back; 設定 → 外觀 → 提示 off
+// keeps them all away. Returns null when it has been seen (or tips are off), so a page just puts it where it goes.
+function tourCard(key, text) {
+  if (typeof hintDone !== 'function' || hintDone(key, 'pw_tour_' + key)) return null;
+  if (typeof tipsOff === 'function' && tipsOff()) return null;
+  if (/[?&]shot=1/.test(location.search)) return null;
+  return h('div', { class: 'swipe-hint tour-card', role: 'note', 'data-tour': key }, h('span', null, text),
+    h('button', { class: 'btn sm ghost', type: 'button', onclick: (e) => {
+      markHintDone(key, 'pw_tour_' + key);
+      const card = e.target.closest('.tour-card'), bar = card.parentElement;
+      card.remove();
+      if (bar && bar.classList.contains('inv-allbar') && !bar.children.length) bar.remove();
+    } }, '知道了'));
+}
+
+// What is new: the newest versions' lines of release_notes.txt (made by tools/gen_whatsnew.py, which tests/test_whatsnew_1819.py runs with --check
+// so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
+// WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
+const WHATS_NEW = [
+  { v: "1.81.14", items: [
+    { k: "", t: "程式沒有改動，只修一個偶發沒過的測試（你電腦收 1.81.13 時，完整測試跑到最後 1 個沒過）：欣賞背景的「影片當背景」測試，遇到測試用的隨機編號剛好讓影片成為當天頭像時，因為設計上頭像和背景不會是同一張，影片就永遠換不出來；測試現在先固定頭像是別張照片。這邊重現過（約每 3～4 次會遇到一次），修好後連跑 24 次都過。" },
+  ] },
+  { v: "1.81.13", items: [
+    { k: "修正", t: "上一版是靠「展開／收起」的事件記狀態，但這個事件晚一點才來，頁面在你點開的同一瞬間重畫就來不及記，說明還是縮回去；現在重畫時直接看畫面上這一條現在是開還是關，不會再漏。新測試把「點開」和「重畫」放在同一瞬間檢查。" },
+  ] },
+  { v: "1.81.12", items: [
+    { k: "修正", t: "投資頁的「ⓘ 這些數字怎麼算」打開之後，只要頁面重畫（例如股價從網路回來）就會自己縮回去，手勢圖也跟著不見；現在重畫後會維持你打開或關起來的狀態。這在手機上也是真的會遇到的情形，不只是測試。" },
+    { k: "開發用", t: "測試用的瀏覽器一律不連外網（以前你的電腦連得到證交所、Yahoo，我這邊連不到，同一個測試兩邊結果不同，這是 1.81.10、1.81.11 連續沒過的共同原因）；之後 CLAUDE.md 的「測試不能跟網路綁死」由測試工具本身擋住。" },
+  ] },
+];
+// WHATS_NEW:end
+const WHATS_NEW_GO = [
+  { m: '欣賞背景', route: 'overview', at: [{ sel: 'body > .peek-btn', doc: true }, { sel: '#peek-open', doc: true }], label: '按這裡把畫面藏起來' },
+  { m: '全部展開', only: 'phone', route: 'invest', at: { sel: '.inv-all' }, label: '按這裡一次展開或收起全部' },
+  { m: '這版有哪些新功能', route: 'settings/about', at: { sel: '.whats-new' }, label: '就是這裡' },
+  { m: '頭像裡的位置', route: 'settings/skin', at: { sel: 'button', text: '頭像裡的位置' }, label: '按這個編輯頭像的位置' },
+  { m: '這些數字怎麼算', only: 'phone', route: 'invest', at: { sel: '.inv-note-fold' }, label: '按 ⓘ 看手勢圖' },
+  { m: '影片讀不到', route: 'settings/skin', at: { sel: '#skin-av-status' }, label: '看這一行' },
+  { m: '縮圖', route: 'settings/skin', at: { sel: '#view .skin-thumb' }, label: '縮圖在這裡' },
+];
+function whatsNewGo(text) { return WHATS_NEW_GO.find((g) => text.includes(g.m) && guideFits(g)) || null; }
+function whatsNewSection() {
+  const cur = (S.st && S.st.version) || '';
+  const vt = (x) => String(x).split('.').map(Number);
+  const le = (a, b) => { const x = vt(a), y = vt(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return true; };
+  const list = WHATS_NEW.filter((w) => !cur || le(w.v, cur));
+  if (!list.length) return null;
+  return h('section', { class: 'section whats-new' }, h('div', { class: 'section-head' }, h('h2', null, '這版有哪些新功能')),
+    h('div', { class: 'rows' }, ...list.map((w, i) => h('details', { class: 'whats-new-v', open: i === 0 },
+      h('summary', null, h('b', null, `Tallomi ${w.v}`), i === 0 ? h('span', { class: 'muted' }, '　目前的版本') : null),
+      h('ul', { class: 'whats-new-list' }, ...w.items.map((it) => { const go = whatsNewGo(it.t);
+        return h('li', null, h('span', null, it.k ? h('b', { class: 'wn-k' }, it.k + '　') : null, it.t),
+          go ? h('button', { class: 'btn sm ghost', type: 'button', onclick: () => guideGo(go.route, go.at, go.label) }, '帶我去看') : null); }))))));
 }
 ;
 /* ---- app-ai.js ---- */
@@ -14588,6 +14990,7 @@ async function renderRoute() {
   navMoreMark();
   navReveal();
   ensureFab();
+  if (typeof ensurePeek === 'function') ensurePeek();
   if (!same) {                                         // another page
     if (prev && prev !== route && view.childNodes.length && !view.querySelector(':scope > .empty, :scope > .skeleton')) { snapCanvases(view); routeSnaps[prev] = { nodes: [...view.childNodes], at: Date.now(), y: window.scrollY }; }
     S.charts.forEach((c) => c.destroy()); S.charts = [];
@@ -16406,7 +16809,7 @@ const SETTINGS_GROUPS = [
   ['sync', '同步', ['手機連線', '這支手機', 'Google 試算表', '行事曆', '離線模式', '電腦沒開也能用', 'AI 連線'], 'sheets google 同步 金鑰 試算表 手機 tailscale 離線 ai claude chatgpt mcp 人工智慧 助理 連接器 行事曆 日曆 訂閱 iphone google calendar 提醒 通知'],
   ['quick', '快速記帳', ['快速記帳', '自動記帳（待確認）'], '快速記帳 網址 連結 捷徑 shortcut 主畫面 iphone android qr code 書籤 待確認 自動記帳 背面輕點 apple pay 交易 自動化 收件匣'],
   ['data', '資料', ['匯入資料', '匯出與備份', '備份與匯出', 'PIN 鎖', '暫存資料', '危險區'], '匯入 匯出 csv 備份 還原 pin 密碼 鎖 清除 刪除 暫存 清理 空間'],
-  ['about', '關於', ['分享給其他人', '軟體更新', '發佈新版本', '意見回饋', '程式位置', '診斷紀錄', '關於這個版本', '切換版本'], '程式位置 資料夾 捷徑 路徑 分享 朋友 其他人 下載 用戶版 qr code 網址 版本 更新 回饋 意見 診斷 紀錄 錯誤 閃退 當機 卡頓 記憶體 開機 自動啟動 結束 關閉'],
+  ['about', '關於', ['分享給其他人', '這版有哪些新功能', '軟體更新', '發佈新版本', '意見回饋', '程式位置', '診斷紀錄', '關於這個版本', '切換版本'], '程式位置 資料夾 捷徑 路徑 分享 朋友 其他人 下載 用戶版 qr code 網址 版本 更新 回饋 意見 診斷 紀錄 錯誤 閃退 當機 卡頓 記憶體 開機 自動啟動 結束 關閉'],
 ];
 const SET_LAST = 'pw_set_last';
 const setKeyOf = (x) => { const g = SETTINGS_GROUPS.find(([k, name]) => k === x || name === x); return g ? g[0] : ''; };
@@ -16998,6 +17401,7 @@ async function settingsBody(view) {
   loadBackups().catch(fail);
 
   view.append(lockSection());
+  { const wn = typeof whatsNewSection === 'function' ? whatsNewSection() : null; if (wn) view.append(wn); }
   { const us = updateSection(); if (us) view.append(us); }
   { const op = typeof ownerPublishSection === 'function' ? ownerPublishSection() : null; if (op) view.append(op); }      // 1.72.2: owner's copy
   { const ms = modeSection(); if (ms) view.append(ms); }
