@@ -136,7 +136,7 @@ html[data-skin="anime"] .app { position: relative; z-index: 1; }
 /* ---------- side menu: a frosted card with pill-shaped items ---------- */
 html[data-skin="anime"] .side {
   background: var(--glass); color: var(--ink);
-  margin: 12px 0 12px 12px; height: calc(100vh - 24px); top: 12px; border-radius: 26px;
+  margin: 12px 0 12px 12px; height: calc(100vh - 24px); height: calc(100dvh - 24px); top: 12px; border-radius: 26px;
   border: 2px solid var(--line-2); box-shadow: var(--shadow-soft);
 }
 @media (min-width: 721px) and (pointer: fine) { html[data-skin="anime"] .side { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); } }
@@ -200,6 +200,10 @@ html[data-skin="anime"] .ledger tbody tr:hover td:last-child { border-radius: 0 
   html[data-skin="anime"] .side::after { content: "›"; justify-items: end; padding-right: 4px; border-radius: 0; background: linear-gradient(to left, var(--surface) 35%, transparent); }
   html[data-skin="anime"] .nav a { border-radius: 16px; border-top: 0; padding: 7px 0 6px; }
   html[data-skin="anime"] .nav a[aria-current="page"]::after { content: none; }
+  /* 1.81.16: the pinned 總覽 covers the tabs sliding under it with the bar's own light colour (not 經典's dark --side) */
+  html[data-skin="anime"] .nav a.nav-pin { background: var(--surface); }
+  html[data-skin="anime"] .nav a.nav-pin[aria-current="page"] { background: linear-gradient(var(--brass-wash), var(--brass-wash)) var(--surface); }
+  html[data-skin="anime"] .side[data-pin]::before { border-radius: 0; }
   html[data-skin="anime"] h1 { font-size: 25px; }
   html[data-skin="anime"] .section { padding: 12px 14px 14px; border-radius: 18px; margin-top: 16px; }
 }

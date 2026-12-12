@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1702],["app-extras.js",1926],["app-tags.js",2443],["app-compare.js",2595],["app-periods.js",2871],["app-list.js",2941],["app-advance.js",3157],["app-tiles.js",3591],["app-calendar.js",3951],["app-events.js",4184],["app-exchange.js",4548],["app-market.js",4952],["app-invest.js",5155],["app-dividend.js",6107],["app-goals.js",6252],["app-phone.js",6447],["app-onphone.js",6526],["app-import.js",6718],["app-onboard.js",6870],["app-lock.js",6975],["app-mode.js",7097],["app-update.js",7388],["app-offline.js",7756],["app-local.js",8020],["app-recurring.js",8717],["app-rules.js",9211],["app-palette.js",9281],["app-skin.js",9412],["app-listkeys.js",12522],["app-balance.js",12622],["app-bills.js",12743],["app-networth.js",12900],["app-home.js",13039],["app-quick.js",13125],["app-guide.js",13449],["app-ai.js",13812],["app.js",14078]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1702],["app-extras.js",1926],["app-tags.js",2443],["app-compare.js",2595],["app-periods.js",2871],["app-list.js",2941],["app-advance.js",3157],["app-tiles.js",3591],["app-calendar.js",3951],["app-events.js",4184],["app-exchange.js",4548],["app-market.js",4952],["app-invest.js",5155],["app-dividend.js",6108],["app-goals.js",6253],["app-phone.js",6448],["app-onphone.js",6527],["app-import.js",6720],["app-onboard.js",6872],["app-lock.js",6977],["app-mode.js",7099],["app-update.js",7390],["app-offline.js",7758],["app-local.js",8022],["app-recurring.js",8763],["app-rules.js",9278],["app-palette.js",9348],["app-skin.js",9479],["app-listkeys.js",12589],["app-balance.js",12689],["app-bills.js",12810],["app-networth.js",12967],["app-home.js",13106],["app-quick.js",13192],["app-guide.js",13516],["app-ai.js",13888],["app.js",14154]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -5344,7 +5344,8 @@ async function viewInvest(view) {
     // 1.80.8: how the numbers are worked out, folded behind ⓘ (four lines of small print above the list)
     const worthCard = kids[kids.length - 1];
     const prevFold = top.querySelector('.inv-note-fold');                 // the fold as it is on screen right now (the toggle event comes a moment late, a redraw right after a tap would miss it)
-    const noteFold = (h('details', { class: 'inv-note-fold', open: prevFold ? prevFold.open : S.invNoteOpen, ontoggle: (e) => { S.invNoteOpen = e.target.open; } },   // 1.81.12: stays open when prices arrive and the page is redrawn
+    const noteFold = (h('details', { class: 'inv-note-fold', open: prevFold ? prevFold.open : (S.invNoteOpen != null ? S.invNoteOpen : lsGet('pw_inv_note') === '1'), ontoggle: (e) => { S.invNoteOpen = e.target.open; lsSet('pw_inv_note', e.target.open ? '1' : '0'); } },   // 1.81.17: and kept on this device for the next time the app is opened
+        // 1.81.12: stays open when prices arrive and the page is redrawn
       h('summary', null, 'ⓘ 這些數字怎麼算'), h('p', { class: 'hint inv-note' }, `損益試算是用現價推算的預估值，帳戶餘額與總資產只算「付出成本」。賣出、把錢轉回銀行帳戶之後，實際賺賠才會列入實際資產（已實現損益）。紅色代表賺、綠色代表賠。`,
       '　庫存市值與損益已扣掉預估的賣出手續費和證交稅，數字和券商 App 一致。'), invGestureHelp()));
     // 1.81.4 (asked: several cards of one line each looked scattered): 這些數字怎麼算 and, until a target is set, 設定資產配置目標 sit at the
@@ -5403,7 +5404,7 @@ async function viewInvest(view) {
     const rows = live.flatMap(posRows);
     if (cleared.length) {
       const openE = !!inv.showCleared || !live.length;
-      rows.push(h('tr', { class: 'inv-cleared-head' }, h('td', { colspan: 10 }, h('button', { class: 'btn sm ghost', type: 'button', 'aria-expanded': String(openE),
+      rows.push(h('tr', { class: 'inv-cleared-head', onclick: (e) => { if (!e.target.closest('button')) { const b = e.currentTarget.querySelector('button'); if (b) b.click(); } } }, h('td', { colspan: 10 }, h('button', { class: 'btn sm ghost', type: 'button', 'aria-expanded': String(openE),
         onclick: () => { inv.showCleared = !openE; paintTop(); } }, `${openE ? '▾' : '▸'} 已清空的標的（${cleared.length}）：${cleared.map((p) => p.name || p.symbol).join('、')}`))));
       if (openE) rows.push(...cleared.flatMap(posRows));
     }
@@ -6689,7 +6690,8 @@ async function phoneSettings(view) {
           e.target.disabled = false;
         } }, '從備份檔還原'));
       })(),
-      h('p', { class: 'hint', style: 'margin:0' }, persisted ? '瀏覽器已答應保留這份帳本的儲存空間。' : '瀏覽器還沒有承諾永久保留儲存空間；把 Tallomi 加到主畫面後會比較穩，但仍請定期備份。'))));
+      h('p', { class: 'hint', style: 'margin:0' }, persisted ? '瀏覽器已答應保留這份帳本的儲存空間。' : '瀏覽器還沒有承諾永久保留儲存空間；把 Tallomi 加到主畫面後會比較穩，但仍請定期備份。'),
+      typeof storageUseLine === 'function' ? storageUseLine() : null)));
 
   view.append(importSection());
 
@@ -8139,6 +8141,8 @@ async function locStart1(install) {
       if (d.type === 'stage') { if (LOC.mode === 'entering') setLocVeil(d.m); }
       else if (d.type === 'ready') resolve();
       else if (d.type === 'error') { LOC.worker = null; reject(new Error(d.m === 'BUSY' ? 'Tallomi 已經在另一個視窗開著，請先關掉那個視窗' : d.m)); }
+      else if (d.type === 'savefail') pwSaveFail(true, d.m);                         // 1.81.16: the copy could not be saved on the phone
+      else if (d.type === 'saveok') pwSaveFail(false);
       else if (d.id && LOC.waiting.has(d.id)) { LOC.waiting.get(d.id)(d); LOC.waiting.delete(d.id); }
     });
     w.postMessage({ type: 'init', runtime: cfg.runtime, wheels: cfg.wheels, engine: engine.bytes, install: install || null, bio: lsGet('pw_local_bio') === '1' && !!lsGet('pw_bio_cred'), recurring: lsGet('pw_local_recur') === '1' });
@@ -8616,6 +8620,7 @@ function locSection() {
       h('label', { class: 'row-inline' }, box, h('span', null, '電腦沒有開啟 Tallomi 時，手機照樣能打開、記帳')),
       h('p', { class: 'hint', style: 'margin:0' }, '電腦連不上時，手機自動改用手機上的帳本副本，暫停同步；匯率與股價用手機自己的網路更新。可以記帳、修改或刪除交易、收據照片、新增帳戶／類別／範本、代墊收款、投資與股利、目標、外觀與角色圖片、看報表。這些變更先記在手機上，電腦開啟後自動補送並回到同步，送完會告訴你送了哪些。匯入、備份與 Google 試算表本來就只在電腦上做。'),
       on ? locStatusBox : null,
+      on ? storageUseLine() : null,
       on ? h('label', { class: 'tally-toggle' }, h('input', { type: 'checkbox', checked: lsGet('pw_local_recur') === '1', onchange: (e) => { lsSet('pw_local_recur', e.target.checked ? '1' : '0'); toast(e.target.checked ? '下次手機改用本機帳本時，到期的定期交易會由手機先記' : '已關閉'); } }),
         h('span', null, '電腦沒開時，到期的定期交易由手機先記（電腦回來後會用同樣的日期自己補記，不會重複）')) : null,
       (on && S.st && S.st.lock && S.st.lock.enabled && window.PW_BIO_OK && typeof bioRegister === 'function') ? h('label', { class: 'tally-toggle' }, h('input', { type: 'checkbox', checked: lsGet('pw_local_bio') === '1' && !!lsGet('pw_bio_cred'), onchange: async (e) => {
@@ -8712,6 +8717,47 @@ if (LOC_CARRY) {
     }, 300);
   });
 }
+
+// ------------------------------------------------------------------ 1.81.16 (整合規劃 ⚡): a save that did not reach the phone's storage
+// The phone version (phone/phone-worker.js) and the copy used while the computer is away (local-worker.js) keep the book in the browser's storage
+// (IndexedDB). A save there can fail (storage full, private browsing, the browser clearing data); it used to be swallowed, so a change could be on
+// the screen and gone at the next start. Now the worker says so and this bar stays up until a later save works: 「沒存進手機，請先下載備份」.
+const SAVE_FAIL = { on: false, why: '' };
+function pwSaveFail(on, why) {
+  SAVE_FAIL.on = !!on;
+  if (on) SAVE_FAIL.why = String(why || '').slice(0, 120);
+  saveFailBar();
+}
+function saveFailBar() {
+  const old = document.getElementById('pw-savefail');
+  if (!SAVE_FAIL.on) { if (old) old.remove(); return; }
+  if (old) return;
+  if (typeof h !== 'function' || !document.body) { setTimeout(saveFailBar, 300); return; }      // (told before the page was ready)
+  const bar = h('div', { id: 'pw-savefail', class: 'savefail-bar', role: 'alert' },
+    h('span', null, h('b', null, '沒存進手機，請先下載備份'), `：剛才的變更沒有存進這支手機的儲存空間${SAVE_FAIL.why ? `（${SAVE_FAIL.why}）` : ''}，關掉或重新開啟後可能會不見。先下載一份備份檔，再看看手機的儲存空間是不是滿了。`),
+    h('span', { class: 'row-inline' },
+      typeof phoneBackupDownload === 'function' ? h('button', { class: 'btn sm primary', type: 'button', name: 'savefail-backup', onclick: async (e) => { e.target.disabled = true; await phoneBackupDownload(); e.target.disabled = false; } }, '下載備份檔') : null,
+      h('button', { class: 'btn sm ghost', type: 'button', name: 'savefail-ok', onclick: () => bar.remove() }, '知道了')));
+  document.body.append(bar);
+}
+window.addEventListener('pw-savefail', (e) => pwSaveFail(true, e.detail));
+window.addEventListener('pw-saveok', () => pwSaveFail(false));
+if (window.__pwSaveFail) pwSaveFail(true, window.__pwSaveFail);
+// How much of the phone's storage Tallomi uses (settings of the phone version and of 電腦沒開也能用): navigator.storage.estimate()
+function storageUseLine() {
+  const p = h('p', { class: 'hint storage-use', style: 'margin:0' }, '');
+  try {
+    if (navigator.storage && navigator.storage.estimate) {
+      navigator.storage.estimate().then((e) => {
+        const mb = (n) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0);
+        const used = Number(e && e.usage) || 0, quota = Number(e && e.quota) || 0;
+        p.textContent = `手機的儲存空間：Tallomi 用了 ${mb(used)} MB` + (quota ? `，瀏覽器給的上限約 ${mb(quota)} MB（${Math.min(100, used / quota * 100).toFixed(used / quota < 0.1 ? 1 : 0)}%）` : '') +
+          (SAVE_FAIL.on ? '。⚠ 最近一次沒存進手機，請先下載備份檔。' : '。');
+      }).catch(() => { p.remove(); });
+    } else p.textContent = '這個瀏覽器不告訴我們用了多少儲存空間。';
+  } catch { p.textContent = ''; }
+  return p;
+}
 ;
 /* ---- app-recurring.js ---- */
 /* Recurring entries (rent, subscriptions, insurance...): set once, recorded automatically on the due day.
@@ -8806,11 +8852,11 @@ async function openRecurringManager() {
   const dlg = openDialog({ title: '定期交易', wide: true, body: box, cancelLabel: '關閉',
     extraFoot: h('button', { class: 'btn', type: 'button', style: 'margin-right:auto', onclick: () => openRecurringEditor(null, paint) }, '＋ 新增') });
   const paint = async () => {
-    let items = [];
-    try { items = (await api('GET', '/api/recurring')).items; } catch (e) { box.replaceChildren(h('p', { class: 'neg' }, e.message || String(e))); return; }
+    let items = [], sum = null;
+    try { const got = await api('GET', '/api/recurring'); items = got.items; sum = got.summary || null; } catch (e) { box.replaceChildren(h('p', { class: 'neg' }, e.message || String(e))); return; }
     const found = recurSuggestList(await recurSuggestions(), paint);                 // 1.81.4 自動找固定扣款
     if (!items.length) { box.replaceChildren(found, h('p', { class: 'hint' }, '還沒有定期交易。房租、訂閱、保費這類每月固定的，設定一次就會自動入帳。按左下角的「＋ 新增」，或在記帳時勾選「之後每月自動記」。')); return; }
-    box.replaceChildren(found, ...items.map((r) => h('div', { class: 'tpl-row saved' + (r.status === 'error' ? ' bad' : '') },
+    box.replaceChildren(found, recurSumBox(sum), ...items.map((r) => h('div', { class: 'tpl-row saved' + (r.status === 'error' ? ' bad' : '') },
       h('div', { class: 'tpl-main' },
         h('b', null, r.name, RECUR_STATUS[r.status] ? h('small', { class: r.status === 'error' ? 'neg' : 'muted' }, `　${RECUR_STATUS[r.status]}`) : null),
         h('span', { class: 'hint' }, `${TYPE_LABEL[r.type]}${r.category ? '　' + r.category : ''}　${num(Number(r.amount), r.currency)} ${r.currency}　${r.account}${r.to_account ? ' → ' + r.to_account : ''}`),
@@ -8829,6 +8875,27 @@ async function openRecurringManager() {
   };
   await paint();
   return dlg;
+}
+
+// 1.81.16 (整合規劃 ⚡): the fixed spending in one line at the top of the list — 每月 X、一年 Y — and the instalments (rules with an end day) on their
+// own, with how many are left and how much (app/recurring.py recurring_summary; the phone version and the copy run the same code).
+function recurSumBox(sum) {
+  if (!sum || !(sum.expense_n || sum.income_n || (sum.plans || []).length)) return null;
+  const b = sum.base, m = (v) => `${num(v, b)} ${b}`;
+  const lines = [];
+  if (sum.expense_n) lines.push(h('div', { class: 'recur-sum-line' }, h('span', null, `固定支出（${sum.expense_n} 項）`),
+    h('span', null, '每月 ', h('b', { class: 'num neg' }, m(sum.expense_month)), '、一年 ', h('b', { class: 'num neg' }, m(sum.expense_year)))));
+  if (sum.income_n) lines.push(h('div', { class: 'recur-sum-line' }, h('span', null, `固定收入（${sum.income_n} 項）`),
+    h('span', null, '每月 ', h('b', { class: 'num pos' }, m(sum.income_month)), '、一年 ', h('b', { class: 'num pos' }, m(sum.income_year)))));
+  const plans = sum.plans || [];
+  if (plans.length) {
+    lines.push(h('div', { class: 'recur-sum-line' }, h('span', null, `分期（${plans.length} 筆）`), h('span', null, '還要付 ', h('b', { class: 'num neg' }, m(sum.plans_left)))));
+    lines.push(h('ul', { class: 'recur-plans' }, plans.map((p) => h('li', null, h('span', null, p.name),
+      h('span', { class: 'hint' }, `剩 ${p.left_count} 期、${num(p.left, p.currency)} ${p.currency}（到 ${p.end_date}）`)))));
+  }
+  const miss = sum.missing_rates || [];
+  return h('div', { class: 'recur-sum', role: 'group', 'aria-label': '定期交易合計' }, ...lines,
+    h('p', { class: 'hint', style: 'margin:0' }, '每週的算成每月（×52÷12），每年的除以 12；暫停、已結束的不算。分期（有設結束日的）另外列，不算在固定支出裡。' + (miss.length ? `　沒有 ${miss.join('、')} 的匯率，那幾項沒算進合計。` : '')));
 }
 
 function recurringSection() {
@@ -13772,15 +13839,24 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
-  { v: "1.81.14", items: [
-    { k: "", t: "程式沒有改動，只修一個偶發沒過的測試（你電腦收 1.81.13 時，完整測試跑到最後 1 個沒過）：欣賞背景的「影片當背景」測試，遇到測試用的隨機編號剛好讓影片成為當天頭像時，因為設計上頭像和背景不會是同一張，影片就永遠換不出來；測試現在先固定頭像是別張照片。這邊重現過（約每 3～4 次會遇到一次），修好後連跑 24 次都過。" },
+  { v: "1.81.17", items: [
+    { k: "", t: "「ⓘ 這些數字怎麼算」（投資頁）的開關現在會記住：打開之後，下次開 App 還是開著；關掉就一直關著（記在這支手機／這台電腦上，沒網路也記得）" },
+    { k: "", t: "測試的瀏覽器統一擋外網：以前只有一部分測試的瀏覽器擋，其他的在你電腦（連得到股價網站）和我這邊（連不到）會跑出不一樣的結果；現在所有測試開的瀏覽器一律擋，連不上外面就像沒網路" },
+    { k: "收更新", t: "這幾版在你電腦失敗過的測試（記在 tests/watch_first.txt）會跟這版改到的測試一起先跑，有問題 2～3 分鐘就知道，不用等整個完整測試跑完；之後再有測試在你電腦失敗，加一行進去就好" },
+    { k: "", t: "我把所有靠「每天隨機換頭像／背景」的測試掃了一遍，連跑多輪（每輪隨機編號都不同）都沒有再出現不穩的；唯一會看運氣的是 1.81.14 修掉的影片背景那個" },
   ] },
-  { v: "1.81.13", items: [
-    { k: "修正", t: "上一版是靠「展開／收起」的事件記狀態，但這個事件晚一點才來，頁面在你點開的同一瞬間重畫就來不及記，說明還是縮回去；現在重畫時直接看畫面上這一條現在是開還是關，不會再漏。新測試把「點開」和「重畫」放在同一瞬間檢查。" },
+  { v: "1.81.16", items: [
+    { k: "新增", t: "交易搜尋可以打金額：「1280」找剛好 1280 的、「>500」「<100」比大小、「100-300」找一個範圍；打好幾個字用空白隔開，要全部符合才會列出；在字前面加「-」是排除（例如「餐飲 -公司」）。手機、用戶版和電腦沒開時手機上的副本都一樣能用" },
+    { k: "新增", t: "設定 → 定期交易 最上面多了合計：固定支出「每月多少、一年多少」（每週的換算成每月，每年的除以 12），有設結束日的「分期」另外列出還剩幾期、還要付多少；暫停或已結束的不算" },
+    { k: "改善", t: "同一個類別在每張圖都是同一個顏色，不會因為這個月排第幾而換顏色；在類別圖示裡選過顏色的就用那個顏色" },
+    { k: "改善", t: "手機下方選單的「總覽」固定在最左邊（像「更多」固定在最右邊），左右滑動選單時總覽永遠按得到" },
+    { k: "改善", t: "用戶版和「電腦沒開也能用」：萬一記的帳沒存進手機的儲存空間（例如空間滿了），畫面上方會出現「沒存進手機，請先下載備份」並可以直接下載備份檔；設定頁會顯示 Tallomi 用了手機多少儲存空間" },
+    { k: "改善", t: "手機的版面高度改用「扣掉網址列後的實際高度」，Safari 網址列伸縮時對話框不會被切掉" },
+    { k: "改善", t: "電腦版手機連線時，新版本只重新下載有改過的檔案，沒改的直接沿用手機上已經存好的（更新比較快、比較省流量）；金額是 0 時變灰的處理也改成只看新加進畫面的部分，畫面比較順" },
+    { k: "規則", t: "所有輸入框點進去游標都在文字最後、所有「展開／收起」整列都可以點而且能再收起，現在每一頁都自動量一次（新測試）；好幾個對話同時更新時的規則寫進開發說明" },
   ] },
-  { v: "1.81.12", items: [
-    { k: "修正", t: "投資頁的「ⓘ 這些數字怎麼算」打開之後，只要頁面重畫（例如股價從網路回來）就會自己縮回去，手勢圖也跟著不見；現在重畫後會維持你打開或關起來的狀態。這在手機上也是真的會遇到的情形，不只是測試。" },
-    { k: "開發用", t: "測試用的瀏覽器一律不連外網（以前你的電腦連得到證交所、Yahoo，我這邊連不到，同一個測試兩邊結果不同，這是 1.81.10、1.81.11 連續沒過的共同原因）；之後 CLAUDE.md 的「測試不能跟網路綁死」由測試工具本身擋住。" },
+  { v: "1.81.15", items: [
+    { k: "", t: "手機「記一筆」面板修正（依你 12/12 19:53 的螢幕錄影）：" },
   ] },
 ];
 // WHATS_NEW:end
@@ -14083,6 +14159,9 @@ const $ = (s, el = document) => el.querySelector(s);
 const TYPE_LABEL = { income: '收入', expense: '支出', transfer: '轉帳', adjust: '調整' };
 const PALETTE = ['#2E6F95', '#B08D3C', '#3E8E7E', '#8E5572', '#C0623F', '#5B7DB1', '#7A8B3C', '#A4506A', '#4C5C68', '#9C7A97'];
 const OTHER_COLOR = '#9AA5B1';
+// 1.81.16: the transaction search also takes amounts (app/book.py parse_tx_query — the phone version and the copy run the same code)
+const TX_Q_PH = '備註、類別、帳戶、標籤、金額';
+const TX_Q_HINT = '金額：1280、>500、<100、100-300；多個字用空白隔開（都要符合）；-字 排除';
 
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -14613,9 +14692,12 @@ function navReveal() {
   const nav = document.querySelector('.nav'), cur = nav && nav.querySelector('a[aria-current]');
   if (cur && nav.scrollWidth > nav.clientWidth + 2) {
     // (1.81.2: 更多 stays at the right end over the sliding pages: the room for them is the bar less 更多)
-    const more = nav.querySelector('.nav-more'), room = nav.clientWidth - (more && more.getClientRects().length ? more.offsetWidth : 0);
+    // (1.81.16: 總覽 stays at the left end too: the room for the sliding pages is between the two)
+    const more = nav.querySelector('.nav-more'), pin = nav.querySelector('a.nav-pin');
+    const wide = (e) => (e && e.getClientRects().length && getComputedStyle(e).position === 'sticky' ? e.offsetWidth : 0);
+    const left = cur === pin ? 0 : wide(pin), room = nav.clientWidth - wide(more) - left;
     const l = cur.offsetLeft, r = l + cur.offsetWidth;
-    if (l < nav.scrollLeft || r > nav.scrollLeft + room + 1) nav.scrollTo({ left: Math.max(0, l - (room - cur.offsetWidth) / 2) });
+    if (cur !== pin && (l < nav.scrollLeft + left - 1 || r > nav.scrollLeft + left + room + 1)) nav.scrollTo({ left: Math.max(0, l - left - (room - cur.offsetWidth) / 2) });
   }
   navEdges();
 }
@@ -14628,10 +14710,15 @@ function navChosen(look) { const v = (look || (S.st && S.st.prefs && S.st.prefs.
 function applyNav(look) {
   const nav = document.querySelector('.nav'); if (!nav) return;
   const chosen = navChosen(look), keep = new Set(chosen);
+  // 1.81.16 (整合規劃 ⚡): when 總覽 is one of the four, it is pinned at the left end of the phone's bar (like 更多 at the right end): the other
+  // pages slide between the two, so 總覽 is one tap away whichever way the bar was swiped (style.css `.nav a.nav-pin`)
+  const pinned = keep.has('overview');
   nav.querySelectorAll('a[data-route]').forEach((a, i) => {
     a.classList.toggle('nav-off', !keep.has(a.dataset.route));
-    a.style.setProperty('--nav-order', keep.has(a.dataset.route) ? chosen.indexOf(a.dataset.route) : 10 + i);
+    a.classList.toggle('nav-pin', pinned && a.dataset.route === 'overview');
+    a.style.setProperty('--nav-order', a.dataset.route === 'overview' && pinned ? -1 : keep.has(a.dataset.route) ? chosen.indexOf(a.dataset.route) : 10 + i);
   });
+  const side = nav.closest('.side'); if (side) side.toggleAttribute('data-pin', pinned);
   let more = nav.querySelector('.nav-more');
   if (!more) {
     more = h('button', { type: 'button', class: 'nav-more', 'aria-haspopup': 'dialog', onclick: () => openNavMore() });
@@ -15116,19 +15203,26 @@ try {
 // 1.81.4 (asked: 收入 0 是綠的、支出 0 是紅的): an amount that is exactly zero is never green or red. Amounts are coloured in dozens of places;
 // instead of a test at each one, whatever is coloured .pos / .neg and reads as nothing but a zero gets .zero (grey) as it is drawn or changed.
 const ZERO_RE = /^[+−-]?0+(?:\.0+)?\s*%?(?:\s*[A-Z]{3})?$/;
+const zeroMark = (x) => { const t = x.textContent.trim(); const z = t.length <= 12 && ZERO_RE.test(t); if (z !== x.classList.contains('zero')) x.classList.toggle('zero', z); };
+function zeroUp(el) { const up = el && el.nodeType === 1 ? el.closest('.pos, .neg') : null; if (up) zeroMark(up); }      // the coloured amount this is (or is in)
 function zeroTone(el) {
   if (!el || el.nodeType !== 1) return;
-  const mark = (x) => { const t = x.textContent.trim(); const z = t.length <= 12 && ZERO_RE.test(t); if (z !== x.classList.contains('zero')) x.classList.toggle('zero', z); };
-  if (el.matches('.pos, .neg')) mark(el);
-  const up = el.parentElement && el.parentElement.closest('.pos, .neg'); if (up) mark(up);
-  if (el.firstElementChild) el.querySelectorAll('.pos, .neg').forEach(mark);
+  if (el.matches('.pos, .neg')) zeroMark(el);
+  zeroUp(el.parentElement);
+  if (el.firstElementChild) el.querySelectorAll('.pos, .neg').forEach(zeroMark);
 }
+// 1.81.16 (整合規劃 ⚡): only what was added is looked through. Before, every change also searched the whole element it happened in (a redrawn page
+// searched all of #view twice); now the element changed is only checked for being, or being inside, a coloured amount.
 try {
   new MutationObserver((list) => {
+    const done = new Set();
     for (const r of list) {
-      if (r.type === 'characterData') { zeroTone(r.target.parentElement); continue; }
-      zeroTone(r.target);
-      r.addedNodes.forEach((n) => { if (n.nodeType === 1) zeroTone(n); });
+      if (r.type === 'characterData') { zeroUp(r.target.parentElement); continue; }
+      zeroUp(r.target);
+      r.addedNodes.forEach((n) => {
+        if (n.nodeType === 1) { if (!done.has(n)) { done.add(n); zeroTone(n); } }
+        else if (n.nodeType === 3) zeroUp(n.parentElement);
+      });
     }
   }).observe(document.documentElement, { subtree: true, childList: true, characterData: true });
 } catch { /* an old browser: zeros keep their colour */ }
@@ -15848,7 +15942,8 @@ function openTxFilterDialog(f) {
   const d = { q: f.q, type: f.type, account_id: f.account_id, tag: f.tag, from: f.from, to: f.to };
   const tags = [...new Set([...(S.st.tag_list || []).map((x) => x.tag), ...(f.tag ? [f.tag] : [])])];
   const body = h('div', { class: 'rows', style: 'padding:0;max-width:none' },
-    h('label', { class: 'field' }, h('span', null, '搜尋'), h('input', { type: 'search', value: d.q, placeholder: '備註、類別、帳戶、標籤', autocomplete: 'off', oninput: (e) => { d.q = e.target.value; } })),
+    h('label', { class: 'field' }, h('span', null, '搜尋'), h('input', { type: 'search', value: d.q, placeholder: TX_Q_PH, 'aria-description': TX_Q_HINT, autocomplete: 'off', oninput: (e) => { d.q = e.target.value; } }),
+      h('small', { class: 'hint tx-q-hint' }, TX_Q_HINT)),
     h('label', { class: 'field' }, h('span', null, '類型'), h('select', { onchange: (e) => { d.type = e.target.value; } },
       [['', '全部'], ['income', '收入'], ['expense', '支出'], ['transfer', '轉帳'], ['adjust', '調整']].map(([v, l]) => h('option', { value: v, selected: d.type === v }, l)))),
     h('label', { class: 'field' }, h('span', null, '帳戶'), h('select', { onchange: (e) => { d.account_id = e.target.value; } },
@@ -16131,7 +16226,7 @@ async function viewTransactions(view) {
       const b = f.back; Object.assign(f, { group: b.group, from: b.from, to: b.to, back: null, limit: TX_PAGE }); renderRoute();
     } }, `‹ 返回按${f.back.group === 'year' ? '年' : '月'}`) : null));
   if (!phone) view.append(h('div', { class: 'filters' },
-    h('label', { class: 'field' }, h('span', null, '搜尋'), h('input', { type: 'search', value: f.q, placeholder: '備註、類別、帳戶、標籤', oninput: (e) => { f.q = e.target.value; clearTimeout(timer); timer = setTimeout(() => { f.limit = 100; load(); }, 250); } })),
+    h('label', { class: 'field', title: TX_Q_HINT }, h('span', null, '搜尋'), h('input', { type: 'search', value: f.q, placeholder: TX_Q_PH, 'aria-description': TX_Q_HINT, oninput: (e) => { f.q = e.target.value; clearTimeout(timer); timer = setTimeout(() => { f.limit = 100; load(); }, 250); } })),
     h('label', { class: 'field' }, h('span', null, '類型'), h('select', { onchange: (e) => { f.type = e.target.value; load(); } },
       [['', '全部'], ['income', '收入'], ['expense', '支出'], ['transfer', '轉帳'], ['adjust', '調整']].map(([v, l]) => h('option', { value: v, selected: f.type === v }, l)))),
     h('label', { class: 'field' }, h('span', null, '帳戶'), h('select', { onchange: (e) => { f.account_id = e.target.value; load(); } },
@@ -16487,7 +16582,16 @@ function groupTooltip(groups, base, total) {
     },
   };
 }
-function colorsFor(groups) { return groups.map((g, i) => g.label === '其他' ? OTHER_COLOR : PALETTE[i % PALETTE.length]); }
+// 1.81.16 (整合規劃 ⚡): a category keeps one colour in every chart — the colour picked for it (設定 → 類別 → 圖示) when there is one, otherwise one
+// worked out from its name (the same name, the same colour, whatever its rank this month). Notes and tags go by their name too.
+function groupColor(label, byCategory = true) {
+  if (label === '其他') return OTHER_COLOR;
+  const own = byCategory && S.st && S.st.cat_icons && S.st.cat_icons[label] && S.st.cat_icons[label].color;
+  if (own && /^#[0-9a-f]{6}$/i.test(own)) return own;
+  let x = 7; for (const c of String(label)) x = (x * 31 + c.codePointAt(0)) >>> 0;
+  return PALETTE[x % PALETTE.length];
+}
+function colorsFor(groups, byCategory = true) { return groups.map((g) => groupColor(g.label, byCategory)); }
 
 // The list next to / under each chart: colour dot, the category's own picture, name, amount and share.
 // 1.72.5: hiding rows also takes them out of the total and the shares (onToggle gets what is left and which rows are shown).
@@ -16572,7 +16676,7 @@ function drawBreakdown(box, data, kind, byCategory = true) {
       one ? h('p', { class: 'one-line' }, `這段期間的${title}都在「${part.groups[0].label}」（100%，${part.groups[0].count} 筆）`)
         : part.groups.length ? h('div', { class: 'chart-wrap' }, cv) : h('div', { class: 'empty' }, `這段期間沒有${title}紀錄`), holder));
     if (!part.groups.length) continue;
-    const labels = part.groups.map((g) => g.label), vals = part.groups.map((g) => g.total), colors = colorsFor(part.groups);
+    const labels = part.groups.map((g) => g.label), vals = part.groups.map((g) => g.total), colors = colorsFor(part.groups, byCategory);
     let chart;
     const ctx = canDetail ? { kind: key, title, year: data.year, month: data.month, from: data.start || '', to: data.end || '', group_by: data.group_by, base } : null;
     if (one) { holder.append(legendList(part, colors, byCategory, base, null, onToggle, ctx)); continue; }
@@ -17918,7 +18022,7 @@ async function drawVs(out, r) {
   pb.groups.forEach((g) => { (rows[g.label] = rows[g.label] || { label: g.label, a: 0, b: 0, ga: null }).b = g.total; });
   const list = Object.values(rows).sort((x, y) => Math.max(y.a, y.b) - Math.max(x.a, x.b));
   const color = {};
-  list.forEach((x, i) => { color[x.label] = x.label === '其他' ? OTHER_COLOR : PALETTE[i % PALETTE.length]; });
+  list.forEach((x) => { color[x.label] = groupColor(x.label, r.group === 'category'); });
   const diff = pa.total - pb.total, pct = pb.total ? diff / pb.total * 100 : null;
   const bad = kind === 'expense' ? diff > 0 : diff < 0;
   out.append(h('p', { class: 'vs-sum' }, h('b', null, vsLabel(r.vsA)), `比${vsLabel(r.vsB)}`,

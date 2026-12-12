@@ -51,8 +51,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 
 /* ---------- shell ---------- */
-.app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
-.side { background: var(--side); color: var(--side-ink); padding: 26px 18px 18px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; }
+.app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
+.side { background: var(--side); color: var(--side-ink); padding: 26px 18px 18px; position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
 .brand { font-family: var(--serif); font-size: 27px; font-weight: 500; letter-spacing: .2px; padding: 0 10px 18px; border-bottom: 1px solid var(--side-accent); margin-bottom: 18px; }
 .brand small { display: block; font-family: var(--sans); font-size: 12px; color: var(--side-dim); letter-spacing: 0; margin-top: 2px; }
 .nav { display: flex; flex-direction: column; gap: 2px; }
@@ -224,14 +224,14 @@ ol.steps li { margin: 3px 0; }
 .hexrow input.hex { width: 110px; font-variant-numeric: tabular-nums; text-transform: uppercase; }
 
 /* ---------- dialog & toast ---------- */
-dialog { border: 0; border-radius: var(--r-2); padding: 0; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
+dialog { border: 0; border-radius: var(--r-2); padding: 0; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); }
 dialog.wide { width: min(720px, calc(100vw - 32px)); }
 dialog::backdrop { background: rgba(10, 16, 27, .55); }
 dialog[open] { animation: pop .14s ease-out; }
 @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .dlg-head { padding: 20px 24px 4px; }
 .dlg-head h3 { font-family: var(--serif); font-weight: 500; font-size: 23px; margin: 0; }
-.dlg-body { padding: 10px 24px 6px; display: grid; gap: 14px; overflow: auto; max-height: calc(100vh - 220px); }
+.dlg-body { padding: 10px 24px 6px; display: grid; gap: 14px; overflow: auto; max-height: calc(100vh - 220px); max-height: calc(100dvh - 220px); }
 .dlg-foot { padding: 14px 24px 20px; display: flex; justify-content: flex-end; gap: 10px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .choice { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: var(--r-1); padding: 10px 12px; cursor: pointer; }
@@ -433,6 +433,10 @@ input.devname { width: 100%; max-width: 240px; }
   .nav .nav-more svg { width: 22px; height: 22px; fill: currentColor; stroke: none; }
   .nav .nav-more.on { border-top-color: var(--side-accent); background: linear-gradient(rgba(255, 255, 255, .08), rgba(255, 255, 255, .08)) var(--side); font-weight: 600; }
   .side::after { right: 20%; }                                       /* "more this way" sits just left of 更多 */
+  /* 1.81.16: 總覽 pinned at the left end (app.js applyNav marks it .nav-pin when it is one of the four); the pages slide under it */
+  .nav a.nav-pin { position: sticky; left: 0; z-index: 1; background: var(--side); scroll-snap-align: start; }
+  .nav a.nav-pin[aria-current="page"] { background: linear-gradient(rgba(255, 255, 255, .08), rgba(255, 255, 255, .08)) var(--side); }
+  .side[data-pin]::before { left: 20%; }                             /* "more this way" sits just right of 總覽 */
   .main { padding: env(safe-area-inset-top) 14px calc(84px + env(safe-area-inset-bottom)); max-width: none; }
   #toasts { left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); max-width: none; }
 
@@ -2007,6 +2011,7 @@ dialog.inv-trade-dlg .dlg-body { overflow-x: hidden; }
 .set-link:hover { background: color-mix(in srgb, var(--brass) 10%, transparent); }
 .set-link[aria-current="page"] { background: color-mix(in srgb, var(--brass) 18%, transparent); }
 .set-link[aria-current="page"] b { color: var(--brass-ink, inherit); }
+.set-link[aria-current="page"] .set-sub-t { color: var(--ink-2); }          /* 1.81.16: on the tinted row --ink-3 was 4.46:1 over a busy photo (newer Chromium) */
 /* 1.80.5 最近改過 (under the list of groups) */
 .set-recent { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .set-recent-h { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
@@ -2415,6 +2420,13 @@ html.peek-playing #skin-art { visibility: hidden; }
 .amt-pad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 4px; -webkit-user-select: none; user-select: none; touch-action: manipulation;
   position: sticky; bottom: 0; z-index: 2; padding: 6px 0 2px; background: var(--surface); }      /* a short screen: the pad stays in sight, the form scrolls behind it */
 .amt-pad[hidden] { display: none; }
+/* 1.81.15 (the 記一筆 sheet on a phone, from a screen recording):
+   - the form's own bottom padding left a strip under the sticky pad where the last line scrolled through ("更多選項（標籤、收據照片、時間）" showing under the keys)
+   - an empty amount shows its 0 and the caret on top of each other (it read as a "b"): while the box has the caret the 0 steps aside
+   - a playing avatar video is drawn by iOS above a modal sheet (a grey disc on the sheet's top right, over the template chips): hidden while a dialog is open */
+.dlg-body:has(.amt-pad:not([hidden])) { padding-bottom: 0; }
+input.amt:focus::placeholder { color: transparent; }
+html:has(dialog[open]) #view video.skin-avatar { visibility: hidden; }
 .pad-key { min-height: 48px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: 500 21px/1 var(--sans); font-variant-numeric: tabular-nums; cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent; }
 .pad-key.fn { background: var(--hover); font-size: 19px; color: var(--ink-2); }
 .pad-key:active { background: color-mix(in srgb, var(--primary) 16%, var(--surface)); }
@@ -2649,3 +2661,13 @@ table.ledger.tx.hold-sel.selecting .tx-row.picked { background: color-mix(in srg
   .tile.unused .tile-amt { font-size: 14px; }
   .tile-amt.long { font-size: 14px; }
 }
+/* 1.81.16: 定期交易 — the fixed spending per month / per year and the instalments left (app-recurring.js recurSumBox) */
+.recur-sum { display: grid; gap: 6px; padding: 10px 12px; margin: 0 0 10px; border: 1px solid var(--line-2); border-radius: var(--r-2); background: var(--surface); }
+.recur-sum-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; align-items: baseline; }
+.recur-sum-line b { white-space: nowrap; }
+.recur-plans { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+.recur-plans li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; overflow-wrap: anywhere; }
+/* 1.81.16: 沒存進手機 (app-local.js saveFailBar): stays at the top of the screen until a later save works or it is put away */
+.savefail-bar { position: fixed; z-index: 90; left: 8px; right: 8px; top: calc(env(safe-area-inset-top) + 8px); display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between;
+  padding: 10px 12px; border-radius: var(--r-2); background: var(--surface); color: var(--ink); border: 2px solid var(--expense); box-shadow: var(--shadow); max-height: 40vh; overflow: auto; }
+.savefail-bar b { color: var(--expense); }

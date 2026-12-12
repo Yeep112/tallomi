@@ -142,8 +142,15 @@ def handle(method, path, headers, body):
 }
 
 // keep the saving of the book in order and never overlap
+// 1.81.16 (整合規劃 ⚡): a failed save used to be swallowed — the change was on the screen but not in the phone's storage, and was lost on the next
+// start. Now the page is told (type 'savefail', with the browser's reason; 'saveok' once a later save works again) and shows 「沒存進手機，請先下載備份」.
+let saveBad = false;
 function save() {
-  saving = saving.then(() => new Promise((res) => py.FS.syncfs(false, () => res())));
+  saving = saving.then(() => new Promise((res) => py.FS.syncfs(false, (e) => {
+    if (e) { saveBad = true; say('savefail', String((e && (e.message || e.name || e.errno)) || e)); res(false); return; }
+    if (saveBad) { saveBad = false; say('saveok'); }
+    res(true);
+  })));
   return saving;
 }
 
@@ -163,7 +170,8 @@ onmessage = async (ev) => {
     const res = handle(method, p, Object.entries(headers || {}), body && body.length ? body : undefined).toJs({ create_proxies: false });
     const [status, hdrs, data] = res;
     const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
-    if (method !== 'GET' && method !== 'HEAD' && status < 400 && !/^\/api\/lock\/(unlock|lock|unlock-biometric)/.test(path)) await save();
+    const kept = method !== 'GET' && method !== 'HEAD' && status < 400 && !/^\/api\/lock\/(unlock|lock|unlock-biometric)/.test(path) ? await save() : true;
+    if (kept === false) (hdrs instanceof Map ? hdrs.set('X-Pw-Unsaved', '1') : (hdrs['X-Pw-Unsaved'] = '1'));      // (1.81.16: this change is not in the phone's storage)
     postMessage({ id, status, headers: hdrs instanceof Map ? Object.fromEntries(hdrs) : hdrs, body: bytes }, [bytes.buffer]);
   } catch (e) {
     postMessage({ id, status: 500, headers: { 'content-type': 'application/json' }, body: new TextEncoder().encode(JSON.stringify({ error: String(e) })) });

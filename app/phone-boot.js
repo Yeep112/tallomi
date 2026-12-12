@@ -44,15 +44,18 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', rm, { once: true }); else rm();
     }
     else if (d.type === 'error') { settle.rej(new Error(d.m)); fail(d.m); }
+    // 1.81.16: a change that did not reach the phone's storage (the page shows 「沒存進手機，請先下載備份」: app-local.js pwSaveFail)
+    else if (d.type === 'savefail') { window.__pwSaveFail = d.m || '儲存失敗'; window.dispatchEvent(new CustomEvent('pw-savefail', { detail: window.__pwSaveFail })); }
+    else if (d.type === 'saveok') { window.__pwSaveFail = ''; window.dispatchEvent(new Event('pw-saveok')); }
     else if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); }
   });
   // (1.81.4: bootBytes = how much the program weighs, written in by the build: the splash shows the download as a percentage)
-  fetch(BASE + 'wheels.json').then((r) => r.json()).then((wheels) => worker.postMessage({ type: 'init', wheels, bootBytes: Number('16559999') || 0 })).catch((e) => fail(String(e)));
+  fetch(BASE + 'wheels.json').then((r) => r.json()).then((wheels) => worker.postMessage({ type: 'init', wheels, bootBytes: Number('16568370') || 0 })).catch((e) => fail(String(e)));
 
   // ---- last-seen answers. The program takes a few seconds to wake up on a phone; meanwhile the page can already be drawn from the
   // answers it got last time (a thin bar says they are being refreshed). Only reads are ever answered this way, only while the
   // program is still starting, and never for a book with a PIN lock (a locked book must not show its numbers before the PIN).
-  const BUILD = '1.81.14';
+  const BUILD = '1.81.17';
   // SHAPE says which form the kept answers have. They survive an update (the first start after an update is drawn at once too) as long as the shape is the
   // same; it is raised by hand whenever an answer loses or renames a field (tests/test_phone_answers_170.py fails when that happens without it).
   const SHAPE = 1;
