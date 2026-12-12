@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1702],["app-extras.js",1926],["app-tags.js",2443],["app-compare.js",2595],["app-periods.js",2871],["app-list.js",2941],["app-advance.js",3157],["app-tiles.js",3591],["app-calendar.js",3951],["app-events.js",4184],["app-exchange.js",4548],["app-market.js",4952],["app-invest.js",5155],["app-dividend.js",6035],["app-goals.js",6180],["app-phone.js",6375],["app-onphone.js",6454],["app-import.js",6645],["app-onboard.js",6797],["app-lock.js",6902],["app-mode.js",7024],["app-update.js",7315],["app-offline.js",7683],["app-local.js",7947],["app-recurring.js",8644],["app-rules.js",9138],["app-palette.js",9208],["app-skin.js",9339],["app-listkeys.js",12009],["app-balance.js",12109],["app-bills.js",12230],["app-networth.js",12387],["app-home.js",12526],["app-quick.js",12612],["app-guide.js",12936],["app-ai.js",13240],["app.js",13506]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1702],["app-extras.js",1926],["app-tags.js",2443],["app-compare.js",2595],["app-periods.js",2871],["app-list.js",2941],["app-advance.js",3157],["app-tiles.js",3591],["app-calendar.js",3951],["app-events.js",4184],["app-exchange.js",4548],["app-market.js",4952],["app-invest.js",5155],["app-dividend.js",6074],["app-goals.js",6219],["app-phone.js",6414],["app-onphone.js",6493],["app-import.js",6684],["app-onboard.js",6836],["app-lock.js",6941],["app-mode.js",7063],["app-update.js",7354],["app-offline.js",7722],["app-local.js",7986],["app-recurring.js",8683],["app-rules.js",9177],["app-palette.js",9247],["app-skin.js",9378],["app-listkeys.js",12179],["app-balance.js",12279],["app-bills.js",12400],["app-networth.js",12557],["app-home.js",12696],["app-quick.js",12782],["app-guide.js",13106],["app-ai.js",13410],["app.js",13676]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -5344,7 +5344,7 @@ async function viewInvest(view) {
     // 1.80.8: how the numbers are worked out, folded behind ⓘ (four lines of small print above the list)
     const worthCard = kids[kids.length - 1];
     const noteFold = (h('details', { class: 'inv-note-fold' }, h('summary', null, 'ⓘ 這些數字怎麼算'), h('p', { class: 'hint inv-note' }, `損益試算是用現價推算的預估值，帳戶餘額與總資產只算「付出成本」。賣出、把錢轉回銀行帳戶之後，實際賺賠才會列入實際資產（已實現損益）。紅色代表賺、綠色代表賠。`,
-      '　庫存市值與損益已扣掉預估的賣出手續費和證交稅，數字和券商 App 一致。')));
+      '　庫存市值與損益已扣掉預估的賣出手續費和證交稅，數字和券商 App 一致。'), invGestureHelp()));
     // 1.81.4 (asked: several cards of one line each looked scattered): 這些數字怎麼算 and, until a target is set, 設定資產配置目標 sit at the
     // foot of the figures' own card; a target that is set keeps its card with the bar
     const allocBox = invAllocBox(t.value);                                   // 1.80.8 資產配置目標
@@ -5361,9 +5361,10 @@ async function viewInvest(view) {
       const wide = !!(inv.wide || (inv.wide = invWideRead()))[p.account_id];
       const tr = h('tr', { class: (p.shares > 0 ? '' : 'archived') + ' tap2' + (p.shares > 0 ? ' inv-pos' : '') + (wide ? ' inv-wide' : ''), title: '點一下買進或賣出；點兩下看走勢；手機向右滑買進、向左滑賣出', ...rowTapDouble(() => pick('buy', p), () => trend(p)) },
         h('td', { class: 'name' }, h('div', null, p.name || p.symbol), h('div', { class: 'hint' }, `${p.symbol}　帳戶 ${p.account}${p.currency !== p.quote_currency ? `（${p.currency}，股價 ${p.quote_currency}）` : ''}`),
-          p.shares > 0 ? h('div', { class: 'inv-oneline', onclick: (e) => { if (e.target.closest('.inv-more')) return; e.stopPropagation(); inv.wide[p.account_id] = !wide; invWideKeep(inv.wide); paintTop(); } }, h('span', { class: 'num' }, p.value == null ? '—' : `${num(p.value, p.currency)} ${p.currency}`),
-            p.ret != null ? h('span', { class: 'num tw' + twTone(p.pnl) }, invPct(p.ret)) : null,
-            h('button', { class: 'btn sm ghost inv-more', type: 'button', 'aria-expanded': String(wide), onclick: (e) => { e.stopPropagation(); inv.wide[p.account_id] = !wide; invWideKeep(inv.wide); paintTop(); } }, wide ? '收起 ▴' : '詳細 ▾')) : null),
+          // 1.81.8: the numbers are only numbers (a tap there buys, like the rest of the row); folding is a strip of its own right under them, the whole width
+          p.shares > 0 ? h('div', { class: 'inv-oneline' }, h('span', { class: 'num' }, p.value == null ? '—' : `${num(p.value, p.currency)} ${p.currency}`),
+            p.ret != null ? h('span', { class: 'num tw' + twTone(p.pnl) }, invPct(p.ret)) : null) : null,
+          p.shares > 0 ? h('button', { class: 'inv-more', type: 'button', 'aria-expanded': String(wide), onclick: (e) => { e.stopPropagation(); inv.wide[p.account_id] = !wide; invWideKeep(inv.wide); paintTop(); } }, wide ? '收起 ▴' : '詳細 ▾') : null),
         h('td', { class: 'r' }, invCount(p.shares), p.shares >= 1000 && p.market === 'TW' ? h('div', { class: 'hint' }, isHidden() ? '' : `${+(p.shares / 1000).toFixed(3)} 張`) : null),
         h('td', { class: 'r' }, p.shares > 0 ? money(p.cost, p.currency, { tag: false }) : '—', p.avg_cost ? h('div', { class: 'hint' }, isHidden() ? '' : `均價 ${invPrice(p.avg_cost)}`) : null),
         h('td', { class: 'r' }, priceCell(p)),
@@ -6029,6 +6030,44 @@ function invBenchBox(board) {
         `；你這邊已扣預估的賣出費用和稅${divs ? '，加上這段期間記錄的股利' : ''}。只算用 ${base} 付款的買賣。`));
   })();
   return box;
+}
+
+// 1.81.8 手勢說明: a small picture of one holding's row with what each touch does (the phone's), or what each click does (a computer's), inside the ⓘ help.
+// Drawn with plain SVG (no picture file, so it is there offline and on the 用戶版 too) in the page's own text colour.
+function invGestureHelp() {
+  const phone = isPhone();
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v); if (text != null) n.textContent = text; return n; };
+  const rows = phone
+    ? [['點一下', '買進（開買進視窗）'], ['點兩下', '看走勢'], ['向右滑', '買進'], ['向左滑', '賣出'], ['點「詳細 ▾」那一條', '展開／收起這檔']]
+    : [['點一下這一列', '買進或賣出'], ['點兩下這一列', '看走勢'], ['＋ ／ －', '買進／賣出'], ['▾ 明細', '看每一筆買進']];
+  const W = 340, H = phone ? 168 : 104;
+  const g = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'inv-gesture', role: 'img', 'aria-label': `手勢說明：${rows.map((r) => `${r[0]}＝${r[1]}`).join('；')}`, width: '100%', focusable: 'false' });
+  const line = { fill: 'none', stroke: 'currentColor', 'stroke-width': '1.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: '.75' };
+  // the row: name on the left, the numbers under it, and (a phone) the fold strip across the bottom
+  g.append(el('rect', Object.assign({ x: 8, y: 8, width: phone ? 150 : 170, height: phone ? 98 : 62, rx: 10 }, line)));
+  g.append(el('text', { x: 18, y: 28, 'font-size': 12, fill: 'currentColor', 'font-weight': 700 }, '台積電'));
+  g.append(el('text', { x: 18, y: 44, 'font-size': 10, fill: 'currentColor', opacity: '.6' }, '2330　帳戶 證券'));
+  if (phone) {
+    g.append(el('text', { x: 18, y: 64, 'font-size': 11, fill: 'currentColor' }, '120,000 TWD　+20%'));
+    g.append(el('rect', Object.assign({ x: 16, y: 76, width: 134, height: 22, rx: 6, 'stroke-dasharray': '3 3' }, line)));
+    g.append(el('text', { x: 83, y: 91, 'font-size': 11, 'text-anchor': 'middle', fill: 'currentColor' }, '詳細 ▾'));
+    // the touches: each label points into the row; the swipes are drawn under it
+    g.append(el('path', Object.assign({ d: 'M22 124h118m0 0l-8-6m8 6l-8 6' }, line)));
+    g.append(el('path', Object.assign({ d: 'M140 148H22m0 0l8-6m-8 6l8 6' }, line)));
+    g.append(el('text', { x: 148, y: 128, 'font-size': 11, fill: 'currentColor' }, '向右滑＝買進'));
+    g.append(el('text', { x: 148, y: 152, 'font-size': 11, fill: 'currentColor' }, '向左滑＝賣出'));
+    const pt = (y) => g.append(el('path', Object.assign({ d: `M168 ${y}h-12m0 0l5-4m-5 4l5 4` }, line)));
+    g.append(el('text', { x: 172, y: 37, 'font-size': 11, fill: 'currentColor' }, '② 點兩下＝走勢'));
+    g.append(el('text', { x: 172, y: 64, 'font-size': 11, fill: 'currentColor' }, '① 點數字＝買進'));
+    g.append(el('text', { x: 172, y: 91, 'font-size': 11, fill: 'currentColor' }, '③ 點這一條＝展開／收起'));
+    pt(33); pt(60); pt(88);
+  } else {
+    rows.forEach((r, i) => g.append(el('text', { x: 196, y: 28 + i * 24, 'font-size': 11, fill: 'currentColor' }, `${r[0]}＝${r[1]}`)));
+    g.append(el('text', { x: 18, y: 64, 'font-size': 12, fill: 'currentColor' }, '120,000 TWD　+20%'));
+  }
+  return h('div', { class: 'inv-gesture-help' }, h('p', { class: 'hint' }, phone ? '手機上每一檔的手勢：' : '電腦上每一檔的操作：'), g,
+    phone ? h('p', { class: 'hint' }, '點一下數字會等一下，看你是不是要點第二下，所以買進視窗晚一點才出現；展開的檔數這支手機會記住。') : null);
 }
 ;
 /* ---- app-dividend.js ---- */
@@ -9423,6 +9462,19 @@ document.addEventListener('visibilitychange', () => {
 // 40 s; the still picture stays meanwhile and the video is tried again later (the next page, back online). Once read it is kept on the
 // phone (the same store as the pictures kept for 電腦沒開也能用), so the next time it shows at once, with or without a connection.
 const SKIN_VURL = new Map(), SKIN_VBAD = new Map();
+// 1.81.8 (asked: 有些影片讀不到): why a video could not be read, in words — SKIN_VBAD (the player said no) and SKIN_VWHY (the video never arrived) are listed in
+// 設定 → 角色圖片's status line, so one screenshot tells which of them it is
+const SKIN_VWHY = new Map();
+const skinVidWhy = (e) => {
+  const m = String((e && e.message) || e || '');
+  if (e && e.name === 'AbortError') return '網路太慢，40 秒內沒傳完';
+  if (/^\d{3}$/.test(m)) return `電腦回應 ${m}`;
+  if (m === 'empty') return '收到的檔案是空的';
+  return '連不上電腦（或網路中斷）';
+};
+const SKIN_VCODE = { 1: '播放被中斷', 2: '網路中斷', 3: '解不開（檔案壞了，或這支手機放不出）', 4: '這支手機放不出這種影片格式' };
+const skinVidNote = () => { if (typeof skinAvStatusPaint === 'function') skinAvStatusPaint(skinNow(), SKIN_AV_MODE); };
+let SKIN_AV_MODE;
 // 1.80.7 (asked: 另一支手機的標題旁沒有照片): a picture this device cannot show (not readable here, not kept while the computer is away, a
 // video with no still picture) is passed over for the rest of the visit — the next one by the same rule shows instead of an empty circle —
 // and a line goes into 診斷紀錄 (sent to the computer like the others), naming the picture, so the reason can be seen there.
@@ -9466,7 +9518,7 @@ function skinVideoUrl(id, quiet = false) {
   const got = SKIN_VURL.get(id);
   // (1.79.6: the video of the page on screen goes first: not behind the ones read ahead, even if one of those waits for it)
   if (got && (typeof got === 'string' || quiet || SKIN_VSTARTED.has(id))) return got;
-  const job = () => { if (typeof SKIN_VURL.get(id) === 'string') return null; SKIN_VSTARTED.add(id); return skinVideoFetch(id, quiet); };
+  const job = () => { if (typeof SKIN_VURL.get(id) === 'string') return null; SKIN_VSTARTED.add(id); return skinVideoFetch(id, quiet).catch(async (e) => { if (e && e.message === 'empty') throw e; await new Promise((ok) => setTimeout(ok, 2500)); return skinVideoFetch(id, quiet); }); };   // (1.81.8: one more try)
   const p = (quiet ? (SKIN_VQ = SKIN_VQ.catch(() => {}).then(job)) : Promise.resolve().then(job))
     .then((b) => {
       if (b === null) return SKIN_VURL.get(id);
@@ -9474,11 +9526,12 @@ function skinVideoUrl(id, quiet = false) {
       if (!b.size) throw new Error('empty');
       const u = URL.createObjectURL(b.type && b.type.startsWith('video/') ? b : new Blob([b], { type: /\.webm$/.test(id) ? 'video/webm' : 'video/mp4' }));
       SKIN_VURL.set(id, u);
+      if (SKIN_VWHY.delete(id)) skinVidNote();
       const all = [...SKIN_VURL.keys()];                       // (at most 24 kept in memory: the oldest let go)
       if (all.length > 24) { const old = all[0], ou = SKIN_VURL.get(old); SKIN_VURL.delete(old); if (typeof ou === 'string' && !document.querySelector(`video[src="${ou}"]`)) URL.revokeObjectURL(ou); }
       return u;
     })
-    .catch(() => { SKIN_VSTARTED.delete(id); if (SKIN_VURL.get(id) === p) SKIN_VURL.delete(id); return null; });   // (not now: the still picture stays; tried again next time)
+    .catch((e) => { SKIN_VSTARTED.delete(id); if (SKIN_VURL.get(id) === p) SKIN_VURL.delete(id); SKIN_VWHY.set(id, skinVidWhy(e)); skinVidNote(); return null; });   // (not now: the still picture stays; tried again next time)
   SKIN_VURL.set(id, p);
   return p;
 }
@@ -9497,16 +9550,16 @@ document.addEventListener('tallomi:refreshed', () => setTimeout(() => skinVideoW
 function skinVideoSet(vid, id, { play = false, bad = null } = {}) {
   vid.dataset.vid = id;
   let settled = false;
-  const fail = (why) => { if (settled || vid.dataset.vid !== id) return; settled = true; SKIN_VBAD.set(id, why); if (bad) bad(why); };
-  vid.onerror = () => fail(`錯誤 ${(vid.error && vid.error.code) || '?'}`);
+  const fail = (why) => { if (settled || vid.dataset.vid !== id) return; settled = true; SKIN_VBAD.set(id, why); skinVidNote(); if (bad) bad(why); };
+  vid.onerror = () => fail(SKIN_VCODE[vid.error && vid.error.code] || `錯誤 ${(vid.error && vid.error.code) || '?'}`);
   vid.onloadedmetadata = () => { if (!vid.videoWidth) fail('影片裡沒有畫面'); };
-  vid.onloadeddata = () => { settled = true; SKIN_VBAD.delete(id); };
+  vid.onloadeddata = () => { settled = true; SKIN_VBAD.delete(id); if (SKIN_VWHY.delete(id)) skinVidNote(); };
   const put = (u) => {
     if (vid.dataset.vid !== id) return;
     if (!u) { const again = () => { window.removeEventListener('online', again); if (vid.isConnected && vid.dataset.vid === id && !vid.getAttribute('src')) skinVideoSet(vid, id, { play, bad }); }; window.addEventListener('online', again); return; }
     if (vid.getAttribute('src') !== u) vid.src = u;
     if (play) { const r = vid.play(); if (r && r.catch) r.catch(() => { vid.muted = true; vid.play().catch(() => {}); }); }
-    setTimeout(() => { if (vid.dataset.vid === id && vid.readyState < 2 && document.visibilityState === 'visible') fail('一直讀不到'); }, 20000);
+    setTimeout(() => { if (vid.dataset.vid === id && vid.readyState < 2 && document.visibilityState === 'visible') fail('20 秒內沒讀到（網路慢或檔案太大）'); }, 20000);
   };
   const got = SKIN_VURL.get(id);
   if (typeof got === 'string') put(got); else Promise.resolve(got || skinVideoUrl(id)).then(put);
@@ -9548,7 +9601,7 @@ function skinAvatar() {
   const imNow = ((skinNow() || {}).images || []).find((x) => x.id === SKIN_AVATAR.id);
   const wantTag = imNow && imNow.kind === 'video' && !skinCalm() && !SKIN_VBAD.has(SKIN_AVATAR.id) ? 'VIDEO' : 'IMG';     // (1.79.3: 省電 turns a playing one into its still picture)
   if (old && old.parentNode === head && old.dataset.id === SKIN_AVATAR.id && old.className.replace(' cropped', '') === cls && old.tagName === wantTag) {
-    if (old.tagName === 'VIDEO') skinAvCropApply(old, skinAvCrop(skinNow(), SKIN_AVATAR.id));      // (1.79.5: a new place inside the circle)
+    skinAvCropApply(old, skinAvCrop(skinNow(), SKIN_AVATAR.id), SKIN_AVATAR.id);      // (1.79.5: a new place inside the circle)
     return;
   }
   skinAvatarOff(old);
@@ -9556,7 +9609,7 @@ function skinAvatar() {
   if (kept && !skinCalm() && !SKIN_VBAD.has(SKIN_AVATAR.id)) {          // the same video as on a page shown before: its player as it was
     SKIN_VPOOL.delete(SKIN_AVATAR.id);
     kept.className = cls; kept.style.setProperty('--art-y', SKIN_AVATAR.y);
-    skinAvCropApply(kept, skinAvCrop(skinNow(), SKIN_AVATAR.id));
+    skinAvCropApply(kept, skinAvCrop(skinNow(), SKIN_AVATAR.id), SKIN_AVATAR.id);
     head.prepend(kept); SKIN_AV_EL = kept;
     skinVidSoon(kept);
     return;
@@ -9589,50 +9642,125 @@ function skinAvatar() {
     img.addEventListener('error', () => skinAvBad(id, skinAway() ? '電腦不在、手機上沒有存這張' : '圖片讀不出來'), { once: true });      // 1.80.7: the next picture instead of an empty circle
   }
   img.style.setProperty('--art-y', SKIN_AVATAR.y);
-  if (img.tagName === 'VIDEO') skinAvCropApply(img, skinAvCrop(skinNow(), id));
+  skinAvCropApply(img, skinAvCrop(skinNow(), id), id);
   head.prepend(img); SKIN_AV_EL = img;
 }
 
-// 1.79.5 頭像裡的位置 (asked: 頭像中的影片位置): which part of a video shows inside the round avatar, and how close. Done when it is shown
-// (the video itself is not made again): the player is enlarged and moved, and cut to the circle (clip-path), so the avatar keeps its size.
+// 1.79.5 頭像裡的位置 (asked: 頭像中的影片位置): which part of a picture or video shows inside the round avatar, and how close. Done when it is shown
+// (the file itself is not made again): the player is enlarged and moved, and cut to the circle (clip-path), so the avatar keeps its size.
+// 1.81.8 (asked: 縮得更小、拖出畫面、上下左右、縮放與移動互不干擾): one model for every editor — crop = { u, v, z, fill }:
+//   (u, v) = the centre of what shows, as a fraction of the WHOLE picture (0–1 is inside it; beyond is off its edge, the blank is filled),
+//   z = zoom (1 = the middle square of the picture fills the circle, as before; 0.25 = four times as much shows),
+//   fill = what shows where there is no picture: 0 the picture's own colour (its average), 1 white, 2 black, 3 clear.
+// Stored in the book as [u‰, v‰, z %, fill, 2]; the older [x %, y %, z %] (a place inside the square slice) is read as before.
+const SKIN_CROP_ZMIN = 0.25, SKIN_CROP_ZMAX = 3, SKIN_CROP_UV = [-0.5, 1.5];
+const SKIN_CROP_FILLS = [[0, '圖片色'], [1, '白'], [2, '黑'], [3, '透明']];
+const SKIN_AVG = new Map();                                   // picture id → its average colour ('rgb(r,g,b)')
+const skinCropClamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+function skinCropOf(a) {                                      // a = what the book keeps → { u, v, z, fill } (or { x, y, z } for the old 3 numbers)
+  if (!Array.isArray(a)) return null;
+  if (a.length === 5) return { u: a[0] / 1000, v: a[1] / 1000, z: a[2] / 100, fill: a[3] };
+  if (a.length === 3) return { x: a[0] / 100, y: a[1] / 100, z: a[2] / 100, fill: 0, old: true };
+  return null;
+}
+function skinCropNorm(c, w, h) {                              // the old numbers were a place inside the square slice: where is that in the whole picture?
+  if (!c) return null;
+  if (!c.old) return { u: c.u, v: c.v, z: c.z, fill: c.fill || 0 };
+  if (!w || !h) return null;
+  const ar = Math.max(w, h) / Math.min(w, h);
+  return w >= h ? { u: 0.5 + (c.x - 0.5) / ar, v: c.y, z: c.z, fill: 0 } : { u: c.x, v: 0.5 + (c.y - 0.5) / ar, z: c.z, fill: 0 };
+}
+function skinCropStore(c) {
+  return [Math.round(skinCropClamp(c.u, SKIN_CROP_UV[0], SKIN_CROP_UV[1]) * 1000), Math.round(skinCropClamp(c.v, SKIN_CROP_UV[0], SKIN_CROP_UV[1]) * 1000),
+    Math.round(skinCropClamp(c.z, SKIN_CROP_ZMIN, SKIN_CROP_ZMAX) * 100), c.fill | 0, 2];
+}
+const skinCropIsHome = (c) => !c || (c.z > 0.999 && c.z < 1.001 && Math.abs(c.u - 0.5) < 0.0005 && Math.abs(c.v - 0.5) < 0.0005);
+// the square of the picture that shows, in the picture's own pixels
+function skinCropWin(w, h, c) {
+  const side = Math.min(w, h) / c.z;
+  return { side, sx: c.u * w - side / 2, sy: c.v * h - side / 2 };
+}
+// the average colour of a picture, a video frame or a canvas (null when it cannot be read)
+function skinAvgOf(src) {
+  try {
+    const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(src, 0, 0, 16, 16);
+    const d = g.getImageData(0, 0, 16, 16).data;
+    let r = 0, gg = 0, b = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 8) continue; r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; }
+    return n ? `rgb(${Math.round(r / n)}, ${Math.round(gg / n)}, ${Math.round(b / n)})` : null;
+  } catch { return null; }
+}
+const skinFillColor = (fill, avg) => (fill === 1 ? '#fff' : fill === 2 ? '#000' : fill === 3 ? 'transparent' : (avg || '#888'));
+// draws the part of the picture that shows into a square canvas of N px (the blank around it filled)
+function skinCropDraw(g, src, w, h, c, N, avg) {
+  const { sx, sy, side } = skinCropWin(w, h, c), k = N / side;
+  const x0 = Math.max(0, sx), y0 = Math.max(0, sy), x1 = Math.min(w, sx + side), y1 = Math.min(h, sy + side);
+  if (x0 > sx + 0.5 || y0 > sy + 0.5 || x1 < sx + side - 0.5 || y1 < sy + side - 0.5) { g.fillStyle = skinFillColor(c.fill === 3 ? 2 : c.fill, avg); g.fillRect(0, 0, N, N); }
+  if (x1 > x0 && y1 > y0) g.drawImage(src, x0, y0, x1 - x0, y1 - y0, (x0 - sx) * k, (y0 - sy) * k, (x1 - x0) * k, (y1 - y0) * k);
+}
+function skinCropCss(c, w, h) {
+  const m = Math.max(w, h), s = c.z * m / Math.min(w, h), px = (c.u - 0.5) * w / m, py = (c.v - 0.5) * h / m;     // s: over the picture fitted whole into the square
+  return { t: `translate(${(-s * px * 100).toFixed(3)}%, ${(-s * py * 100).toFixed(3)}%) scale(${s.toFixed(4)})`, c: `circle(${(50 / s).toFixed(3)}% at ${(50 + px * 100).toFixed(2)}% ${(50 + py * 100).toFixed(2)}%)` };
+}
 function skinAvCrop(sk, id) {
   const c = sk && sk.av_crop && id && sk.av_crop[id];
-  return Array.isArray(c) && c.length === 3 ? { x: c[0] / 100, y: c[1] / 100, z: c[2] / 100 } : null;
+  return skinCropOf(c);
 }
-function skinAvCropApply(el, c) {
+// puts a crop on an avatar (or the preview in the editor): the picture whole inside the square, scaled and moved, cut to the circle
+function skinAvCropApply(el, c, id) {
   if (!el) return;
-  const on = !!c && (c.z > 1.001 || Math.abs(c.x - 0.5) > 0.001 || Math.abs(c.y - 0.5) > 0.001);
+  const w = el.videoWidth || el.naturalWidth || 0, h = el.videoHeight || el.naturalHeight || 0;
+  const n = w && h ? skinCropNorm(c, w, h) : null;
+  if (c && !n && !el.__crWait) {                               // (its size is not known yet: when it is)
+    el.__crWait = true;
+    const again = () => { el.__crWait = false; skinAvCropApply(el, c, id); };
+    el.addEventListener(el.tagName === 'VIDEO' ? 'loadedmetadata' : 'load', again, { once: true });
+  }
+  const on = !!n && !skinCropIsHome(n);
   el.classList.toggle('cropped', on);
-  if (!on) { ['--cr-t', '--cr-c', '--cr-z'].forEach((k) => el.style.removeProperty(k)); return; }
-  const z = Math.max(1, c.z), x = Math.max(0.5 / z, Math.min(1 - 0.5 / z, c.x)), y = Math.max(0.5 / z, Math.min(1 - 0.5 / z, c.y));
-  el.style.setProperty('--cr-t', `translate(${(-z * (x - 0.5) * 100).toFixed(2)}%, ${(-z * (y - 0.5) * 100).toFixed(2)}%) scale(${z.toFixed(3)})`);
-  el.style.setProperty('--cr-c', `circle(${(50 / z).toFixed(2)}% at ${(x * 100).toFixed(2)}% ${(y * 100).toFixed(2)}%)`);
+  if (!on) { ['--cr-t', '--cr-c', '--cr-f'].forEach((k) => el.style.removeProperty(k)); return; }
+  const css = skinCropCss(n, w, h);
+  el.style.setProperty('--cr-t', css.t); el.style.setProperty('--cr-c', css.c);
+  const key = id || el.dataset.id || '';
+  if (n.fill === 0) {
+    el.style.setProperty('--cr-f', SKIN_AVG.get(key) || 'transparent');
+    if (key && !SKIN_AVG.has(key)) skinAvgFor(key, el).then((col) => { if (col && el.classList.contains('cropped')) el.style.setProperty('--cr-f', col); });
+  } else el.style.setProperty('--cr-f', skinFillColor(n.fill));
+}
+// the average colour of a stored picture (a video: its still picture), read once
+async function skinAvgFor(id, el) {
+  if (SKIN_AVG.has(id)) return SKIN_AVG.get(id);
+  const im = ((skinNow() || {}).images || []).find((x) => x.id === id);
+  const src = im && im.kind === 'video' ? im.poster : id;
+  if (!src) return null;
+  const pic = await new Promise((ok) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = skinUrl(src); });
+  const col = pic ? skinAvgOf(pic) : null;
+  if (col) SKIN_AVG.set(id, col);
+  return col;
 }
 function skinAvCropDialog(im, onSaved) {
-  const sk0 = skinNow() || {}, c = skinAvCrop(sk0, im.id) || { x: 0.5, y: 0.5, z: 1 };
-  const v = h('video', { class: 'skv-avc-vid', poster: skinUrl(im.poster), muted: '', loop: '', playsinline: '', 'webkit-playsinline': '', autoplay: '' });
-  v.muted = true; v.playsInline = true;
-  skinVideoSet(v, im.id, { play: true });
-  const box = h('div', { class: 'skv-avc no-sheet-swipe', role: 'img', 'aria-label': '頭像裡顯示的範圍：拖曳移動，滑桿放大' }, v);
-  const zoom = h('input', { type: 'range', name: 'skin-avc-zoom', min: 100, max: 300, step: 5, value: Math.round(c.z * 100), 'aria-label': '放大' });
-  const note = h('p', { class: 'hint skv-zoom-note', role: 'status', hidden: true });
-  const kit = skinZoomKit(box, zoom, note);
-  const paint = () => { const z = c.z; c.x = Math.max(0.5 / z, Math.min(1 - 0.5 / z, c.x)); c.y = Math.max(0.5 / z, Math.min(1 - 0.5 / z, c.y)); skinAvCropApply(v, c); };
-  let from = null;
-  box.addEventListener('pointerdown', (e) => {
-    if (c.z < 1.05) kit.bump();                              // (100%: no room to move — zoom in first)
-    from = { x: e.clientX, y: e.clientY, cx: c.x, cy: c.y }; box.setPointerCapture(e.pointerId); e.preventDefault();
-  });
-  box.addEventListener('pointermove', (e) => {
-    if (!from) return;
-    if (kit.pinching()) { from = { x: e.clientX, y: e.clientY, cx: c.x, cy: c.y }; return; }
-    const A = box.clientWidth || 240;
-    c.x = from.cx - (e.clientX - from.x) / (A * c.z); c.y = from.cy - (e.clientY - from.y) / (A * c.z);
-    paint();
-  });
-  const up = () => { from = null; };
-  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
-  zoom.addEventListener('input', () => { c.z = Number(zoom.value) / 100; paint(); });
+  const sk0 = skinNow() || {};
+  const isVid = im.kind === 'video';
+  const v = isVid
+    ? h('video', { class: 'skv-avc-vid', poster: skinUrl(im.poster), muted: '', loop: '', playsinline: '', 'webkit-playsinline': '', autoplay: '' })
+    : h('img', { class: 'skv-avc-vid', src: skinUrl(im.id), alt: '', draggable: 'false' });
+  if (isVid) { v.muted = true; v.playsInline = true; skinVideoSet(v, im.id, { play: true }); }
+  const box = h('div', { class: 'skv-avc no-sheet-swipe', role: 'img', 'aria-label': '頭像裡顯示的範圍：拖曳移動，滑桿縮放' }, v);
+  const old = skinCropNorm(skinAvCrop(sk0, im.id), v.videoWidth || v.naturalWidth || 0, v.videoHeight || v.naturalHeight || 0);
+  const first = skinAvCrop(sk0, im.id);
+  const c = old || { u: 0.5, v: 0.5, z: 1, fill: 0 };
+  const dims = () => { const w = v.videoWidth || v.naturalWidth, hh = v.videoHeight || v.naturalHeight; return w && hh ? [w, hh] : null; };
+  const paint = () => {
+    const d = dims();
+    if (d) { box.style.setProperty('--cr-f', c.fill === 0 ? (SKIN_AVG.get(im.id) || '#888') : skinFillColor(c.fill)); skinAvCropApply(v, { ...c, old: false }, im.id); }
+  };
+  const kit = skinCropKit({ box, crop: c, dims, apply: paint, name: 'skin-avc-zoom', fills: SKIN_CROP_FILLS });
+  const sync = () => { if (first && first.old && dims()) { const n = skinCropNorm(first, ...dims()); Object.assign(c, n); } kit.refresh(); };
+  v.addEventListener(isVid ? 'loadedmetadata' : 'load', sync);
+  if (dims()) sync();
+  skinAvgFor(im.id).then((col) => { if (col) { kit.refresh(); } });
   paint();
   const save = async (val) => {
     const av_crop = { ...((skinNow() || {}).av_crop || {}) };
@@ -9643,12 +9771,12 @@ function skinAvCropDialog(im, onSaved) {
   };
   const dlg = openDialog({
     title: `頭像裡的位置：${im.name}`,
-    body: h('div', { class: 'rows skv-avc-box' }, box, kit.row, note,
-      h('p', { class: 'hint' }, '先放大（滑桿、＋／－、滑鼠滾輪或兩指），再拖曳影片把臉放在圓圈中間。只改頭像顯示的方式，影片本身不變，放大看時仍是整支影片。')),
-    extraFoot: h('button', { type: 'button', class: 'btn ghost', onclick: async () => { try { await save(null); dlg.close(); toast('頭像改回顯示整支影片'); } catch (e) { fail(e); } } }, '回到預設'),
-    primary: { label: '儲存', run: async () => { await save([Math.round(c.x * 100), Math.round(c.y * 100), Math.round(c.z * 100)]); toast('已記住頭像裡的位置'); } },
+    body: h('div', { class: 'rows skv-avc-box' }, box, kit.panel,
+      h('p', { class: 'hint' }, `拖曳${isVid ? '影片' : '圖片'}、用上下左右鈕移動，滑桿、＋／－、滑鼠滾輪、兩指或直接輸入百分比縮放；縮到 100% 以下會看到整張，圖片外的空白用「圖片色／白／黑／透明」補上。移動和縮放各自獨立。只改頭像顯示的方式，${isVid ? '影片' : '圖片'}本身不變，放大看時仍是整張。`)),
+    extraFoot: h('button', { type: 'button', class: 'btn ghost', onclick: async () => { try { await save(null); dlg.close(); toast('頭像改回預設的樣子'); } catch (e) { fail(e); } } }, '回到預設'),
+    primary: { label: '儲存', run: async () => { await save(skinCropIsHome(c) ? null : skinCropStore(c)); toast('已記住頭像裡的位置'); } },
   });
-  dlg.addEventListener('close', () => { v.pause(); });
+  dlg.addEventListener('close', () => { if (isVid) v.pause(); });
   return dlg;
 }
 
@@ -9816,7 +9944,7 @@ function skinViewer(id, { avatar = false } = {}) {
     const own = sk.pages && sk.pages[route];
     unpin.hidden = avatar || sk.rotate === 'fixed' || !own || own === 'none' || !sk.images.some((x) => x.id === own);
     bgMove.hidden = !['background', 'banner'].includes(document.documentElement.dataset.art || '') || !skinImageFor(sk, route);
-    avCrop.hidden = im.kind !== 'video';
+    avCrop.hidden = im.kind === 'gif';
   };
   const stage = h('div', { class: 'skv-stage no-sheet-swipe', 'data-state': 'loading' }, img, vid, prev, next,
     h('span', { class: 'skv-wait', 'aria-hidden': 'true' }), h('span', { class: 'skv-miss' }, '這張圖片現在讀不到（電腦連線後再看）'));
@@ -9840,6 +9968,9 @@ let SKIN_AV_STATUS = '';
 function skinAvStatusPaint(sk, mode) {
   const all = (skinNow() || {}).images || [];
   const bad = [...SKIN_IMGBAD].map(([id, why]) => `「${(all.find((x) => x.id === id) || {}).name || id}」${why}`);
+  SKIN_AV_MODE = mode;
+  const vname = (id) => `「${(all.find((x) => x.id === id) || {}).name || id}」`;
+  const vbad = [...new Map([...SKIN_VWHY, ...SKIN_VBAD])].map(([id, why]) => `${vname(id)}${why}`);
   let t;
   if (!all.length) t = (typeof S !== 'undefined' && S.st && (S.st.phone || window.PW_PHONE)) ? '沒有頭像：這支手機的帳本裡還沒有角色圖片（用戶版是自己的帳本，電腦上傳的照片不會自動過來，要在這支手機上傳）' : '沒有頭像：還沒有上傳角色圖片';
   else if (!sk || !sk.images || !sk.images.length) t = skinAway() ? '沒有頭像：電腦沒開，這支手機上沒有存好的照片（連上電腦一次就會存）' : '沒有頭像：這台裝置讀不到任何一張照片';
@@ -9847,6 +9978,7 @@ function skinAvStatusPaint(sk, mode) {
   else if (mode === 'none') t = '沒有頭像：這一頁設定為不顯示圖片';
   else t = `目前用「${{ corner: '角落立牌', background: '整頁背景', banner: '標題區背景', side: '選單下方', avatar: '標題旁頭像（這一頁沒有可用的照片）' }[mode] || mode}」，標題旁沒有頭像（要頭像可以把「手機上」選成「標題旁頭像」，或勾「背景之外，標題旁也放頭像」）`;
   if (bad.length) t += `；讀不到：${bad.join('、')}`;
+  if (vbad.length) t += `；影片讀不到（${vbad.length} 支）：${vbad.slice(0, 6).join('、')}${vbad.length > 6 ? '…' : ''}`;
   SKIN_AV_STATUS = t;
   const el = document.getElementById('skin-av-status');
   if (el && el.textContent !== t) el.textContent = t;
@@ -10568,37 +10700,21 @@ function skinVideoPrepare(file, opts = {}) {      // 1.79.2: opts.only = just ch
       ...SKIN_GIF_BGS.map(([k, label]) => h('label', { class: 'skv-gifbg-opt' }, h('input', { type: 'radio', name: 'skin-gif-bg', value: k, checked: gifIn && v.bg === k,
         onchange: () => { v.bg = k; lsSet('pw_gif_bg', k); } }), h('i', { class: `skv-gifbg-sw is-${k}`, 'aria-hidden': 'true' }), h('span', null, label))));
     // 1.79.1 裁切位置: the square shows what the avatar will be; drag the video inside it, zoom in with the slider
-    const crop = { fx: 0.5, fy: 0.5, zoom: 1, ...(opts.crop || {}) };
+    // 1.79.1 裁切位置: the square shows what the avatar will be; drag the video inside it. 1.81.8: zoom 25–300 %, move anywhere, arrows, shared kit
+    const crop = { u: 0.5, v: 0.5, z: 1, fill: 0, ...(opts.crop || {}) };
     const box = h('div', { class: 'skv-crop no-sheet-swipe', role: 'img', 'aria-label': '頭像的範圍：拖曳影片調整，臉放在中間' }, v, h('span', { class: 'skv-crop-ring', 'aria-hidden': 'true' }));
-    const zoomIn = h('input', { type: 'range', name: 'skin-vid-zoom', min: 100, max: 300, step: 5, value: Math.round(crop.zoom * 100), 'aria-label': '放大' });
-    const zoomNote = h('p', { class: 'hint skv-zoom-note', role: 'status', hidden: true });
-    const kit = skinZoomKit(box, zoomIn, zoomNote);
+    const dimsOf = () => { const w = v.videoWidth, hh = v.videoHeight; return w && hh ? [w, hh] : null; };
+    let avg = null;
     const place = () => {
-      const vw = v.videoWidth, vh = v.videoHeight;
-      if (!vw || !vh) return;
-      const B = box.clientWidth || 280, side = Math.min(vw, vh) / crop.zoom, k = B / side;        // screen px per video px
-      const w = vw * k, hh = vh * k;
-      v.style.width = `${w}px`; v.style.height = `${hh}px`;
-      v.style.transform = `translate(${-(vw - side) * crop.fx * k}px, ${-(vh - side) * crop.fy * k}px)`;
+      const d = dimsOf();
+      if (!d) return;
+      const [vw, vh] = d, B = box.clientWidth || 280, { side, sx, sy } = skinCropWin(vw, vh, crop), k = B / side;        // screen px per video px
+      v.style.width = `${vw * k}px`; v.style.height = `${vh * k}px`;
+      v.style.transform = `translate(${-sx * k}px, ${-sy * k}px)`;
+      if (!avg && crop.fill === 0) avg = skinAvgOf(v);
+      box.style.background = skinFillColor(crop.fill === 3 ? 2 : crop.fill, avg);
     };
-    let drag = null;
-    box.addEventListener('pointerdown', (e) => {
-      const vw = v.videoWidth, vh = v.videoHeight;
-      if (vw && vh && Math.abs(vw - vh) < 2 && crop.zoom < 1.05) kit.bump();           // (a square one: no room at 100%)
-      drag = { x: e.clientX, y: e.clientY, fx: crop.fx, fy: crop.fy }; box.setPointerCapture(e.pointerId); e.preventDefault();
-    });
-    box.addEventListener('pointermove', (e) => {
-      if (!drag) return;
-      if (kit.pinching()) { drag = { x: e.clientX, y: e.clientY, fx: crop.fx, fy: crop.fy }; return; }
-      const vw = v.videoWidth, vh = v.videoHeight, B = box.clientWidth || 280, side = Math.min(vw, vh) / crop.zoom, k = B / side;
-      const room = (n) => Math.max(1e-6, (n - side) * k);                 // how far the video can move each way, in screen px
-      crop.fx = vw - side > 0.5 ? Math.max(0, Math.min(1, drag.fx - (e.clientX - drag.x) / room(vw))) : 0.5;
-      crop.fy = vh - side > 0.5 ? Math.max(0, Math.min(1, drag.fy - (e.clientY - drag.y) / room(vh))) : 0.5;
-      place();
-    });
-    const end = () => { drag = null; };
-    box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
-    zoomIn.addEventListener('input', () => { crop.zoom = Number(zoomIn.value) / 100; place(); });
+    const kit = skinCropKit({ box, crop, dims: dimsOf, apply: place, name: 'skin-vid-zoom', fills: SKIN_CROP_FILLS.filter((f) => f[0] !== 3) });
     const info = h('p', { class: 'hint' }, gifIn ? '讀取動圖中…' : '讀取影片中…');
     const startIn = h('input', { type: 'range', name: 'skin-vid-start', min: 0, max: 0, step: 0.1, value: 0, 'aria-label': '從第幾秒開始' });
     const startOut = h('span', { class: 'muted' }, '從 0.0 秒開始');
@@ -10636,7 +10752,7 @@ function skinVideoPrepare(file, opts = {}) {      // 1.79.2: opts.only = just ch
       startRow.hidden = !(d > 10.05);
       if (opts.start) { startIn.value = String(Math.min(Number(startIn.max), opts.start)); startOut.textContent = `從 ${Number(startIn.value).toFixed(1)} 秒開始`; v.currentTime = Number(startIn.value); }
       if (gifIn) bgRow.hidden = !v.hasAlpha;
-      info.textContent = `${d.toFixed(1)} 秒、${v.srcW || v.videoWidth}×${v.srcH || v.videoHeight}。拖曳影片把臉放在圈圈中間，滑桿可以放大；會縮成頭像大小（約 320 px）${d > 10.05 ? '；頭像最多 10 秒，選要從第幾秒開始' : ''}。`;
+      info.textContent = `${d.toFixed(1)} 秒、${v.srcW || v.videoWidth}×${v.srcH || v.videoHeight}。拖曳影片把臉放在圈圈中間，可以縮小看到整個畫面、放大看臉；會縮成頭像大小（約 320 px）${d > 10.05 ? '；頭像最多 10 秒，選要從第幾秒開始' : ''}。`;
       place(); v.play().catch(() => {});
     });
     v.addEventListener('error', () => { info.textContent = gifIn ? '這個動圖讀不出來（檔案可能壞了），換一個試試。' : SKIN_NO_READ; });
@@ -10645,7 +10761,7 @@ function skinVideoPrepare(file, opts = {}) {      // 1.79.2: opts.only = just ch
     const dlg = openDialog({
       title: `${gifIn ? '動圖轉頭像影片' : '頭像影片'}：${file.name}`,
       body: h('div', { class: 'rows skv-prep' }, box,
-        kit.row, zoomNote, info, startRow, gifIn ? bgRow : null,
+        kit.panel, info, startRow, gifIn ? bgRow : null,
         opts.only ? null : h('p', { class: 'hint skin-disclaimer' }, SKIN_DISCLAIMER_SHORT),
         opts.only || gifIn ? null : h('label', { class: 'row-inline' }, sound, h('span', null, '保留聲音（頭像本身一律無聲，只在點開放大看時播）')), opts.only ? null : fmtNote, h('div', { class: 'skv-rec-row' }, recHost, prog)),
       extraFoot: opts.only ? null : toBg,
@@ -10688,32 +10804,87 @@ function skinToBackground({ media, prog, stop }) {
     setTimeout(() => { if (txt.firstChild === prog && el.classList.contains('is-done')) el.remove(); }, 4000);
   };
 }
-// 1.80.0 放大: －／＋ beside the slider with the % shown, the mouse wheel (or a trackpad pinch) and two fingers on the picture zoom too.
-// A picture that is already square has no room to move at 100%, so dragging seemed to do nothing: the first drag then zooms in to 150% by
-// itself (bump) and says so. Returns { row, pinching(), bump(note) }.
-function skinZoomKit(box, input, note) {
-  const pct = h('span', { class: 'skv-zoom-pct', 'aria-hidden': 'true' }, `${input.value}%`);
-  const set = (v) => {
-    const n = Math.max(+input.min, Math.min(+input.max, Math.round(v / 5) * 5));
-    if (String(n) === input.value) return;
-    input.value = String(n); input.dispatchEvent(new Event('input', { bubbles: true }));
+// 1.81.8 縮放與移動 (one kit for both editors, replaces the old zoom-only kit): the picture can be zoomed 25–300 % and moved anywhere (also off its
+// edge). The two are separate: moving never changes the zoom, zooming never moves the centre (the centre is kept as a place in the whole picture,
+// not as a share of what is left over, which is what used to make the two disturb each other). Every way — drag, two fingers, the wheel, the slider,
+// － ＋, the typed percent, the four arrows — changes the same numbers. crop = { u, v, z, fill } (edited in place); apply() draws it.
+// Returns { panel, refresh() }; dims() gives [w, h] of the picture once it is known.
+function skinCropKit({ box, crop, dims, apply, name, fills }) {
+  const home = { u: 0.5, v: 0.5, z: 1 };
+  const slider = h('input', { type: 'range', name, min: SKIN_CROP_ZMIN * 100, max: SKIN_CROP_ZMAX * 100, step: 5, value: String(Math.round(crop.z * 100)), 'aria-label': '縮放' });
+  const typed = h('input', { type: 'text', inputmode: 'numeric', maxlength: 3, class: 'skv-zoom-in', name: `${name}-pct`, 'aria-label': '縮放百分比', value: String(Math.round(crop.z * 100)) });
+  const read = h('p', { class: 'hint skv-crop-read', role: 'status', 'aria-live': 'off' });
+  const shown = () => {
+    const d = dims();
+    slider.value = String(Math.round(crop.z * 100));
+    if (document.activeElement !== typed) typed.value = String(Math.round(crop.z * 100));
+    const side = d ? Math.min(d[0], d[1]) / crop.z : 0;
+    const dx = d ? Math.round(-(crop.u - 0.5) * d[0] / side * 100) : 0, dy = d ? Math.round(-(crop.v - 0.5) * d[1] / side * 100) : 0;
+    const sg = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+    read.textContent = `縮放 ${Math.round(crop.z * 100)}%　水平 ${sg(dx)}　垂直 ${sg(dy)}（移動的距離，單位是圓框寬度的 %）`;
+    fillBtns.forEach(([k, b]) => b.setAttribute('aria-pressed', String(crop.fill === k)));
   };
-  input.addEventListener('input', () => { pct.textContent = `${input.value}%`; });
-  const btn = (t, d, label) => h('button', { type: 'button', class: 'btn sm ghost skv-zoom-step', 'aria-label': label, onclick: () => set(+input.value + d) }, t);
-  const row = h('div', { class: 'skv-zoom' }, h('span', null, '放大'), btn('－', -25, '縮小一點'), input, btn('＋', 25, '放大一點'), pct);
-  box.addEventListener('wheel', (e) => { e.preventDefault(); set(+input.value * (e.deltaY < 0 ? 1.12 : 1 / 1.12)); }, { passive: false });
-  const fingers = new Map(); let pinch = null;
+  const changed = () => { shown(); apply(); };
+  const setZ = (p) => { const z = skinCropClamp(p / 100, SKIN_CROP_ZMIN, SKIN_CROP_ZMAX); if (Math.abs(z - crop.z) < 1e-6) return; crop.z = z; changed(); };
+  const panBy = (fx, fy) => {                                  // the picture moves by fx, fy circle-widths (right, down)
+    const d = dims(); if (!d) return;
+    const side = Math.min(d[0], d[1]) / crop.z;
+    crop.u = skinCropClamp(crop.u - fx * side / d[0], SKIN_CROP_UV[0], SKIN_CROP_UV[1]);
+    crop.v = skinCropClamp(crop.v - fy * side / d[1], SKIN_CROP_UV[0], SKIN_CROP_UV[1]);
+    changed();
+  };
+  slider.addEventListener('input', () => setZ(+slider.value));
+  const commit = () => { const n = parseInt(typed.value, 10); if (Number.isFinite(n)) setZ(n); else shown(); typed.value = String(Math.round(crop.z * 100)); };
+  typed.addEventListener('change', commit);
+  typed.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } });
+  const step = (t, d, label) => h('button', { type: 'button', class: 'btn sm ghost skv-zoom-step', 'aria-label': label, onclick: () => setZ(Math.round(crop.z * 100 / 5) * 5 + d) }, t);
+  const zoomRow = h('div', { class: 'skv-zoom' }, h('span', null, '縮放'), step('－', -25, '縮小一點'), slider, step('＋', 25, '放大一點'), h('span', { class: 'skv-zoom-box' }, typed, h('span', { 'aria-hidden': 'true' }, '%')));
+  // the four arrows: one tap = one small step, held = keeps going; the arrow is the way the PICTURE moves
+  const arrow = (t, label, fx, fy) => {
+    let wait = null, tick = null;
+    const stop = () => { clearTimeout(wait); clearInterval(tick); wait = tick = null; };
+    const b = h('button', { type: 'button', class: 'btn sm skv-arrow', 'aria-label': label, title: label });
+    b.textContent = t;
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); panBy(fx, fy); wait = setTimeout(() => { tick = setInterval(() => panBy(fx, fy), 60); }, 380); });
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stop);
+    b.addEventListener('click', (e) => { if (e.detail === 0) panBy(fx, fy); });                   // (the keyboard)
+    return b;
+  };
+  const S = 0.04;
+  const padRow = h('div', { class: 'skv-pad', role: 'group', 'aria-label': '上下左右移動' },
+    arrow('←', '圖往左移', -S, 0), arrow('↑', '圖往上移', 0, -S), arrow('↓', '圖往下移', 0, S), arrow('→', '圖往右移', S, 0),
+    h('button', { type: 'button', class: 'btn sm ghost skv-center', onclick: () => { crop.u = 0.5; crop.v = 0.5; changed(); } }, '置中'),
+    h('button', { type: 'button', class: 'btn sm ghost skv-home', title: '縮放 100%、位置置中', onclick: () => { Object.assign(crop, home); changed(); } }, '還原預設'));
+  const fillBtns = (fills || []).map(([k, label]) => [k, h('button', { type: 'button', class: 'btn sm ghost skv-fill', 'aria-pressed': 'false', onclick: () => { crop.fill = k; changed(); } }, label)]);
+  const fillRow = fillBtns.length ? h('div', { class: 'skv-fills', role: 'group', 'aria-label': '圖片外的空白' }, h('span', null, '空白處'), ...fillBtns.map((x) => x[1])) : null;
+  // the picture itself: one finger drags, two fingers zoom (the centre stays where it is), the wheel (a trackpad pinch too) zooms
+  const fingers = new Map(); let drag = null, pinch = null;
   const gap = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
-  box.addEventListener('pointerdown', (e) => { fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) pinch = { d: gap(), z: +input.value }; });
-  box.addEventListener('pointermove', (e) => { if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pinch && fingers.size === 2) set(pinch.z * gap() / pinch.d); });
-  const lift = (e) => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null; };
+  const baseline = () => { const [p] = [...fingers.values()]; drag = p ? { x: p.x, y: p.y, u: crop.u, v: crop.v } : null; };
+  box.addEventListener('wheel', (e) => { e.preventDefault(); setZ(crop.z * 100 * (e.deltaY < 0 ? 1.12 : 1 / 1.12)); }, { passive: false });
+  box.addEventListener('pointerdown', (e) => {
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size === 2) { pinch = { d: gap(), z: crop.z }; drag = null; } else if (fingers.size === 1) baseline();
+    try { box.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
+    e.preventDefault();
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (!fingers.has(e.pointerId)) return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && fingers.size === 2) { setZ(pinch.z * 100 * gap() / pinch.d); return; }
+    if (!drag || fingers.size !== 1) return;
+    const d = dims(); if (!d) return;
+    const A = box.clientWidth || 260, side = Math.min(d[0], d[1]) / crop.z;
+    crop.u = skinCropClamp(drag.u - (e.clientX - drag.x) / A * side / d[0], SKIN_CROP_UV[0], SKIN_CROP_UV[1]);
+    crop.v = skinCropClamp(drag.v - (e.clientY - drag.y) / A * side / d[1], SKIN_CROP_UV[0], SKIN_CROP_UV[1]);
+    changed();
+  });
+  const lift = (e) => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null; if (fingers.size === 1) baseline(); else if (!fingers.size) drag = null; };
   box.addEventListener('pointerup', lift); box.addEventListener('pointercancel', lift);
-  return {
-    row,
-    pinching: () => !!pinch || fingers.size > 1,
-    bump: () => { if (+input.value >= 150) return false; set(150); if (note) { note.hidden = false; note.textContent = '100% 時圓圈裡已經是整個畫面、沒地方移動，已幫你放大到 150%；滑桿或 ＋／－ 可以再調。'; } return true; },
-  };
+  shown();
+  return { panel: h('div', { class: 'skv-cropkit' }, zoomRow, padRow, read, fillRow), refresh: changed, shown };
 }
+
 // 1.79.2 一次轉很多支影片: one dialog for every video chosen. Each row shows what its avatar will be (the square, the circle that shows);
 // 調整 opens the one-video dialog to move the square or choose the 10 seconds. One tap makes them all, one after another, with one <video>
 // (a phone lets it play with sound because the first play is in the tap), and each is uploaded as soon as it is made, so stopping halfway
@@ -10721,7 +10892,7 @@ function skinZoomKit(box, input, note) {
 function skinVideoBatch(files, upload) {
   return new Promise((resolve) => {
     const out = { added: 0, failed: [], skipped: [] };
-    const items = files.map((f) => ({ f, gif: skinIsGif(f), url: URL.createObjectURL(f), crop: { fx: 0.5, fy: 0.5, zoom: 1 }, start: 0, len: 10, dur: 0, ok: null, src: null, known: null, state: 'wait' }));
+    const items = files.map((f) => ({ f, gif: skinIsGif(f), url: URL.createObjectURL(f), crop: { u: 0.5, v: 0.5, z: 1, fill: 0 }, start: 0, len: 10, dur: 0, ok: null, src: null, known: null, state: 'wait' }));
     const sound = h('input', { type: 'checkbox', name: 'skin-vid-sound', checked: true });
     const fmtNote = h('p', { class: 'hint skv-prep-warn', hidden: true });
     const paintFmt = () => { const f = skinVideoFormat(sound.checked); fmtNote.hidden = !!(f && (f.audio || !sound.checked)); fmtNote.textContent = !f ? SKIN_NO_MP4 : '這個瀏覽器存不了聲音，影片會沒有聲音（用手機上傳就有）。'; };
@@ -10745,8 +10916,7 @@ function skinVideoBatch(files, upload) {
     };
     const drawThumb = (it, vid) => {
       const vw = vid.videoWidth, vh = vid.videoHeight; if (!vw || !it.canvas) return;
-      const side = Math.min(vw, vh) / Math.max(1, it.crop.zoom), sx = (vw - side) * it.crop.fx, sy = (vh - side) * it.crop.fy;
-      try { it.canvas.getContext('2d').drawImage(vid, sx, sy, side, side, 0, 0, 96, 96); } catch { /* not drawable */ }
+      try { const cr = it.crop; if (!cr.avg && cr.fill === 0) cr.avg = skinAvgOf(vid); skinCropDraw(it.canvas.getContext('2d'), vid, vw, vh, cr, 96, cr.avg); } catch { /* not drawable */ }
     };
     const rowOf = (it) => {
       const st = h('span', { class: 'hint skv-batch-st' });
@@ -10918,8 +11088,8 @@ function skinVideoRecord(v, start, len, keepSound, crop, onTick, host) {
   if (!host) c.classList.add('is-floating');
   const g = c.getContext('2d');
   if (!c.captureStream) throw new Error(SKIN_NO_MP4);
-  const cz = crop || { fx: 0.5, fy: 0.5, zoom: 1 };
-  const side = Math.min(vw, vh) / Math.max(1, cz.zoom || 1), sx = (vw - side) * cz.fx, sy = (vh - side) * cz.fy;
+  const cz = { u: 0.5, v: 0.5, z: 1, fill: 0, ...(crop || {}) };
+  let avg = null;
   const stream = c.captureStream(30);
   const fmt = skinVideoFormat(keepSound);
   if (!fmt) throw new Error(SKIN_NO_MP4);
@@ -10936,7 +11106,7 @@ function skinVideoRecord(v, start, len, keepSound, crop, onTick, host) {
   (host || document.body).appendChild(c);
   const chunks = [];
   rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-  const draw = () => { g.drawImage(v, sx, sy, side, side, 0, 0, N, N); if (vtrack && vtrack.requestFrame) { try { vtrack.requestFrame(); } catch { /* not needed here */ } } };
+  const draw = () => { if (!avg && cz.fill === 0) avg = skinAvgOf(v); skinCropDraw(g, v, vw, vh, cz, N, avg); if (vtrack && vtrack.requestFrame) { try { vtrack.requestFrame(); } catch { /* not needed here */ } } };
   const playing = v.play();                                   // (still inside the tap)
   return (async () => {
     try { await playing; } catch { v.muted = true; await v.play(); }
@@ -11479,7 +11649,7 @@ function skinSettings({ chooseColor } = {}) {
         e.currentTarget.disabled = true; e.currentTarget.textContent = '★ 目前的預設';
         toast(`預設改用「${im.name}」`);
       } }, sk.image === im.id ? '★ 目前的預設' : '★ 設為預設'),
-      im.kind === 'video' ? h('button', { type: 'button', class: 'btn sm', onclick: () => { dlg.close(); setTimeout(() => skinAvCropDialog(im, (skin) => { sk = { ...sk, ...skin }; S.st.prefs.skin = sk; }), 50); } }, '⊕ 頭像裡的位置') : null,     // 1.79.5
+      im.kind !== 'gif' ? h('button', { type: 'button', class: 'btn sm', onclick: () => { dlg.close(); setTimeout(() => skinAvCropDialog(im, (skin) => { sk = { ...sk, ...skin }; S.st.prefs.skin = sk; }), 50); } }, '⊕ 頭像裡的位置') : null,     // 1.79.5
       im.color && chooseColor ? h('button', { type: 'button', class: 'btn sm', title: '把介面顏色換成這張圖的主色', onclick: () => chooseColor(im.color) }, '🎨 配色') : null,
       h('button', { type: 'button', class: 'btn sm danger-text', onclick: async () => {
         if (!(await confirmBox({ title: `刪除圖片「${im.name}」？`, message: '這張圖片會從帳本刪掉，用到它的頁面會改照預設。（還原較早的備份可以找回來）', confirmLabel: '刪除', danger: true }))) return;

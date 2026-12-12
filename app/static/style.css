@@ -2270,13 +2270,20 @@ html.is-scrolling #skin-petals :is(i, b) { animation-play-state: paused; }
 .ex-alert-add input { width: 7.5em; }
 .ex-costcmp { margin: -4px 0 6px; min-height: 1.4em; }
 /* 1.81.1 投資：手機上每檔一行，按「詳細」才展開 */
-.inv-oneline { display: none; cursor: pointer; }
+.inv-oneline, .inv-more { display: none; }
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   .ledger.stack tr.inv-pos .inv-oneline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px; font-size: 15px; }
-  .ledger.stack tr.inv-pos .inv-oneline .inv-more { margin-left: auto; }
+  /* 1.81.8: 詳細／收起 is a strip across the whole row's width under the numbers (it used to be a small button on the numbers' line, which made a tap on
+     the numbers fold instead of buy) */
+  .ledger.stack tr.inv-pos .inv-more { display: block; width: 100%; min-height: 40px; margin-top: 6px; padding: 8px 12px; border: 1px dashed var(--line); border-radius: 10px;
+    background: transparent; color: var(--ink-2, inherit); font: inherit; font-size: 14px; text-align: center; cursor: pointer; }
+  .ledger.stack tr.inv-pos .inv-more:active { background: var(--line-2); }
   .ledger.stack tr.inv-pos.inv-wide .inv-oneline > span { display: none; }
   .ledger.stack tr.inv-pos:not(.inv-wide) > td:not(.name) { display: none; }
 }
+/* 1.81.8 手勢說明 */
+.inv-gesture-help { margin-top: 8px; }
+.inv-gesture { display: block; max-width: 380px; height: auto; color: var(--ink); }
 /* 1.81.1 跟大盤比 */
 .inv-bench-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 14px; margin: 6px 0 8px; }
 .inv-bench-row > div { display: grid; gap: 2px; min-width: 0; }
