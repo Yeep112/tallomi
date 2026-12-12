@@ -1,0 +1,4 @@
+{
+  "note": "1.81.19: seconds for the FIRST read of each screen's data on a book of 20 000 entries, CPython, an ordinary computer (measured 0.17 / 0.01 / 0.04 / 0.015 / 0.02 / 0.025 / 0.03 / 0.011, then about 3x that). tools/perf_budget.py compares against it; tests/test_perf_budget.py allows a factor for slower machines. Measured on 2026-12-13 with tools/perf_budget.py --rows N: 200 000 entries: state 2.0 s, list 0.09 s, search 0.32 s, reports 0.2-0.3 s; 1 000 000 entries: state 12 s (the cost of opening the app grows with the book and is the first thing to speed up), list 0.7 s, search 1.8 s, reports 0.6-1.3 s. The 用戶版 runs the same Python in Pyodide, roughly 3-6 times slower.",
+  "seconds_20000": {"state": 0.5, "list_page": 0.1, "list_search": 0.2, "list_filter": 0.1, "report_month": 0.15, "report_year": 0.15, "report_compare": 0.2, "withdraw_report": 0.1}
+}
