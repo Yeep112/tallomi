@@ -139,6 +139,9 @@ def handle(method, path, headers, body):
     return r.status_code, dict(r.headers), r.get_data()
 `);
   handle = py.globals.get('handle');
+  // 1.81.20: a book that still held its pictures moved them to the media folder while starting: kept in the phone's storage now (otherwise
+  // the move is done again on every start until something is written)
+  try { if (py.runPython("int(getattr(_app.config['book'], 'media_moved', 0) or 0)") > 0) { say('stage', '整理圖片…'); await save(); } } catch { /* next write saves it */ }
 }
 
 // keep the saving of the book in order and never overlap

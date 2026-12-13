@@ -1030,7 +1030,7 @@ html.phone #sync-line { display: none; }
 .more-fields[open] > summary::before { transform: rotate(90deg); }
 .more-body { display: grid; gap: 12px; padding-bottom: 6px; }
 .ledger tr.picked td { box-shadow: none; }
-@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .main { padding-bottom: calc(150px + env(safe-area-inset-bottom)); } }       /* room under the last row for a message and the tab bar */
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .main { padding-bottom: calc(200px + env(safe-area-inset-bottom)); } }   /* 1.81.19: 150 → 200, so the last row can scroll up clear of the round ＋ and 🖼 buttons (the 🖼 one ends 182 px above the bottom) */       /* room under the last row for a message and the tab bar */
 .tpl-more { margin-left: auto; }
 .tpl-more > summary { cursor: pointer; font-size: 13.5px; color: var(--ink-2); padding: 6px 2px; list-style: none; white-space: nowrap; }
 .tpl-more > summary::-webkit-details-marker { display: none; }
@@ -2174,10 +2174,11 @@ html.is-scrolling #skin-petals :is(i, b) { animation-play-state: paused; }
 .yr-amt { display: grid; justify-items: end; gap: 1px; }
 .yr-amt small { font-size: 12.5px; color: var(--ink-3); }
 .yr-amt small.pos { color: var(--pos, var(--income)); } .yr-amt small.neg { color: var(--neg, var(--expense)); }
-.yr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 14px; }
+.yr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 14px; margin-top: 14px; }
 .yr-list { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 8px; }
 .yr-list li { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
-.yr-list li > :first-child { min-width: 0; }
+.yr-list li > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.yr-grid > * { min-width: 0; }
 .yr-list li > b, .yr-list li > .num { flex: 0 0 auto; }
 .kpi-sub.pos { color: var(--pos, var(--income)); } .kpi-sub.neg { color: var(--neg, var(--expense)); }
 .yr-top .rows { max-width: none; padding-left: 0; padding-right: 0; }
@@ -2671,3 +2672,38 @@ table.ledger.tx.hold-sel.selecting .tx-row.picked { background: color-mix(in srg
 .savefail-bar { position: fixed; z-index: 90; left: 8px; right: 8px; top: calc(env(safe-area-inset-top) + 8px); display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between;
   padding: 10px 12px; border-radius: var(--r-2); background: var(--surface); color: var(--ink); border: 2px solid var(--expense); box-shadow: var(--shadow); max-height: 40vh; overflow: auto; }
 .savefail-bar b { color: var(--expense); }
+
+/* 1.81.18 提領: the tick, where the card was used, the bank, the fee */
+.withdraw-field { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.withdraw-field > .wd-on { flex: 1 0 100%; min-height: 40px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.withdraw-field > .field.half { flex: 1 1 140px; min-width: 0; }
+.withdraw-field > .hint, .withdraw-field > .wd-free { flex: 1 0 100%; margin: 0; }
+
+/* 1.81.19 提領: the bank list of the fee dialog and the statistics */
+.wd-banks { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 6px; }
+.wd-bank-row { display: flex; gap: 6px; align-items: center; }
+.wd-bank-row input[name=wd-bank-name] { flex: 2 1 0; min-width: 0; }
+.wd-bank-row input[name=wd-bank-fee] { flex: 1 1 0; min-width: 0; max-width: 110px; }
+.wd-report .wd-sum { margin: 10px 0 0; font-weight: 600; }
+.wd-report .wd-tbl td, .wd-report .wd-tbl th { white-space: nowrap; }
+
+/* 1.81.19 搜尋怎麼寫 (a small ⓘ next to 搜尋 on a computer) */
+.tx-q-wrap { position: relative; }
+.tx-q-help { position: relative; display: inline-block; margin-left: 4px; }
+.tx-q-info { min-width: 22px; min-height: 22px; }
+.tx-q-ex { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: 330px; max-width: 86vw; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; cursor: pointer;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-2); box-shadow: var(--shadow); font-weight: 400; text-align: left; white-space: normal; }
+.tx-q-ex[hidden] { display: none; }
+.tx-q-row { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+.tx-q-row code { flex: 0 0 auto; background: var(--hover); padding: 1px 6px; border-radius: var(--r-1); font-size: 12.5px; }
+
+/* 1.81.19 (使用者：被蓋住的地方要能左右滑看到): a strip that scrolls sideways fades out at the side where more is hidden (scrollHints() in app.js puts
+   sx-l / sx-r on it), so it is clear that a swipe shows the rest; the fade is on the box, not the content, so it stays at the edge while scrolling */
+.sx-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); }
+.sx-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 34px), transparent); }
+.sx-l.sx-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 34px, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to right, transparent, #000 34px, #000 calc(100% - 34px), transparent); }
+
+/* 1.81.20 圖片和影片佔多少空間 (設定 → 角色圖片) */
+.skin-usage-list { margin: 4px 0 6px; padding-left: 22px; display: grid; gap: 2px; font-size: 13.5px; }
+.skin-usage-lead { margin: 4px 0 0; }
+.skin-usage-list .linkish { border: 0; background: none; padding: 4px 0; min-height: 30px; color: var(--brass-ink); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; overflow-wrap: anywhere; }
