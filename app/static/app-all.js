@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2470],["app-compare.js",2622],["app-periods.js",2898],["app-list.js",2968],["app-advance.js",3184],["app-tiles.js",3651],["app-calendar.js",4046],["app-events.js",4279],["app-exchange.js",4643],["app-market.js",5047],["app-invest.js",5250],["app-dividend.js",6207],["app-goals.js",6352],["app-phone.js",6547],["app-onphone.js",6626],["app-import.js",6854],["app-onboard.js",7006],["app-lock.js",7111],["app-mode.js",7233],["app-update.js",7524],["app-offline.js",7892],["app-local.js",8156],["app-recurring.js",8897],["app-withdraw.js",9412],["app-rules.js",9592],["app-palette.js",9662],["app-skin.js",9793],["app-listkeys.js",12986],["app-balance.js",13086],["app-bills.js",13207],["app-networth.js",13364],["app-home.js",13503],["app-quick.js",13589],["app-guide.js",13913],["app-ai.js",14289],["app.js",14555]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2470],["app-compare.js",2622],["app-periods.js",2898],["app-list.js",2968],["app-advance.js",3184],["app-tiles.js",3651],["app-calendar.js",4046],["app-events.js",4279],["app-exchange.js",4643],["app-market.js",5047],["app-invest.js",5250],["app-dividend.js",6215],["app-goals.js",6360],["app-phone.js",6555],["app-onphone.js",6634],["app-import.js",6862],["app-onboard.js",7014],["app-lock.js",7119],["app-mode.js",7241],["app-update.js",7532],["app-offline.js",7946],["app-local.js",8210],["app-recurring.js",8951],["app-withdraw.js",9466],["app-rules.js",9672],["app-palette.js",9742],["app-skin.js",9873],["app-listkeys.js",13069],["app-balance.js",13169],["app-bills.js",13290],["app-networth.js",13447],["app-home.js",13586],["app-quick.js",13672],["app-guide.js",13996],["app-ai.js",14366],["app.js",14632]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -5274,7 +5274,7 @@ function invMarketOpen(market) {
 
 // 1.79.3: new prices (or a background update) redraw the page only when nobody is typing in it: a box being typed in (股數, 價格, …) was
 // rebuilt under the finger when the prices came back. The redraw then waits until the box is left (the status line still says what came).
-async function invRepaintFree() {
+async function invRepaintFree(opts) {
   if (!S.invRepaint || currentRoute() !== 'invest') return;
   const a = document.activeElement;
   if (a && a.closest && a.closest('#view') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) {
@@ -5285,7 +5285,7 @@ async function invRepaintFree() {
     }
     return;
   }
-  await S.invRepaint();
+  await S.invRepaint(opts);
 }
 
 async function invFetch(force) {
@@ -5298,7 +5298,9 @@ async function invFetch(force) {
   finally { S.invFetching = false; S.invLastFetch = Date.now(); }
   // 1.81.25: the redraw counts as done even when it fails (1.81.24 on the owner's PC: a redraw that never finished left the page waiting, and
   // invWatch() below took the error for "server closed" and stopped asking for prices without a word) — the error is said, not swallowed
-  try { if (currentRoute() === 'invest' && S.invRepaint) await (force ? S.invRepaint() : invRepaintFree()); }
+  // 1.81.28: after a price check the page is drawn again only when something in it changed (market closed, nothing new: nothing moves —
+  // also no more half-redrawn page under a test on the owner's PC); a 「更新」 the person pressed always redraws
+  try { if (currentRoute() === 'invest' && S.invRepaint) await (force ? S.invRepaint() : invRepaintFree({ ifChanged: true })); }
   catch (e) { console.warn('投資頁重畫失敗', e); }
   finally { S.invDrawnAt = Date.now(); }          // (1.81.22: drawn again after this fetch — tests wait for it before measuring the page)
 }
@@ -5809,8 +5811,14 @@ async function viewInvest(view) {
     } } });
   }
 
-  async function repaint() {
-    board = S.invBoard = await api('GET', '/api/invest');
+  async function repaint(opts) {
+    const next = await api('GET', '/api/invest');
+    if (opts && opts.ifChanged && JSON.stringify(next) === JSON.stringify(board)) {      // (1.81.28) the same numbers: leave the page as it is
+      S.invSkipped = (S.invSkipped || 0) + 1;
+      if (S.invPaintStatus) S.invPaintStatus();
+      return;
+    }
+    board = S.invBoard = next;
     const ae = document.activeElement;
     if (!(ae && ae.tagName === 'INPUT' && top.contains(ae))) paintTop();     // never take a half-typed price away
     paintHist();
@@ -7665,8 +7673,54 @@ async function ownerPendingCheck(force) {
   if (!ownerHere()) return null;
   try { ownerPend = await api('GET', '/api/owner-pending' + (force ? '?force=1' : '')); } catch (e) { return null; }
   ownerPendingBar();
+  runnerBar();
   ownerResultMaybe();
   return ownerPend;
+}
+
+// ---- 1.81.27 (使用者 2026-12-14：runner 沒在跑時，推送後一直排隊沒人知道) — the test runner on this computer (docs/自己電腦跑雲端測試.md).
+// Installed but not running: a bar says so, with 「開啟 runner」 and, when it does not start at logon yet, 「開機自動開」. 「今天先不用」 hides
+// it until tomorrow (the runner may be off on purpose). The same line, always, in 設定 →「發佈新版本」.
+const RUNNER_SNOOZE = 'pw_runner_snooze';
+function runnerSnoozed() { try { return lsGet(RUNNER_SNOOZE) === new Date().toDateString(); } catch { return false; } }
+async function runnerAct(action, btn) {
+  if (btn) { btn.disabled = true; btn.textContent = action === 'start' ? '開啟中…' : '設定中…'; }
+  try {
+    const r = await api('POST', '/api/owner-pending/runner', { action });
+    // (the runner's own window takes a few seconds to come up: just started counts as running until the next check)
+    const rn = Object.assign({}, r.runner || {}, action === 'start' ? { running: true } : {});
+    if (ownerPend) ownerPend = Object.assign({}, ownerPend, { runner: rn });
+    toast(action === 'start' ? '已開啟 runner（工作列上縮小的黑色視窗；排著的雲端測試會自己開始）' : '已設定：之後開機登入就會自己開 runner');
+  } catch (e) { fail(e); }
+  runnerBar();
+  refreshOwnerSection();
+}
+function runnerButtons(rn) {
+  return [
+    !rn.running ? h('button', { class: 'btn sm primary', type: 'button', onclick: (e) => runnerAct('start', e.currentTarget) }, '開啟 runner') : null,
+    !rn.autostart ? h('button', { class: 'btn sm', type: 'button', onclick: (e) => runnerAct('autostart', e.currentTarget) }, '開機自動開') : null,
+  ];
+}
+function runnerLine(rn) {
+  if (!rn || !rn.installed) return null;
+  return h('p', { class: 'pend-runner ' + (rn.running ? 'pos' : 'pend-warn'), style: 'margin:4px 0' },
+    rn.running ? '✓ 測試 runner 開著：Claude 推送的雲端測試會在這台電腦跑。' : '⚠ 測試 runner 沒在跑：Claude 推送的雲端測試會一直排隊，要等它開起來才會跑。',
+    rn.autostart ? '' : '（還沒設定開機自動開）', ' ', ...runnerButtons(rn));
+}
+function runnerBar() {
+  let bar = document.getElementById('runnerbar');
+  const rn = ownerPend && ownerPend.runner;
+  const show = !!(ownerHere() && rn && rn.installed && !rn.running && !runnerSnoozed());
+  if (!show) { if (bar) bar.remove(); return; }
+  if (!bar) {
+    bar = h('div', { id: 'runnerbar', class: 'updatebar', role: 'status' });
+    const main = document.querySelector('main.main');
+    if (main) main.prepend(bar);
+  }
+  bar.replaceChildren(
+    h('span', null, h('b', null, '測試 runner 沒在跑'), '　Claude 推送的雲端測試會在你這台電腦跑，runner 沒開就會一直排隊。'),
+    ...runnerButtons(rn),
+    h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { try { lsSet(RUNNER_SNOOZE, new Date().toDateString()); } catch { /* full */ } runnerBar(); } }, '今天先不用'));
 }
 
 // ---- 1.72.2: when the black window is done, say so here (published, or why not) — once per result
@@ -7805,7 +7859,7 @@ function ownerPendingBar() {
     h('button', { class: 'btn sm primary', type: 'button', onclick: ownerPendingRun }, '查看並發佈'));
 }
 // 1.73.1 — CI's result for the waiting update, shown in Tallomi (what receive_update.bat will check before it applies anything).
-function ciShort(ci) { return ci && ci.state === 'ok' ? `・CI ${ci.passed} 個測試通過${ci.tier === 'quick' ? '（快速）' : ''}` : ci && ci.state === 'no_cloud' ? '・沒有雲端測試（額度用完）' : ''; }
+function ciShort(ci) { return ci && ci.state === 'ok' ? `・CI ${ci.passed} 個測試通過${ci.tier === 'quick' ? '（快速）' : ''}` : ci && ci.state === 'no_cloud' ? `・沒有雲端測試（${ci.reason === 'self_runner_not_running' ? 'runner 沒在跑' : '額度用完'}）` : ''; }
 // 1.78.9: the cloud ran the quick set (slow screen tests left out); this computer still runs every test when it receives the update
 function ciTierNote(ci) {
   return ci && ci.tier === 'quick' ? `（這次雲端跑快速測試${ci.skipped_slow ? `，略過 ${ci.skipped_slow} 個較慢的畫面測試` : ''}；收更新時你的電腦會跑完整測試。）` : '';
@@ -7820,7 +7874,7 @@ function ciBlock(ci) {
     missing: ['⚠ 這個更新沒有 CI 通過的紀錄，收更新時會停下來、不會發佈。請跟 Claude 說一聲。', 'pend-bad'],
     unknown: [`CI：${ci.os || 'Windows'} 上 ${ci.passed} 個測試通過（檔案是否一致由收更新時檢查）。`, ''],
     // 1.78.9: GitHub's monthly minutes ran out, so the cloud never ran; this computer runs every test (screen tests too) and asks once more
-    no_cloud: ['⚠ 這一版沒有雲端測試：GitHub 這個月的雲端測試額度用完，雲端沒有開跑。只靠 Claude 的本機測試' + ((ci.local || []).length ? `（${ci.local.join('；')}）` : '') +
+    no_cloud: ['⚠ 這一版沒有雲端測試：' + (ci.reason === 'self_runner_not_running' ? '雲端測試交給這台電腦的 runner，但 runner 沒在跑，一直排隊沒有開跑' : 'GitHub 這個月的雲端測試額度用完，雲端沒有開跑') + '。只靠 Claude 的本機測試' + ((ci.local || []).length ? `（${ci.local.join('；')}）` : '') +
       '，加上收更新時這台電腦的完整測試（包含畫面測試）；黑色視窗裡還會再問你一次要不要繼續。', 'pend-warn'],
   }[ci.state] || ['CI：狀態不明', ''];
   return h('div', { class: 'pend-ci ' + line[1] }, h('p', null, h('b', null, 'CI（GitHub 上的真 Windows 測試）')), h('p', null, line[0], link ? ' ' : null, link));
@@ -7871,7 +7925,7 @@ function ownerPublishSection() {
       ' 電腦閒置時先在背景跑完整測試');
     box.replaceChildren(
       h('p', { style: 'margin-top:0' }, h('b', null, `這台電腦的版本 ${S.st.version}`), h('br'), ...line),
-      last, pre,
+      last, pre, runnerLine(p.runner),
       h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin-top:8px' },
         h('button', { class: 'btn', type: 'button', onclick: async (e) => {
           e.target.disabled = true; e.target.textContent = '檢查中…';
@@ -9536,24 +9590,50 @@ function withdrawSettings(accountId, after, bankName) {
   } } });
 }
 // 1.81.19 提領統計: how many times, how much, what it cost: per month, per card, per bank (any year that has withdrawals)
+// 1.81.28 (使用者 12/14 貼回的清單「提領報表的圖表」): a bar per month (or per year under 全部年份) — the height is how much was taken out, the
+// darker foot the fee, the number above how many times. Plain boxes (no chart library): it draws at once, offline and on the 用戶版 too.
+function wdYearMonths(months) {
+  const by = new Map((months || []).map((x) => [x.month, x]));
+  return Array.from({ length: 12 }, (_, i) => ({ ...(by.get(i + 1) || { count: 0, amount: 0, fee: 0 }), label: `${i + 1}` }));
+}
+function wdBars(items, ccy, years) {
+  const top = Math.max(1, ...items.map((x) => Number(x.amount) || 0));
+  const col = (x) => {
+    const amt = Number(x.amount) || 0, fee = Number(x.fee) || 0;
+    const pct = amt ? Math.max(3, Math.round(amt / top * 100)) : 0, feePct = amt ? Math.min(100, Math.max(fee ? 6 : 0, Math.round(fee / amt * 100))) : 0;
+    return h('div', { class: 'wd-col', role: 'listitem', title: `${x.label}${years ? ' 年' : ' 月'}：${x.count} 次，領出 ${num(amt, ccy)} ${ccy}，手續費 ${num(fee, ccy)} ${ccy}` },
+      h('span', { class: 'wd-n' }, x.count ? String(x.count) : ''),
+      h('div', { class: 'wd-track' }, h('div', { class: 'wd-bar', style: `height:${pct}%` }, fee ? h('div', { class: 'wd-fee', style: `height:${feePct}%` }) : null)),
+      h('span', { class: 'wd-lab' }, x.label));
+  };
+  return h('div', { class: 'wd-chart' },
+    h('div', { class: 'wd-bars', role: 'list', 'aria-label': years ? '每年提領金額' : '每月提領金額' }, items.map(col)),
+    h('p', { class: 'hint wd-legend' }, h('span', { class: 'wd-key' }), ` 領出金額（上面的數字是次數）　`, h('span', { class: 'wd-key fee' }), ' 手續費'));
+}
 async function openWithdrawReport(year) {
   const body = h('div', { class: 'rows wd-report', style: 'padding:0;max-width:none' }, h('p', { class: 'hint' }, '載入中…'));
   openDialog({ title: '提領統計', body, wide: true });
   const load = async (y) => {
     let d;
     try { d = await api('GET', '/api/withdraw-report' + (y ? `?year=${y}` : '')); } catch (e) { body.replaceChildren(h('p', { class: 'neg' }, `讀不到提領統計：${e.message || e}`)); return; }
-    const years = [...new Set([...(d.years || []), d.year])].sort((p, q) => q - p);
-    const pick = h('select', { name: 'wd-year', 'aria-label': '年份', onchange: (e) => load(e.target.value) }, years.map((v) => h('option', { value: v, selected: v === d.year }, `${v} 年`)));
+    // 1.81.28: 「全部年份」 (every year together, a line per year) besides each year
+    const all = d.year === 'all';
+    const years = [...new Set([...(d.years || []), ...(all ? [] : [d.year])])].sort((p, q) => q - p);
+    const pick = h('select', { name: 'wd-year', 'aria-label': '年份', onchange: (e) => load(e.target.value) },
+      years.map((v) => h('option', { value: v, selected: v === d.year }, `${v} 年`)), years.length > 1 || all ? h('option', { value: 'all', selected: all }, '全部年份') : null);
     const kids = [h('label', { class: 'field half' }, h('span', null, '年份'), pick)];
-    if (!d.currencies.length) kids.push(h('p', { class: 'hint', name: 'wd-empty' }, `${d.year} 年沒有提領紀錄。在轉帳表單勾「🏧 這是提領」記下之後，這裡就會出現。`));
+    const when = all ? '全部年份' : `${d.year} 年`;
+    if (!d.currencies.length) kids.push(h('p', { class: 'hint', name: 'wd-empty' }, `${when}沒有提領紀錄。在轉帳表單勾「🏧 這是提領」記下之後，這裡就會出現。`));
     for (const g of d.currencies) {
       const t = g.total, ccy = g.currency;
-      kids.push(h('p', { class: 'wd-sum' }, `${d.year} 年共 ${t.count} 次，領出 ${num(t.amount, ccy)} ${ccy}，手續費 ${num(t.fee, ccy)} ${ccy}` +
+      kids.push(h('p', { class: 'wd-sum' }, `${when}共 ${t.count} 次，領出 ${num(t.amount, ccy)} ${ccy}，手續費 ${num(t.fee, ccy)} ${ccy}` +
         `（他行 ${t.other} 次，其中 ${t.free} 次免費；本行 ${t.own} 次）`));
+      kids.push(wdBars(all ? (g.years || []).map((x) => ({ ...x, label: `${x.year}` })) : wdYearMonths(g.months), ccy, all));
       const tbl = (head, rows) => h('div', { class: 'tablewrap', style: 'margin-top:10px' }, h('table', { class: 'ledger wd-tbl' },
         h('thead', null, h('tr', null, h('th', null, head), h('th', { class: 'r' }, '次數'), h('th', { class: 'r' }, '領出'), h('th', { class: 'r' }, '手續費'))),
         h('tbody', null, rows.map((x) => h('tr', null, h('td', null, x.label), h('td', { class: 'r' }, String(x.count)), h('td', { class: 'r' }, num(x.amount, ccy)), h('td', { class: 'r' }, num(x.fee, ccy)))))));
-      kids.push(tbl('月份', g.months.map((x) => ({ ...x, label: `${x.month} 月` }))), tbl('提款卡（帳戶）', g.cards.map((x) => ({ ...x, label: x.account }))), tbl('在哪家領', g.banks.map((x) => ({ ...x, label: x.bank }))));
+      kids.push(all ? tbl('年份', (g.years || []).map((x) => ({ ...x, label: `${x.year} 年` }))) : tbl('月份', g.months.map((x) => ({ ...x, label: `${x.month} 月` }))),
+        tbl('提款卡（帳戶）', g.cards.map((x) => ({ ...x, label: x.account }))), tbl('在哪家領', g.banks.map((x) => ({ ...x, label: x.bank }))));
     }
     body.replaceChildren(...kids);
   };
@@ -11084,6 +11164,9 @@ function skinMediaUsage() {
   api('GET', '/api/media-usage').then((u) => {
     if (!u || !u.count) { box.hidden = true; return; }
     sum.replaceChildren(h('span', { 'aria-hidden': 'true' }, 'ⓘ'), `${u.count} 張圖片和影片共 ${mb(u.bytes)}（照片 ${mb(u.photo)}、影片和動圖 ${mb(u.motion)}）；帳本本身 ${mb(u.book)}`);
+    // 1.81.28: what opening the book tidied in the media folder (files no longer on the list; half-written copies)
+    const td = u.tidied;
+    if (td && (td.moved || td.parts)) lead.before(h('p', { class: 'hint skin-usage-tidy' }, `這次開啟時整理了圖片資料夾：${td.moved ? `${td.moved} 個已經沒用到的檔案移到備份區（還有備份用到的會留著，都沒用到就刪掉）` : ''}${td.moved && td.parts ? '；' : ''}${td.parts ? `刪掉 ${td.parts} 個沒寫完的暫存檔` : ''}。`));
     list.replaceChildren(...u.largest.map((x) => h('li', null,
       h('button', { type: 'button', class: 'linkish', onclick: () => { const t = document.querySelector(`#skin-gallery .skin-thumb[data-id="${x.id}"] button.pick`); if (t) t.click(); else toast('這張不在目前的篩選裡'); } }, x.name || x.id),
       h('span', { class: 'num' }, ` ${mb(x.bytes)}`))));
@@ -14236,28 +14319,22 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.28", items: [
+    { k: "新增", t: "提領統計有長條圖了：每個月一根，高度是領出的金額，底下紅色是手續費，上面的數字是次數。年份可以選「全部年份」，會把每一年加總，一年一根、一年一行。" },
+    { k: "改善", t: "投資頁抓完股價時，數字沒有變（收盤後、週末、抓不到新價格）就不重畫，畫面不會無故閃一下；有新價格或你按「更新」時照常重畫。" },
+    { k: "改善", t: "換頁時會先很快問一下電腦「帳本有沒有變」：另一個視窗或手機剛記了帳、而變動的通知還沒到時，打開的那一頁也會是最新的。用戶版（帳本在手機裡）不需要，所以不問。" },
+    { k: "改善", t: "打開 Tallomi（或還原備份）時，會整理圖片和影片資料夾：已經不在清單上的檔案移到備份區（還有備份用到的會留著，都沒用到才刪），沒寫完的暫存檔刪掉。設定 → 角色圖片的「佔多少空間」會說這次整理了多少。" },
+    { k: "改善", t: "總覽的「本月／今年」只算今年和上個月的帳，結果一樣，大帳本開得比較快。" },
+    { k: "試過沒做", t: "總覽「先畫上面、圖表晚點畫」量了沒有變快（總覽本身現在約是之前的一半時間），所以沒有改；/api/state 改用 SQL 加總，量了發現大部分時間花在讀出帳本本身，改了幫助不大、還會動到最重要的帳戶餘額，所以不改。" },
+  ] },
+  { v: "1.81.27", items: [
+    { k: "新增", t: "你電腦上的測試 runner 沒在跑時，Tallomi（電腦版）最上面會出現提醒「測試 runner 沒在跑」，可以直接按「開啟 runner」，或「開機自動開」（在「啟動」資料夾放一個捷徑，跟說明文件教的手動做法一樣）。不想開就按「今天先不用」，明天才會再提醒。設定 →「發佈新版本」裡也看得到 runner 有沒有開。" },
+    { k: "改善", t: "一個版本沒有雲端測試時，Tallomi 和收更新的黑色視窗會照實說原因：「GitHub 額度用完」，或「你電腦的 runner 沒在跑、工作一直排隊」（1.81.26 一律寫額度用完）。" },
+    { k: "改善", t: "一個版本的雲端測試如果就是在你這台電腦的 runner 跑完整測試、而且全部通過，收更新和閒置時的背景測試都不會再跑一次（同一套 Python、Playwright 和瀏覽器，測的是同一批檔案），收更新幾乎馬上就能發佈。" },
+    { k: "改善", t: "收更新會和 Yeep Hub 互相提醒：從 Yeep Hub 收或在資料夾雙擊 receive_update.bat 都可以；一邊正在收，另一邊會說「Yeep Hub 正在收…，等它跑完再收」而不會同時收；開始時會說上次是誰收了哪一版、有沒有發佈。雙擊 bat 照樣能用，不需要 Yeep Hub。" },
+  ] },
   { v: "1.81.26", items: [
     { k: "修正", t: "投資頁「說明」裡手勢圖的測試，剛好碰上投資頁抓完股價後自己重畫的那一下，量不到圖的大小。App 沒問題（重畫後說明照樣開著、圖也在），是測試量得太早。投資頁的測試現在都先等「抓股價＋重畫」結束、自己再畫一次才開始量，之後一分鐘內頁面不會自己重畫。這版包含 1.81.24、1.81.25 的全部內容（兩版都沒有發佈）。" },
-  ] },
-  { v: "1.81.25", items: [
-    { k: "修正", t: "投資頁的測試在等「抓完股價、重畫完成」，你的電腦一直等不到。App 也一起改：重畫就算出錯也會算「畫完」，背景的自動更新股價出錯時會留下紀錄，不再默默停掉。測試改成自己把頁面畫好再量，萬一又沒過，訊息裡會寫出當時頁面在做什麼。這版包含 1.81.24 全部內容（1.81.24 沒有發佈）。" },
-    { k: "修正", t: "電腦版的設定頁，往下捲時左邊的「備份與同步狀態」會捲到分類清單底下，用透明卡片（有背景圖）時字疊在一起看不清楚。現在左邊整欄（分類、最近改過、備份與同步狀態）一起固定在畫面上，比視窗高時這一欄自己可以捲；分類下面的小字和「最近改過」可以顯示兩行，不會一行就被「…」切掉。所有頁面（手機和電腦）都檢查過，沒有其他會擋住字的地方。" },
-    { k: "新增", t: "記一筆的類別格子上方有兩個分頁「支出類別」「全部」（原本是最下面的一行字）。" },
-    { k: "新增", t: "有子類別的類別，在格子裡會圈成一組（上層類別和它的子類別放在一起），一般的類別排在前面、每排都是滿的。打字找類別時照常一格一格列出。" },
-    { k: "新增", t: "長按一格類別（電腦按右鍵）可以「改名或合併」「換圖示」「放到…底下（子類別）」；改了名字，正在記的這筆也會跟著換。按住一格不放再拖（電腦直接用滑鼠拖），可以排順序，總覽的類別磚塊也是同一個順序。" },
-    { k: "新增", t: "新增類別時，一邊打名稱，下面會出現幾個合適的圖示（例如「停車」會有 🅿️ 🚗 🚌），點一下就選好。" },
-    { k: "改善", t: "記一筆上面那排範本，會記住上次滑到哪裡，下次打開（或點了範本之後）不用再從頭滑。" },
-    { k: "改善", t: "「可以左右滑」的提示等手停下來 0.3 秒才檢查，切換支出／收入／轉帳時不用再花這段時間。" },
-    { k: "修正", t: "閒置測試在背景、沒有視窗地跑，接手了 Tallomi 一個不能用的「鍵盤輸入」，每個會另外開程式（node、git、python）的測試一開始就失敗。現在閒置測試、收更新跑的測試都有自己的空白輸入；測試本身也加了保險，從 Yeep Hub 這類沒有視窗的地方啟動也不會再這樣。" },
-    { k: "修正", t: "「效能預算」工具的測試在同一台電腦同時跑兩套測試時會互相干擾（看到對方的暫存資料夾），現在各用各的資料夾。" },
-  ] },
-  { v: "1.81.24", items: [
-    { k: "新增", t: "選類別改成「圖案加文字」的格子，一排四個，最常用的排前面；點一格就選好並收起來。最後一格「＋ 新增類別」可以馬上加新的類別：填名稱、選用在支出／收入／兩者、可以換圖示，新增後直接選好（離線也能用）。手機點類別欄會直接出現格子、不跳出鍵盤；要打字找可以按格子下面的「⌨ 打字找」。電腦上照樣可以打字篩選，方向鍵和 Enter 也能選。" },
-    { k: "修正", t: "記一筆面板在切換支出／收入／轉帳、點範本、點金額時會上下跳。原因是內建數字鍵盤把面板往上推、0.35 秒後「手機鍵盤出現時把輸入框捲到中間」的功能又把它拉回來，接著又被推上去。金額欄用的是內建數字鍵盤（不會出現手機鍵盤），現在不再被拉回；其他欄位本來就在畫面裡的也不會再捲。" },
-    { k: "修正", t: "長按範本、類別、今天／昨天這些按鈕，iPhone 會選取文字、跳出「Copy／Writing Tools」。現在觸控螢幕上點的按鈕都不會選到文字，輸入框照常可以選。" },
-    { k: "改善", t: "1.81.19 加的「可以左右滑」提示，每次畫面一變都會檢查整個畫面上所有東西（手機上每次約多卡 0.1 秒），現在只檢查真的可以左右滑的那幾排，打開記一筆和切換類型都比較快。" },
-    { k: "改善", t: "報表的圖表種類在手機上改成兩排、一排四個，八種一次全部看得到，不用再左右滑。其他可以左右滑的一排按鈕（例如記一筆的常用類別），有更多內容的那一側會顯示「›」或「‹」，點一下就滑過去。" },
-    { k: "檢查", t: "新增自動測試，在比這台電腦慢 4 倍的模擬手機上檢查記一筆面板：打開、切換類型、範本、金額、類別都要在時間內完成，而且面板不能上下來回跳；記一筆（三種類型、類別格子）、編輯交易、新增類別、提領設定、提領統計這些視窗，在兩種手機高度上都不能有東西超出畫面、被切掉，或最後一行捲不到。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -15725,7 +15802,26 @@ function afterShown() {
   lsWarmSoon();                                        // 1.72.8: once the person has stayed on a page for a moment, fetch the others ahead
   if (S.afterShow) { const f = S.afterShow; S.afterShow = null; setTimeout(f, 30); }
 }
-window.addEventListener('hashchange', () => { if (S.route === 'settings' && currentRoute() === 'settings' && settingsSub()) return; pfRoute(currentRoute()); renderRoute(); });     // (1.80.4: from one group of 設定 to another: only shown)     // moving to another page: its questions leave before the skeleton is even drawn
+window.addEventListener('hashchange', () => { if (S.route === 'settings' && currentRoute() === 'settings' && settingsSub()) return; revPeek(); pfRoute(currentRoute()); renderRoute(); });
+// 1.81.28 (使用者 12/14 貼回的清單「換頁時先檢查資料有沒有更新」): on every page change, one quick question (no waiting) whether the book changed
+// since this page last heard — the long poll (revWatch) normally says so within a moment, but it can be between two polls (a dropped link, the
+// screen just woken): then the page about to be drawn would show what was kept. At most every 1.5 s; not on the phone's own copy (nothing
+// else writes to it) and not while the book is on this phone (用戶版, LOC 'local').
+let revPeekAt = 0;
+function revPeek() {
+  if (!S.st || S.st.phone || S.rev == null || Date.now() - revPeekAt < 1500) return;
+  if (typeof LOC === 'object' && LOC && LOC.mode === 'local') return;
+  revPeekAt = Date.now();
+  const since = S.rev;
+  fetch(`/api/rev?since=${since}&wait=0`, { headers: { 'X-Pennyworth': '1' }, cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => {
+      if (!d || typeof d.rev !== 'number' || S.rev == null || d.rev <= S.rev) return;
+      S.rev = d.rev; S.pendingChange = true;
+      if (typeof PF_WARM === 'object' && PF_WARM && PF_WARM.clear) PF_WARM.clear();        // answers asked ahead before the change: not used
+      applyRemoteChange();
+    }).catch(() => { /* not reachable: the long poll will say so */ });
+}     // (1.80.4: from one group of 設定 to another: only shown)     // moving to another page: its questions leave before the skeleton is even drawn
 // Moving between pages does not pile up "previous pages": the overview stays as the one page Back returns to, and going from one page to
 // another replaces the current history entry instead of adding one. (Ctrl/⌘-click, middle click and links that open elsewhere behave as usual.)
 let homeBelow = false;                                   // the overview is the entry just below this one

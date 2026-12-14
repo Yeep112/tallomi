@@ -2765,3 +2765,16 @@ table.ledger.tx.hold-sel.selecting .tx-row.picked { background: color-mix(in srg
 .nc-s[aria-pressed="true"] { border-color: var(--brass, var(--primary)); }
 @media (pointer: coarse) { .cg-tile { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } .cg-tab { min-height: 40px; } .nc-s { padding: 4px; } }
 .cg-acts .row-inline { align-items: center; gap: 10px; }
+
+/* 1.81.28 — 提領統計 bars (a column per month, or per year under 全部年份): the count, the bar on its track, the label under it */
+.wd-chart { margin-top: 8px; }
+.wd-bars { display: flex; gap: 4px; height: 170px; padding: 4px 2px 0; overflow-x: auto; overflow-y: hidden; }
+.wd-col { flex: 1 1 0; min-width: 18px; height: 100%; display: flex; flex-direction: column; align-items: center; }
+.wd-track { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--line); }
+.wd-bar { width: 100%; max-width: 34px; background: var(--brass, var(--primary)); opacity: .85; border-radius: 4px 4px 0 0; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+.wd-fee { width: 100%; background: var(--neg, #b3261e); }
+.wd-n { font-size: 11px; color: var(--ink-2, var(--ink)); min-height: 15px; line-height: 15px; }
+.wd-lab { font-size: 11px; color: var(--muted, var(--ink-2)); line-height: 18px; white-space: nowrap; }
+.wd-legend { margin-top: 6px; }
+.wd-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--brass, var(--primary)); vertical-align: -1px; }
+.wd-key.fee { background: var(--neg, #b3261e); }
