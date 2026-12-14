@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1702],["app-extras.js",1926],["app-tags.js",2443],["app-compare.js",2595],["app-periods.js",2871],["app-list.js",2941],["app-advance.js",3157],["app-tiles.js",3604],["app-calendar.js",3999],["app-events.js",4232],["app-exchange.js",4596],["app-market.js",5000],["app-invest.js",5203],["app-dividend.js",6157],["app-goals.js",6302],["app-phone.js",6497],["app-onphone.js",6576],["app-import.js",6804],["app-onboard.js",6956],["app-lock.js",7061],["app-mode.js",7183],["app-update.js",7474],["app-offline.js",7842],["app-local.js",8106],["app-recurring.js",8847],["app-withdraw.js",9362],["app-rules.js",9542],["app-palette.js",9612],["app-skin.js",9743],["app-listkeys.js",12936],["app-balance.js",13036],["app-bills.js",13157],["app-networth.js",13314],["app-home.js",13453],["app-quick.js",13539],["app-guide.js",13863],["app-ai.js",14232],["app.js",14498]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2470],["app-compare.js",2622],["app-periods.js",2898],["app-list.js",2968],["app-advance.js",3184],["app-tiles.js",3651],["app-calendar.js",4046],["app-events.js",4279],["app-exchange.js",4643],["app-market.js",5047],["app-invest.js",5250],["app-dividend.js",6207],["app-goals.js",6352],["app-phone.js",6547],["app-onphone.js",6626],["app-import.js",6854],["app-onboard.js",7006],["app-lock.js",7111],["app-mode.js",7233],["app-update.js",7524],["app-offline.js",7892],["app-local.js",8156],["app-recurring.js",8897],["app-withdraw.js",9412],["app-rules.js",9592],["app-palette.js",9662],["app-skin.js",9793],["app-listkeys.js",12986],["app-balance.js",13086],["app-bills.js",13207],["app-networth.js",13364],["app-home.js",13503],["app-quick.js",13589],["app-guide.js",13913],["app-ai.js",14289],["app.js",14555]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -1553,6 +1553,32 @@ function autoCategoryIcon(name) {
   _autoCache.set(n, r);
   return r;
 }
+// 1.81.25: a few pictures that fit a name, best first (the first is autoCategoryIcon's) — offered under the name while a new category is typed
+function suggestCategoryIcons(name, n = 6) {
+  const q = String(name || '').trim().toLowerCase(), scored = [];
+  if (q && q !== '未分類') {
+    for (const e of EMOJI_INDEX) {
+      let top = 0;
+      for (const w of e.words) {
+        let s = 0;
+        if (w === q) s = 100 + w.length;
+        else if (q.includes(w) && (w.length >= 2 || isCJK(w))) s = 10 + w.length * 2;
+        else if (w.includes(q) && q.length >= 2) s = 5 + q.length;
+        else if (isCJK(q) && q.length >= 2 && [...q].some((ch) => w.includes(ch)) && isCJK(w)) s = 1;      // shares a character: a weaker hint
+        if (s > top) top = s;
+      }
+      if (top) scored.push([top, e]);
+    }
+  }
+  scored.sort((x, y) => y[0] - x[0]);
+  const groups = new Set(scored.filter(([v]) => v > 1).map(([, e]) => e.group));       // weak hints only beside a real match, from its own group
+  for (let i = scored.length - 1; i >= 0; i--) if (scored[i][0] <= 1 && !groups.has(scored[i][1].group)) scored.splice(i, 1);
+  const out = [], seen = new Set(), first = autoCategoryIcon(name);
+  const push = (icon, color) => { const k = stripVS(icon); if (!seen.has(k) && out.length < n) { seen.add(k); out.push({ icon, color }); } };
+  if (q) push(first.icon, first.color);
+  for (const [, e] of scored) push(e.ch, e.color);
+  return out;
+}
 function autoAccountIcon(a) {
   const n = String(a.name || '').toLowerCase();
   if (a.stock) return { icon: '📈', color: '#38BDF8' };
@@ -1739,6 +1765,7 @@ function openCategoryRename(name) {
       if (nm && nm !== name) {                                                // what is typed in the form follows the new name too
         if (S.entry.category === name) S.entry.category = nm;
         for (const k of ['expense', 'income']) { const o = (S.st.prefs.tile_order || {})[k]; if (o) S.st.prefs.tile_order[k] = o.map((x) => (x === name ? nm : x)); }
+        try { window.dispatchEvent(new CustomEvent('tallomi:cat-renamed', { detail: { from: name, to: nm } })); } catch { /* old browsers */ }     // 1.81.25: an open 記一筆 form follows
       }
       const n = r.moved || 0;
       await afterChange(`${r.merged ? '已合併' : '已改名'}${n ? `，${n} 筆交易、範本、預算和圖示都已同步更新` : '，範本、預算和圖示已同步更新'}`);
@@ -3566,6 +3593,23 @@ function tplMoreInSight(det) {
     if (lr.bottom > bottom) sc.scrollTop += Math.min(lr.bottom - bottom, Math.max(0, r.top - b.top - 8));
   }, 30);
 }
+const TPL_X = 'pw_tpl_x';
+function tplScrollKeep(row, type) {
+  const key = type || 'x';
+  let saved = 0;
+  try { saved = (JSON.parse(lsGet(TPL_X) || '{}') || {})[key] || 0; } catch { saved = 0; }
+  let tries = 0, t = 0;
+  const put = () => {
+    if (!row.isConnected) { if (++tries < 20) requestAnimationFrame(put); return; }
+    if (row.clientWidth) { row.scrollLeft = saved; return; }
+    if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (row.clientWidth) { ro.disconnect(); row.scrollLeft = saved; } }); ro.observe(row); }      // folded: once it is opened
+  };
+  if (saved > 0) requestAnimationFrame(put);
+  row.addEventListener('scroll', () => {
+    clearTimeout(t);
+    t = setTimeout(() => { try { const all = JSON.parse(lsGet(TPL_X) || '{}') || {}; all[key] = Math.round(row.scrollLeft); lsSet(TPL_X, JSON.stringify(all)); } catch { /* full storage */ } }, 200);
+  }, { passive: true });
+}
 function templateBar(m, redraw) {
   const list = S.st.templates || [];
   const past = (S.st.frequent || []).filter((t) => t.type === m.type || !m.type);       // typed before: offered without saving anything
@@ -3586,10 +3630,13 @@ function templateBar(m, redraw) {
       onclick: (e) => { m.tplFold = !m.tplFold; lsSet('pw_tpl_fold', m.tplFold ? '1' : '0'); const bar = e.currentTarget.closest('.tpl-bar'); bar.classList.toggle('folded', m.tplFold); e.currentTarget.setAttribute('aria-expanded', String(!m.tplFold)); e.currentTarget.title = m.tplFold ? '展開範本' : '收起範本'; const box = bar.parentElement; if (box && box.pwFit) box.pwFit(); } },
       count ? `範本（${count}）` : '範本', h('span', { class: 'set-chev', 'aria-hidden': 'true' }, '›'))
     : h('span', { class: 'tpl-label' }, '範本');
+  // 1.81.25: the row of templates opens where it was last slid to (this device), also after a template is used and the form is drawn again
+  const chips = h('span', { class: 'tpl-chips' }, list.map(chip), past.length ? h('span', { class: 'tpl-sep', title: '以前記過的交易，點一下就帶入', 'aria-label': '以前記過的' }, '記過') : null, past.map(chip),
+    list.length || past.length ? null : h('span', { class: 'hint' }, '記過的交易會自動出現在這裡，點一下就帶入'));
+  tplScrollKeep(chips, m.type);
   return h('div', { class: 'tpl-bar' + (phoneBar && m.tplFold ? ' folded' : ''), role: 'group', 'aria-label': '快速範本' },
     label,
-    h('span', { class: 'tpl-chips' }, list.map(chip), past.length ? h('span', { class: 'tpl-sep', title: '以前記過的交易，點一下就帶入', 'aria-label': '以前記過的' }, '記過') : null, past.map(chip),
-      list.length || past.length ? null : h('span', { class: 'hint' }, '記過的交易會自動出現在這裡，點一下就帶入')),
+    chips,
     h('details', { class: 'tpl-more', open: !!(m.save_tpl || m.repeat || m.tpl_ask) || !!m.tplOpen, ontoggle: (e) => { m.tplOpen = e.target.open; if (e.target.open) tplMoreInSight(e.target); } }, h('summary', null, '存成範本、每月自動記'), h('span', { class: 'tpl-tools' },
     h('label', { class: 'tpl-save', title: '輸入好這筆交易後勾選，按「記下」時會一併存成快速範本' },
       h('input', { type: 'checkbox', checked: !!m.save_tpl, onchange: (e) => { m.save_tpl = e.target.checked; askBox.disabled = !m.save_tpl; } }), '記下後存成範本'),
@@ -5249,8 +5296,11 @@ async function invFetch(force) {
     if (!r.throttled) S.invResult = { at: Date.now(), ...r, error: null };
   } catch (e) { S.invResult = { at: Date.now(), applied: [], pending: [], failed: [], error: e.message }; }
   finally { S.invFetching = false; S.invLastFetch = Date.now(); }
-  if (currentRoute() === 'invest' && S.invRepaint) await (force ? S.invRepaint() : invRepaintFree());
-  S.invDrawnAt = Date.now();          // (1.81.22: drawn again after this fetch — tests wait for it before measuring the page)
+  // 1.81.25: the redraw counts as done even when it fails (1.81.24 on the owner's PC: a redraw that never finished left the page waiting, and
+  // invWatch() below took the error for "server closed" and stopped asking for prices without a word) — the error is said, not swallowed
+  try { if (currentRoute() === 'invest' && S.invRepaint) await (force ? S.invRepaint() : invRepaintFree()); }
+  catch (e) { console.warn('投資頁重畫失敗', e); }
+  finally { S.invDrawnAt = Date.now(); }          // (1.81.22: drawn again after this fetch — tests wait for it before measuring the page)
 }
 
 async function invWatch() {
@@ -5270,7 +5320,7 @@ async function invWatch() {
       }
       await new Promise((r) => setTimeout(r, 5000));
     }
-  } catch { /* server closed */ } finally { S.invWatching = false; }
+  } catch (e) { console.warn('股價自動更新停止', e); } finally { S.invWatching = false; }      // (1.81.25: said in the console, not swallowed)
 }
 
 // 1.80.8 資產配置目標: the share of 股票 (market value) out of 股票 + 現金與銀行, against the one wanted; off by more than the band: said, with
@@ -14186,21 +14236,28 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
-  { v: "1.81.23", items: [
-    { k: "修正", t: "交易頁的「常用篩選」，如果從「×」附近開始拖，會拖不動（按到「×」就不會開始拖）。現在從「×」上開始拖也可以換順序，拖完放開不會跳出「刪除？」；只有點一下「×」才會問要不要刪除。" },
-    { k: "修正", t: "測試在這顆按鈕的正中央按下，這裡離「×」只有 2.6 像素；Windows 的「×」比較寬，正中央就落在「×」上，所以拖不動。現在測試改在名稱上按下，也另外測從「×」開始拖。" },
-    { k: "", t: "這版包含 1.81.18～1.81.22 全部內容。" },
+  { v: "1.81.26", items: [
+    { k: "修正", t: "投資頁「說明」裡手勢圖的測試，剛好碰上投資頁抓完股價後自己重畫的那一下，量不到圖的大小。App 沒問題（重畫後說明照樣開著、圖也在），是測試量得太早。投資頁的測試現在都先等「抓股價＋重畫」結束、自己再畫一次才開始量，之後一分鐘內頁面不會自己重畫。這版包含 1.81.24、1.81.25 的全部內容（兩版都沒有發佈）。" },
   ] },
-  { v: "1.81.22", items: [
-    { k: "修正", t: "投資頁一打開會先抓一次股價，抓完重畫上方（「全部展開」按鈕換成新的一顆）。你的電腦連得到網路，重畫來得比較晚，剛好落在測試量按鈕的那一刻，量到被換掉的舊按鈕。現在測試會等這次抓取和重畫完成再量；App 的功能沒有改變。" },
-    { k: "修正", t: "報表「只有一種收入就畫一條線」的測試，改成像在 App 裡記帳一樣新增那筆收入（原本從頁面背後新增，電腦很忙時頁面會拿新增之前預先抓好的資料來畫）。" },
-    { k: "", t: "這版包含 1.81.18～1.81.21 的所有內容（提領、版面不被蓋住、影片和頭像、圖片搬出帳本、記一筆面板）。" },
+  { v: "1.81.25", items: [
+    { k: "修正", t: "投資頁的測試在等「抓完股價、重畫完成」，你的電腦一直等不到。App 也一起改：重畫就算出錯也會算「畫完」，背景的自動更新股價出錯時會留下紀錄，不再默默停掉。測試改成自己把頁面畫好再量，萬一又沒過，訊息裡會寫出當時頁面在做什麼。這版包含 1.81.24 全部內容（1.81.24 沒有發佈）。" },
+    { k: "修正", t: "電腦版的設定頁，往下捲時左邊的「備份與同步狀態」會捲到分類清單底下，用透明卡片（有背景圖）時字疊在一起看不清楚。現在左邊整欄（分類、最近改過、備份與同步狀態）一起固定在畫面上，比視窗高時這一欄自己可以捲；分類下面的小字和「最近改過」可以顯示兩行，不會一行就被「…」切掉。所有頁面（手機和電腦）都檢查過，沒有其他會擋住字的地方。" },
+    { k: "新增", t: "記一筆的類別格子上方有兩個分頁「支出類別」「全部」（原本是最下面的一行字）。" },
+    { k: "新增", t: "有子類別的類別，在格子裡會圈成一組（上層類別和它的子類別放在一起），一般的類別排在前面、每排都是滿的。打字找類別時照常一格一格列出。" },
+    { k: "新增", t: "長按一格類別（電腦按右鍵）可以「改名或合併」「換圖示」「放到…底下（子類別）」；改了名字，正在記的這筆也會跟著換。按住一格不放再拖（電腦直接用滑鼠拖），可以排順序，總覽的類別磚塊也是同一個順序。" },
+    { k: "新增", t: "新增類別時，一邊打名稱，下面會出現幾個合適的圖示（例如「停車」會有 🅿️ 🚗 🚌），點一下就選好。" },
+    { k: "改善", t: "記一筆上面那排範本，會記住上次滑到哪裡，下次打開（或點了範本之後）不用再從頭滑。" },
+    { k: "改善", t: "「可以左右滑」的提示等手停下來 0.3 秒才檢查，切換支出／收入／轉帳時不用再花這段時間。" },
+    { k: "修正", t: "閒置測試在背景、沒有視窗地跑，接手了 Tallomi 一個不能用的「鍵盤輸入」，每個會另外開程式（node、git、python）的測試一開始就失敗。現在閒置測試、收更新跑的測試都有自己的空白輸入；測試本身也加了保險，從 Yeep Hub 這類沒有視窗的地方啟動也不會再這樣。" },
+    { k: "修正", t: "「效能預算」工具的測試在同一台電腦同時跑兩套測試時會互相干擾（看到對方的暫存資料夾），現在各用各的資料夾。" },
   ] },
-  { v: "1.81.21", items: [
-    { k: "修正", t: "切換支出／收入／轉帳、點範本、勾提領時面板會重畫，以前會跳回最上面、正在打字的欄位也會失去鍵盤；現在捲動位置和正在打的欄位（連游標位置）都會保留。「編輯交易」視窗也一樣。" },
-    { k: "改善", t: "點範本後，下一個要填的欄位會捲到看得到的地方（範本沒有金額就到金額，沒有類別就到類別，都有就到「記下」），不會被數字鍵盤擋住。" },
-    { k: "改善", t: "在面板底下打開「存成範本、每月自動記」，新出現的選項會捲上來，不會被鍵盤擋住看起來像沒反應。" },
-    { k: "改善", t: "用戶版的圖片和影片本來就存在手機的帳本旁邊，以前還會另外再存一份「今天要用的」、網頁也會再存一份顯示過的，等於同一張圖存三份。現在不再另存「今天要用的」（舊的會清掉），網頁的顯示用副本最多留 80 張、最久沒用的先清——清掉的只是副本，原圖都還在，下次顯示時再拿。手機連電腦用的人照舊（今天要用的先存在手機，沒網路也看得到）。" },
+  { v: "1.81.24", items: [
+    { k: "新增", t: "選類別改成「圖案加文字」的格子，一排四個，最常用的排前面；點一格就選好並收起來。最後一格「＋ 新增類別」可以馬上加新的類別：填名稱、選用在支出／收入／兩者、可以換圖示，新增後直接選好（離線也能用）。手機點類別欄會直接出現格子、不跳出鍵盤；要打字找可以按格子下面的「⌨ 打字找」。電腦上照樣可以打字篩選，方向鍵和 Enter 也能選。" },
+    { k: "修正", t: "記一筆面板在切換支出／收入／轉帳、點範本、點金額時會上下跳。原因是內建數字鍵盤把面板往上推、0.35 秒後「手機鍵盤出現時把輸入框捲到中間」的功能又把它拉回來，接著又被推上去。金額欄用的是內建數字鍵盤（不會出現手機鍵盤），現在不再被拉回；其他欄位本來就在畫面裡的也不會再捲。" },
+    { k: "修正", t: "長按範本、類別、今天／昨天這些按鈕，iPhone 會選取文字、跳出「Copy／Writing Tools」。現在觸控螢幕上點的按鈕都不會選到文字，輸入框照常可以選。" },
+    { k: "改善", t: "1.81.19 加的「可以左右滑」提示，每次畫面一變都會檢查整個畫面上所有東西（手機上每次約多卡 0.1 秒），現在只檢查真的可以左右滑的那幾排，打開記一筆和切換類型都比較快。" },
+    { k: "改善", t: "報表的圖表種類在手機上改成兩排、一排四個，八種一次全部看得到，不用再左右滑。其他可以左右滑的一排按鈕（例如記一筆的常用類別），有更多內容的那一側會顯示「›」或「‹」，點一下就滑過去。" },
+    { k: "檢查", t: "新增自動測試，在比這台電腦慢 4 倍的模擬手機上檢查記一筆面板：打開、切換類型、範本、金額、類別都要在時間內完成，而且面板不能上下來回跳；記一筆（三種類型、類別格子）、編輯交易、新增類別、提領設定、提領統計這些視窗，在兩種手機高度上都不能有東西超出畫面、被切掉，或最後一行捲不到。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -15125,26 +15182,68 @@ function scrollingMark() { const r = document.documentElement; if (!r.classList.
 // 1.81.19 (使用者 2026-12-13 01:38：被蓋住的功能要能左右滑看到): every box on the page that scrolls sideways and has more than fits gets
 // sx-r (more to the right) / sx-l (more to the left), which fade that edge (style.css), so it reads as "swipe for more"; kept up to date when
 // the page is drawn again, the window changes size or the box is scrolled
+// 1.81.24: which rules of the style sheets let a box scroll sideways — read once; only those boxes are looked at (1.81.19 looked at every element of
+// the page each time it changed, which cost 20–40 ms a draw on a computer and four times that on a phone: the 記一筆 sheet felt slow)
+let SX_SEL = null;
+function sxSelector() {
+  if (SX_SEL != null) return SX_SEL;
+  const out = new Set();
+  const walk = (rules) => {
+    for (const r of rules || []) {
+      if (r.cssRules && !r.selectorText) { walk(r.cssRules); continue; }
+      const st = r.style; if (!st || !r.selectorText) continue;
+      if (/(auto|scroll)/.test(st.overflowX || '') || /(auto|scroll)/.test(st.overflow || '')) for (const one of r.selectorText.split(',')) { const x = one.replace(/::?[a-z-]+(\([^)]*\))?$/i, '').trim(); if (x) out.add(x); }
+    }
+  };
+  try { for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch { /* another origin */ } } } catch { /* none */ }
+  out.add('[style*="overflow"]');
+  SX_SEL = [...out].join(', ');
+  return SX_SEL;
+}
 function scrollHintOne(el) {
   const more = el.scrollWidth - el.clientWidth > 2, x = Math.abs(el.scrollLeft);
   el.classList.toggle('sx-l', more && x > 2);
   el.classList.toggle('sx-r', more && x < el.scrollWidth - el.clientWidth - 2);
 }
-function scrollHints(root = document) {
-  for (const el of root.querySelectorAll('#view *, dialog[open] *')) {
-    if (el.scrollWidth <= el.clientWidth + 2 && !el.classList.contains('sx-l') && !el.classList.contains('sx-r')) continue;
-    if (el.closest('svg')) continue;
-    const ox = getComputedStyle(el).overflowX;
-    if (ox === 'auto' || ox === 'scroll') scrollHintOne(el);
-    else if (el.classList.contains('sx-l') || el.classList.contains('sx-r')) el.classList.remove('sx-l', 'sx-r');
+function scrollHints() {
+  const sel = sxSelector();
+  const roots = [document.getElementById('view'), ...document.querySelectorAll('dialog[open]')].filter(Boolean);
+  for (const root of roots) {
+    let list; try { list = root.querySelectorAll(sel); } catch { SX_SEL = '[style*="overflow"]'; list = root.querySelectorAll(SX_SEL); }
+    for (const el of list) {
+      if (el.closest('svg')) continue;
+      const cs = getComputedStyle(el), ox = cs.overflowX;
+      if (ox === 'auto' || ox === 'scroll') { el.classList.toggle('sx-flex', /flex/.test(cs.display)); scrollHintOne(el); }
+      else if (el.classList.contains('sx-l') || el.classList.contains('sx-r')) el.classList.remove('sx-l', 'sx-r', 'sx-flex');
+    }
   }
 }
 {
-  let t = 0;
-  const later = () => { clearTimeout(t); t = setTimeout(() => scrollHints(), 150); };
+  // 1.81.25: measured only once the hands have stopped for a moment (a tap, a key, a scroll), so switching 支出／收入／轉帳 does not pay for it
+  let t = 0, busyAt = 0;
+  const QUIET = 300;
+  for (const ev of ['pointerdown', 'pointerup', 'keydown', 'wheel', 'touchmove']) document.addEventListener(ev, () => { busyAt = Date.now(); }, { capture: true, passive: true });
+  const later = () => {
+    clearTimeout(t);
+    const wait = Math.max(120, QUIET - (Date.now() - busyAt));
+    t = setTimeout(() => {
+      if (Date.now() - busyAt < QUIET) { later(); return; }
+      if (window.requestIdleCallback) requestIdleCallback(() => scrollHints(), { timeout: 400 }); else scrollHints();
+    }, wait);
+  };
   document.addEventListener('scroll', (e) => { const el = e.target; if (el && el.nodeType === 1 && el.scrollWidth > el.clientWidth + 2) scrollHintOne(el); }, { capture: true, passive: true });
   window.addEventListener('resize', later);
   window.addEventListener('load', () => { const v = document.getElementById('view'); if (v) new MutationObserver(later).observe(v, { childList: true, subtree: true }); new MutationObserver(later).observe(document.body, { childList: true }); later(); });
+  // a tap on the ‹ / › of a row slides it by most of its width (the arrow is drawn by the row itself, so the tap lands on the row)
+  document.addEventListener('click', (e) => {
+    const el = e.target;
+    if (!el || !el.classList || !el.classList.contains('sx-flex')) return;
+    const r = el.getBoundingClientRect();
+    const right = el.classList.contains('sx-r') && e.clientX > r.right - 34, left = el.classList.contains('sx-l') && e.clientX < r.left + 34;
+    if (!right && !left) return;
+    e.preventDefault(); e.stopPropagation();
+    el.scrollBy({ left: (right ? 1 : -1) * Math.max(80, el.clientWidth * 0.75), behavior: 'smooth' });
+  }, true);
 }
 const ROUTES = { overview: viewOverview, calendar: viewCalendar, advances: viewAdvances, transactions: viewTransactions, exchange: viewExchange, invest: viewInvest, accounts: viewAccounts, reports: viewReports, categories: viewCategories, tags: viewTags, settings: viewSettings };
 function currentRoute() { const r = (location.hash || '').replace('#/', '').split('/')[0]; return ROUTES[r] ? r : 'overview'; }
@@ -15752,46 +15851,252 @@ function catOptions(current, type, all) {
   if (current && current !== '未分類' && !list.includes(current)) list.push(current);   // keep an old transaction's own category in the list
   return list.sort(catCmp);
 }
+// 1.81.24 (使用者 2026-12-13 15:15，附「簡單記帳」的截圖：選類別改成圖案加文字的格子，也要能加新分類): the ▾ list became a grid of tiles — icon over
+// name, four to a row, in the order of the overview's tiles (the most used first), the last tile 「＋ 新增類別」. It opens under the field, in the
+// form itself (nothing floats over other fields or is cut off by the sheet), and closes once a tile is tapped. On a touch screen tapping the
+// field opens the grid without the phone's keyboard; typing still filters it on a computer (or after ⌨ on the phone).
+function catTilesFor(type, all) {
+  const info = S.st.cat_info, kind = type === 'income' || type === 'expense';
+  const names = catOptions('', type, all);
+  if (!kind || !info) return names;
+  return typeof tileOrder === 'function' ? tileOrder(names, info.usage || {}, type, (S.st.prefs.tile_order || {})[type] || []) : names;
+}
+// 1.81.25 (使用者 12/14 11:15 貼回的改進清單): the grid has tabs (this kind's categories / all of them) instead of the link at its foot; a
+// category that has 子類別 shows them in a group with it (when nothing is typed); a long press on a tile (right click on a computer) gives 改名、
+// 換圖示、放到…底下, and holding a tile and moving the finger (or dragging with the mouse) puts it in another place — the same order as the
+// overview's tiles (tile_order), so both show it the same way.
+function catGroups(list) {
+  const parents = (S.st.cat_info && S.st.cat_info.parents) || {}, inList = new Set(list), kids = {};
+  for (const c of list) { const p = parents[c]; if (p && inList.has(p)) (kids[p] || (kids[p] = [])).push(c); }
+  const plain = [], groups = [];
+  for (const c of list) {
+    if (parents[c] && inList.has(parents[c])) continue;                 // shown with its parent
+    if (kids[c]) groups.push({ parent: c, kids: kids[c] }); else plain.push(c);
+  }
+  return [...plain, ...groups];                                         // the single tiles first (rows stay full), then each group
+}
 function catField(m) {
   const initial = m.category;                                   // an old transaction's own category stays in the list
-  let open = false, hi = -1, shown = [];
+  let open = false, hi = -1, shown = [], typing = false;
+  const touch = typeof onTouch === 'function' && onTouch();
   const input = h('input', { name: 'category', role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', autocomplete: 'off', autocapitalize: 'off',
-    enterkeyhint: 'done', maxlength: 60, value: m.category, placeholder: '未分類', 'aria-label': '類別' });
-  const menu = h('ul', { class: 'cat-menu', role: 'listbox', hidden: true });
-  const toggle = h('button', { class: 'cat-btn', type: 'button', tabindex: '-1', 'aria-label': '顯示所有類別', title: '顯示所有類別' }, '▾');
+    enterkeyhint: 'done', maxlength: 60, value: m.category, placeholder: '未分類', 'aria-label': '類別', 'aria-controls': 'cat-grid' });
+  if (touch) input.inputMode = 'none';                          // the grid is the keyboard; ⌨ in it gives the phone's own back
+  const menu = h('div', { class: 'cat-grid', id: 'cat-grid', role: 'listbox', 'aria-label': '選類別', hidden: true });
+  const toggle = h('button', { class: 'cat-btn', type: 'button', tabindex: '-1', 'aria-label': '顯示所有類別', title: '顯示所有類別', 'aria-expanded': 'false' }, '▾');
+  const tile = (c, sub) => h('button', { type: 'button', role: 'option', class: 'cg-tile' + (sub ? ' cg-sub' : '') + (c === m.category ? ' cur' : ''), 'aria-selected': String(c === m.category), 'data-v': c, title: c },
+    catChip(c, 'lg'), h('span', { class: 'cg-name' }, c));
   const paint = (all) => {
-    const q = input.value.trim().toLowerCase();
-    shown = catOptions(initial, m.type, S.catAll).filter((c) => all || !q || c.toLowerCase().includes(q));
+    const q = typing ? input.value.trim().toLowerCase() : '';
+    let list = catTilesFor(m.type, S.catAll).filter((c) => all || !q || c.toLowerCase().includes(q));
+    if (initial && initial !== '未分類' && !list.includes(initial) && (!q || initial.toLowerCase().includes(q))) list.push(initial);
     const info = S.st.cat_info, kind = m.type === 'income' || m.type === 'expense';
     const more = kind && info && info[m.type].length < (S.st.categories || []).length;       // the kind's list is shorter than the unified one
-    const foot = (more || S.catAll) && kind ? [h('li', { class: 'cat-more', role: 'button', 'data-more': '1' },
-      S.catAll ? `只顯示${TYPE_LABEL[m.type]}類別` : `顯示全部類別（${(S.st.categories || []).length}）`)] : [];
-    menu.replaceChildren(...shown.map((c, i) => h('li', { role: 'option', class: i === hi ? 'on' : '', 'aria-selected': String(i === hi), 'data-v': c }, catChip(c, 'sm'), h('span', null, c))), ...foot);
-    open = shown.length > 0 || foot.length > 0;
-    menu.hidden = !open; input.setAttribute('aria-expanded', String(open));
+    const typed = typing ? input.value.trim() : '';
+    const exists = typed && (S.st.categories || []).some((c) => c.toLowerCase() === typed.toLowerCase());
+    const add = h('button', { type: 'button', class: 'cg-tile cg-add', 'data-add': '1', title: '新增一個類別' },
+      h('span', { class: 'cg-plus', 'aria-hidden': 'true' }, '＋'), h('span', { class: 'cg-name' }, typed && !exists ? `新增「${typed}」` : '新增類別'));
+    // tabs: this kind's categories / every category (1.81.24 had a link at the foot)
+    const tabs = (more || S.catAll) && kind ? h('div', { class: 'cg-tabs', role: 'tablist', 'aria-label': '顯示哪些類別' },
+      h('button', { type: 'button', role: 'tab', class: 'cg-tab', 'data-more': '0', 'aria-selected': String(!S.catAll) }, `${TYPE_LABEL[m.type]}類別（${info[m.type].length}）`),
+      h('button', { type: 'button', role: 'tab', class: 'cg-tab', 'data-more': '1', 'aria-selected': String(!!S.catAll) }, `全部（${(S.st.categories || []).length}）`)) : null;
+    const foot = [];
+    if (touch) foot.push(h('button', { type: 'button', class: 'cg-more', 'data-kb': '1', title: '用手機的鍵盤打字找類別' }, '⌨ 打字找'));
+    if (list.length) foot.push(h('span', { class: 'cg-tip' }, touch ? '長按一格可改名、換圖示或拖曳排順序' : '按右鍵可改名、換圖示；拖曳排順序'));
+    // a category with 子類別 under it: a group (its name, then it and its 子類別), where it stands in the order; not while typing (a plain filter)
+    const parts = q ? list : catGroups(list);
+    shown = [];
+    const cells = parts.map((x) => {
+      if (typeof x === 'string') { shown.push(x); return tile(x); }
+      shown.push(x.parent, ...x.kids);
+      return h('div', { class: 'cg-group', role: 'group', 'aria-label': `${x.parent}和子類別` }, h('span', { class: 'cg-head' }, x.parent), tile(x.parent), ...x.kids.map((k) => tile(k, true)));
+    });
+    menu.replaceChildren(...(tabs ? [tabs] : []), ...cells, add, ...(foot.length ? [h('div', { class: 'cg-foot' }, ...foot)] : []));
+    if (hi >= 0) mark();
+    open = true;
+    menu.hidden = false; input.setAttribute('aria-expanded', 'true'); toggle.setAttribute('aria-expanded', 'true'); toggle.textContent = '▴';
   };
-  const close = () => { open = false; hi = -1; menu.hidden = true; input.setAttribute('aria-expanded', 'false'); };
-  const pick = (v) => { input.value = v; m.category = v; close(); };
-  input.addEventListener('input', () => { m.category = input.value; hi = -1; if (input.value.trim()) paint(false); else close(); });
-  input.addEventListener('blur', () => setTimeout(close, 120));
+  const mark = () => menu.querySelectorAll('.cg-tile[data-v]').forEach((t, i) => t.classList.toggle('on', i === hi));
+  const close = () => { open = false; hi = -1; menu.hidden = true; input.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-expanded', 'false'); toggle.textContent = '▾'; };
+  const pick = (v) => {
+    input.value = v; m.category = v; close();
+    const row = input.closest('.tx-form') && input.closest('.tx-form').querySelector('.cat-quick');      // the quick row shows it too
+    if (row) row.querySelectorAll('.cq-chip').forEach((b) => { const on = b.textContent.trim() === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  };
+  const inSight = () => requestAnimationFrame(() => {
+    const sc = menu.closest('.dlg-body'); if (!sc || menu.hidden) return;
+    const r = menu.getBoundingClientRect(), b = sc.getBoundingClientRect(), row = input.getBoundingClientRect();
+    // the grid comes into sight as far as the field itself stays on screen above it (1.81.24's first try scrolled the field away: the grid's top went to the top)
+    if (r.bottom > b.bottom - 8) sc.scrollTop += Math.max(0, Math.min(r.bottom - b.bottom + 8, row.top - b.top - 8));
+  });
+  const openAll = () => { hi = -1; typing = false; menu.dataset.all = '1'; paint(true); inSight(); };
+  input.addEventListener('input', () => { m.category = input.value; hi = -1; typing = true; if (input.value.trim()) paint(false); else paint(true); });
+  input.addEventListener('pointerdown', () => { if (touch && input.inputMode === 'none' && !open) { openAll(); } });
+  input.addEventListener('focus', () => { if (touch && input.inputMode === 'none' && !open) openAll(); });
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault(); if (!open) paint(true);
-      if (shown.length) { hi = (hi + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length; paint(menu.dataset.all === '1'); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      if (!open) { e.preventDefault(); paint(true); return; }
+      if (!shown.length) return;
+      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && typing && input.value) return;      // (moving the cursor in what is typed)
+      e.preventDefault();
+      const step = e.key === 'ArrowDown' ? 4 : e.key === 'ArrowUp' ? -4 : e.key === 'ArrowRight' ? 1 : -1;
+      hi = hi < 0 ? 0 : Math.max(0, Math.min(shown.length - 1, hi + step));
+      mark();
     } else if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); close(); }
     else if (e.key === 'Enter' && open && hi >= 0) { e.preventDefault(); pick(shown[hi]); }
   });
+  let busy = false;                                             // a menu or dialog of the grid is open: the field's blur does not close the grid
+  input.addEventListener('blur', () => setTimeout(() => { if (open && !busy && !menu.contains(document.activeElement) && document.activeElement !== input && document.activeElement !== toggle) close(); }, 160));
   // mousedown is stopped so the field keeps its focus (and the phone keeps its keyboard) while a choice is made
   const keep = (e) => e.preventDefault();
   menu.addEventListener('mousedown', keep); toggle.addEventListener('mousedown', keep);
-  menu.addEventListener('click', (e) => {
-    const li = e.target.closest('li'); if (!li) return;
-    if (li.dataset.more) { S.catAll = !S.catAll; paint(menu.dataset.all === '1'); return; }       // unified list <-> this kind's list
-    pick(li.dataset.v);
+  const again = () => { if (!input.isConnected) return; if (open) paint(true); };
+  // ---- long press / right click: what can be done with one category, here in the form
+  const tileMenu = (c) => {
+    busy = true;
+    const kindOk = (m.type === 'income' || m.type === 'expense');
+    const act = (label, run) => h('button', { type: 'button', class: 'btn ghost cg-act', onclick: () => { dlg.close(); run(); } }, label);
+    const a = autoCategoryIcon(c), look = catLook(c);
+    const body = h('div', { class: 'rows cg-acts', style: 'padding:0;max-width:none' },
+      h('div', { class: 'row-inline' }, catChip(c, 'lg'), h('b', null, c)),
+      act('改名或合併…', () => { if (typeof openCategoryRename === 'function') openCategoryRename(c); }),
+      act('換圖示…', () => openIconPicker({ title: `圖示：${c}`, name: c, icon: look.icon, color: look.color, auto: a,
+        onSave: async (i, col) => { await api('PUT', '/api/category-icons', { category: c, icon: i || '', color: col || '' });
+          S.st.cat_icons = { ...(S.st.cat_icons || {}), [c]: { icon: i || '', color: col || '' } }; if (!i && !col) delete S.st.cat_icons[c]; again(); toast('已換圖示'); } })),
+      act('放到…底下（子類別）', () => { if (typeof openCatParent === 'function') openCatParent(c); }),
+      kindOk ? h('p', { class: 'hint', style: 'margin:0' }, touch ? '排順序：按住一格不放，再拖到想要的位置。' : '排順序：直接用滑鼠拖曳一格。') : null);
+    const dlg = openDialog({ title: '類別', body });
+    dlg.addEventListener('close', () => { busy = false; setTimeout(() => { if (open && input.isConnected) paint(true); }, 0); });
+  };
+  // ---- drag a tile to another place (inside the same group or the grid's top level); saved as the tiles' order for this kind
+  const HOLD = 450, SLOP = 8;
+  let dr = null, dragged = 0;
+  const dragEnd = () => {
+    document.removeEventListener('pointermove', dragMove, true); document.removeEventListener('pointerup', dragUp, true); document.removeEventListener('pointercancel', dragUp, true);
+    document.removeEventListener('touchmove', noScroll, { capture: true });
+    if (dr) { clearTimeout(dr.t); if (dr.el) dr.el.classList.remove('cg-lift'); menu.classList.remove('cg-dragging'); }
+    const was = dr; dr = null; return was;
+  };
+  const noScroll = (e) => { if (dr && dr.on) e.preventDefault(); };
+  const order = () => {                                           // the order of every tile on screen (groups opened up), as the kind's tile order
+    const kind = m.type; if (kind !== 'income' && kind !== 'expense') return;
+    const now = [...menu.querySelectorAll('.cg-tile[data-v]')].map((t) => t.dataset.v);
+    const all = catTilesFor(kind, false), seen = new Set(now);
+    const names = [...now.filter((c) => all.includes(c)), ...all.filter((c) => !seen.has(c))];
+    if (typeof saveTileOrder === 'function') saveTileOrder(kind, names);
+  };
+  function dragMove(e) {
+    if (!dr || e.pointerId !== dr.id) return;
+    const far = Math.hypot(e.clientX - dr.x, e.clientY - dr.y);
+    if (!dr.on) {
+      if (far < SLOP) return;
+      if (dr.touch) { dragEnd(); return; }                          // moved before the hold: the grid is being scrolled
+      dr.on = true; clearTimeout(dr.t); dr.el.classList.add('cg-lift'); menu.classList.add('cg-dragging');
+    }
+    e.preventDefault();
+    dr.moved = true;
+    const under = document.elementFromPoint(e.clientX, e.clientY), over = under && under.closest && under.closest('.cg-tile[data-v]');
+    if (over && over !== dr.el && over.parentNode === dr.el.parentNode && !over.classList.contains('cg-add')) {
+      const sibs = [...dr.el.parentNode.children], from = sibs.indexOf(dr.el), to = sibs.indexOf(over);
+      if (from < to) over.after(dr.el); else over.before(dr.el);
+    }
+  }
+  function dragUp(e) {
+    if (!dr || e.pointerId !== dr.id) return;
+    const g = dragEnd();
+    if (g.on && g.moved) { dragged = Date.now(); order(); shown = [...menu.querySelectorAll('.cg-tile[data-v]')].map((t) => t.dataset.v); }
+    else if (g.on && g.touch) {                                       // held without moving: the tile's menu
+      dragged = Date.now();
+      // the tap the phone makes when the finger leaves would land on the menu that just opened under it (1.81.25's first try chose 「放到…底下」)
+      const eat = (ev) => { if (Date.now() - dragged < 800) { ev.preventDefault(); ev.stopPropagation(); } document.removeEventListener('click', eat, true); };
+      document.addEventListener('click', eat, true); setTimeout(() => document.removeEventListener('click', eat, true), 900);
+      tileMenu(g.el.dataset.v);
+    }
+  }
+  menu.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest && e.target.closest('.cg-tile[data-v]');
+    if (!el || e.button > 0 || dr) return;
+    const t = e.pointerType === 'touch' || e.pointerType === 'pen';
+    dr = { id: e.pointerId, x: e.clientX, y: e.clientY, el, touch: t, on: false, moved: false };
+    if (t) {
+      dr.t = setTimeout(() => { if (!dr) return; dr.on = true; el.classList.add('cg-lift'); menu.classList.add('cg-dragging'); if (navigator.vibrate) try { navigator.vibrate(12); } catch { /* not everywhere */ } }, HOLD);
+      document.addEventListener('touchmove', noScroll, { capture: true, passive: false });
+    }
+    document.addEventListener('pointermove', dragMove, true); document.addEventListener('pointerup', dragUp, true); document.addEventListener('pointercancel', dragUp, true);
   });
-  toggle.addEventListener('click', () => { if (open) close(); else { hi = -1; menu.dataset.all = '1'; paint(true); } });
-  input.addEventListener('input', () => { menu.dataset.all = ''; });
-  return h('label', { class: 'field grow half cat-field' }, h('span', null, '類別'), h('div', { class: 'cat-row' }, input, toggle, menu));
+  menu.addEventListener('contextmenu', (e) => {
+    const el = e.target.closest && e.target.closest('.cg-tile[data-v]'); if (!el) return;
+    e.preventDefault(); if (dr && dr.touch) return;               // a phone's own long press: the hold above already does it
+    if (dr) dragEnd(); if (Date.now() - dragged < 600) return; dragged = Date.now(); tileMenu(el.dataset.v);
+  });
+  menu.addEventListener('click', async (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (Date.now() - dragged < 500 && b.dataset.v != null) return;   // the end of a drag or a long press is not a tap
+    if (b.dataset.more != null) { const want = b.dataset.more === '1'; if (want !== !!S.catAll) { S.catAll = want; paint(true); } return; }       // this kind's list <-> every category
+    if (b.dataset.kb) { input.inputMode = 'text'; typing = true; input.value = ''; input.blur(); setTimeout(() => input.focus(), 30); return; }
+    if (b.dataset.add) {
+      const typed = typing ? input.value.trim() : '';
+      busy = true;
+      const made = await newCategoryDialog(typed && !(S.st.categories || []).includes(typed) ? typed : '', m.type);
+      busy = false;
+      if (made) { typing = false; pick(made); }
+      return;
+    }
+    if (b.dataset.v != null) pick(b.dataset.v);
+  });
+  toggle.addEventListener('click', () => { if (open) close(); else openAll(); });
+  // a category renamed (or merged) from the tile's menu: the form follows the new name; the book read again: the grid is drawn again
+  const renamed = (e) => { if (!input.isConnected) { window.removeEventListener('tallomi:cat-renamed', renamed); return; }
+    const d = e.detail || {}; if (d.from && m.category === d.from) { m.category = d.to; input.value = d.to; } again(); };
+  const fresh = () => { if (!input.isConnected) { window.removeEventListener('tallomi:refreshed', fresh); return; } again(); };
+  window.addEventListener('tallomi:cat-renamed', renamed); window.addEventListener('tallomi:refreshed', fresh);
+  return h('label', { class: 'field grow half cat-field' }, h('span', null, '類別'), h('div', { class: 'cat-row' }, input, toggle), menu);
+}
+// 1.81.24: 「＋ 新增類別」 — a name, for 支出 / 收入 / 兩者, and its icon (the automatic one, or chosen); the new category is picked at once.
+// Works on the phone's own copy too (the change waits there for the computer, as every other change).
+function newCategoryDialog(name, type) {
+  return new Promise((done) => {
+    const kinds = [['expense', '支出'], ['income', '收入'], ['both', '兩者']];
+    let kind = type === 'income' ? 'income' : 'expense', icon = '', color = '', finished = false;
+    const nameIn = h('input', { name: 'new-cat', value: name || '', maxlength: 60, placeholder: '例如：早餐、停車、獎金', autocomplete: 'off', enterkeyhint: 'done', 'aria-label': '類別名稱' });
+    const look = h('span', { class: 'nc-look' });
+    // 1.81.25: pictures that fit the name, best first, as it is typed — one tap picks one (the first is the automatic one)
+    const sugg = h('div', { class: 'nc-sugg', role: 'group', 'aria-label': '建議的圖示' });
+    let picked = false;                                          // a picture was chosen (here or in 換圖示…): typing no longer changes it
+    const paintSugg = () => {
+      const n = nameIn.value.trim(), list = n ? suggestCategoryIcons(n, 6) : [];
+      const cur = icon || (list[0] && list[0].icon);
+      sugg.replaceChildren(...(list.length ? [h('span', { class: 'hint' }, '建議')] : []), ...list.map((x) => h('button', { type: 'button', class: 'nc-s', 'aria-pressed': String(stripVS(x.icon) === stripVS(cur)), title: '用這個圖示', 'data-icon': x.icon,
+        onclick: () => { icon = x.icon; color = x.color; picked = true; paintLook(); } }, chipEl(x.icon, x.color))));
+    };
+    const paintLook = () => { const n = nameIn.value.trim() || '新類別', a = autoCategoryIcon(n); look.replaceChildren(chipEl(icon || a.icon, color || a.color, 'lg')); paintSugg(); };
+    nameIn.addEventListener('input', () => { if (!picked) { icon = ''; color = ''; } paintLook(); });
+    const seg = h('div', { class: 'seg nc-kind', role: 'group', 'aria-label': '這個類別用在' }, kinds.map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(k === kind),
+      onclick: (e) => { kind = k; seg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === e.currentTarget))); } }, l)));
+    const iconBtn = h('button', { type: 'button', class: 'btn sm ghost nc-icon', onclick: () => {
+      const n = nameIn.value.trim() || '新類別', a = autoCategoryIcon(n);
+      openIconPicker({ title: `圖示：${n}`, name: n, icon: icon || a.icon, color: color || a.color, auto: a, onSave: async (i, c) => { icon = i || ''; color = c || ''; picked = !!(i || c); paintLook(); } });
+    } }, '換圖示…');
+    const run = async () => {
+      const n = nameIn.value.trim();
+      if (!n) { nameIn.focus(); throw new Error('請填類別名稱'); }
+      await api('POST', '/api/categories', { name: n, kind });
+      if (icon || color) await api('PUT', '/api/category-icons', { category: n, icon, color });
+      // shown at once in this form (the next read of the book brings the same)
+      if (!(S.st.categories || []).includes(n)) S.st.categories = [...(S.st.categories || []), n];
+      const info = S.st.cat_info;
+      if (info) for (const k of kind === 'both' ? ['expense', 'income'] : [kind]) if (info[k] && !info[k].includes(n)) info[k] = [...info[k], n];
+      if (icon || color) S.st.cat_icons = { ...(S.st.cat_icons || {}), [n]: { icon, color } };
+      finished = true; toast(`已新增類別「${n}」`); done(n);
+    };
+    const body = h('div', { class: 'rows nc-body', style: 'padding:0;max-width:none' },
+      h('div', { class: 'row-inline nc-top' }, look, h('label', { class: 'field grow' }, h('span', null, '名稱'), nameIn)), sugg,
+      h('div', { class: 'row-inline' }, h('span', { class: 'hint' }, '用在'), seg, iconBtn));
+    const dlg = openDialog({ title: '新增類別', body, primary: { label: '新增', run } });
+    dlg.addEventListener('close', () => { if (!finished) done(null); });
+    paintLook();
+    setTimeout(() => nameIn.focus(), 60);
+  });
 }
 function rateTable() {
   const r = { [S.st.base]: 1 };
@@ -17589,7 +17894,10 @@ async function viewSettings(view) {
   const [search, layout] = groupSettings(nodes);
   const panel = statusPanel();
   layout.querySelector('.set-nav').prepend(search);                  // (the search box heads the list of groups)
-  layout.querySelector('.set-nav').after(panel);
+  // 1.81.25 (使用者 12/14 11:21 截圖：左邊的備份狀態捲到分類清單底下，字疊在一起): the list and the backup state are one column on a computer,
+  // which stays in sight as a whole and scrolls by itself when it is taller than the window — nothing slides under the list any more
+  const nav = layout.querySelector('.set-nav'), side = h('div', { class: 'set-side' });
+  nav.replaceWith(side); side.append(nav, panel);
   const sg = layout.querySelector('.set-group[data-key="skin"]');
   if (sg) sg.onShown = () => { const ph = sg.querySelector('.set-lazy'); if (ph && typeof skinSettings === 'function') ph.replaceWith(skinSettings({ chooseColor: S.setChoose })); };
   layout.settingsShow();                                             // (again: 角色圖片 may be the one asked for)
@@ -18168,8 +18476,22 @@ async function freshenRemote(at) {
   document.addEventListener('focusin', (e) => {
     const el = e.target;
     if (!(el.tagName === 'INPUT' && /^(text|search|tel|url|email|number|password)$/.test(el.type)) && el.tagName !== 'TEXTAREA') return;
+    // 1.81.24 (使用者 2026-12-13 錄影：記一筆面板上下跳): the amount with the built-in number pad brings up no keyboard — the pad itself makes
+    // its room (fit() in app-tiles.js); scrolling it to the middle here as well pulled the sheet back down 0.35 s later, and the pad then up again
+    if (el.classList.contains('pad-on')) return;
+    if (el.inputMode === 'none') {                                     // (the category grid: no keyboard either — only brought into sight if it is off the screen)
+      if (window.matchMedia(PHONE_Q).matches) setTimeout(() => {
+        if (document.activeElement !== el) return;
+        const r = el.getBoundingClientRect(), v = window.visualViewport, top = v ? v.offsetTop : 0, bottom = top + (v ? v.height : window.innerHeight);
+        if (r.top < top + 4 || r.bottom > bottom - 4) el.scrollIntoView({ block: 'nearest' });
+      }, 120);
+      return;
+    }
     if (window.matchMedia(PHONE_Q).matches) setTimeout(() => {
       if (document.activeElement !== el) return;
+      const v = window.visualViewport, r0 = el.getBoundingClientRect();
+      const top = v ? v.offsetTop : 0, bottom = top + (v ? v.height : window.innerHeight);
+      if (r0.top >= top + 8 && r0.bottom <= bottom - 8) return;                                         // (1.81.24: already in sight above the keyboard: nothing moves)
       if (el.closest('dialog')) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }       // a sheet is lifted above the keyboard; its own body scrolls
       const vv = window.visualViewport, seen = vv ? vv.height : window.innerHeight;                         // the part of the screen the keyboard leaves
       const r = el.getBoundingClientRect(), want = r.top + r.height / 2 - seen / 2;

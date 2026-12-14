@@ -1999,14 +1999,17 @@ dialog.inv-trade-dlg .dlg-body { overflow-x: hidden; }
 /* 1.80.4 設定 in pages: a list of groups (with the search box and the backup state); each group a page of its own. Phone: the list, or one
    group with ‹ 設定 above it. Computer: the list on the left, the group on the right. While searching, everything that matches, by group. */
 .set-layout { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); column-gap: 28px; align-items: start; }
-.set-nav { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 2px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 8px); }
-.set-layout > .status-panel { grid-column: 1; grid-row: 2; margin-top: 14px; }
+.set-nav { display: flex; flex-direction: column; gap: 2px; }
+/* 1.81.25: the list of groups, 最近改過 and the backup state in one column that stays in sight (it scrolls by itself when taller than the window);
+   1.80.4–1.81.24 kept only the list in sight and the backup state slid under it — with see-through cards the words lay on top of each other */
+.set-side { grid-column: 1; grid-row: 1 / span 2; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 8px); max-height: calc(100vh - 16px - env(safe-area-inset-top, 0px)); max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 0 4px 8px 0; }
+.set-side > .status-panel { margin-top: 14px; }
 .set-main { grid-column: 2; grid-row: 1 / span 2; min-width: 0; }
 .set-nav .set-search { position: static; margin: 0 0 8px; padding: 0; background: none; }
 .set-nav .set-search input { max-width: none; }
 .set-link { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 10px 12px; border-radius: 12px; color: inherit; text-decoration: none; min-height: 52px; }
 .set-link b { grid-column: 1; font-size: 16px; }
-.set-link .set-sub-t { grid-column: 1; grid-row: 2; font-size: 12.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-link .set-sub-t { grid-column: 1; grid-row: 2; font-size: 12.5px; color: var(--ink-3); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }      /* 1.81.25: two lines before it is cut */
 .set-link .set-chev { grid-column: 2; grid-row: 1 / span 2; }
 .set-link:hover { background: color-mix(in srgb, var(--brass) 10%, transparent); }
 .set-link[aria-current="page"] { background: color-mix(in srgb, var(--brass) 18%, transparent); }
@@ -2018,7 +2021,7 @@ dialog.inv-trade-dlg .dlg-body { overflow-x: hidden; }
 .set-recent ul { list-style: none; margin: 0; padding: 0; }
 .set-recent-item { display: flex; width: 100%; gap: 8px; align-items: baseline; justify-content: space-between; padding: 7px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 8px; min-height: 36px; }
 .set-recent-item:hover { background: color-mix(in srgb, var(--brass) 10%, transparent); }
-.set-recent-t { font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-recent-t { font-size: 14px; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }      /* 1.81.25: two lines before it is cut */
 .set-recent-ago { font-size: 12px; color: var(--ink-3); flex: none; }
 .set-layout.is-searching .set-recent { display: none; }
 /* 1.80.6: 改回去 beside a change made on this device */
@@ -2036,14 +2039,14 @@ dialog.inv-trade-dlg .dlg-body { overflow-x: hidden; }
 .set-group[hidden] { display: none; }
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   .set-layout { display: block; }
-  .set-nav { position: static; }
-  .set-layout:not(.is-home) .set-nav .set-link, .set-layout:not(.is-home) > .status-panel { display: none; }
+  .set-side { position: static; max-height: none; overflow: visible; padding: 0; }
+  .set-layout:not(.is-home) .set-nav .set-link, .set-layout:not(.is-home) .set-side > .status-panel { display: none; }
   .set-layout.is-searching .set-nav .set-link { display: none; }
   .set-layout:not(.is-home) .set-recent { display: none; }
   .set-layout.is-home:not(.is-searching) > .set-main { display: none; }
   .set-layout:not(.is-searching):not(.is-home) .set-back { display: inline-flex; }
   .set-link { border-bottom: 1px solid var(--line); border-radius: 0; min-height: 58px; padding: 10px 4px; }
-  .set-layout.is-home > .status-panel { margin-top: 18px; }
+  .set-layout.is-home .set-side > .status-panel { margin-top: 18px; }
 }
 .temp-out { min-height: 1.4em; }
 /* 1.80.5: 每次清掉的暫存 (設定 → 診斷紀錄) */
@@ -2155,11 +2158,13 @@ html.is-scrolling #skin-petals :is(i, b) { animation-play-state: paused; }
 /* ---------- 1.80.9 報表 ---------- */
 /* the chart kinds in three groups; a thicker line between groups. On a phone one row that slides sideways (the chosen one is slid into view) */
 .seg.rp-kinds button.rp-gap { border-left: 3px double var(--line); }
+/* 1.81.24 (使用者 2026-12-14：「很多選項被擋住」): on a phone all eight kinds in two rows of four, none hidden behind the edge */
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  .controls > .seg.rp-kinds { display: flex; flex: 1 1 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch;
-    scroll-snap-type: x proximity; }
-  .controls > .seg.rp-kinds::-webkit-scrollbar { display: none; }
-  .controls > .seg.rp-kinds button { flex: 0 0 auto; white-space: nowrap; padding: 9px 13px; min-height: 40px; scroll-snap-align: start; }
+  .controls > .seg.rp-kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 1 1 100%; max-width: 100%; overflow: hidden; }
+  .controls > .seg.rp-kinds button { white-space: nowrap; padding: 9px 2px; min-height: 40px; font-size: 14px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); border-left: 0; }
+  .controls > .seg.rp-kinds button:nth-child(4n) { border-right: 0; }
+  .controls > .seg.rp-kinds button:nth-child(n+5) { border-bottom: 0; }
+  .seg.rp-kinds button.rp-gap { border-left: 0; }
 }
 .chart-box.one-group .one-line { margin: 10px 0 4px; font-size: 15px; color: var(--ink-2); }
 /* 年度回顧 */
@@ -2699,11 +2704,64 @@ table.ledger.tx.hold-sel.selecting .tx-row.picked { background: color-mix(in srg
 
 /* 1.81.19 (使用者：被蓋住的地方要能左右滑看到): a strip that scrolls sideways fades out at the side where more is hidden (scrollHints() in app.js puts
    sx-l / sx-r on it), so it is clear that a swipe shows the rest; the fade is on the box, not the content, so it stays at the edge while scrolling */
-.sx-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); }
-.sx-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 34px), transparent); }
-.sx-l.sx-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 34px, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to right, transparent, #000 34px, #000 calc(100% - 34px), transparent); }
+.sx-r:not(.sx-flex) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); }
+.sx-l:not(.sx-flex) { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 34px), transparent); }
+.sx-l.sx-r:not(.sx-flex) { -webkit-mask-image: linear-gradient(to right, transparent, #000 34px, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to right, transparent, #000 34px, #000 calc(100% - 34px), transparent); }
+/* 1.81.24 (使用者 2026-12-14：要看得出可以左右滑): a row of buttons that slides sideways shows a ‹ / › at the side with more, on a soft fade; tapping it
+   slides the row (scrollHints() in app.js marks the row sx-flex and handles the tap) */
+.sx-flex.sx-r::after, .sx-flex.sx-l::before { position: sticky; z-index: 2; flex: 0 0 30px; width: 30px; align-self: stretch; display: flex; align-items: center; justify-content: center;
+  font-size: 22px; font-weight: 700; color: var(--brass-ink, var(--ink)); pointer-events: auto; cursor: pointer; }
+.sx-flex.sx-r::after { content: "›"; right: 0; margin-left: -30px; background: linear-gradient(to right, transparent, var(--surface) 55%); }
+.sx-flex.sx-l::before { content: "‹"; left: 0; margin-right: -30px; background: linear-gradient(to left, transparent, var(--surface) 55%); }
 
 /* 1.81.20 圖片和影片佔多少空間 (設定 → 角色圖片) */
 .skin-usage-list { margin: 4px 0 6px; padding-left: 22px; display: grid; gap: 2px; font-size: 13.5px; }
 .skin-usage-lead { margin: 4px 0 0; }
 .skin-usage-list .linkish { border: 0; background: none; padding: 4px 0; min-height: 30px; color: var(--brass-ink); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; overflow-wrap: anywhere; }
+
+/* 1.81.24 (使用者 2026-12-13 錄影：長按範本跳出「Copy／Writing Tools／Look Up」): on a touch screen nothing that is tapped selects its words or opens the
+   long-press menu — templates, categories, the 今天／昨天 chips, tabs, rows that open; the boxes typed into stay selectable */
+@media (pointer: coarse) {
+  button, summary, .chip, .tpl-chip, .tpl-chips, .cat-quick, .day-pick, .seg, [role="tab"], .sf-chip, .lg-row, .tpl-bar { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+}
+
+/* 1.81.24 選類別的格子 (replaces the ▾ list): icon over name, four to a row (five or six on a wide screen), in the form itself */
+.cat-field { position: relative; }
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 4px; margin-top: 6px; padding: 6px; border: 1px solid var(--line); border-radius: var(--r-2, 10px);
+  background: var(--surface); max-height: min(330px, 46vh); overflow-y: auto; overscroll-behavior: contain; }
+.cat-grid[hidden] { display: none; }
+.cg-tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-width: 0; min-height: 74px; padding: 6px 2px 4px; border: 1px solid transparent;
+  border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-size: 12.5px; line-height: 1.2; cursor: pointer; }
+.cg-tile.on { background: var(--hover); }
+@media (hover: hover) { .cg-tile:hover { background: var(--hover); } }
+.cg-tile.cur { border-color: var(--brass, var(--primary)); background: var(--brass-wash, var(--hover)); font-weight: 600; }
+.cg-tile .cico { --chip: 40px; }
+.cg-name { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cg-add { color: var(--primary, var(--ink)); }
+.cg-plus { width: 40px; height: 40px; border-radius: 50%; border: 2px dashed currentColor; display: grid; place-items: center; font-size: 22px; line-height: 1; }
+.cg-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; border-top: 1px solid var(--line-2, var(--line)); padding-top: 6px; margin-top: 2px; }
+.cg-more { border: 0; background: transparent; color: var(--primary, var(--ink)); font: inherit; font-size: 13px; padding: 8px 10px; min-height: 36px; cursor: pointer; }
+@media (pointer: coarse) { .cg-tile { min-height: 78px; font-size: 13px; } .cg-more { min-height: 40px; } }
+.nc-top { align-items: flex-end; gap: 12px; }
+.nc-look .cico { --chip: 52px; }
+.nc-kind button { padding: 8px 14px; }
+
+/* 1.81.25 — the category grid: tabs (this kind / all), a group for a category with 子類別, a tile held to be moved; suggestions of a new category's picture */
+.cg-tabs { grid-column: 1 / -1; display: flex; gap: 4px; padding: 2px; margin-bottom: 2px; border-radius: var(--r-2, 10px); background: var(--hover); }
+.cg-tab { flex: 1 1 0; min-width: 0; border: 0; border-radius: calc(var(--r-2, 10px) - 2px); background: transparent; color: var(--ink-2, var(--ink)); font: inherit; font-size: 13px; padding: 7px 6px; min-height: 34px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cg-tab[aria-selected="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.cg-group { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 4px; padding: 2px 4px 4px; border: 1px dashed var(--line); border-radius: var(--r-2, 10px); }
+.cg-head { grid-column: 1 / -1; font-size: 12px; color: var(--muted, var(--ink-2)); padding: 2px 2px 0; }
+.cg-tile.cg-sub .cico { --chip: 34px; }
+.cg-tip { font-size: 12px; color: var(--muted, var(--ink-2)); align-self: center; }
+.cg-tile.cg-lift { background: var(--hover); box-shadow: 0 4px 14px rgba(0, 0, 0, .22); transform: scale(1.06); z-index: 1; position: relative; }
+.cat-grid.cg-dragging .cg-tile:not(.cg-lift) { transition: transform .12s; }
+.cg-acts .cg-act { justify-content: flex-start; width: 100%; text-align: left; }
+.cg-acts .row-inline b { font-size: 16px; }
+.nc-sugg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 0; }
+.nc-sugg:empty { display: none; }
+.nc-s { border: 2px solid transparent; border-radius: 50%; padding: 2px; background: transparent; cursor: pointer; line-height: 0; }
+.nc-s[aria-pressed="true"] { border-color: var(--brass, var(--primary)); }
+@media (pointer: coarse) { .cg-tile { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } .cg-tab { min-height: 40px; } .nc-s { padding: 4px; } }
+.cg-acts .row-inline { align-items: center; gap: 10px; }
