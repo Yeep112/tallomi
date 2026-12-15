@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2470],["app-compare.js",2622],["app-periods.js",2898],["app-list.js",2968],["app-advance.js",3184],["app-tiles.js",3651],["app-calendar.js",4055],["app-events.js",4288],["app-exchange.js",4652],["app-market.js",5056],["app-invest.js",5259],["app-dividend.js",6271],["app-goals.js",6416],["app-phone.js",6611],["app-onphone.js",6690],["app-import.js",6918],["app-onboard.js",7070],["app-lock.js",7175],["app-mode.js",7297],["app-update.js",7588],["app-offline.js",8027],["app-local.js",8291],["app-recurring.js",9032],["app-withdraw.js",9547],["app-rules.js",9773],["app-palette.js",9843],["app-skin.js",9974],["app-listkeys.js",13177],["app-balance.js",13277],["app-bills.js",13398],["app-networth.js",13555],["app-home.js",13694],["app-quick.js",13780],["app-guide.js",14104],["app-ai.js",14477],["app.js",14743]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2470],["app-compare.js",2622],["app-periods.js",2898],["app-list.js",2968],["app-advance.js",3184],["app-tiles.js",3651],["app-calendar.js",4055],["app-events.js",4288],["app-exchange.js",4652],["app-market.js",5056],["app-invest.js",5259],["app-dividend.js",6271],["app-goals.js",6416],["app-phone.js",6611],["app-onphone.js",6690],["app-import.js",6918],["app-onboard.js",7070],["app-lock.js",7175],["app-mode.js",7297],["app-update.js",7588],["app-offline.js",8027],["app-local.js",8291],["app-recurring.js",9032],["app-withdraw.js",9547],["app-rules.js",9773],["app-palette.js",9843],["app-skin.js",9974],["app-listkeys.js",13177],["app-balance.js",13277],["app-bills.js",13398],["app-networth.js",13555],["app-home.js",13694],["app-quick.js",13780],["app-guide.js",14104],["app-ai.js",14476],["app.js",14742]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -14427,6 +14427,12 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.33", items: [
+    { k: "改善", t: "手機下方選單一次顯示 4 頁，圖示下面有頁名，比較好點；底下的小點告訴你現在是第幾組。" },
+    { k: "新增", t: "在選單上快速左右撥一下，換到下一組或上一組 4 頁（只換選單，不換頁）。" },
+    { k: "改善", t: "按著選單慢慢滑，照舊是泡泡跟著手指、放開換頁；滑到最左或最右邊停一下，會自動換到旁邊那一組。長按圖示拿起來排順序時，拖到邊邊停一下也會換組，可以排到別組去。" },
+    { k: "改善", t: "換到一頁時，選單會自動顯示那一頁所在的那一組。手機橫拿或比較寬的螢幕照舊一次顯示全部。" },
+  ] },
   { v: "1.81.32", items: [
     { k: "修正", t: "手機上記一筆時打字（備註、手續費…），鍵盤跳出來後整個面板會往上跑到狀態列底下，標題和「支出／收入／轉帳」看不到；現在面板最多只有鍵盤上方看得到的那麼高。手機鍵盤開著時，內建數字鍵盤會先收起來，不會兩個疊在一起（12/15 13:27 的錄影）。" },
     { k: "改善", t: "你電腦的 runner 跑測試時，同時開好幾個瀏覽器一起跑（留 2 個處理器給你用），會計時的測試最後再一個一個跑。" },
@@ -14439,13 +14445,6 @@ const WHATS_NEW = [
     { k: "新增", t: "設定 → 外觀 →「頁名」：下方選單的頁名可以選「只在換頁時浮出來」或「一直顯示目前那頁」。" },
     { k: "改善", t: "你電腦的 runner 在跑測試時，如果手機正在用 Tallomi，測試會在兩個測試之間先暫停，手機停用 2 分鐘後再繼續（最多暫停 20 分鐘）；Tallomi 上會顯示「先暫停」。" },
     { k: "改善", t: "手機連電腦打開 Tallomi 時，最大的程式檔最先、最優先載，網路慢時比較不會沒載完整。" },
-  ] },
-  { v: "1.81.30", items: [
-    { k: "新增", t: "手機下方選單改成浮起來的膠囊（像 LINE 新版那樣），全部 11 頁的圖示都在上面，拿掉「更多」。目前那頁下面有一顆泡泡；換頁時上方會浮出頁名。" },
-    { k: "新增", t: "手指按住下方選單左右滑，泡泡跟著手指走，上方浮出手指下那一頁的名字；放開就換到那一頁。直接點一下也照樣換頁。往下捲時選單縮小一點，往上捲恢復。手機橫拿時圖示旁邊會顯示頁名。" },
-    { k: "改善", t: "設定 → 外觀 選的 4 頁排在選單最左邊，其他頁接在後面。" },
-    { k: "修正", t: "手機打開 Tallomi 時，如果電腦太忙、最大的程式檔沒載到（12/15 00:32 的診斷紀錄：lsGet、isPhone、S 找不到），會自己重新載入一次；還是不行就在最上面說「程式沒有載完整」並給一個「重新載入」按鈕。兩次都記進診斷紀錄。" },
-    { k: "修正", t: "電腦換了新版本後，手機第一次拿新的程式檔時，電腦慢也會等它，不再 4 秒後改用舊版本的檔案（新舊混在一起會出錯）。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -15308,6 +15307,7 @@ function navEdges() {
   side.toggleAttribute('data-more-right', more && nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 2);
 }
 function navReveal() {
+  if (typeof navPaged === 'function' && navPaged()) { navEdges(); return; }     // (1.81.33: a phone's bar shows groups of four: navBlob → navGo)
   const nav = document.querySelector('.nav'), cur = nav && nav.querySelector('a[aria-current]');
   if (cur && nav.scrollWidth > nav.clientWidth + 2) {
     // (1.81.2: 更多 stays at the right end over the sliding pages: the room for them is the bar less 更多)
@@ -15327,6 +15327,7 @@ function navReveal() {
 const NAV_DEFAULT = ['overview', 'calendar', 'transactions', 'reports'];
 function navLabel(look) { const v = (look || (S.st && S.st.prefs && S.st.prefs.look) || {}).nav_label; return v === 'always' ? 'always' : 'switch'; }
 function navChosen(look) { const v = (look || (S.st && S.st.prefs && S.st.prefs.look) || {}).nav; return Array.isArray(v) && v.length ? v : NAV_DEFAULT; }
+const NAV_PER = 4;                     // 1.81.33: pages a phone's bar shows at a time (navGo / navScrub below)
 function applyNav(look) {
   const nav = document.querySelector('.nav'); if (!nav) return;
   const chosen = navChosen(look), keep = new Set(chosen);
@@ -15338,65 +15339,114 @@ function applyNav(look) {
   });
   const side = nav.closest('.side'); if (side) side.removeAttribute('data-pin');
   nav.classList.toggle('nav-names', navLabel(look) === 'always');
+  // (1.81.33: the last four are filled up with empty room, so every group of four starts at the bar's left end)
+  const shown = [...nav.querySelectorAll('a[data-route]')].filter((x) => !x.hidden).length;
+  nav.style.setProperty('--nav-fill', String((NAV_PER - (shown % NAV_PER)) % NAV_PER));
   // 1.81.30 (使用者 2026-12-15 00:23，傳了 LINE 的影片：把更多刪掉、全部介面都顯示出來): no 更多 any more — every page is in the bar (icons;
   // its name floats up) and the bar is scrubbed with a finger (navScrub below)
   const old = nav.querySelector('.nav-more'); if (old) old.remove();
-  nav.scrollLeft = 0;
+  if (!navPaged()) nav.scrollLeft = 0;                  // (1.81.33: a phone's bar keeps the four in sight; navBlob shows the current page's four)
   navReveal();
 }
 try { applyNav(JSON.parse(lsGet('pw_look') || '{}') || {}); } catch { /* no bar yet */ }
 window.onThemeFlip = () => { if (S.st && typeof renderRoute === 'function') renderRoute(); };      // 1.80.7: the system went dark (or light): charts take the new colours       // (the tab bar is right before the first answer)
-window.addEventListener('resize', () => { navEdges(); navBlob(); });
+window.addEventListener('resize', () => { navEdges(); const n = document.querySelector('.nav'); if (n && navPaged()) navGo(navGroupNow(n), false); navBlob(false, true); });
 
 // 1.81.30: the phone's bar is a floating glass pill with every page in it (style.css `.side` in the phone block). A bubble (.nav-blob) sits
 // under the current page; pressing the bar and sliding sideways moves the bubble with the finger and floats the name of the page under it
 // (.nav-tip); letting go there goes to that page. A tap is still an ordinary tap on the link.
 function navPhone() { return window.matchMedia(PHONE_Q).matches; }
 function navLinks() { return [...document.querySelectorAll('.nav a[data-route]')].filter((a) => !a.hidden && a.getClientRects().length); }
+// 1.81.33 (使用者 2026-12-15 15:04 錄影：「下面可以一次顯示 4 個就好了嗎，保留現在的格式以及移動方式，左右滑動切換到不同的介面」，選了「快撥換組、
+// 慢滑選頁」): on a phone held upright the bar shows four pages at a time (icon and name), in groups in the bar's order; a quick flick sideways
+// shows the next / previous four, a finger pressed and slid along it is the bubble as before (held at either end it moves on to the next
+// four), and the dots under it say which four these are. A phone on its side or a wide one still shows every page.
+function navPaged() { return navPhone() && !window.matchMedia('(min-width: 640px)').matches; }
+function navGroups() { return navPaged() ? Math.max(1, Math.ceil(navLinks().length / NAV_PER)) : 1; }
+function navGroupNow(nav) {                     // the four in sight — or on their way (navGo scrolls smoothly; the group it goes to counts at once)
+  if (nav.dataset.group != null && nav.dataset.group !== '') return +nav.dataset.group;
+  return nav.clientWidth ? Math.round(nav.scrollLeft / nav.clientWidth) : 0;
+}
+function navGroupOf(a) { return Math.floor(navOrder().indexOf(a.dataset.route) / NAV_PER); }
+function navGo(g, smooth = true) {
+  const p = navParts(); if (!p) return;
+  const n = navGroups(), to = Math.max(0, Math.min(n - 1, g));
+  const left = navPaged() ? to * p.nav.clientWidth : 0;
+  p.nav.dataset.group = String(navPaged() ? to : 0);
+  if (Math.abs(p.nav.scrollLeft - left) > 1) {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try { p.nav.scrollTo({ left, behavior: smooth && !reduce ? 'smooth' : 'auto' }); } catch { p.nav.scrollLeft = left; }
+  }
+  navDots(to);
+}
+function navDots(g) {
+  const p = navParts(); if (!p) return;
+  const n = navGroups();
+  p.dots.hidden = n < 2;
+  if (p.dots.childElementCount !== n) p.dots.replaceChildren(...Array.from({ length: n }, () => h('span', { class: 'nav-dot' })));
+  [...p.dots.children].forEach((d, k) => d.classList.toggle('on', k === g));
+}
 function navParts() {
   const nav = document.querySelector('.nav'); if (!nav) return null;
-  let blob = nav.querySelector(':scope > .nav-blob'), tip = nav.querySelector(':scope > .nav-tip');
+  const side = nav.closest('.side') || nav.parentElement;
+  let blob = nav.querySelector(':scope > .nav-blob'), tip = side.querySelector(':scope > .nav-tip'), dots = side.querySelector(':scope > .nav-dots');
   if (!blob) { blob = h('span', { class: 'nav-blob', 'aria-hidden': 'true' }); nav.prepend(blob); }
-  if (!tip) { tip = h('span', { class: 'nav-tip', 'aria-hidden': 'true' }); nav.append(tip); }
-  return { nav, blob, tip };
+  // (the name and the dots sit on the bar's frame, not in the strip that scrolls: the strip clips what is outside it)
+  if (!tip) { tip = h('span', { class: 'nav-tip', 'aria-hidden': 'true' }); side.append(tip); }
+  if (!dots) { dots = h('div', { class: 'nav-dots', 'aria-hidden': 'true' }); side.append(dots); }
+  return { nav, side, blob, tip, dots };
 }
 function navPlace(p, a, x, say) {           // the bubble under link a (or centred on x, while scrubbing); the name above it
-  const nr = p.nav.getBoundingClientRect(), r = a.getBoundingClientRect();
-  const w = r.width, cx = x == null ? r.left + w / 2 - nr.left : Math.max(w / 2, Math.min(nr.width - w / 2, x - nr.left));
+  const nr = p.nav.getBoundingClientRect(), sr = p.side.getBoundingClientRect(), r = a.getBoundingClientRect(), sl = p.nav.scrollLeft;
+  const w = r.width;
+  let lo = w / 2, hi = nr.width - w / 2;
+  if (x != null) {                                         // (the bubble stays over the pages in sight: not over the empty room after the last four)
+    const seen = navLinks().map((l) => l.getBoundingClientRect()).filter((q) => q.right > nr.left + 2 && q.left < nr.right - 2);
+    if (seen.length) { lo = Math.min(...seen.map((q) => q.left + q.width / 2)) - nr.left; hi = Math.max(...seen.map((q) => q.left + q.width / 2)) - nr.left; }
+  }
+  const vx = x == null ? r.left + w / 2 - nr.left : Math.max(lo, Math.min(hi, x - nr.left));                                  // in the strip as seen
   p.blob.style.width = `${w}px`;
-  p.blob.style.transform = `translateX(${cx - w / 2}px)${x == null ? '' : ' scale(1.18)'}`;
+  p.blob.style.transform = `translateX(${vx + sl - w / 2}px)${x == null ? '' : ' scale(1.18)'}`;                              // (in the strip's own content)
   p.tip.textContent = say || a.textContent.trim();
-  p.tip.style.left = `${Math.max(30, Math.min(nr.width - 30, cx))}px`;
+  p.tip.style.left = `${Math.max(30, Math.min(sr.width - 30, vx + nr.left - sr.left))}px`;
 }
 let navTipT = 0;
-function navBlob(showName) {
+function navBlob(showName, keepGroup) {          // (keepGroup: the four in sight stay — after a flick, a resize, carrying an icon)
   const p = navParts(); if (!p) return;
   const a = p.nav.querySelector('a[aria-current="page"]');
   p.blob.hidden = !a || !navPhone();
-  if (!a || !navPhone()) { p.tip.classList.remove('show'); return; }
+  if (!a || !navPhone()) { p.tip.classList.remove('show'); p.dots.hidden = true; return; }
+  if (navPaged() && !keepGroup && !p.nav.classList.contains('scrubbing') && !p.nav.classList.contains('nav-moving')) {
+    const g = navGroupOf(a);
+    if (g >= 0 && g !== navGroupNow(p.nav)) navGo(g, !!showName); else navDots(navGroupNow(p.nav));
+  } else navDots(navPaged() ? navGroupNow(p.nav) : 0);
   navPlace(p, a);
   // 1.81.31 設定 → 外觀「下方選單的頁名」: 一直顯示 keeps the current page's name over the bubble; 換頁時 floats it up for a moment
   if (navLabel() === 'always') { clearTimeout(navTipT); p.tip.classList.add('show'); return; }
   if (showName) { p.tip.classList.add('show'); clearTimeout(navTipT); navTipT = setTimeout(() => p.tip.classList.remove('show'), 1100); }
   else if (!p.nav.classList.contains('scrubbing')) p.tip.classList.remove('show');
 }
-function navUnder(x) {                 // the link whose cell holds x (the nearest one past either end)
-  const links = navLinks(); let best = null, d = Infinity;
+function navUnder(x) {                 // the link under x among the ones in sight (the nearest one past either end)
+  const nav = document.querySelector('.nav'), nr = nav.getBoundingClientRect();
+  const links = navLinks().filter((a) => { const r = a.getBoundingClientRect(); return r.right > nr.left + 2 && r.left < nr.right - 2; });
+  let best = null, d = Infinity;
   for (const a of links) { const r = a.getBoundingClientRect(), dd = x < r.left ? r.left - x : x > r.right ? x - r.right : 0; if (dd < d) { d = dd; best = a; } }
   return best;
 }
 // 1.81.31 (使用者 2026-12-15 09:13): pressing an icon and holding it still (0.5 s) picks it up instead: sliding then moves it along the bar (the
 // others make room) and letting go keeps the new order — saved like 設定 → 外觀 (look.nav is now the whole order, every page).
 const NAV_HOLD = 500;
-function navOrder() { return navLinks().sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map((a) => a.dataset.route); }
+function navOrder() { return [...document.querySelectorAll('.nav a[data-route]')].filter((a) => !a.hidden && a.getClientRects().length).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map((a) => a.dataset.route); }
 async function navSaveOrder(order) {
   const look = { ...((S.st && S.st.prefs && S.st.prefs.look) || {}), nav: order };
   if (S.st && S.st.prefs) S.st.prefs.look = look;
   lsSet('pw_look', JSON.stringify(look)); applyNav(look);
   try { const r = await api('PUT', '/api/settings', { ui_look: { nav: order } }); if (r && r.prefs && r.prefs.look && S.st && S.st.prefs) S.st.prefs.look = r.prefs.look; } catch (e) { fail(e); }
 }
+// A quick flick: short, fast and far enough. Slower or held longer, the finger is choosing a page (the bubble).
+const NAV_FLICK = { ms: 320, px: 34, speed: 0.35 }, NAV_EDGE = { px: 22, ms: 450 };
 function navScrub(nav) {
-  let id = null, x0 = 0, y0 = 0, on = false, cur = null, holdT = 0, noClick = false, drag = null, order = null;
+  let id = null, x0 = 0, y0 = 0, t0 = 0, xl = 0, on = false, cur = null, holdT = 0, noClick = false, drag = null, order = null, edgeT = 0, edgeAt = 0;
   const p = () => navParts();
   const buzz = () => { if (navigator.vibrate) { try { navigator.vibrate(6); } catch { /* not allowed */ } } };
   const start = () => {
@@ -15407,6 +15457,21 @@ function navScrub(nav) {
     const a = navUnder(x); if (!a) return;
     if (a !== cur) { cur = a; buzz(); }
     navPlace(p(), a, x);
+  };
+  // held at either end of the strip (choosing a page or carrying an icon): after a moment the next / previous four slide in
+  const edge = (x, again) => {
+    if (!navPaged()) return;
+    const r = nav.getBoundingClientRect(), side = x < r.left + NAV_EDGE.px ? -1 : x > r.right - NAV_EDGE.px ? 1 : 0;
+    if (side !== edgeAt) { clearTimeout(edgeT); edgeAt = side; if (!side) return; }
+    if (!side || (edgeT && !again)) return;
+    edgeT = setTimeout(() => {
+      edgeT = 0;
+      if (id == null || edgeAt !== side) return;
+      const g = navGroupNow(nav) + side;
+      if (g < 0 || g >= navGroups()) return;
+      navGo(g); buzz();
+      setTimeout(() => { if (id == null) return; if (drag) carry(xl); else if (on) follow(xl); edge(xl, true); }, 380);
+    }, NAV_EDGE.ms);
   };
   const lift = () => {                                   // held still: the icon under the finger is picked up
     const a = navUnder(x0); if (!a) return;
@@ -15427,8 +15492,8 @@ function navScrub(nav) {
     buzz();
     navPlace(p(), drag, x, say);
   };
-  const end = (go) => {
-    clearTimeout(holdT);
+  const end = (go, e) => {
+    clearTimeout(holdT); clearTimeout(edgeT); edgeT = 0; edgeAt = 0;
     if (drag) {
       const a = drag, was = navChosen(), next = order; drag = null; order = null; id = null;
       nav.classList.remove('nav-moving'); a.classList.remove('nav-lifted');
@@ -15436,35 +15501,49 @@ function navScrub(nav) {
       if (go && next && next.join() !== navOrder().join()) applyNav({ nav: next });
       if (go && next && JSON.stringify(next) !== JSON.stringify(was)) { navSaveOrder(next); toast('已調整下方選單的順序'); }
       else applyNav();
-      navBlob(false);
+      navBlob(false, true);
+      setTimeout(() => { noClick = false; }, 60);
+      return;
+    }
+    // a quick flick sideways: the next / previous four (whether or not the bubble had started to follow)
+    const dx = e ? e.clientX - x0 : 0, dt = e ? performance.now() - t0 : 1e9;
+    const flick = go && navPaged() && navGroups() > 1 && dt < NAV_FLICK.ms && Math.abs(dx) >= NAV_FLICK.px && Math.abs(dx) / Math.max(dt, 1) >= NAV_FLICK.speed
+      && Math.abs(dx) > Math.abs((e ? e.clientY : y0) - y0);
+    if (flick) {
+      on = false; id = null; cur = null; noClick = true; nav.classList.remove('scrubbing');
+      p().tip.classList.remove('show');
+      navGo(navGroupNow(nav) + (dx < 0 ? 1 : -1));
+      setTimeout(() => { navBlob(false, true); }, 380);
       setTimeout(() => { noClick = false; }, 60);
       return;
     }
     if (!on) { id = null; return; }
     on = false; id = null; nav.classList.remove('scrubbing');
     const a = cur; cur = null;
-    if (go && a && a.dataset.route !== S.route) { location.hash = a.getAttribute('href').slice(1); navBlob(true); }
+    if (go && a && a.dataset.route !== S.route) { location.hash = a.getAttribute('href').slice(1); navBlob(true, true); }      // (the page change brings its own four)
     else navBlob(true);
     setTimeout(() => { noClick = false; }, 60);
   };
   nav.addEventListener('pointerdown', (e) => {
     if (!navPhone() || e.button > 0 || id != null) return;
-    id = e.pointerId; x0 = e.clientX; y0 = e.clientY; cur = null; noClick = false;
+    id = e.pointerId; x0 = xl = e.clientX; y0 = e.clientY; t0 = performance.now(); cur = null; noClick = false;
     holdT = setTimeout(() => { if (id != null && !on) lift(); }, NAV_HOLD);
   });
   nav.addEventListener('pointermove', (e) => {
     if (e.pointerId !== id) return;
-    if (drag) { carry(e.clientX); return; }
+    xl = e.clientX;
+    if (drag) { carry(e.clientX); edge(e.clientX); return; }
     if (!on) {
-      if (Math.abs(e.clientX - x0) < 8) { if (Math.abs(e.clientY - y0) > 14) { clearTimeout(holdT); end(false); } return; }
+      if (Math.abs(e.clientX - x0) < 8) { if (Math.abs(e.clientY - y0) > 14) { clearTimeout(holdT); end(false, e); } return; }
       clearTimeout(holdT);
       start();
       try { nav.setPointerCapture(id); } catch { /* the pointer is gone */ }
     }
     follow(e.clientX);
+    edge(e.clientX);
   });
-  nav.addEventListener('pointerup', (e) => { if (e.pointerId === id) end(true); });
-  nav.addEventListener('pointercancel', (e) => { if (e.pointerId === id) end(false); });
+  nav.addEventListener('pointerup', (e) => { if (e.pointerId === id) end(true, e); });
+  nav.addEventListener('pointercancel', (e) => { if (e.pointerId === id) end(false, e); });
   nav.addEventListener('click', (e) => { if (noClick) { e.preventDefault(); e.stopPropagation(); } }, true);
   nav.addEventListener('contextmenu', (e) => { if (navPhone()) e.preventDefault(); });
   nav.addEventListener('dragstart', (e) => { if (navPhone()) e.preventDefault(); });      // dragging a link away would cancel the finger (pointercancel)
