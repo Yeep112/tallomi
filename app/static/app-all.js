@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2470],["app-compare.js",2622],["app-periods.js",2898],["app-list.js",2968],["app-advance.js",3184],["app-tiles.js",3651],["app-calendar.js",4046],["app-events.js",4279],["app-exchange.js",4643],["app-market.js",5047],["app-invest.js",5250],["app-dividend.js",6262],["app-goals.js",6407],["app-phone.js",6602],["app-onphone.js",6681],["app-import.js",6909],["app-onboard.js",7061],["app-lock.js",7166],["app-mode.js",7288],["app-update.js",7579],["app-offline.js",8018],["app-local.js",8282],["app-recurring.js",9023],["app-withdraw.js",9538],["app-rules.js",9764],["app-palette.js",9834],["app-skin.js",9965],["app-listkeys.js",13168],["app-balance.js",13268],["app-bills.js",13389],["app-networth.js",13546],["app-home.js",13685],["app-quick.js",13771],["app-guide.js",14095],["app-ai.js",14470],["app.js",14736]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2470],["app-compare.js",2622],["app-periods.js",2898],["app-list.js",2968],["app-advance.js",3184],["app-tiles.js",3651],["app-calendar.js",4055],["app-events.js",4288],["app-exchange.js",4652],["app-market.js",5056],["app-invest.js",5259],["app-dividend.js",6271],["app-goals.js",6416],["app-phone.js",6611],["app-onphone.js",6690],["app-import.js",6918],["app-onboard.js",7070],["app-lock.js",7175],["app-mode.js",7297],["app-update.js",7588],["app-offline.js",8027],["app-local.js",8291],["app-recurring.js",9032],["app-withdraw.js",9547],["app-rules.js",9773],["app-palette.js",9843],["app-skin.js",9974],["app-listkeys.js",13177],["app-balance.js",13277],["app-bills.js",13398],["app-networth.js",13555],["app-home.js",13694],["app-quick.js",13780],["app-guide.js",14104],["app-ai.js",14477],["app.js",14743]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -3788,7 +3788,16 @@ function amountPad(holder, m, { open = true } = {}) {
   const show = (on) => { m.padOpen = on; pad.hidden = !on; if (on) requestAnimationFrame(fit); };
   holder.pwFit = () => requestAnimationFrame(fit);                        // (1.81.5: the template row opening pushes the categories down: it asks for the pad to make room again)
   if (open) { setTimeout(fit, 80); setTimeout(fit, 400); }                // (the form goes into its dialog after this returns; once more when the sheet has slid in)
-  box.addEventListener('focus', () => show(true));
+  box.addEventListener('focus', () => {
+    show(true);
+    // 1.81.32 (13:27 錄影): coming here with the phone's keyboard still up (its ∧ ∨ arrows from 備註) iOS left the keyboard there over the pad:
+    // the box lets go and takes the focus again, which drops the keyboard (the box asks for none)
+    if (document.documentElement.classList.contains('kb-open') && !box.dataset.refocus) {
+      box.dataset.refocus = '1';
+      box.blur();
+      setTimeout(() => { try { box.focus({ preventScroll: true }); } catch { box.focus(); } delete box.dataset.refocus; }, 60);
+    }
+  });
   box.addEventListener('pointerdown', () => show(true));
   holder.addEventListener('focusin', (e) => { const t = e.target; if (t !== holder.querySelector('input[name=amount]') && t.matches && t.matches('input:not([type=checkbox]):not([type=radio]), textarea')) show(false); });
   return pad;
@@ -14418,6 +14427,12 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.32", items: [
+    { k: "修正", t: "手機上記一筆時打字（備註、手續費…），鍵盤跳出來後整個面板會往上跑到狀態列底下，標題和「支出／收入／轉帳」看不到；現在面板最多只有鍵盤上方看得到的那麼高。手機鍵盤開著時，內建數字鍵盤會先收起來，不會兩個疊在一起（12/15 13:27 的錄影）。" },
+    { k: "改善", t: "你電腦的 runner 跑測試時，同時開好幾個瀏覽器一起跑（留 2 個處理器給你用），會計時的測試最後再一個一個跑。" },
+    { k: "改善", t: "runner 先跑這次改到的測試，沒過幾分鐘內就知道，不用等整輪跑完。" },
+    { k: "改善", t: "完整測試通過之後如果只改了測試檔，runner 只補跑那幾個測試檔；收更新時會確認程式檔和完整測試測過的一模一樣、改過的測試檔都在補跑裡通過。" },
+  ] },
   { v: "1.81.31", items: [
     { k: "改善", t: "投資頁股價更新時只換有變的數字，不再整頁重畫：展開的列、捲動位置、手指在的地方都不動。每一列的點一下、滑動、按鈕會用當下最新的股價。" },
     { k: "新增", t: "手機下方選單長按一個圖示半秒就能拿起來，左右拖到想放的位置放開，順序就換好（取代設定裡的「選 4 頁」；設定 → 外觀可以「恢復原本的順序」）。" },
@@ -14431,14 +14446,6 @@ const WHATS_NEW = [
     { k: "改善", t: "設定 → 外觀 選的 4 頁排在選單最左邊，其他頁接在後面。" },
     { k: "修正", t: "手機打開 Tallomi 時，如果電腦太忙、最大的程式檔沒載到（12/15 00:32 的診斷紀錄：lsGet、isPhone、S 找不到），會自己重新載入一次；還是不行就在最上面說「程式沒有載完整」並給一個「重新載入」按鈕。兩次都記進診斷紀錄。" },
     { k: "修正", t: "電腦換了新版本後，手機第一次拿新的程式檔時，電腦慢也會等它，不再 4 秒後改用舊版本的檔案（新舊混在一起會出錯）。" },
-  ] },
-  { v: "1.81.29", items: [
-    { k: "改善", t: "Tallomi 的「開啟 runner」「開機自動開」改成在背景開，不會有視窗（跟你 12/14 晚上放的 start-runner-hidden.vbs 一樣）；「啟動」資料夾裡已經有開 runner 的捷徑時不會再加一個，以免開機時兩個 runner 互搶。" },
-    { k: "新增", t: "測試 runner 在你電腦跑雲端測試時，Tallomi 最上面會顯示「雲端測試中：正在測 Tallomi 1.81.xx：48%，約剩 20 分鐘」，每分鐘更新一次；設定 →「發佈新版本」也看得到。可以照常使用。" },
-    { k: "改善", t: "收更新時如果收更新程式本身也換新了，套用完檔案後會交給新的收更新程式（同一個黑色視窗）接著做，新版的規則（例如「runner 跑過就不重跑」）這一次就生效。" },
-    { k: "新增", t: "提領統計點一根長條，下面會列出那個月（選「全部年份」時是那一年）的每一筆提領：時間、提款卡、在哪領、金額、手續費；再點一次同一根就收起。" },
-    { k: "修正", t: "別台（例如手機）改了帳本，電腦這邊換頁時有時候沒發現，要等很久才更新（你電腦的 runner 測 1.81.29 時抓到的）。" },
-    { k: "修正", t: "欣賞背景時按「上一張」有時候回不到原本那張（某些時段頭像會跑到那張上），現在翻背景時頭像固定不動。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -15246,7 +15253,10 @@ async function refreshNow() {
   const first = activeAccounts()[0];
   if (!acct(S.entry.account_id) || acct(S.entry.account_id).archived) S.entry.account_id = first ? first.id : null;
   if (S.entry.to_account_id && !acct(S.entry.to_account_id)) S.entry.to_account_id = null;
-  await renderRoute();
+  // 1.81.32: on the investment page, a change (new prices from the computer, the long poll, a trade) goes through the page's own repaint —
+  // the same stocks and trades change only their numbers (1.81.31 invMorph); anything else draws the list again there
+  if (S.route === 'invest' && currentRoute() === 'invest' && S.invRepaint && document.querySelector('#view .inv-tabbar') && typeof invRepaintFree === 'function') await invRepaintFree({ ifChanged: true });
+  else await renderRoute();
   if (!kept) lsWarmSoon();                             // 1.72.8: the pages visited before, fetched ahead while the phone is idle
 }
 async function afterChange(msg, action) { if (msg) toast(msg, false, action); watchSync(); try { await refresh(); } catch (e) { fail(e); } }
@@ -18771,6 +18781,10 @@ async function freshenRemote(at) {
       const open = kb > 90 && typing;                                        // a gap without a focused text box is scrolling / bounce, not a keyboard
       if (open && !was) y0 = window.scrollY;
       root.style.setProperty('--kb', open ? `${kb}px` : '0px');
+      // 1.81.32 (使用者 2026-12-15 13:27 錄影：跑版): the part of the screen that is visible above the keyboard. A sheet is at most that tall
+      // (style.css); it was "the whole page less the keyboard", and when iOS also scrolled the page to the box the sheet's top went up under
+      // the status bar — the title and 支出／收入／轉帳 out of sight
+      root.style.setProperty('--vvh', `${Math.round(vv.height)}px`);
       root.classList.toggle('kb-open', open);
       if (was && !open) setTimeout(() => {                                   // iOS can leave the page scrolled / shifted after the keyboard closes
         const a = document.activeElement;

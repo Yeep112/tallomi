@@ -954,7 +954,9 @@ html.phone #sync-line { display: none; }
 
 /* iPhone keyboard: --kb is the height of the keyboard (0 when closed), set by keyboardGuard() in app.js */
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  html.kb-open dialog { margin-bottom: var(--kb, 0px); max-height: calc(100dvh - var(--kb, 0px) - 16px); padding-bottom: 0; }
+  html.kb-open dialog { margin-bottom: var(--kb, 0px); max-height: min(calc(100dvh - var(--kb, 0px) - 16px), calc(var(--vvh, 100dvh) - env(safe-area-inset-top, 0px) - 8px)); padding-bottom: 0; }
+  /* (1.81.32: the built-in number pad steps aside while the phone's own keyboard is up — both at once filled the sheet, 13:27 錄影) */
+  html.kb-open .amt-pad { display: none; }
   html.kb-open .dlg-body { max-height: calc(100dvh - var(--kb, 0px) - 150px); }
   html.kb-open .side { display: none; }
 }
