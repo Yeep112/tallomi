@@ -1147,6 +1147,13 @@ label.row-inline > input[type="checkbox"] { flex: none; }      /* 1.76.4: a long
   dialog[open] > form { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
   dialog[open] > form > .dlg-head, dialog[open] > form > .dlg-foot { flex: 0 0 auto; }
   dialog[open] > form > .dlg-body, html.kb-open dialog[open] > form > .dlg-body { flex: 1 1 auto; min-height: 0; max-height: none; }
+  /* 1.81.39: a form sheet keeps its tallest height while it is open (sheetHold); not while the keyboard is up */
+  dialog.held[open] { min-height: min(var(--hold, 0px), 92dvh); }
+  html.kb-open dialog.held[open] { min-height: 0; }
+  /* 1.81.39: a form sheet over another one: the one under it is out of sight, the new one slides up without fading through it */
+  dialog.dlg-under[open] { visibility: hidden; }
+  dialog.dlg-over[open] { animation: sheet-over .2s ease-out; }
+  @keyframes sheet-over { from { transform: translateY(40px); } to { transform: none; } }
 }
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .rows { grid-template-columns: minmax(0, 1fr); } .rows > * { min-width: 0; } }       /* a form column never grows wider than the screen */
 

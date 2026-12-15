@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2471],["app-compare.js",2623],["app-periods.js",2899],["app-list.js",2969],["app-advance.js",3185],["app-tiles.js",3652],["app-calendar.js",4085],["app-events.js",4341],["app-exchange.js",4705],["app-market.js",5109],["app-invest.js",5312],["app-dividend.js",6324],["app-goals.js",6469],["app-phone.js",6665],["app-onphone.js",6744],["app-import.js",6972],["app-onboard.js",7124],["app-lock.js",7229],["app-mode.js",7351],["app-update.js",7642],["app-offline.js",8081],["app-local.js",8346],["app-recurring.js",9088],["app-withdraw.js",9603],["app-rules.js",9829],["app-palette.js",9899],["app-skin.js",10033],["app-listkeys.js",13236],["app-balance.js",13336],["app-bills.js",13457],["app-networth.js",13614],["app-home.js",13753],["app-quick.js",13839],["app-guide.js",14163],["app-ai.js",14538],["app.js",14804]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2471],["app-compare.js",2623],["app-periods.js",2899],["app-list.js",2969],["app-advance.js",3185],["app-tiles.js",3652],["app-calendar.js",4085],["app-events.js",4341],["app-exchange.js",4705],["app-market.js",5109],["app-invest.js",5312],["app-dividend.js",6324],["app-goals.js",6469],["app-phone.js",6665],["app-onphone.js",6744],["app-import.js",6972],["app-onboard.js",7124],["app-lock.js",7229],["app-mode.js",7351],["app-update.js",7642],["app-offline.js",8081],["app-local.js",8346],["app-recurring.js",9088],["app-withdraw.js",9603],["app-rules.js",9829],["app-palette.js",9899],["app-skin.js",10033],["app-listkeys.js",13236],["app-balance.js",13336],["app-bills.js",13457],["app-networth.js",13614],["app-home.js",13753],["app-quick.js",13839],["app-guide.js",14163],["app-ai.js",14537],["app.js",14803]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -14486,6 +14486,10 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.39", items: [
+    { k: "修正", t: "手機「記一筆／再記一筆／編輯」面板，選完類別（類別格子和數字鍵盤一起收起來）時整個面板會往下掉、露出後面的頁面，打開「更多選項」又被推回去。現在面板打開後只會變高、不會變矮，多出來的空間留在下面；手機鍵盤出來時照舊讓位。" },
+    { k: "修正", t: "從「這筆是」選「分帳」時，分帳面板出來的一瞬間會和原本的記一筆面板疊在一起；現在原本的先藏起來，分帳面板直接滑上來。" },
+  ] },
   { v: "1.81.38", items: [
     { k: "新增", t: "總覽最上面一行「今天還可以花 ○○」（本月有預算的類別合計，扣掉已花，除以剩下的天數），快不夠時變黃、超過時變紅；點一下跳到預算。" },
     { k: "新增", t: "月曆每一天底下有一條細線，長短代表當天花多少（花最多的那天最長）；金額隱藏時不顯示。" },
@@ -14502,11 +14506,6 @@ const WHATS_NEW = [
     { k: "改善", t: "篩選中時，列表上方寫「已篩選：…」，電腦版也有，每個條件可以單獨按 × 拿掉。" },
     { k: "新增", t: "金額隱藏時，按住一個金額半秒就會顯示，放開 1.5 秒後再藏起來。" },
     { k: "新增", t: "設定 → 外觀 →「文字大小（這支手機）」：小、標準、大、特大，整個畫面一起放大或縮小。" },
-  ] },
-  { v: "1.81.36", items: [
-    { k: "改善", t: "畫面下方固定的東西（「連不上電腦」小條、待送、提示卡片、toast 和它的「復原」）會排隊往上疊，不再互相蓋住；其中一個消失，其他的會滑回原位。" },
-    { k: "改善", t: "手機下方選單按住小點看頁名時，你現在所在的那一頁會標粗、加底線。" },
-    { k: "改善", t: "runner 測試拿掉「沒過的再單獨跑一次」，沒過就是沒過，並直接列出是哪幾個。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -15167,6 +15166,32 @@ function swipeDownClose(dlg, canClose) {
 
 // (1.81.4 noFoot / headAct: a box that has its own buttons — the first-start setup — gets no second row of them at the bottom; what closes it
 // sits small beside the title.)
+// 1.81.39 (使用者 2026-12-15 22:57 錄影：帶入之前資料常常會有跑版): a phone's sheet sits on the bottom of the screen and was as tall as what is
+// in it, so every part that opened or closed — the number pad, the grid of categories, 更多選項 — moved its top: picking a category (grid and
+// pad both close) dropped the whole sheet and showed the page behind it, opening 更多選項 pushed it back up. A form sheet now only grows while
+// it is open: its tallest height so far is kept as its least (--hold; never more than the screen allows), the room left over stays at the
+// bottom of its scrolling middle. While the phone's keyboard is up the sheet follows the keyboard as before (1.81.32), and is not measured.
+function sheetHold(dlg) {
+  if (!window.ResizeObserver) return;
+  let tall = 0;
+  const ro = new ResizeObserver(() => {
+    if (!dlg.open || document.documentElement.classList.contains('kb-open')) return;
+    const hgt = dlg.getBoundingClientRect().height;
+    if (hgt > tall + 1) { tall = hgt; dlg.style.setProperty('--hold', `${Math.round(hgt)}px`); dlg.classList.add('held'); }
+  });
+  ro.observe(dlg);
+  dlg.addEventListener('close', () => ro.disconnect(), { once: true });
+}
+// 1.81.39 (the same recording, its last seconds): 這筆是 → 分帳 opens the bill sheet over the entry sheet; the new one faded in while the old one
+// still showed through, the two forms one on the other for a moment. A form sheet opened over another one on a phone hides the one under it
+// (kept as it is, back in sight when the top one closes without closing it).
+function sheetOver(dlg) {
+  const under = [...document.querySelectorAll('dialog[open]')].filter((d) => d !== dlg && !d.classList.contains('dlg-under'));
+  if (!under.length) return;
+  under.forEach((d) => d.classList.add('dlg-under'));
+  dlg.classList.add('dlg-over');
+  dlg.addEventListener('close', () => under.forEach((d) => d.classList.remove('dlg-under')), { once: true });
+}
 function openDialog({ title, body, primary, wide, extraFoot, cancelLabel = '取消', noFoot = false, headAct = null }) {
   const dlg = h('dialog', { class: wide ? 'wide' : '', 'aria-label': title });
   const errBox = h('div', { class: 'neg', role: 'alert' });
@@ -15195,6 +15220,7 @@ function openDialog({ title, body, primary, wide, extraFoot, cancelLabel = '取�
   dlg.addEventListener('pointerdown', (e) => { downOutside = e.target === dlg && outside(e); });
   dlg.addEventListener('click', (e) => { if (e.target === dlg && downOutside && outside(e) && !submit.disabled) dlg.close(); downOutside = false; });
   swipeDownClose(dlg, () => !submit.disabled);
+  if (wide && isPhone()) { sheetHold(dlg); sheetOver(dlg); }                 // 1.81.39: a form sheet never drops, and covers the one under it
   lockScroll();                      // (1.81.4: before the box is in the page — reading where the page is scrolled to then costs nothing; after it, the browser had to lay the whole page out twice for every box that opens)
   document.body.appendChild(dlg);
   dlg.showModal();
