@@ -25,7 +25,8 @@
   <script src="static/vendor/chart.umd.js" defer></script>
   <script src="static/vendor/qrcode.js" defer></script>
   <script src="static/emoji-pack.js" defer></script>
-  <script src="static/app-all.js" defer></script>
+  <script src="static/app-all.js" fetchpriority="high" defer></script>
+  <!-- 1.81.31: the program itself (the biggest file) is asked for at the highest priority: on a slow connection the small files no longer hold it up (12/15 00:32 it did not arrive at all) -->
 </head>
 <body>
 <div id="boot-splash" role="status" aria-live="polite"><b>Tallomi</b><div class="bar" style="width:160px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden"><i style="display:block;height:100%;background:#D9B45B;border-radius:2px"></i></div><div class="stage">準備中…</div><small style="opacity:.7">第一次開啟要下載約 16 MB，之後離線也能用</small></div>

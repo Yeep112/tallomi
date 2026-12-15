@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2470],["app-compare.js",2622],["app-periods.js",2898],["app-list.js",2968],["app-advance.js",3184],["app-tiles.js",3651],["app-calendar.js",4046],["app-events.js",4279],["app-exchange.js",4643],["app-market.js",5047],["app-invest.js",5250],["app-dividend.js",6215],["app-goals.js",6360],["app-phone.js",6555],["app-onphone.js",6634],["app-import.js",6862],["app-onboard.js",7014],["app-lock.js",7119],["app-mode.js",7241],["app-update.js",7532],["app-offline.js",7970],["app-local.js",8234],["app-recurring.js",8975],["app-withdraw.js",9490],["app-rules.js",9716],["app-palette.js",9786],["app-skin.js",9917],["app-listkeys.js",13120],["app-balance.js",13220],["app-bills.js",13341],["app-networth.js",13498],["app-home.js",13637],["app-quick.js",13723],["app-guide.js",14047],["app-ai.js",14423],["app.js",14689]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2470],["app-compare.js",2622],["app-periods.js",2898],["app-list.js",2968],["app-advance.js",3184],["app-tiles.js",3651],["app-calendar.js",4046],["app-events.js",4279],["app-exchange.js",4643],["app-market.js",5047],["app-invest.js",5250],["app-dividend.js",6262],["app-goals.js",6407],["app-phone.js",6602],["app-onphone.js",6681],["app-import.js",6909],["app-onboard.js",7061],["app-lock.js",7166],["app-mode.js",7288],["app-update.js",7579],["app-offline.js",8018],["app-local.js",8282],["app-recurring.js",9023],["app-withdraw.js",9538],["app-rules.js",9764],["app-palette.js",9834],["app-skin.js",9965],["app-listkeys.js",13168],["app-balance.js",13268],["app-bills.js",13389],["app-networth.js",13546],["app-home.js",13685],["app-quick.js",13771],["app-guide.js",14095],["app-ai.js",14470],["app.js",14736]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -5272,6 +5272,42 @@ function invMarketOpen(market) {
   return (m >= 21 * 60 + 25 && day >= 1 && day <= 5) || (m <= 5 * 60 + 5 && day >= 2 && day <= 6);      // US regular session, Taipei time (roughly)
 }
 
+// 1.81.31: what makes the list's rows what they are — when only prices (and the numbers worked out from them) changed, this is the same
+function invShape(b) {
+  return JSON.stringify([(b.positions || []).map((p) => [p.account_id, p.symbol, p.name, p.market, p.currency, p.quote_currency, p.shares, (p.lots || []).length, p.account, p.realized]),
+    (b.trades || []).length, !!(b.totals && b.totals.dividends)]);
+}
+// A box whose buttons hold the numbers it was drawn with (跟大盤比, 資產配置, 股利…): changed as a whole, or left alone when it reads the same.
+function invWhole(el) { if (el && el.setAttribute) el.setAttribute('data-whole', ''); return el; }
+// Bring the page's tree (old) to the newly drawn one (nu) changing only what differs: a text, an attribute, a box's value; a part whose make-up
+// differs is swapped whole (it comes with its own buttons). The kept elements keep their listeners — which look their data up when they fire.
+function invMorph(old, nu, n) {
+  if (old === nu) return;
+  if (old.nodeType !== nu.nodeType || old.nodeName !== nu.nodeName) { old.replaceWith(nu); invSwap(n, nu); return; }
+  if (old.nodeType === 3) { if (old.nodeValue !== nu.nodeValue) { old.nodeValue = nu.nodeValue; n.texts++; } return; }
+  if (old.nodeType !== 1) return;
+  if (old.hasAttribute('data-whole') || nu.hasAttribute('data-whole')) { if (old.outerHTML !== nu.outerHTML) { old.replaceWith(nu); invSwap(n, nu); } return; }
+  for (const a of [...old.attributes]) if (!nu.hasAttribute(a.name)) { old.removeAttribute(a.name); n.attrs++; }
+  for (const a of [...nu.attributes]) if (old.getAttribute(a.name) !== a.value) { old.setAttribute(a.name, a.value); n.attrs++; }
+  if ((old.tagName === 'INPUT' || old.tagName === 'SELECT') && old !== document.activeElement && old.value !== nu.value) { old.value = nu.value; n.texts++; }
+  invMorphList(old, [...nu.childNodes], n);
+}
+function invMorphList(old, kids, n) {
+  const oc = [...old.childNodes];
+  if (oc.length !== kids.length || oc.some((c, i) => kids[i] !== c && kids.includes(c))) { old.replaceChildren(...kids); invSwap(n, old); return; }
+  for (let i = 0; i < oc.length; i++) invMorph(oc[i], kids[i], n);
+}
+function invSwap(n, el) { n.swapped++; n.what.push(el.nodeType === 1 ? (el.className || el.tagName) : '#text'); }
+function invMorphKids(box, kids) {
+  const n = { texts: 0, attrs: 0, swapped: 0, what: [] };
+  const wrap = document.createElement('div');                // (a node that is in both — the status line — moves here first; the list then counts it as changed)
+  const keep = kids.filter((k) => k && k.parentNode && box.contains(k));
+  if (keep.length) { box.replaceChildren(...kids.filter(Boolean)); invSwap(n, box); return n; }
+  wrap.append(...kids.filter(Boolean));
+  invMorphList(box, [...wrap.childNodes], n);
+  return n;
+}
+
 // 1.79.3: new prices (or a background update) redraw the page only when nobody is typing in it: a box being typed in (股數, 價格, …) was
 // rebuilt under the finger when the prices came back. The redraw then waits until the box is left (the status line still says what came).
 async function invRepaintFree(opts) {
@@ -5403,28 +5439,34 @@ async function viewInvest(view) {
   };
   S.invPaintStatus = paintStatus;
 
+  // 1.81.31: a row's taps, swipes and buttons look the stock up when they fire (by its account), not keep the copy the row was drawn from —
+  // so a row can stay on screen while only its numbers are changed (invMorph below), and still act on today's numbers.
+  const nowPos = (p) => board.positions.find((x) => x.account_id === p.account_id) || p;
   const priceCell = (p) => {
     const input = h('input', { class: 'inv-price', inputmode: 'decimal', autocomplete: 'off', value: p.price == null ? '' : String(p.price), placeholder: '輸入股價',
       'aria-label': `${p.name || p.symbol} 現價`,
       onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); },
       onchange: async (e) => {
         const v = e.target.value.trim();
-        if (!v || parseNum(v) === p.price) return;
-        try { await api('PUT', '/api/invest/price', { symbol: p.symbol, price: v, source: 'manual' }); S.invLastFetch = Date.now(); await repaint(); toast(`已把 ${p.name || p.symbol} 的現價改成 ${v}`); }
-        catch (err) { fail(err); e.target.value = p.price == null ? '' : String(p.price); }
+        const q = nowPos(p);
+        if (!v || parseNum(v) === q.price) return;
+        try { await api('PUT', '/api/invest/price', { symbol: q.symbol, price: v, source: 'manual' }); S.invLastFetch = Date.now(); await repaint(); toast(`已把 ${p.name || p.symbol} 的現價改成 ${v}`); }
+        catch (err) { fail(err); const q = nowPos(p); e.target.value = q.price == null ? '' : String(q.price); }
       } });
     const pend = ((S.invResult || {}).pending || []).find((x) => x.symbol === p.symbol && x.price !== p.price);
     const age = p.price_at ? shortTime(p.price_at).slice(5) : '';
     return h('div', { class: 'inv-pricebox' }, input,
       h('div', { class: 'hint' }, p.price == null ? '' : `${SRC_NAME[p.price_source] || p.price_source}${age ? ' ' + age : ''}`),
       pend ? h('div', { class: 'hint' }, `${SRC_NAME[pend.source] || '網路'}價 ${invPrice(pend.price)} `,
-        h('button', { class: 'btn sm ghost', type: 'button', onclick: async () => { try { await api('PUT', '/api/invest/price', { symbol: p.symbol, price: String(pend.price), source: 'web' }); S.invResult.pending = S.invResult.pending.filter((x) => x !== pend); await repaint(); } catch (err) { fail(err); } } }, '改用')) : null);
+        h('button', { class: 'btn sm ghost', type: 'button', onclick: async () => {
+          const q = nowPos(p), now = ((S.invResult || {}).pending || []).find((x) => x.symbol === q.symbol && x.price !== q.price) || pend;      // (1.81.31: the offer as it is now)
+          try { await api('PUT', '/api/invest/price', { symbol: q.symbol, price: String(now.price), source: 'web' }); S.invResult.pending = S.invResult.pending.filter((x) => x.symbol !== q.symbol); await repaint(); } catch (err) { fail(err); } } }, '改用')) : null);
   };
 
   // On a phone these four buttons are small icons (the rows can also be tapped and swiped); on a computer they keep their words.
   const actBtn = (cls, icon, label, fn, off, expanded) => h('button', { class: `btn sm ${cls}`.trim(), type: 'button', disabled: !!off, 'aria-label': label, title: label, 'aria-expanded': expanded == null ? null : expanded, onclick: fn },
     h('span', { class: 'ic', 'aria-hidden': 'true' }, icon), h('span', { class: 'tx' }, label));
-  const paintTop = () => {
+  const paintTop = (how) => {
     const t = board.totals, held = board.positions.filter((p) => p.shares > 0 || p.realized !== 0);
     const gain = t.pnl;
     const kids = [];
@@ -5454,16 +5496,16 @@ async function viewInvest(view) {
     const allocBox = invAllocBox(t.value);                                   // 1.80.8 資產配置目標
     const allocNone = !!(allocBox && allocBox.classList.contains('none'));
     if (allocNone) { const hint = allocBox.querySelector('.hint'); if (hint) { allocBox.title = hint.textContent; } }
-    worthCard.append(h('div', { class: 'worth-foot' }, noteFold, allocNone ? allocBox : null));
-    if (allocBox && !allocNone) kids.push(allocBox);
-    kids.push(invBenchBox(board));                                           // 1.81.1 跟大盤比（0050）
+    worthCard.append(h('div', { class: 'worth-foot' }, noteFold, allocNone ? invWhole(allocBox) : null));
+    if (allocBox && !allocNone) kids.push(invWhole(allocBox));
+    kids.push(invWhole(invBenchBox(board)));                                 // 1.81.1 跟大盤比（0050）
     if (t.missing_prices) kids.push(h('div', { class: 'banner' }, h('span', null, `有 ${t.missing_prices} 檔還沒有股價（或缺少換算匯率），沒有算進市值。請在下表輸入現價，或到設定頁填匯率。`)));
     const posRows = (p) => {
       const open = !!inv.open[p.account_id];
       const gap = Math.abs(p.balance_gap) >= 0.005;
       // 1.81.1: on a phone a holding is one line (name, value and return) until 詳細 opens the rest (this device remembers per stock)
       const wide = !!(inv.wide || (inv.wide = invWideRead()))[p.account_id];
-      const tr = h('tr', { class: (p.shares > 0 ? '' : 'archived') + ' tap2' + (p.shares > 0 ? ' inv-pos' : '') + (wide ? ' inv-wide' : ''), title: '點一下買進或賣出；點兩下看走勢；手機向右滑買進、向左滑賣出', ...rowTapDouble(() => pick('buy', p), () => trend(p)) },
+      const tr = h('tr', { class: (p.shares > 0 ? '' : 'archived') + ' tap2' + (p.shares > 0 ? ' inv-pos' : '') + (wide ? ' inv-wide' : ''), title: '點一下買進或賣出；點兩下看走勢；手機向右滑買進、向左滑賣出', ...rowTapDouble(() => pick('buy', nowPos(p)), () => trend(nowPos(p))) },
         h('td', { class: 'name' }, h('div', null, p.name || p.symbol), h('div', { class: 'hint' }, `${p.symbol}　帳戶 ${p.account}${p.currency !== p.quote_currency ? `（${p.currency}，股價 ${p.quote_currency}）` : ''}`),
           // 1.81.8: the numbers are only numbers (a tap there buys, like the rest of the row); folding is a strip of its own right under them, the whole width
           p.shares > 0 ? h('div', { class: 'inv-oneline' }, h('span', { class: 'num' }, p.value == null ? '—' : `${num(p.value, p.currency)} ${p.currency}`),
@@ -5478,9 +5520,9 @@ async function viewInvest(view) {
         h('td', { class: 'r' }, p.shares > 0 && p.ret != null ? h('span', { class: 'num tw' + twTone(p.pnl) }, invPct(p.ret)) : '—'),
         h('td', { class: 'r c-total' }, invMove(p.total_pnl, p.total_ret, p.currency, '累計損益 ＝ 損益試算 ＋ 已實現損益；報酬率 ＝ 累計損益 ÷（持股成本 ＋ 已賣出股數的成本）')),
         h('td', { class: 'act inv-act' },
-          p.market === 'TW' ? actBtn('ghost', '📈', '走勢', () => openStockDetail({ code: p.symbol, name: p.name, market: 'TWSE' }, mineCtx)) : null,
-          actBtn('', '＋', '買進', () => pick('buy', p)),
-          actBtn('', '－', '賣出', () => pick('sell', p), p.shares <= 0),
+          p.market === 'TW' ? actBtn('ghost', '📈', '走勢', () => { const q = nowPos(p); openStockDetail({ code: q.symbol, name: q.name, market: 'TWSE' }, mineCtx); }) : null,
+          actBtn('', '＋', '買進', () => pick('buy', nowPos(p))),
+          actBtn('', '－', '賣出', () => pick('sell', nowPos(p)), p.shares <= 0),
           p.lots.length ? actBtn('ghost', open ? '▴' : '▾', open ? '收合' : '明細', () => { inv.open[p.account_id] = !open; paintTop(); }, false, String(open)) : null));
       swipeTrade(tr, p);
       const extra = [];
@@ -5513,7 +5555,7 @@ async function viewInvest(view) {
       h('div', { class: 'section-head' }, h('h2', null, '庫存'), h('div', { class: 'row-inline' }, statusBox,
         h('button', { class: 'btn sm primary', type: 'button', onclick: () => openTrade() }, '買進／賣出'),
         h('button', { class: 'btn sm', type: 'button', onclick: () => manageDialog() }, '管理股票'))),
-      invAllBar(inv, board, paintTop),
+      invWhole(invAllBar(inv, board, paintTop)),
       board.positions.length
         ? h('div', { class: 'tablewrap' }, h('table', { class: 'ledger inv-table' },
           h('thead', null, h('tr', null, h('th', null, '股票'), h('th', { class: 'r' }, '庫存股數'), h('th', { class: 'r' }, '付出成本'), h('th', { class: 'r' }, '現價'), h('th', { class: 'r' }, '今日漲跌'),
@@ -5523,10 +5565,11 @@ async function viewInvest(view) {
       held.length ? null : h('p', { class: 'hint' }, '還沒有持股：在下面「買進」登錄，或選「不扣款」登錄原本就持有的股票。')));
     if (typeof dividendSection === 'function') {
       const dv = dividendSection(board, inv, () => paintTop()), al = allocSection(board, inv);
-      if (dv) kids.push(dv);
-      if (al) kids.push(al);
+      if (dv) kids.push(invWhole(dv));
+      if (al) kids.push(invWhole(al));
     }
-    top.replaceChildren(...kids);
+    if (how && how.morph && top.childNodes.length) S.invMorphed = invMorphKids(top, kids);
+    else top.replaceChildren(...kids);
     paintStatus();
   };
 
@@ -5698,7 +5741,7 @@ async function viewInvest(view) {
   }
   function swipeTrade(tr, p) {
     if (isPhone() && onTouch() && typeof enableSwipe === 'function')
-      enableSwipe(tr, { onRight: () => pick('buy', p), onLeft: p.shares > 0 ? () => pick('sell', p) : null, leftLabel: '賣出', rightLabel: '買進', leftCls: 'sell', rightCls: 'buy' });
+      enableSwipe(tr, { onRight: () => pick('buy', nowPos(p)), onLeft: p.shares > 0 ? () => pick('sell', nowPos(p)) : null, leftLabel: '賣出', rightLabel: '買進', leftCls: 'sell', rightCls: 'buy' });
   }
   function pick(side, p) {
     f.side = side; f.acct = p.account_id; f.price = ''; f.priceTouched = false; f.qty = '';
@@ -5818,10 +5861,14 @@ async function viewInvest(view) {
       if (S.invPaintStatus) S.invPaintStatus();
       return;
     }
+    // 1.81.31 (使用者 12/14 貼回的清單：投資頁只更新變動的格子): new prices for the same stocks and the same trades (股價自動更新) change only the
+    // numbers that moved — the rows, the folds and where the finger is stay as they are; anything else (a trade, a stock added) draws the list again
+    const same = opts && opts.ifChanged && invShape(next) === invShape(board);
+    const tradesSame = JSON.stringify(next.trades) === JSON.stringify(board.trades);
     board = S.invBoard = next;
     const ae = document.activeElement;
-    if (!(ae && ae.tagName === 'INPUT' && top.contains(ae))) paintTop();     // never take a half-typed price away
-    paintHist();
+    if (!(ae && ae.tagName === 'INPUT' && top.contains(ae))) paintTop(same ? { morph: true } : null);     // never take a half-typed price away
+    if (!same || !tradesSame) paintHist();
     if (!exTyping()) paintForm(); else sync();
   }
   S.invRepaint = repaint;
@@ -7705,6 +7752,7 @@ function runnerButtons(rn) {
 function runnerJobText(job) {
   if (!job) return '';
   const v = job.version ? `Tallomi ${job.version}` : '一個新版本';
+  if (job.paused) return `測 ${v} 先暫停（${job.pct ? job.pct + '%，' : ''}手機正在用 Tallomi，手機停 2 分鐘後繼續）`;      // 1.81.31
   return job.pct ? `正在測 ${v}：${job.pct}%` + (job.eta_min ? `，約剩 ${job.eta_min} 分鐘` : '') : `正在準備測 ${v}`;
 }
 function runnerLine(rn) {
@@ -14370,6 +14418,13 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.31", items: [
+    { k: "改善", t: "投資頁股價更新時只換有變的數字，不再整頁重畫：展開的列、捲動位置、手指在的地方都不動。每一列的點一下、滑動、按鈕會用當下最新的股價。" },
+    { k: "新增", t: "手機下方選單長按一個圖示半秒就能拿起來，左右拖到想放的位置放開，順序就換好（取代設定裡的「選 4 頁」；設定 → 外觀可以「恢復原本的順序」）。" },
+    { k: "新增", t: "設定 → 外觀 →「頁名」：下方選單的頁名可以選「只在換頁時浮出來」或「一直顯示目前那頁」。" },
+    { k: "改善", t: "你電腦的 runner 在跑測試時，如果手機正在用 Tallomi，測試會在兩個測試之間先暫停，手機停用 2 分鐘後再繼續（最多暫停 20 分鐘）；Tallomi 上會顯示「先暫停」。" },
+    { k: "改善", t: "手機連電腦打開 Tallomi 時，最大的程式檔最先、最優先載，網路慢時比較不會沒載完整。" },
+  ] },
   { v: "1.81.30", items: [
     { k: "新增", t: "手機下方選單改成浮起來的膠囊（像 LINE 新版那樣），全部 11 頁的圖示都在上面，拿掉「更多」。目前那頁下面有一顆泡泡；換頁時上方會浮出頁名。" },
     { k: "新增", t: "手指按住下方選單左右滑，泡泡跟著手指走，上方浮出手指下那一頁的名字；放開就換到那一頁。直接點一下也照樣換頁。往下捲時選單縮小一點，往上捲恢復。手機橫拿時圖示旁邊會顯示頁名。" },
@@ -14384,14 +14439,6 @@ const WHATS_NEW = [
     { k: "新增", t: "提領統計點一根長條，下面會列出那個月（選「全部年份」時是那一年）的每一筆提領：時間、提款卡、在哪領、金額、手續費；再點一次同一根就收起。" },
     { k: "修正", t: "別台（例如手機）改了帳本，電腦這邊換頁時有時候沒發現，要等很久才更新（你電腦的 runner 測 1.81.29 時抓到的）。" },
     { k: "修正", t: "欣賞背景時按「上一張」有時候回不到原本那張（某些時段頭像會跑到那張上），現在翻背景時頭像固定不動。" },
-  ] },
-  { v: "1.81.28", items: [
-    { k: "新增", t: "提領統計有長條圖了：每個月一根，高度是領出的金額，底下紅色是手續費，上面的數字是次數。年份可以選「全部年份」，會把每一年加總，一年一根、一年一行。" },
-    { k: "改善", t: "投資頁抓完股價時，數字沒有變（收盤後、週末、抓不到新價格）就不重畫，畫面不會無故閃一下；有新價格或你按「更新」時照常重畫。" },
-    { k: "改善", t: "換頁時會先很快問一下電腦「帳本有沒有變」：另一個視窗或手機剛記了帳、而變動的通知還沒到時，打開的那一頁也會是最新的。用戶版（帳本在手機裡）不需要，所以不問。" },
-    { k: "改善", t: "打開 Tallomi（或還原備份）時，會整理圖片和影片資料夾：已經不在清單上的檔案移到備份區（還有備份用到的會留著，都沒用到才刪），沒寫完的暫存檔刪掉。設定 → 角色圖片的「佔多少空間」會說這次整理了多少。" },
-    { k: "改善", t: "總覽的「本月／今年」只算今年和上個月的帳，結果一樣，大帳本開得比較快。" },
-    { k: "試過沒做", t: "總覽「先畫上面、圖表晚點畫」量了沒有變快（總覽本身現在約是之前的一半時間），所以沒有改；/api/state 改用 SQL 加總，量了發現大部分時間花在讀出帳本本身，改了幫助不大、還會動到最重要的帳戶餘額，所以不改。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -15268,19 +15315,19 @@ function navReveal() {
 // 1.81.2 (asked: 下面介面僅顯示5個外 左右滑要能看到全部的介面): the other pages follow the four in the bar, reached by swiping it sideways
 // (CSS `order`; the swipe between pages keeps the whole order); on a computer the side menu lists them all, in their own order.
 const NAV_DEFAULT = ['overview', 'calendar', 'transactions', 'reports'];
+function navLabel(look) { const v = (look || (S.st && S.st.prefs && S.st.prefs.look) || {}).nav_label; return v === 'always' ? 'always' : 'switch'; }
 function navChosen(look) { const v = (look || (S.st && S.st.prefs && S.st.prefs.look) || {}).nav; return Array.isArray(v) && v.length ? v : NAV_DEFAULT; }
 function applyNav(look) {
   const nav = document.querySelector('.nav'); if (!nav) return;
   const chosen = navChosen(look), keep = new Set(chosen);
-  // 1.81.16 (整合規劃 ⚡): when 總覽 is one of the four, it is pinned at the left end of the phone's bar (like 更多 at the right end): the other
-  // pages slide between the two, so 總覽 is one tap away whichever way the bar was swiped (style.css `.nav a.nav-pin`)
-  const pinned = keep.has('overview');
+  // (1.81.31: look.nav is the bar's whole order — 長按圖示拖動; an older look with 4 pages puts those first and the rest after, as 1.81.30 did)
   nav.querySelectorAll('a[data-route]').forEach((a, i) => {
     a.classList.toggle('nav-off', !keep.has(a.dataset.route));
-    a.classList.toggle('nav-pin', pinned && a.dataset.route === 'overview');
-    a.style.setProperty('--nav-order', a.dataset.route === 'overview' && pinned ? -1 : keep.has(a.dataset.route) ? chosen.indexOf(a.dataset.route) : 10 + i);
+    a.classList.remove('nav-pin');
+    a.style.setProperty('--nav-order', keep.has(a.dataset.route) ? chosen.indexOf(a.dataset.route) : 20 + i);
   });
-  const side = nav.closest('.side'); if (side) side.toggleAttribute('data-pin', pinned);
+  const side = nav.closest('.side'); if (side) side.removeAttribute('data-pin');
+  nav.classList.toggle('nav-names', navLabel(look) === 'always');
   // 1.81.30 (使用者 2026-12-15 00:23，傳了 LINE 的影片：把更多刪掉、全部介面都顯示出來): no 更多 any more — every page is in the bar (icons;
   // its name floats up) and the bar is scrubbed with a finger (navScrub below)
   const old = nav.querySelector('.nav-more'); if (old) old.remove();
@@ -15303,12 +15350,12 @@ function navParts() {
   if (!tip) { tip = h('span', { class: 'nav-tip', 'aria-hidden': 'true' }); nav.append(tip); }
   return { nav, blob, tip };
 }
-function navPlace(p, a, x) {           // the bubble under link a (or centred on x, while scrubbing); the name above it
+function navPlace(p, a, x, say) {           // the bubble under link a (or centred on x, while scrubbing); the name above it
   const nr = p.nav.getBoundingClientRect(), r = a.getBoundingClientRect();
   const w = r.width, cx = x == null ? r.left + w / 2 - nr.left : Math.max(w / 2, Math.min(nr.width - w / 2, x - nr.left));
   p.blob.style.width = `${w}px`;
   p.blob.style.transform = `translateX(${cx - w / 2}px)${x == null ? '' : ' scale(1.18)'}`;
-  p.tip.textContent = a.textContent.trim();
+  p.tip.textContent = say || a.textContent.trim();
   p.tip.style.left = `${Math.max(30, Math.min(nr.width - 30, cx))}px`;
 }
 let navTipT = 0;
@@ -15318,27 +15365,71 @@ function navBlob(showName) {
   p.blob.hidden = !a || !navPhone();
   if (!a || !navPhone()) { p.tip.classList.remove('show'); return; }
   navPlace(p, a);
+  // 1.81.31 設定 → 外觀「下方選單的頁名」: 一直顯示 keeps the current page's name over the bubble; 換頁時 floats it up for a moment
+  if (navLabel() === 'always') { clearTimeout(navTipT); p.tip.classList.add('show'); return; }
   if (showName) { p.tip.classList.add('show'); clearTimeout(navTipT); navTipT = setTimeout(() => p.tip.classList.remove('show'), 1100); }
+  else if (!p.nav.classList.contains('scrubbing')) p.tip.classList.remove('show');
 }
 function navUnder(x) {                 // the link whose cell holds x (the nearest one past either end)
   const links = navLinks(); let best = null, d = Infinity;
   for (const a of links) { const r = a.getBoundingClientRect(), dd = x < r.left ? r.left - x : x > r.right ? x - r.right : 0; if (dd < d) { d = dd; best = a; } }
   return best;
 }
+// 1.81.31 (使用者 2026-12-15 09:13): pressing an icon and holding it still (0.5 s) picks it up instead: sliding then moves it along the bar (the
+// others make room) and letting go keeps the new order — saved like 設定 → 外觀 (look.nav is now the whole order, every page).
+const NAV_HOLD = 500;
+function navOrder() { return navLinks().sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map((a) => a.dataset.route); }
+async function navSaveOrder(order) {
+  const look = { ...((S.st && S.st.prefs && S.st.prefs.look) || {}), nav: order };
+  if (S.st && S.st.prefs) S.st.prefs.look = look;
+  lsSet('pw_look', JSON.stringify(look)); applyNav(look);
+  try { const r = await api('PUT', '/api/settings', { ui_look: { nav: order } }); if (r && r.prefs && r.prefs.look && S.st && S.st.prefs) S.st.prefs.look = r.prefs.look; } catch (e) { fail(e); }
+}
 function navScrub(nav) {
-  let id = null, x0 = 0, y0 = 0, on = false, cur = null, holdT = 0, noClick = false;
+  let id = null, x0 = 0, y0 = 0, on = false, cur = null, holdT = 0, noClick = false, drag = null, order = null;
   const p = () => navParts();
+  const buzz = () => { if (navigator.vibrate) { try { navigator.vibrate(6); } catch { /* not allowed */ } } };
   const start = () => {
     if (on) return; on = true; noClick = true;
     nav.classList.add('scrubbing'); p().tip.classList.add('show'); clearTimeout(navTipT);
   };
   const follow = (x) => {
     const a = navUnder(x); if (!a) return;
-    if (a !== cur) { cur = a; if (navigator.vibrate) { try { navigator.vibrate(6); } catch { /* not allowed */ } } }
+    if (a !== cur) { cur = a; buzz(); }
     navPlace(p(), a, x);
+  };
+  const lift = () => {                                   // held still: the icon under the finger is picked up
+    const a = navUnder(x0); if (!a) return;
+    drag = a; order = navOrder(); noClick = true;
+    clearTimeout(navTipT);
+    nav.classList.add('nav-moving'); a.classList.add('nav-lifted');
+    p().tip.classList.add('show');
+    try { nav.setPointerCapture(id); } catch { /* the pointer is gone */ }
+    buzz();
+    navPlace(p(), a, x0, `移動「${a.textContent.trim()}」`);
+  };
+  const carry = (x) => {                                 // the lifted icon goes to the place under the finger; the others close up behind it
+    const say = `移動「${drag.textContent.trim()}」`;
+    const over = navUnder(x); if (!over || over === drag) { navPlace(p(), drag, x, say); return; }
+    const to = order.indexOf(over.dataset.route);
+    order = order.filter((r) => r !== drag.dataset.route); order.splice(to, 0, drag.dataset.route);
+    navLinks().forEach((a) => a.style.setProperty('--nav-order', order.indexOf(a.dataset.route)));
+    buzz();
+    navPlace(p(), drag, x, say);
   };
   const end = (go) => {
     clearTimeout(holdT);
+    if (drag) {
+      const a = drag, was = navChosen(), next = order; drag = null; order = null; id = null;
+      nav.classList.remove('nav-moving'); a.classList.remove('nav-lifted');
+      p().tip.classList.remove('show');
+      if (go && next && next.join() !== navOrder().join()) applyNav({ nav: next });
+      if (go && next && JSON.stringify(next) !== JSON.stringify(was)) { navSaveOrder(next); toast('已調整下方選單的順序'); }
+      else applyNav();
+      navBlob(false);
+      setTimeout(() => { noClick = false; }, 60);
+      return;
+    }
     if (!on) { id = null; return; }
     on = false; id = null; nav.classList.remove('scrubbing');
     const a = cur; cur = null;
@@ -15349,12 +15440,14 @@ function navScrub(nav) {
   nav.addEventListener('pointerdown', (e) => {
     if (!navPhone() || e.button > 0 || id != null) return;
     id = e.pointerId; x0 = e.clientX; y0 = e.clientY; cur = null; noClick = false;
-    holdT = setTimeout(() => { if (id != null) { start(); follow(x0); } }, 260);      // a finger held still on the bar also picks the bubble up
+    holdT = setTimeout(() => { if (id != null && !on) lift(); }, NAV_HOLD);
   });
   nav.addEventListener('pointermove', (e) => {
     if (e.pointerId !== id) return;
+    if (drag) { carry(e.clientX); return; }
     if (!on) {
-      if (Math.abs(e.clientX - x0) < 8) { if (Math.abs(e.clientY - y0) > 14) end(false); return; }
+      if (Math.abs(e.clientX - x0) < 8) { if (Math.abs(e.clientY - y0) > 14) { clearTimeout(holdT); end(false); } return; }
+      clearTimeout(holdT);
       start();
       try { nav.setPointerCapture(id); } catch { /* the pointer is gone */ }
     }
@@ -18162,18 +18255,13 @@ async function settingsBody(view) {
       h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '漲跌顏色'),
         segBtns('漲跌顏色', [['tw', '台股：紅漲綠跌'], ['intl', '國際：綠漲紅跌']], lk.updown === 'intl' ? 'intl' : 'tw', (v) => saveLook({ updown: v })),
         h('span', { class: 'hint' }, '股價、投資損益和淨資產的漲跌都用這個；收入綠、支出紅不受影響。')),
-      h('div', { class: 'field nav-pick' }, h('span', { style: 'font-weight:500' }, '手機下方選單排最前面的頁面（選 4 頁）'),
-        h('div', { class: 'nav-pick-list' }, [...document.querySelectorAll('.nav a[data-route]')].filter((a) => !a.hidden).map((a) => {
-          const r = a.dataset.route, on = nav.includes(r);
-          return h('label', { class: 'nav-pick-item' + (on ? ' on' : '') }, h('input', { type: 'checkbox', checked: on, 'aria-label': `下方選單放「${a.textContent.trim()}」`, onchange: (e) => {
-            const next = e.target.checked ? [...nav, r] : nav.filter((x) => x !== r);
-            if (next.length > 4) { e.target.checked = false; toast('最多放 4 頁：先取消一頁再選'); return; }
-            if (!next.length) { e.target.checked = true; toast('至少要放 1 頁'); return; }
-            const order = [...document.querySelectorAll('.nav a[data-route]')].map((x) => x.dataset.route);
-            saveLook({ nav: order.filter((x) => next.includes(x)) });
-          } }), h('span', null, a.textContent.trim()));
-        })),
-        h('span', { class: 'hint' }, '下方選單列出全部頁面，這 4 頁排在最左邊，其他頁接在後面；按住選單左右滑，放開就換到那一頁。左右滑頁面仍會依序經過每一頁。電腦的左邊選單一律列出全部。')));
+      h('div', { class: 'field nav-pick' }, h('span', { style: 'font-weight:500' }, '手機下方選單'),
+        // 1.81.31 (使用者 2026-12-15): the order is set on the bar itself (長按圖示拖動), replacing 選 4 頁
+        h('span', { class: 'hint' }, '下方選單列出全部頁面。按住一個圖示不動半秒會拿起來，左右拖到想放的位置放開，就換好順序；按住選單左右滑、放開就換到那一頁。電腦的左邊選單一律照原本的順序。'),
+        h('div', { class: 'row-inline' }, h('span', null, '頁名'),
+          segBtns('下方選單的頁名', [['switch', '只在換頁時浮出來'], ['always', '一直顯示目前那頁']], navLabel(lk), (v) => saveLook({ nav_label: v }))),
+        h('div', null, h('button', { class: 'btn sm ghost', type: 'button', onclick: () => saveLook({ nav: NAV_DEFAULT }) }, '恢復原本的順序'))),
+    );
   };
   paintLook();
   const choose = async (hex, { save = true } = {}) => {

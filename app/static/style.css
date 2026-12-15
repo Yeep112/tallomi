@@ -437,6 +437,10 @@ input.devname { width: 100%; max-width: 240px; }
     box-shadow: 0 4px 14px rgba(0, 0, 0, .25); opacity: 0; transition: opacity .15s, transform .15s; }
   .nav .nav-tip.show { opacity: 1; transform: translateX(-50%); }
   .nav.scrubbing .nav-tip { transition: opacity .15s; }
+  /* 1.81.31: an icon held still is picked up (long press) and carried along the bar to a new place */
+  .nav a.nav-lifted svg { transform: scale(1.35) translateY(-3px); opacity: 1; }
+  .nav.nav-moving .nav-blob { transition: transform .09s linear; background: rgba(255, 255, 255, .3); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5), 0 4px 14px rgba(0, 0, 0, .25); }
+  .nav.nav-moving .nav-tip { transition: opacity .15s; }
   @media (prefers-reduced-motion: reduce) { .side, .nav .nav-blob, .nav .nav-tip { transition: none; } }
   @media (min-width: 640px) {           /* a sideways phone or a wide one has room for the names beside the icons */
     .nav a { flex-direction: row; gap: 5px; font-size: 12.5px; height: 40px; }
