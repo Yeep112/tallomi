@@ -410,33 +410,39 @@ input.devname { width: 100%; max-width: 240px; }
   .btn { min-height: 44px; padding: 8px 16px; } .btn.sm { min-height: 36px; padding: 5px 12px; } .btn.ghost { min-height: 36px; }
   .seg button { min-height: 42px; }
 
-  /* the main menu becomes a tab bar at the bottom, where a thumb reaches it */
+  /* the main menu becomes a tab bar at the bottom, where a thumb reaches it.
+     1.81.30 (使用者 2026-12-15，LINE 的影片): a floating glass pill holding every page (icons; the name floats up over the bubble), no 更多;
+     pressing it and sliding sideways carries the bubble (app.js navScrub). It shrinks a little while the page scrolls down (html.fab-away). */
   .app { display: block; }
-  .side { position: fixed; inset: auto 0 0 0; height: auto; z-index: 30; display: block; padding: 0 0 env(safe-area-inset-bottom); border-top: 1px solid var(--side-line); }
+  .side { position: fixed; inset: auto 10px calc(8px + env(safe-area-inset-bottom)) 10px; height: auto; z-index: 30; display: block; padding: 0;
+    border: 1px solid rgba(255, 255, 255, .16); border-radius: 999px; background: var(--side);
+    background: color-mix(in srgb, var(--side) 95%, transparent);      /* (no backdrop blur: 1.78.3 — the bar sits over the scrolling page, a live blur repaints every frame) */
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .22), 0 1px 3px rgba(0, 0, 0, .12); transform-origin: 50% 100%; transition: transform .25s ease; }
+  html.fab-away .side:not(:has(.scrubbing)) { transform: scale(.9) translateY(4px); }
   .brand, .side-foot { display: none; }
-  /* at most 6 tabs are visible; the rest are reached by swiping the bar sideways */
-  .nav { display: flex; flex-direction: row; flex-wrap: nowrap; gap: 0; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .nav::-webkit-scrollbar { display: none; }
-  .side::before, .side::after { content: ""; position: absolute; top: 1px; bottom: env(safe-area-inset-bottom); width: 22px; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .15s; }
-  .side::before { left: 0; background: linear-gradient(to right, var(--side), transparent); }
-  .side::after { right: 0; background: linear-gradient(to left, var(--side), transparent); }
-  .side[data-more-left]::before, .side[data-more-right]::after { opacity: 1; }
-  .nav a { flex: 0 0 16.6667%; scroll-snap-align: start; min-width: 0; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 0 7px; font-size: 11.5px; border-radius: 0; border-left: 0; border-top: 3px solid transparent; border-bottom: 0; white-space: nowrap; }
-  .nav a svg { width: 22px; height: 22px; }
-  .nav a[aria-current="page"] { border-top-color: var(--side-accent); border-bottom: 0; background: rgba(255, 255, 255, .08); }
-  /* 1.80.7: four chosen pages + 更多 in view. 1.81.2 (asked: 左右滑要能看到全部的介面): the other pages follow the four (app.js gives each
-     its place with `order`) and are reached by swiping the bar sideways; 更多 stays put at the right end, the pages slide under it */
-  .nav a, .nav .nav-more { flex: 0 0 20%; }
-  .nav a { order: var(--nav-order, 50); }
-  .nav .nav-more { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 0 7px; font: inherit; font-size: 11.5px; color: var(--side-ink); background: var(--side); border: 0; border-top: 3px solid transparent; cursor: pointer; white-space: nowrap;
-    order: 99; position: sticky; right: 0; z-index: 1; scroll-snap-align: end; }
-  .nav .nav-more svg { width: 22px; height: 22px; fill: currentColor; stroke: none; }
-  .nav .nav-more.on { border-top-color: var(--side-accent); background: linear-gradient(rgba(255, 255, 255, .08), rgba(255, 255, 255, .08)) var(--side); font-weight: 600; }
-  .side::after { right: 20%; }                                       /* "more this way" sits just left of 更多 */
-  /* 1.81.16: 總覽 pinned at the left end (app.js applyNav marks it .nav-pin when it is one of the four); the pages slide under it */
-  .nav a.nav-pin { position: sticky; left: 0; z-index: 1; background: var(--side); scroll-snap-align: start; }
-  .nav a.nav-pin[aria-current="page"] { background: linear-gradient(rgba(255, 255, 255, .08), rgba(255, 255, 255, .08)) var(--side); }
-  .side[data-pin]::before { left: 20%; }                             /* "more this way" sits just right of 總覽 */
+  .nav { position: relative; display: flex; flex-direction: row; flex-wrap: nowrap; gap: 0; padding: 4px; overflow: visible; touch-action: none; }
+  .nav a { order: var(--nav-order, 50); position: relative; z-index: 1; flex: 1 1 0; min-width: 0; flex-direction: column; align-items: center; justify-content: center;
+    gap: 0; height: 48px; padding: 0; font-size: 0; border: 0; border-radius: 999px; background: none; white-space: nowrap; -webkit-touch-callout: none;
+    -webkit-user-drag: none; -webkit-user-select: none; user-select: none; }
+  .nav a svg { width: 22px; height: 22px; opacity: .78; transition: transform .2s ease; }
+  .nav a:hover { background: none; }
+  .nav a[aria-current="page"] { border: 0; background: none; }
+  .nav a[aria-current="page"] svg { opacity: 1; stroke-width: 1.9; }
+  .nav .nav-blob { position: absolute; top: 4px; left: 0; height: 48px; z-index: 0; border-radius: 999px; pointer-events: none;
+    background: rgba(255, 255, 255, .15); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), 0 2px 8px rgba(0, 0, 0, .12);
+    transition: transform .34s cubic-bezier(.3, 1.35, .5, 1), width .2s ease, background .15s; }
+  .nav.scrubbing .nav-blob { transition: transform .09s linear; background: rgba(255, 255, 255, .24); }
+  .nav .nav-tip { position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%) translateY(4px); z-index: 3; pointer-events: none;
+    padding: 5px 12px; border-radius: 999px; background: var(--side); color: var(--side-ink); font-size: 14px; font-weight: 600; white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .25); opacity: 0; transition: opacity .15s, transform .15s; }
+  .nav .nav-tip.show { opacity: 1; transform: translateX(-50%); }
+  .nav.scrubbing .nav-tip { transition: opacity .15s; }
+  @media (prefers-reduced-motion: reduce) { .side, .nav .nav-blob, .nav .nav-tip { transition: none; } }
+  @media (min-width: 640px) {           /* a sideways phone or a wide one has room for the names beside the icons */
+    .nav a { flex-direction: row; gap: 5px; font-size: 12.5px; height: 40px; }
+    .nav a svg { width: 18px; height: 18px; }
+    .nav .nav-blob { height: 40px; }
+  }
   .main { padding: env(safe-area-inset-top) 14px calc(84px + env(safe-area-inset-bottom)); max-width: none; }
   #toasts { left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); max-width: none; }
 
@@ -877,7 +883,7 @@ dialog form { min-width: 0; max-width: 100%; }
 .banner.owed.late { border-left-color: var(--expense); }
 .nav-badge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--expense); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
 .adv-due .adv-quick { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .nav a { position: relative; } .nav-badge { position: absolute; top: 2px; right: calc(50% - 22px); margin: 0; min-width: 16px; height: 16px; line-height: 16px; font-size: 10px; } }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .nav a { position: relative; } .nav-badge { position: absolute; top: 2px; right: calc(50% - 20px); margin: 0; min-width: 16px; height: 16px; line-height: 16px; font-size: 10px; } }
 .amounts-hidden .due-mark.late, .amounts-hidden .due-mark.soon { color: var(--ink); }
 .tpl-grip { flex: 0 0 auto; width: 32px; height: 36px; border: 0; background: transparent; color: var(--ink-3); font-size: 22px; line-height: 1; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: var(--r-1); }
 .tpl-grip:hover { background: var(--hover); color: var(--ink); } .tpl-grip:focus-visible { outline: 3px solid var(--focus); }
@@ -1130,8 +1136,9 @@ label.row-inline > input[type="checkbox"] { flex: none; }      /* 1.76.4: a long
   dialog[open] { max-height: 94dvh; }
 }
 @media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  .nav a, .nav .nav-more { flex-direction: row; gap: 6px; padding: 7px 0 6px; font-size: 12.5px; }          /* a sideways phone has little height: icon and name side by side keep the bar thin */
-  .nav a svg, .nav .nav-more svg { width: 18px; height: 18px; }
+  .nav a { flex-direction: row; gap: 5px; height: 40px; font-size: 12.5px; }          /* a sideways phone has little height: icon and name side by side keep the bar thin */
+  .nav a svg { width: 18px; height: 18px; }
+  .nav .nav-blob { height: 40px; }
   .main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   #toasts, .pw-toastbar { bottom: calc(52px + env(safe-area-inset-bottom)); }
 }
@@ -2778,3 +2785,11 @@ table.ledger.tx.hold-sel.selecting .tx-row.picked { background: color-mix(in srg
 .wd-legend { margin-top: 6px; }
 .wd-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--brass, var(--primary)); vertical-align: -1px; }
 .wd-key.fee { background: var(--neg, #b3261e); }
+/* 1.81.29 — a bar of 提領統計 can be tapped: its withdrawals are listed under the chart */
+button.wd-col { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; cursor: pointer; border-radius: 6px; }
+button.wd-col:focus-visible { outline: 2px solid var(--brass, var(--primary)); outline-offset: 1px; }
+.wd-col.on { background: var(--hover); }
+.wd-col.on .wd-bar { opacity: 1; }
+@media (hover: hover) { button.wd-col:hover { background: var(--hover); } }
+.wd-items { margin-top: 6px; }
+.wd-items-head { margin: 4px 0; }

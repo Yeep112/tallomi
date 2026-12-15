@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2470],["app-compare.js",2622],["app-periods.js",2898],["app-list.js",2968],["app-advance.js",3184],["app-tiles.js",3651],["app-calendar.js",4046],["app-events.js",4279],["app-exchange.js",4643],["app-market.js",5047],["app-invest.js",5250],["app-dividend.js",6215],["app-goals.js",6360],["app-phone.js",6555],["app-onphone.js",6634],["app-import.js",6862],["app-onboard.js",7014],["app-lock.js",7119],["app-mode.js",7241],["app-update.js",7532],["app-offline.js",7946],["app-local.js",8210],["app-recurring.js",8951],["app-withdraw.js",9466],["app-rules.js",9672],["app-palette.js",9742],["app-skin.js",9873],["app-listkeys.js",13069],["app-balance.js",13169],["app-bills.js",13290],["app-networth.js",13447],["app-home.js",13586],["app-quick.js",13672],["app-guide.js",13996],["app-ai.js",14366],["app.js",14632]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2470],["app-compare.js",2622],["app-periods.js",2898],["app-list.js",2968],["app-advance.js",3184],["app-tiles.js",3651],["app-calendar.js",4046],["app-events.js",4279],["app-exchange.js",4643],["app-market.js",5047],["app-invest.js",5250],["app-dividend.js",6215],["app-goals.js",6360],["app-phone.js",6555],["app-onphone.js",6634],["app-import.js",6862],["app-onboard.js",7014],["app-lock.js",7119],["app-mode.js",7241],["app-update.js",7532],["app-offline.js",7970],["app-local.js",8234],["app-recurring.js",8975],["app-withdraw.js",9490],["app-rules.js",9716],["app-palette.js",9786],["app-skin.js",9917],["app-listkeys.js",13120],["app-balance.js",13220],["app-bills.js",13341],["app-networth.js",13498],["app-home.js",13637],["app-quick.js",13723],["app-guide.js",14047],["app-ai.js",14423],["app.js",14689]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -7690,7 +7690,7 @@ async function runnerAct(action, btn) {
     // (the runner's own window takes a few seconds to come up: just started counts as running until the next check)
     const rn = Object.assign({}, r.runner || {}, action === 'start' ? { running: true } : {});
     if (ownerPend) ownerPend = Object.assign({}, ownerPend, { runner: rn });
-    toast(action === 'start' ? '已開啟 runner（工作列上縮小的黑色視窗；排著的雲端測試會自己開始）' : '已設定：之後開機登入就會自己開 runner');
+    toast(action === 'start' ? '已在背景開啟 runner（不會有視窗；排著的雲端測試會自己開始）' : '已設定：之後開機登入就會在背景開 runner');
   } catch (e) { fail(e); }
   runnerBar();
   refreshOwnerSection();
@@ -7701,21 +7701,45 @@ function runnerButtons(rn) {
     !rn.autostart ? h('button', { class: 'btn sm', type: 'button', onclick: (e) => runnerAct('autostart', e.currentTarget) }, '開機自動開') : null,
   ];
 }
+// 1.81.29: what the runner is testing right now — 「正在測 Tallomi 1.81.29：48%，約剩 20 分鐘」 (read from its own log by the computer)
+function runnerJobText(job) {
+  if (!job) return '';
+  const v = job.version ? `Tallomi ${job.version}` : '一個新版本';
+  return job.pct ? `正在測 ${v}：${job.pct}%` + (job.eta_min ? `，約剩 ${job.eta_min} 分鐘` : '') : `正在準備測 ${v}`;
+}
 function runnerLine(rn) {
   if (!rn || !rn.installed) return null;
   return h('p', { class: 'pend-runner ' + (rn.running ? 'pos' : 'pend-warn'), style: 'margin:4px 0' },
-    rn.running ? '✓ 測試 runner 開著：Claude 推送的雲端測試會在這台電腦跑。' : '⚠ 測試 runner 沒在跑：Claude 推送的雲端測試會一直排隊，要等它開起來才會跑。',
+    rn.running ? (rn.job ? `⏳ 測試 runner ${runnerJobText(rn.job)}（在背景跑，可以照常使用）。` : '✓ 測試 runner 開著：Claude 推送的雲端測試會在這台電腦跑。')
+      : '⚠ 測試 runner 沒在跑：Claude 推送的雲端測試會一直排隊，要等它開起來才會跑。',
     rn.autostart ? '' : '（還沒設定開機自動開）', ' ', ...runnerButtons(rn));
+}
+let runnerPoll = 0;
+function runnerWatchJob() {                 // while a test runs, its progress is asked again every minute (only the runner, cheap)
+  clearTimeout(runnerPoll);
+  const rn = ownerPend && ownerPend.runner;
+  if (!(rn && rn.job) || !ownerHere()) return;
+  runnerPoll = setTimeout(async () => {
+    try { const r = await api('GET', '/api/owner-pending/runner'); if (ownerPend) ownerPend = Object.assign({}, ownerPend, { runner: r }); } catch { /* next time */ }
+    runnerBar(); refreshOwnerSection(); runnerWatchJob();
+  }, 60000);
 }
 function runnerBar() {
   let bar = document.getElementById('runnerbar');
   const rn = ownerPend && ownerPend.runner;
-  const show = !!(ownerHere() && rn && rn.installed && !rn.running && !runnerSnoozed());
-  if (!show) { if (bar) bar.remove(); return; }
+  const off = !!(ownerHere() && rn && rn.installed && !rn.running && !runnerSnoozed());
+  const busy = !!(ownerHere() && rn && rn.installed && rn.running && rn.job);
+  runnerWatchJob();
+  if (!off && !busy) { if (bar) bar.remove(); return; }
   if (!bar) {
     bar = h('div', { id: 'runnerbar', class: 'updatebar', role: 'status' });
     const main = document.querySelector('main.main');
     if (main) main.prepend(bar);
+  }
+  bar.classList.toggle('runner-busy', busy);
+  if (busy) {
+    bar.replaceChildren(h('span', null, h('b', null, '⏳ 雲端測試中'), `　測試 runner ${runnerJobText(rn.job)}。在背景跑，可以照常使用；好了 Claude 會通知你收更新。`));
+    return;
   }
   bar.replaceChildren(
     h('span', null, h('b', null, '測試 runner 沒在跑'), '　Claude 推送的雲端測試會在你這台電腦跑，runner 沒開就會一直排隊。'),
@@ -9596,15 +9620,34 @@ function wdYearMonths(months) {
   const by = new Map((months || []).map((x) => [x.month, x]));
   return Array.from({ length: 12 }, (_, i) => ({ ...(by.get(i + 1) || { count: 0, amount: 0, fee: 0 }), label: `${i + 1}` }));
 }
-function wdBars(items, ccy, years) {
+// 1.81.29 (使用者 2026-12-14：「點一根就看那個月的提領明細」): a tapped bar lists its withdrawals under the chart; the same bar again closes it.
+function wdItems(box, all, x, ccy, years, col) {
+  const key = years ? String(x.label) : `${String(x.label).padStart(2, '0')}`;
+  const pick = all.filter((it) => (years ? it.time.slice(0, 4) : it.time.slice(5, 7)) === key);
+  const same = box.dataset.key === key && !box.hidden;
+  box.parentNode && box.parentNode.querySelectorAll('.wd-col.on').forEach((c) => { c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); });
+  if (same || !pick.length) { box.hidden = true; box.dataset.key = ''; return; }
+  col.classList.add('on'); col.setAttribute('aria-pressed', 'true');
+  box.dataset.key = key; box.hidden = false;
+  box.replaceChildren(h('p', { class: 'wd-items-head' }, h('b', null, `${x.label}${years ? ' 年' : ' 月'}的提領（${pick.length} 次）`), '　再點一次同一根就收起'),
+    h('div', { class: 'tablewrap' }, h('table', { class: 'ledger wd-tbl' },
+      h('thead', null, h('tr', null, h('th', null, '時間'), h('th', null, '提款卡'), h('th', null, '在哪領'), h('th', { class: 'r' }, '領出'), h('th', { class: 'r' }, '手續費'))),
+      h('tbody', null, pick.map((it) => h('tr', null, h('td', null, it.time.slice(years ? 0 : 5, 16).replace('T', ' ')), h('td', null, it.account),
+        h('td', null, it.bank || (it.other ? '他行' : '本行')), h('td', { class: 'r' }, num(it.amount, ccy)), h('td', { class: 'r' + (Number(it.fee) ? '' : ' muted') }, num(it.fee, ccy))))))));
+  requestAnimationFrame(() => { try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch { /* old browsers */ } });
+}
+function wdBars(items, ccy, years, onPick) {
   const top = Math.max(1, ...items.map((x) => Number(x.amount) || 0));
   const col = (x) => {
     const amt = Number(x.amount) || 0, fee = Number(x.fee) || 0;
     const pct = amt ? Math.max(3, Math.round(amt / top * 100)) : 0, feePct = amt ? Math.min(100, Math.max(fee ? 6 : 0, Math.round(fee / amt * 100))) : 0;
-    return h('div', { class: 'wd-col', role: 'listitem', title: `${x.label}${years ? ' 年' : ' 月'}：${x.count} 次，領出 ${num(amt, ccy)} ${ccy}，手續費 ${num(fee, ccy)} ${ccy}` },
+    const el = h(x.count && onPick ? 'button' : 'div', { class: 'wd-col', type: x.count && onPick ? 'button' : null, role: x.count && onPick ? null : 'listitem', 'aria-pressed': x.count && onPick ? 'false' : null,
+      title: `${x.label}${years ? ' 年' : ' 月'}：${x.count} 次，領出 ${num(amt, ccy)} ${ccy}，手續費 ${num(fee, ccy)} ${ccy}` + (x.count && onPick ? '（點一下看明細）' : ''),
+      onclick: x.count && onPick ? () => onPick(x, el) : null },
       h('span', { class: 'wd-n' }, x.count ? String(x.count) : ''),
       h('div', { class: 'wd-track' }, h('div', { class: 'wd-bar', style: `height:${pct}%` }, fee ? h('div', { class: 'wd-fee', style: `height:${feePct}%` }) : null)),
       h('span', { class: 'wd-lab' }, x.label));
+    return el;
   };
   return h('div', { class: 'wd-chart' },
     h('div', { class: 'wd-bars', role: 'list', 'aria-label': years ? '每年提領金額' : '每月提領金額' }, items.map(col)),
@@ -9628,7 +9671,8 @@ async function openWithdrawReport(year) {
       const t = g.total, ccy = g.currency;
       kids.push(h('p', { class: 'wd-sum' }, `${when}共 ${t.count} 次，領出 ${num(t.amount, ccy)} ${ccy}，手續費 ${num(t.fee, ccy)} ${ccy}` +
         `（他行 ${t.other} 次，其中 ${t.free} 次免費；本行 ${t.own} 次）`));
-      kids.push(wdBars(all ? (g.years || []).map((x) => ({ ...x, label: `${x.year}` })) : wdYearMonths(g.months), ccy, all));
+      const list = h('div', { class: 'wd-items', hidden: true });
+      kids.push(wdBars(all ? (g.years || []).map((x) => ({ ...x, label: `${x.year}` })) : wdYearMonths(g.months), ccy, all, (x, col) => wdItems(list, g.items || [], x, ccy, all, col)), list);
       const tbl = (head, rows) => h('div', { class: 'tablewrap', style: 'margin-top:10px' }, h('table', { class: 'ledger wd-tbl' },
         h('thead', null, h('tr', null, h('th', null, head), h('th', { class: 'r' }, '次數'), h('th', { class: 'r' }, '領出'), h('th', { class: 'r' }, '手續費'))),
         h('tbody', null, rows.map((x) => h('tr', null, h('td', null, x.label), h('td', { class: 'r' }, String(x.count)), h('td', { class: 'r' }, num(x.amount, ccy)), h('td', { class: 'r' }, num(x.fee, ccy)))))));
@@ -10758,6 +10802,13 @@ function skinReadLevel(sk = skinNow(), root = document.documentElement) {
   if (note) note.textContent = skinReadNow.auto ? `自動：這張照片用 ${skinReadNow.p}%${skinReadNow.measured ? '' : '（照片讀完後會再調整）'}` : `固定 ${skinReadNow.p}%`;
 }
 
+// 1.81.29: while only the background is being flipped through (欣賞背景), the avatar on screen stays (it is not picked again for the new
+// background: the rotation's pick depends on the background and the time of day, so at some hours 上一張 did not bring the first background
+// back — the avatar had moved onto it; tests/test_peek_1811 and test_whatsnew_1819 failed at 01:30)
+function peekKeepAv(sk, bgId) {
+  const av = SKIN_SHOWN.av;
+  return SKIN_PEEK.on && SKIN_PEEK.bg && av && av !== bgId && sk.images && sk.images.some((im) => im.id === av) ? av : null;
+}
 function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? currentRoute() : 'overview') {
   const root = document.documentElement;
   if (sk && skinAway() && sk.images) { const kept = new Set(skinKeptIds()); sk = { ...sk, images: sk.images.filter((im) => kept.has(im.id)) }; }
@@ -10800,7 +10851,7 @@ function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? 
   const both = !!id && sk.avatar_too && mode !== 'avatar' && mode !== 'none';         // 1.78.3: the avatar too, with a picture of its own
   const pos = skinBgPos(sk, id);                                // 1.79.4: this photo's own place, if it was dragged
   SKIN_AVATAR = mode === 'avatar' ? { id: pk.av || anyId, flip: !!sk.flip, y: pos[1], size: sk.avatar_size, pos: sk.avatar_pos }
-    : both ? { id: pk.av || skinAvatarFor(sk, route, id), flip: false, y: 30, size: sk.avatar_size, second: true, pos: sk.avatar_pos } : null;
+    : both ? { id: pk.av || peekKeepAv(sk, id) || skinAvatarFor(sk, route, id), flip: false, y: 30, size: sk.avatar_size, second: true, pos: sk.avatar_pos } : null;
   SKIN_SHOWN.bg = id; SKIN_SHOWN.av = SKIN_AVATAR ? SKIN_AVATAR.id : null;
   skinAvatar();
   skinAvStatusPaint(sk, mode, root.dataset.art);
@@ -14319,6 +14370,21 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.30", items: [
+    { k: "新增", t: "手機下方選單改成浮起來的膠囊（像 LINE 新版那樣），全部 11 頁的圖示都在上面，拿掉「更多」。目前那頁下面有一顆泡泡；換頁時上方會浮出頁名。" },
+    { k: "新增", t: "手指按住下方選單左右滑，泡泡跟著手指走，上方浮出手指下那一頁的名字；放開就換到那一頁。直接點一下也照樣換頁。往下捲時選單縮小一點，往上捲恢復。手機橫拿時圖示旁邊會顯示頁名。" },
+    { k: "改善", t: "設定 → 外觀 選的 4 頁排在選單最左邊，其他頁接在後面。" },
+    { k: "修正", t: "手機打開 Tallomi 時，如果電腦太忙、最大的程式檔沒載到（12/15 00:32 的診斷紀錄：lsGet、isPhone、S 找不到），會自己重新載入一次；還是不行就在最上面說「程式沒有載完整」並給一個「重新載入」按鈕。兩次都記進診斷紀錄。" },
+    { k: "修正", t: "電腦換了新版本後，手機第一次拿新的程式檔時，電腦慢也會等它，不再 4 秒後改用舊版本的檔案（新舊混在一起會出錯）。" },
+  ] },
+  { v: "1.81.29", items: [
+    { k: "改善", t: "Tallomi 的「開啟 runner」「開機自動開」改成在背景開，不會有視窗（跟你 12/14 晚上放的 start-runner-hidden.vbs 一樣）；「啟動」資料夾裡已經有開 runner 的捷徑時不會再加一個，以免開機時兩個 runner 互搶。" },
+    { k: "新增", t: "測試 runner 在你電腦跑雲端測試時，Tallomi 最上面會顯示「雲端測試中：正在測 Tallomi 1.81.xx：48%，約剩 20 分鐘」，每分鐘更新一次；設定 →「發佈新版本」也看得到。可以照常使用。" },
+    { k: "改善", t: "收更新時如果收更新程式本身也換新了，套用完檔案後會交給新的收更新程式（同一個黑色視窗）接著做，新版的規則（例如「runner 跑過就不重跑」）這一次就生效。" },
+    { k: "新增", t: "提領統計點一根長條，下面會列出那個月（選「全部年份」時是那一年）的每一筆提領：時間、提款卡、在哪領、金額、手續費；再點一次同一根就收起。" },
+    { k: "修正", t: "別台（例如手機）改了帳本，電腦這邊換頁時有時候沒發現，要等很久才更新（你電腦的 runner 測 1.81.29 時抓到的）。" },
+    { k: "修正", t: "欣賞背景時按「上一張」有時候回不到原本那張（某些時段頭像會跑到那張上），現在翻背景時頭像固定不動。" },
+  ] },
   { v: "1.81.28", items: [
     { k: "新增", t: "提領統計有長條圖了：每個月一根，高度是領出的金額，底下紅色是手續費，上面的數字是次數。年份可以選「全部年份」，會把每一年加總，一年一根、一年一行。" },
     { k: "改善", t: "投資頁抓完股價時，數字沒有變（收盤後、週末、抓不到新價格）就不重畫，畫面不會無故閃一下；有新價格或你按「更新」時照常重畫。" },
@@ -14326,15 +14392,6 @@ const WHATS_NEW = [
     { k: "改善", t: "打開 Tallomi（或還原備份）時，會整理圖片和影片資料夾：已經不在清單上的檔案移到備份區（還有備份用到的會留著，都沒用到才刪），沒寫完的暫存檔刪掉。設定 → 角色圖片的「佔多少空間」會說這次整理了多少。" },
     { k: "改善", t: "總覽的「本月／今年」只算今年和上個月的帳，結果一樣，大帳本開得比較快。" },
     { k: "試過沒做", t: "總覽「先畫上面、圖表晚點畫」量了沒有變快（總覽本身現在約是之前的一半時間），所以沒有改；/api/state 改用 SQL 加總，量了發現大部分時間花在讀出帳本本身，改了幫助不大、還會動到最重要的帳戶餘額，所以不改。" },
-  ] },
-  { v: "1.81.27", items: [
-    { k: "新增", t: "你電腦上的測試 runner 沒在跑時，Tallomi（電腦版）最上面會出現提醒「測試 runner 沒在跑」，可以直接按「開啟 runner」，或「開機自動開」（在「啟動」資料夾放一個捷徑，跟說明文件教的手動做法一樣）。不想開就按「今天先不用」，明天才會再提醒。設定 →「發佈新版本」裡也看得到 runner 有沒有開。" },
-    { k: "改善", t: "一個版本沒有雲端測試時，Tallomi 和收更新的黑色視窗會照實說原因：「GitHub 額度用完」，或「你電腦的 runner 沒在跑、工作一直排隊」（1.81.26 一律寫額度用完）。" },
-    { k: "改善", t: "一個版本的雲端測試如果就是在你這台電腦的 runner 跑完整測試、而且全部通過，收更新和閒置時的背景測試都不會再跑一次（同一套 Python、Playwright 和瀏覽器，測的是同一批檔案），收更新幾乎馬上就能發佈。" },
-    { k: "改善", t: "收更新會和 Yeep Hub 互相提醒：從 Yeep Hub 收或在資料夾雙擊 receive_update.bat 都可以；一邊正在收，另一邊會說「Yeep Hub 正在收…，等它跑完再收」而不會同時收；開始時會說上次是誰收了哪一版、有沒有發佈。雙擊 bat 照樣能用，不需要 Yeep Hub。" },
-  ] },
-  { v: "1.81.26", items: [
-    { k: "修正", t: "投資頁「說明」裡手勢圖的測試，剛好碰上投資頁抓完股價後自己重畫的那一下，量不到圖的大小。App 沒問題（重畫後說明照樣開著、圖也在），是測試量得太早。投資頁的測試現在都先等「抓股價＋重畫」結束、自己再畫一次才開始量，之後一分鐘內頁面不會自己重畫。這版包含 1.81.24、1.81.25 的全部內容（兩版都沒有發佈）。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -14788,13 +14845,30 @@ async function apiRoute(method, path, body, isForm) {
 // is sent once; the second asker gets its own copy of the answer. Any change that starts clears the list, so nothing read before a change is reused after it.
 const inflightGets = new Map();
 async function apiNet(method, path, body, isForm) {
-  if (method !== 'GET') { inflightGets.clear(); return apiNetGo(method, path, body, isForm); }
+  if (method !== 'GET') {
+    inflightGets.clear(); writesOut += 1;
+    return apiNetGo(method, path, body, isForm).finally(() => { writesOut -= 1; if (!writesOut && revHeld) { const r = revHeld; revHeld = 0; revSeen(r, false); } });
+  }
   const f = inflightGets.get(path);
   if (f) { pfNote(path); return f.then((d) => (d && typeof d === 'object' ? JSON.parse(JSON.stringify(d)) : d)); }
   const p = apiNetGo(method, path, body, isForm); inflightGets.set(path, p);
   const done = () => { if (inflightGets.get(path) === p) inflightGets.delete(path); };
   p.then(done, done);
   return p;
+}
+// 1.81.29 (the runner's 1.81.29 test: test_speed_18128 新帳戶 never showed): every answer says which version of the book it is from. Our own
+// change, or the state itself, only moves the page's mark. A page's answer that is newer than the mark is news from elsewhere: it used to
+// move the mark silently, so the long poll and the peek on a page change then found "nothing new" and the state (and the pages drawn from it)
+// stayed old — now the state is asked again, as when the long poll brings it.
+// (A page's answer that comes back while one of our own changes is still on its way may be newer only because of that change: it is held until
+// the change has answered, and is news only if it is newer than what the change brought — test_pages_1809's settings page redrew itself.)
+let writesOut = 0, revHeld = 0;
+function revSeen(rev, quiet) {
+  if (!(rev > (S.rev || 0))) return;
+  if (!quiet && writesOut > 0) { revHeld = Math.max(revHeld, rev); return; }
+  const news = !quiet && S.rev != null;
+  S.rev = rev;
+  if (news) { S.pendingChange = true; applyRemoteChange(); }
 }
 async function apiNetGo(method, path, body, isForm, again) {
   if (!again && window.pwTrail) pwTrail(`${method === 'GET' ? '讀' : '送'} ${path.split('?')[0].replace(/\d+/g, '#')}`);          // (1.81.5: the last things done are kept for the diagnostics)
@@ -14822,8 +14896,7 @@ async function apiNetGo(method, path, body, isForm, again) {
   // The page does not know yet that it is on a phone while it starts up (the state has not arrived), so a host that is not this computer counts too.
   const away = remote || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   if (away && (r.status === 502 || r.status === 503 || r.status === 504) && !(data && data.error)) { remote || (S.awayHost = true); throw gone(); }
-  const rev = Number(r.headers.get('X-Rev'));
-  if (rev > (S.rev || 0)) S.rev = rev;                 // our own change: do not treat it as news from another window
+  revSeen(Number(r.headers.get('X-Rev')), method !== 'GET' || path.startsWith('/api/state'));      // our own change: not news from another window
   const rid = r.headers.get('X-Rev-Id') || '';
   lsSeeRid(rid);
   if (r.status === 401 && data && data.locked) {                                  // PIN lock: ask, then try again
@@ -15208,38 +15281,92 @@ function applyNav(look) {
     a.style.setProperty('--nav-order', a.dataset.route === 'overview' && pinned ? -1 : keep.has(a.dataset.route) ? chosen.indexOf(a.dataset.route) : 10 + i);
   });
   const side = nav.closest('.side'); if (side) side.toggleAttribute('data-pin', pinned);
-  let more = nav.querySelector('.nav-more');
-  if (!more) {
-    more = h('button', { type: 'button', class: 'nav-more', 'aria-haspopup': 'dialog', onclick: () => openNavMore() });
-    more.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
-    more.append('更多');
-    nav.append(more);
-  }
-  navMoreMark();
+  // 1.81.30 (使用者 2026-12-15 00:23，傳了 LINE 的影片：把更多刪掉、全部介面都顯示出來): no 更多 any more — every page is in the bar (icons;
+  // its name floats up) and the bar is scrubbed with a finger (navScrub below)
+  const old = nav.querySelector('.nav-more'); if (old) old.remove();
   nav.scrollLeft = 0;
   navReveal();
 }
 try { applyNav(JSON.parse(lsGet('pw_look') || '{}') || {}); } catch { /* no bar yet */ }
 window.onThemeFlip = () => { if (S.st && typeof renderRoute === 'function') renderRoute(); };      // 1.80.7: the system went dark (or light): charts take the new colours       // (the tab bar is right before the first answer)
-function navMoreMark() {
-  const more = document.querySelector('.nav .nav-more'); if (!more) return;
-  const off = !navChosen().includes(S.route);
-  more.classList.remove('on');                         // (1.81.2: the page's own tab is in the bar now — it is the one lit, scrolled into view)
-  const a = document.querySelector(`.nav a[data-route="${S.route}"]`);
-  more.setAttribute('aria-label', off && a ? `更多頁面（目前在${a.textContent.trim()}）` : '更多頁面');
+window.addEventListener('resize', () => { navEdges(); navBlob(); });
+
+// 1.81.30: the phone's bar is a floating glass pill with every page in it (style.css `.side` in the phone block). A bubble (.nav-blob) sits
+// under the current page; pressing the bar and sliding sideways moves the bubble with the finger and floats the name of the page under it
+// (.nav-tip); letting go there goes to that page. A tap is still an ordinary tap on the link.
+function navPhone() { return window.matchMedia(PHONE_Q).matches; }
+function navLinks() { return [...document.querySelectorAll('.nav a[data-route]')].filter((a) => !a.hidden && a.getClientRects().length); }
+function navParts() {
+  const nav = document.querySelector('.nav'); if (!nav) return null;
+  let blob = nav.querySelector(':scope > .nav-blob'), tip = nav.querySelector(':scope > .nav-tip');
+  if (!blob) { blob = h('span', { class: 'nav-blob', 'aria-hidden': 'true' }); nav.prepend(blob); }
+  if (!tip) { tip = h('span', { class: 'nav-tip', 'aria-hidden': 'true' }); nav.append(tip); }
+  return { nav, blob, tip };
 }
-function openNavMore() {
-  const links = [...document.querySelectorAll('.nav a[data-route]')].filter((a) => !a.hidden);
-  const dlg = openDialog({ title: '所有頁面', body: h('div', { class: 'nav-sheet' },
-    h('div', { class: 'nav-sheet-grid' }, links.map((a) => {
-      const b = h('a', { class: 'nav-sheet-item' + (a.dataset.route === S.route ? ' on' : ''), href: a.getAttribute('href'), onclick: () => dlg.close() });
-      b.innerHTML = a.querySelector('svg') ? a.querySelector('svg').outerHTML : '';
-      b.append(a.textContent.trim());
-      return b;
-    })),
-    h('p', { class: 'hint', style: 'margin:0' }, '下方選單前 4 頁可以在', setJump('設定 → 外觀', 'look', '外觀'), '換；其他頁面接在後面，把下方選單左右滑就看得到。左右滑頁面也會依序經過每一頁。')) });
+function navPlace(p, a, x) {           // the bubble under link a (or centred on x, while scrubbing); the name above it
+  const nr = p.nav.getBoundingClientRect(), r = a.getBoundingClientRect();
+  const w = r.width, cx = x == null ? r.left + w / 2 - nr.left : Math.max(w / 2, Math.min(nr.width - w / 2, x - nr.left));
+  p.blob.style.width = `${w}px`;
+  p.blob.style.transform = `translateX(${cx - w / 2}px)${x == null ? '' : ' scale(1.18)'}`;
+  p.tip.textContent = a.textContent.trim();
+  p.tip.style.left = `${Math.max(30, Math.min(nr.width - 30, cx))}px`;
 }
-window.addEventListener('resize', navEdges);
+let navTipT = 0;
+function navBlob(showName) {
+  const p = navParts(); if (!p) return;
+  const a = p.nav.querySelector('a[aria-current="page"]');
+  p.blob.hidden = !a || !navPhone();
+  if (!a || !navPhone()) { p.tip.classList.remove('show'); return; }
+  navPlace(p, a);
+  if (showName) { p.tip.classList.add('show'); clearTimeout(navTipT); navTipT = setTimeout(() => p.tip.classList.remove('show'), 1100); }
+}
+function navUnder(x) {                 // the link whose cell holds x (the nearest one past either end)
+  const links = navLinks(); let best = null, d = Infinity;
+  for (const a of links) { const r = a.getBoundingClientRect(), dd = x < r.left ? r.left - x : x > r.right ? x - r.right : 0; if (dd < d) { d = dd; best = a; } }
+  return best;
+}
+function navScrub(nav) {
+  let id = null, x0 = 0, y0 = 0, on = false, cur = null, holdT = 0, noClick = false;
+  const p = () => navParts();
+  const start = () => {
+    if (on) return; on = true; noClick = true;
+    nav.classList.add('scrubbing'); p().tip.classList.add('show'); clearTimeout(navTipT);
+  };
+  const follow = (x) => {
+    const a = navUnder(x); if (!a) return;
+    if (a !== cur) { cur = a; if (navigator.vibrate) { try { navigator.vibrate(6); } catch { /* not allowed */ } } }
+    navPlace(p(), a, x);
+  };
+  const end = (go) => {
+    clearTimeout(holdT);
+    if (!on) { id = null; return; }
+    on = false; id = null; nav.classList.remove('scrubbing');
+    const a = cur; cur = null;
+    if (go && a && a.dataset.route !== S.route) { location.hash = a.getAttribute('href').slice(1); navBlob(true); }
+    else navBlob(true);
+    setTimeout(() => { noClick = false; }, 60);
+  };
+  nav.addEventListener('pointerdown', (e) => {
+    if (!navPhone() || e.button > 0 || id != null) return;
+    id = e.pointerId; x0 = e.clientX; y0 = e.clientY; cur = null; noClick = false;
+    holdT = setTimeout(() => { if (id != null) { start(); follow(x0); } }, 260);      // a finger held still on the bar also picks the bubble up
+  });
+  nav.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== id) return;
+    if (!on) {
+      if (Math.abs(e.clientX - x0) < 8) { if (Math.abs(e.clientY - y0) > 14) end(false); return; }
+      start();
+      try { nav.setPointerCapture(id); } catch { /* the pointer is gone */ }
+    }
+    follow(e.clientX);
+  });
+  nav.addEventListener('pointerup', (e) => { if (e.pointerId === id) end(true); });
+  nav.addEventListener('pointercancel', (e) => { if (e.pointerId === id) end(false); });
+  nav.addEventListener('click', (e) => { if (noClick) { e.preventDefault(); e.stopPropagation(); } }, true);
+  nav.addEventListener('contextmenu', (e) => { if (navPhone()) e.preventDefault(); });
+  nav.addEventListener('dragstart', (e) => { if (navPhone()) e.preventDefault(); });      // dragging a link away would cancel the finger (pointercancel)
+}
+{ const n = document.querySelector('.nav'); if (n) navScrub(n); }
 
 // 1.80.8: while the page scrolls, moving decorations (the petals) hold still, so the frames go to the scrolling (a photo behind the page made it stutter)
 let scrollingT = 0;
@@ -15629,8 +15756,8 @@ async function renderRoute() {
   document.querySelectorAll('.nav a').forEach((a) => {
     if (a.dataset.route === route) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  navMoreMark();
   navReveal();
+  navBlob(prev && prev !== route);
   ensureFab();
   if (typeof ensurePeek === 'function') ensurePeek();
   if (!same) {                                         // another page
@@ -18035,7 +18162,7 @@ async function settingsBody(view) {
       h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '漲跌顏色'),
         segBtns('漲跌顏色', [['tw', '台股：紅漲綠跌'], ['intl', '國際：綠漲紅跌']], lk.updown === 'intl' ? 'intl' : 'tw', (v) => saveLook({ updown: v })),
         h('span', { class: 'hint' }, '股價、投資損益和淨資產的漲跌都用這個；收入綠、支出紅不受影響。')),
-      h('div', { class: 'field nav-pick' }, h('span', { style: 'font-weight:500' }, '手機下方選單（選 4 頁）'),
+      h('div', { class: 'field nav-pick' }, h('span', { style: 'font-weight:500' }, '手機下方選單排最前面的頁面（選 4 頁）'),
         h('div', { class: 'nav-pick-list' }, [...document.querySelectorAll('.nav a[data-route]')].filter((a) => !a.hidden).map((a) => {
           const r = a.dataset.route, on = nav.includes(r);
           return h('label', { class: 'nav-pick-item' + (on ? ' on' : '') }, h('input', { type: 'checkbox', checked: on, 'aria-label': `下方選單放「${a.textContent.trim()}」`, onchange: (e) => {
@@ -18046,7 +18173,7 @@ async function settingsBody(view) {
             saveLook({ nav: order.filter((x) => next.includes(x)) });
           } }), h('span', null, a.textContent.trim()));
         })),
-        h('span', { class: 'hint' }, '其他頁接在這 4 頁後面，把下方選單左右滑就看得到，「更多」裡也列出全部；左右滑頁面仍會依序經過每一頁。電腦的左邊選單一律列出全部。')));
+        h('span', { class: 'hint' }, '下方選單列出全部頁面，這 4 頁排在最左邊，其他頁接在後面；按住選單左右滑，放開就換到那一頁。左右滑頁面仍會依序經過每一頁。電腦的左邊選單一律列出全部。')));
   };
   paintLook();
   const choose = async (hex, { save = true } = {}) => {

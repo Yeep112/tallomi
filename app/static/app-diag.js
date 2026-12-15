@@ -62,6 +62,33 @@
   };
   window.addEventListener('error', (e) => { if (e && (e.message || e.filename)) note('error', `${e.message || '錯誤'}（${spot((e.filename || '').split('?')[0].split('/').pop(), e.lineno || 0)}）${lastDone()}`, { p: where() }); });
   window.addEventListener('unhandledrejection', (e) => { const r = e && e.reason; note('error', `未處理的失敗：${(r && r.message) || r || ''}`, { p: where() }); });
+  // 1.81.30 (使用者 2026-12-15 00:32：手機上 lsGet、isPhone、S 都「找不到」): app.js had not arrived (the computer was busy running the tests of the
+  // runner; the biggest file timed out over Tailscale while the small ones came), so the page had the other files but not the program itself.
+  // A file that did not arrive is noted; the page then loads itself again once, and if the program is still missing says so with a button.
+  const missed = [];
+  window.addEventListener('error', (e) => { const t = e && e.target; if (t && t.tagName === 'SCRIPT' && t.src) missed.push(t.src.split('?')[0].split('/').pop()); }, true);
+  const RELOAD = 'pw_reload_missing';
+  document.addEventListener('DOMContentLoaded', () => {             // (after every deferred file ran or failed)
+    const wants = [...document.scripts].some((x) => /\/(app|app-all)\.js(\?|$)/.test(x.src || ''));
+    // eslint-disable-next-line no-undef
+    const here = typeof lsGet === 'function' && typeof renderRoute === 'function';
+    if (!wants || here) { if (here) { try { sessionStorage.removeItem(RELOAD); } catch { /* blocked */ } } return; }
+    let tried = ''; try { tried = sessionStorage.getItem(RELOAD) || ''; } catch { /* blocked */ }
+    note('script-missing', `程式檔沒有載到：${missed.length ? [...new Set(missed)].join('、') : 'app.js'}${tried ? '（重新載入後還是一樣）' : '（自動重新載入一次）'}`, { p: where() });
+    if (!tried) { try { sessionStorage.setItem(RELOAD, '1'); } catch { /* blocked */ } setTimeout(() => location.reload(), 400); return; }
+    const bar = document.createElement('div');
+    bar.className = 'script-missing';
+    bar.setAttribute('role', 'alert');
+    bar.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:9999;padding:12px 14px;border-radius:14px;'
+      + 'background:#7a2e2e;color:#fff;font-size:15px;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+    const say = document.createElement('span'); say.style.flex = '1 1 200px';
+    say.textContent = '程式沒有載完整（電腦可能太忙或連線斷了），帳本沒事。';
+    const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = '重新載入';
+    btn.style.cssText = 'min-height:40px;padding:6px 14px;border-radius:10px;border:0;background:#fff;color:#7a2e2e;font:inherit;font-weight:600';
+    btn.addEventListener('click', () => { try { sessionStorage.removeItem(RELOAD); } catch { /* blocked */ } location.reload(); });
+    bar.append(say, btn);
+    document.body.append(bar);
+  });
   let longTasks = false;
   try {
     new PerformanceObserver((list) => {

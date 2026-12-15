@@ -65,7 +65,7 @@ async function pfTake(path) {
   try { got = await e.p; } finally { if (S_) S_.netWaiting -= 1; }
   const known = (typeof S === 'object' && S && S.rev) || 0;
   if (!got || got.rev < known) return null;              // something changed after this answer was made: ask again
-  if (got.rev > known && typeof S === 'object' && S) S.rev = got.rev;
+  if (got.rev > known && typeof S === 'object' && S) { if (typeof revSeen === 'function') revSeen(got.rev, path.startsWith('/api/state')); else S.rev = got.rev; }      // (1.81.29: newer = news, see revSeen)
   if (typeof lsSeeRid === 'function') lsSeeRid(got.rid);
   return got;
 }
