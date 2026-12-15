@@ -153,3 +153,31 @@
     });
   }
 })(typeof window !== 'undefined' ? window : globalThis);
+
+// 1.81.37 (使用者 2026-12-15 19:15：文字大小設定（小／標準／大），手機版整個介面跟著放大，不只是瀏覽器的縮放): 設定 → 外觀 → 文字大小 (pw_text,
+// this device only). A phone's page is drawn at a scale of its own — the viewport is made narrower by the same factor and shown bigger, the
+// way the phone itself zooms — so text, buttons and the bar all grow together and every position the page measures stays right. A computer
+// ignores this (its browser has Ctrl + / −). Run here, in <head>, so the first picture already has the size.
+(function () {
+  if (typeof document === 'undefined') return;
+  var TEXT_SCALE = { s: 0.9, m: 1, l: 1.12, xl: 1.25 };
+  function apply() {
+    var k = null;
+    try { k = localStorage.getItem('pw_text'); } catch (e) { /* no storage */ }
+    var z = TEXT_SCALE[k] || 1, meta = document.querySelector('meta[name=viewport]');
+    document.documentElement.setAttribute('data-text-size', TEXT_SCALE[k] ? k : 'm');
+    if (!meta) return;
+    if (!meta.getAttribute('data-base')) meta.setAttribute('data-base', meta.getAttribute('content'));
+    var base = meta.getAttribute('data-base'), sw = screen.width || 0, sh = screen.height || 0;
+    var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches, small = Math.min(sw, sh) > 0 && Math.min(sw, sh) <= 820;
+    if (z === 1 || !touch || !small) { if (meta.getAttribute('content') !== base) meta.setAttribute('content', base); return; }
+    var land = window.matchMedia('(orientation: landscape)').matches, dw = land ? Math.max(sw, sh) : Math.min(sw, sh);
+    var c = base.replace(/width=device-width/, 'width=' + Math.round(dw / z)).replace(/initial-scale=[\d.]+/, 'initial-scale=' + z);
+    c = /maximum-scale=/.test(c) ? c.replace(/maximum-scale=[\d.]+/, 'maximum-scale=' + z) : c;
+    if (!/initial-scale=/.test(c)) c += ', initial-scale=' + z;
+    meta.setAttribute('content', c);
+  }
+  window.pwTextSize = apply;
+  apply();
+  window.addEventListener('orientationchange', function () { setTimeout(apply, 60); });
+})();

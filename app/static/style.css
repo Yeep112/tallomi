@@ -84,6 +84,8 @@ h2 { font-size: 15px; font-weight: 600; margin: 0; }
 .muted { color: var(--ink-3); }
 .pos { color: var(--income); } .neg { color: var(--expense); }
 .amounts-hidden .pos, .amounts-hidden .neg { color: var(--ink); }
+.amounts-hidden .num[data-peek] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.num.peeking { border-radius: 4px; background: var(--brass-wash); box-shadow: 0 0 0 3px var(--brass-wash); }      /* 1.81.37: held to see it */
 
 /* ---------- buttons & fields ---------- */
 .btn { border: 1px solid var(--line); background: var(--surface); padding: 7px 14px; border-radius: 5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
@@ -243,6 +245,8 @@ dialog[open] { animation: pop .14s ease-out; }
 .toast { background: var(--primary); color: var(--on-primary); padding: 10px 14px; border-radius: var(--r-1); box-shadow: var(--shadow); animation: pop .16s ease-out; }
 .toast.err { background: var(--danger); color: var(--paper); }
 .toast.has-act { display: flex; align-items: center; gap: 14px; }
+.toast-acts { flex: none; display: flex; gap: 8px; }
+.toast.acts-2 { flex-wrap: wrap; } .toast.acts-2 .toast-msg { flex: 1 1 100%; } .toast.acts-2 .toast-acts { margin-left: auto; }    /* 1.81.37: two buttons go under the message */
 .toast-msg { flex: 1 1 auto; min-width: 0; }
 .toast-act { flex: none; border: 1px solid color-mix(in srgb, var(--on-primary) 55%, transparent); background: transparent; color: var(--on-primary); font: inherit; font-weight: 600; padding: 4px 14px; border-radius: 5px; cursor: pointer; }
 .toast-act:hover, .toast-act:focus-visible { background: color-mix(in srgb, var(--on-primary) 18%, transparent); }
@@ -444,7 +448,10 @@ input.devname { width: 100%; max-width: 240px; }
   /* (1.81.34: a dot is a button: the dot is small, the place to tap around it bigger) */
   .side > .nav-dots { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); display: flex; gap: 0; color: var(--side-ink); }
   .side > .nav-dots[hidden] { display: none; }
-  .nav-dot { position: relative; width: 22px; height: 12px; padding: 0; margin: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .nav-dot { position: relative; width: 22px; height: 12px; padding: 0; margin: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+  .nav-dot.peeking::before { width: 12px; opacity: 1; }
+  .side > .nav-tip .nav-peek-name, .side > .nav-tip .nav-peek-sep { opacity: .72; font-weight: 500; }
+  .side > .nav-tip .nav-peek-now { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
   .nav-dot::before { content: ''; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; border-radius: 3px; background: currentColor; opacity: .3;
     transform: translate(-50%, -60%); transition: width .2s ease, opacity .2s ease; }
   .nav-dot.on::before { width: 12px; opacity: .85; }
@@ -721,6 +728,10 @@ td.name .cico { margin-right: 8px; }
 .ledger tr.day-row, .ledger tbody tr.day-row:hover { background: var(--brass-wash); }
 .ledger tr.day-row td { padding: 8px 10px; border-bottom: 1px solid var(--line); }
 .day-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
+/* 1.81.37 (使用者 2026-12-15 19:15：日期分組的標題捲動時黏在上方，並顯示那天的小計): the day's heading (date, 收入／支出／淨額) stays at the top of
+   the screen while its entries scroll under it; the next day's heading takes its place. Below the bar of ticked entries (.sel-bar, z 4). */
+.ledger.tx.by-day tr.day-row { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--stick-top, 0px)); z-index: 3; }   /* (the row: a sticky cell did not stick in this table; --stick-top: under a computer's 記一筆 bar, which sticks too) */
+.ledger.tx.by-day tr.day-row td { background: linear-gradient(var(--brass-wash), var(--brass-wash)), var(--paper); }
 .day-name { font-weight: 600; }
 .pf { display: inline-flex; gap: 5px; align-items: baseline; font-size: 13px; }
 .pf-l { color: var(--ink-3); }
@@ -802,6 +813,8 @@ tr.day-row { cursor: pointer; }                                   /* 1.81.2: the
 .cal-net { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
 .cal-cell.today .cal-net.pos, .cal-cell.today .cal-net.neg { color: #3b2f00; }
 .cal-dot { position: absolute; top: 6px; right: 7px; width: 5px; height: 5px; border-radius: 50%; background: var(--brass); }
+.cal-bar { position: absolute; left: 4px; bottom: 2px; height: 3px; width: calc((100% - 8px) * var(--w) / 100); border-radius: 2px; background: var(--expense); opacity: .5; pointer-events: none; }   /* 1.81.38: how much was spent that day */
+.cal-cell.out .cal-bar { display: none; }
 .cal-sum { display: flex; justify-content: space-between; gap: 12px; padding: 14px 8px 0; }
 .cal-sum > div { display: grid; gap: 2px; } .cal-sum b { font-size: 22px; }
 .cal-sum > div:last-child { text-align: right; }
@@ -1170,7 +1183,9 @@ label.row-inline > input[type="checkbox"] { flex: none; }      /* 1.76.4: a long
 
 /* 1.49.0 — the phone transactions page: the list first (filter button + tags, a + button), long lists drawn a window at a time, row swipes, skeletons */
 .fab { display: none; }
-.fchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.fchips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 2px; }
+.fchips-l { font-size: 13px; font-weight: 600; color: var(--brass-ink, var(--ink-2)); }
+.fchips-l::after { content: "："; }
 .fchip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 6px 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink-2); font: inherit; font-size: 13.5px; cursor: pointer; }
 .fchip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fchip b { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--line-2); font-weight: 400; font-size: 15px; line-height: 1; }
@@ -1431,6 +1446,10 @@ tr.vs td { display: block; width: 100%; }
 #tip-card .tip-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; justify-content: flex-end; }
 .tip-settings { display: grid; gap: 6px; justify-items: start; }
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { #tip-card { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); } }
+/* 1.81.36: everything pinned near the bottom lines up instead of covering one another (stackLayout in app.js sets --stack: how far up a
+   thing moves to sit just above the one under it; 1.81.35 did this only for the tip card over the 「連不上電腦」 note) */
+#stale-note, #outbox-pill, #skin-conv, .pw-toastbar, #toasts, #tip-card { translate: 0 calc(-1 * var(--stack, 0px)); transition: translate .2s ease; }
+@media (prefers-reduced-motion: reduce) { #stale-note, #outbox-pill, #skin-conv, .pw-toastbar, #toasts, #tip-card { transition: none; } }
 /* 1.74.0 — the iPhone's spinner for 下拉更新: twelve spokes that grow one by one while pulling, then turn (steps, like iOS) while refreshing */
 .ptr { position: fixed; top: env(safe-area-inset-top, 0px); left: 50%; z-index: 65; width: 28px; height: 28px; pointer-events: none; transform: translate3d(-50%, 0, 0); opacity: 0; will-change: transform; }
 .ptr i { position: absolute; left: 50%; top: 0; width: 2.6px; height: 8px; margin-left: -1.3px; border-radius: 2px; background: #8e8e93; transform-origin: 50% 14px; transform: rotate(calc(var(--i) * 30deg)); opacity: 0; transition: opacity .08s; }
@@ -2452,6 +2471,13 @@ html.peek-playing #skin-art { visibility: hidden; }
 .amt-pad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 4px; -webkit-user-select: none; user-select: none; touch-action: manipulation;
   position: sticky; bottom: 0; z-index: 2; padding: 6px 0 2px; background: var(--surface); }      /* a short screen: the pad stays in sight, the form scrolls behind it */
 .amt-pad[hidden] { display: none; }
+/* 1.81.37: this category's last amounts, one tap each, across the top of the pad */
+.amt-recent { grid-column: 1 / -1; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.amt-recent[hidden] { display: none; }
+.amt-recent-b { flex: 1 1 0; min-width: 64px; min-height: 34px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--brass-wash); color: var(--ink);
+  font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.amt-recent-b:active { background: var(--hover); }
+.amt-recent-b .ccy { margin-left: 4px; font-size: 11px; color: var(--ink-3); }
 /* 1.81.15 (the 記一筆 sheet on a phone, from a screen recording):
    - the form's own bottom padding left a strip under the sticky pad where the last line scrolled through ("更多選項（標籤、收據照片、時間）" showing under the keys)
    - an empty amount shows its 0 and the caret on top of each other (it read as a "b"): while the box has the caret the 0 steps aside
@@ -2720,6 +2746,14 @@ table.ledger.tx.hold-sel.selecting .tx-row.picked { background: color-mix(in srg
 
 /* 1.81.19 搜尋怎麼寫 (a small ⓘ next to 搜尋 on a computer) */
 .tx-q-wrap { position: relative; }
+/* 1.81.37: categories, tags and accounts matching the word being searched, under the box */
+.q-sug { position: absolute; left: 0; right: 0; top: 100%; z-index: 40; margin-top: 4px; display: grid; padding: 4px; max-height: 50vh; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-2); box-shadow: var(--shadow); }
+.q-sug[hidden] { display: none; }
+.q-sug-b { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 10px; border: 0; border-radius: var(--r-1); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.q-sug-b:hover, .q-sug-b.on { background: var(--hover); }
+.q-sug-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-sug-b small { flex: none; color: var(--ink-3); font-size: 12px; }
 .tx-q-help { position: relative; display: inline-block; margin-left: 4px; }
 .tx-q-info { min-width: 22px; min-height: 22px; }
 .tx-q-ex { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: 330px; max-width: 86vw; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; cursor: pointer;
@@ -2812,3 +2846,24 @@ button.wd-col:focus-visible { outline: 2px solid var(--brass, var(--primary)); o
 @media (hover: hover) { button.wd-col:hover { background: var(--hover); } }
 .wd-items { margin-top: 6px; }
 .wd-items-head { margin: 4px 0; }
+
+/* 1.81.38: 今天還可以花多少 — one line at the top of the overview */
+.today-left { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; width: 100%; margin: 6px 0 10px; padding: 10px 14px; border: 1px solid var(--line);
+  border-left: 4px solid var(--income); border-radius: var(--r-2); background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.today-left b { font-size: 20px; }
+.today-left small { margin-left: auto; color: var(--ink-3); font-size: 12.5px; }
+.today-left.warn { border-left-color: var(--brass); } .today-left.warn b { color: color-mix(in srgb, var(--brass) 70%, var(--ink)); }
+.today-left.over { border-left-color: var(--expense); background: color-mix(in srgb, var(--expense) 8%, var(--surface)); } .today-left.over b { color: var(--expense); }
+.amounts-hidden .today-left { border-left-color: var(--line); background: var(--surface); } .amounts-hidden .today-left b { color: var(--ink); }   /* (hidden: no hint of over / under either) */
+/* 1.81.38: a pull part of the way says that letting go searches */
+.ptr-say { position: fixed; top: 0; left: 50%; z-index: 41; display: grid; justify-items: center; gap: 1px; padding: 6px 14px; border-radius: 999px; background: var(--surface); color: var(--ink);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .14); font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .12s; }
+.ptr-say small { font-size: 11px; font-weight: 400; color: var(--ink-3); }
+.ptr-say.on { opacity: 1; }
+/* 1.81.38: 連線中／待送／電腦不在, beside a phone's page title */
+.conn-mark { display: inline-flex; align-items: center; justify-content: center; gap: 5px; margin-left: 4px; padding: 3px 8px; min-height: 32px; min-width: 32px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--ink-3); font: inherit; font-size: 11.5px; font-weight: 500; vertical-align: middle; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.conn-mark i { width: 8px; height: 8px; border-radius: 50%; background: var(--income); box-shadow: 0 0 0 3px color-mix(in srgb, var(--income) 20%, transparent); }
+.conn-mark.wait { background: var(--brass-wash); color: var(--ink-2); } .conn-mark.wait i { background: var(--brass); box-shadow: none; }
+.conn-mark.away { background: var(--hover); } .conn-mark.away i { background: var(--ink-3); box-shadow: none; }
+.conn-row { display: grid; gap: 2px; padding-top: 8px; border-top: 1px solid var(--line); }
