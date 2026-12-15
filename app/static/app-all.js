@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2470],["app-compare.js",2622],["app-periods.js",2898],["app-list.js",2968],["app-advance.js",3184],["app-tiles.js",3651],["app-calendar.js",4055],["app-events.js",4288],["app-exchange.js",4652],["app-market.js",5056],["app-invest.js",5259],["app-dividend.js",6271],["app-goals.js",6416],["app-phone.js",6611],["app-onphone.js",6690],["app-import.js",6918],["app-onboard.js",7070],["app-lock.js",7175],["app-mode.js",7297],["app-update.js",7588],["app-offline.js",8027],["app-local.js",8291],["app-recurring.js",9032],["app-withdraw.js",9547],["app-rules.js",9773],["app-palette.js",9843],["app-skin.js",9974],["app-listkeys.js",13177],["app-balance.js",13277],["app-bills.js",13398],["app-networth.js",13555],["app-home.js",13694],["app-quick.js",13780],["app-guide.js",14104],["app-ai.js",14476],["app.js",14742]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2470],["app-compare.js",2622],["app-periods.js",2898],["app-list.js",2968],["app-advance.js",3184],["app-tiles.js",3651],["app-calendar.js",4055],["app-events.js",4288],["app-exchange.js",4652],["app-market.js",5056],["app-invest.js",5259],["app-dividend.js",6271],["app-goals.js",6416],["app-phone.js",6611],["app-onphone.js",6690],["app-import.js",6918],["app-onboard.js",7070],["app-lock.js",7175],["app-mode.js",7297],["app-update.js",7588],["app-offline.js",8027],["app-local.js",8291],["app-recurring.js",9032],["app-withdraw.js",9547],["app-rules.js",9773],["app-palette.js",9843],["app-skin.js",9974],["app-listkeys.js",13177],["app-balance.js",13277],["app-bills.js",13398],["app-networth.js",13555],["app-home.js",13694],["app-quick.js",13780],["app-guide.js",14104],["app-ai.js",14475],["app.js",14741]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -14427,6 +14427,12 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.34", items: [
+    { k: "新增", t: "手機下方選單底下的小點可以點，點了直接跳到那一組。" },
+    { k: "改善", t: "長按拿起圖示排順序時，其他圖示會滑過去讓位，不再一下子跳過去。" },
+    { k: "改善", t: "runner 測試的「連線埠用完」找到原因並修好了：測試用的小伺服器每個請求都斷線重連，一頁約 150 次，同時跑好幾個時你的電腦連線埠就不夠；現在同一個連線重複用（一頁約 8 次）。" },
+    { k: "改善", t: "runner 最後單獨跑的那段（會計時的測試）改成 3 個一起跑，打包發佈檔的那幾個仍然一個接一個。" },
+  ] },
   { v: "1.81.33", items: [
     { k: "改善", t: "手機下方選單一次顯示 4 頁，圖示下面有頁名，比較好點；底下的小點告訴你現在是第幾組。" },
     { k: "新增", t: "在選單上快速左右撥一下，換到下一組或上一組 4 頁（只換選單，不換頁）。" },
@@ -14438,13 +14444,6 @@ const WHATS_NEW = [
     { k: "改善", t: "你電腦的 runner 跑測試時，同時開好幾個瀏覽器一起跑（留 2 個處理器給你用），會計時的測試最後再一個一個跑。" },
     { k: "改善", t: "runner 先跑這次改到的測試，沒過幾分鐘內就知道，不用等整輪跑完。" },
     { k: "改善", t: "完整測試通過之後如果只改了測試檔，runner 只補跑那幾個測試檔；收更新時會確認程式檔和完整測試測過的一模一樣、改過的測試檔都在補跑裡通過。" },
-  ] },
-  { v: "1.81.31", items: [
-    { k: "改善", t: "投資頁股價更新時只換有變的數字，不再整頁重畫：展開的列、捲動位置、手指在的地方都不動。每一列的點一下、滑動、按鈕會用當下最新的股價。" },
-    { k: "新增", t: "手機下方選單長按一個圖示半秒就能拿起來，左右拖到想放的位置放開，順序就換好（取代設定裡的「選 4 頁」；設定 → 外觀可以「恢復原本的順序」）。" },
-    { k: "新增", t: "設定 → 外觀 →「頁名」：下方選單的頁名可以選「只在換頁時浮出來」或「一直顯示目前那頁」。" },
-    { k: "改善", t: "你電腦的 runner 在跑測試時，如果手機正在用 Tallomi，測試會在兩個測試之間先暫停，手機停用 2 分鐘後再繼續（最多暫停 20 分鐘）；Tallomi 上會顯示「先暫停」。" },
-    { k: "改善", t: "手機連電腦打開 Tallomi 時，最大的程式檔最先、最優先載，網路慢時比較不會沒載完整。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -15383,8 +15382,9 @@ function navDots(g) {
   const p = navParts(); if (!p) return;
   const n = navGroups();
   p.dots.hidden = n < 2;
-  if (p.dots.childElementCount !== n) p.dots.replaceChildren(...Array.from({ length: n }, () => h('span', { class: 'nav-dot' })));
-  [...p.dots.children].forEach((d, k) => d.classList.toggle('on', k === g));
+  // 1.81.34 (使用者 2026-12-15 16:34): a dot is a button — a tap shows that four
+  if (p.dots.childElementCount !== n) p.dots.replaceChildren(...Array.from({ length: n }, (_, k) => h('button', { type: 'button', class: 'nav-dot', 'aria-label': `下方選單第 ${k + 1} 組`, onclick: () => navGo(k) })));
+  [...p.dots.children].forEach((d, k) => { d.classList.toggle('on', k === g); d.setAttribute('aria-pressed', String(k === g)); });
 }
 function navParts() {
   const nav = document.querySelector('.nav'); if (!nav) return null;
@@ -15393,7 +15393,7 @@ function navParts() {
   if (!blob) { blob = h('span', { class: 'nav-blob', 'aria-hidden': 'true' }); nav.prepend(blob); }
   // (the name and the dots sit on the bar's frame, not in the strip that scrolls: the strip clips what is outside it)
   if (!tip) { tip = h('span', { class: 'nav-tip', 'aria-hidden': 'true' }); side.append(tip); }
-  if (!dots) { dots = h('div', { class: 'nav-dots', 'aria-hidden': 'true' }); side.append(dots); }
+  if (!dots) { dots = h('div', { class: 'nav-dots', role: 'group', 'aria-label': '下方選單的頁面組' }); side.append(dots); }
   return { nav, side, blob, tip, dots };
 }
 function navPlace(p, a, x, say) {           // the bubble under link a (or centred on x, while scrubbing); the name above it
@@ -15488,7 +15488,16 @@ function navScrub(nav) {
     const over = navUnder(x); if (!over || over === drag) { navPlace(p(), drag, x, say); return; }
     const to = order.indexOf(over.dataset.route);
     order = order.filter((r) => r !== drag.dataset.route); order.splice(to, 0, drag.dataset.route);
+    // 1.81.34 (使用者 2026-12-15 16:34): the others slide over to make room (FLIP: where each was, where it is now, a short slide between)
+    const was = new Map(navLinks().map((a) => [a, a.getBoundingClientRect().left]));
     navLinks().forEach((a) => a.style.setProperty('--nav-order', order.indexOf(a.dataset.route)));
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (const [a, x] of was) {
+        if (a === drag || !a.animate) continue;
+        const dx = x - a.getBoundingClientRect().left;
+        if (Math.abs(dx) > 1) a.animate([{ transform: `translateX(${dx}px)` }, { transform: 'translateX(0)' }], { duration: 180, easing: 'cubic-bezier(.2, .8, .3, 1)' });
+      }
+    }
     buzz();
     navPlace(p(), drag, x, say);
   };
