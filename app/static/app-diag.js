@@ -225,8 +225,22 @@ function diagSection() {
   };
   paint();
   const chart = tempChart();
-  const sec = h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '診斷紀錄')), list, chart);
-  sec.onShown = () => { if (chart.load) chart.load(); };
+  // 1.81.46 (使用者 2026-12-16 22:59：上次排版檢查不用等收更新也看得到): the computer's last 真帳本排版檢查 (pages, widths and kinds of element
+  // only); kept on this device, so a phone away from the computer shows what it said last (and when); nothing at all on the 用戶版
+  const lay = h('p', { class: 'hint lay-audit', style: 'margin:0', hidden: true });
+  const layText = (r) => {
+    if (!r || !r.state || r.state === 'none') return '';
+    const head = `上次排版檢查：${r.when || '-'}（${r.version || ''}）`;
+    if (r.state === 'clean') return `${head}，沒有發現問題`;
+    if (r.state === 'found') return `${head}，${r.count} 個地方要看：` + r.problems.map((x) => `${x.page} ${x.width}${x.touch ? '（觸控）' : ''} ${x.what}`).join('；');
+    return `${head}，沒有跑（${r.why || ''}）`;
+  };
+  const LAY_KEPT = 'pw_layout_audit';
+  const layShow = (r) => { const t = layText(r); lay.textContent = t; lay.hidden = !t; };
+  try { layShow(JSON.parse(lsGet(LAY_KEPT) || 'null')); } catch { /* nothing kept */ }
+  const layLoad = () => { if (window.PW_PHONE) return; api('GET', '/api/layout-audit').then((r) => { lsSet(LAY_KEPT, JSON.stringify(r)); layShow(r); }).catch(() => {}); };
+  const sec = h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '診斷紀錄')), list, lay, chart);
+  sec.onShown = () => { if (chart.load) chart.load(); layLoad(); };
   return sec;
 }
 

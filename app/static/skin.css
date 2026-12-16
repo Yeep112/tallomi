@@ -610,7 +610,7 @@ video.skin-avatar { display: block; background: var(--surface-2, #eee); cursor: 
 /* 1.79.4 背景位置: dragging the photo on the page */
 .skin-drag-layer { position: fixed; inset: 0; z-index: 2147482000; cursor: grab; touch-action: none; background: rgba(255, 255, 255, .02); }
 .skin-drag-layer:active { cursor: grabbing; }
-.skin-drag-bar { position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 2147482001; display: flex; flex-wrap: wrap; gap: 8px 12px;
+.skin-drag-bar { position: fixed; left: 12px; right: 12px; bottom: calc(14px + var(--sab, env(safe-area-inset-bottom, 0px))); z-index: 2147482001; display: flex; flex-wrap: wrap; gap: 8px 12px;
   align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 16px; background: var(--surface, #fff); color: var(--ink, #222);
   box-shadow: 0 8px 28px rgba(0, 0, 0, .22); font-size: 14px; font-weight: 600; }
 html.skin-dragging .app { pointer-events: none; }
@@ -627,7 +627,7 @@ html.skin-dragging .app { pointer-events: none; }
 .skv-avc-vid.cropped { transform: var(--cr-t); clip-path: var(--cr-c); object-fit: contain; background-color: var(--cr-f, transparent); }
 .page-head:has(> .skin-avatar.cropped) { overflow-x: clip; }   /* (the enlarged player never makes the page scroll sideways) */
 /* 1.79.9 到背景繼續: the small box that shows a video being made while the app is used */
-.skin-conv { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 70; display: flex; align-items: center; gap: 10px;
+.skin-conv { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + var(--sab, env(safe-area-inset-bottom, 0px))); z-index: 70; display: flex; align-items: center; gap: 10px;
   width: min(92vw, 420px); padding: 8px 10px; border-radius: 16px; background: var(--paper, #fff); color: var(--ink, #222); box-shadow: 0 6px 22px rgba(0, 0, 0, .22); font-size: 13px; }
 @media (min-width: 721px) { .skin-conv { left: auto; right: 18px; transform: none; bottom: 64px; } }
 .skin-conv-media { display: flex; gap: 6px; flex: 0 0 auto; }

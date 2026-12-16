@@ -165,6 +165,7 @@
   var meta = document.querySelector('meta[name=viewport]');
   if (fit !== 'safe' || !meta) return;
   document.documentElement.setAttribute('data-ios-fit', 'safe');
+  // (1.81.46: switched by the program — app.js says so once with a toast: pw_ios_fit_auto)
   meta.setAttribute('content', (meta.getAttribute('content') || '').replace(/viewport-fit=cover/, 'viewport-fit=auto'));
 })();
 
@@ -207,6 +208,19 @@
   var root = document.documentElement, last = -1;
   function measure() {
     var gap = 0;
+    // 1.81.46 (使用者 23:35 錄影＋紀錄，安全範圍：頁面高 812、安全區底 0 — the page now ends at the very bottom of the screen, as the
+    // video shows, but iOS says there is no room to keep for the home bar): the room is kept by hand (--sab, which style.css uses wherever it
+    // used the safe area's bottom) on a phone with a home bar (a screen 812 pt and taller) whose page reaches the bottom (less than 70 pt
+    // short: only the status bar left out). Nothing is measured, asked or moved further in the safe area: short there is by design.
+    if (root.getAttribute('data-ios-fit') === 'safe') {
+      try {
+        var sb = 0, t2 = document.createElement('div'); t2.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)';
+        root.appendChild(t2); sb = parseFloat(getComputedStyle(t2).paddingBottom) || 0; root.removeChild(t2);
+        var reach = screen.height >= 812 && screen.height - window.innerHeight < 70 && !root.classList.contains('kb-open');
+        if (sb < 1 && reach) root.style.setProperty('--sab', '34px'); else if (!root.classList.contains('kb-open')) root.style.removeProperty('--sab');
+      } catch (e) { /* the safe area as iOS gives it */ }
+      return;
+    }
     try {
       var meta = document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]');
       var upright = window.matchMedia && window.matchMedia('(orientation: portrait)').matches;
@@ -226,10 +240,10 @@
             root.appendChild(t); env = parseFloat(getComputedStyle(t).paddingBottom) || 0; root.removeChild(t); } catch (e) { env = 0; }
       home = Math.max(0, 34 - Math.round(env));
     }
+    if (gap) nudge(gap);                                               // (1.81.46: every time it is found short, not only when it changes)
     var key = gap + '/' + home;
     if (key === last) return;
     last = key;
-    if (gap) nudge(gap);
     // 1.81.45: the strip under a short page takes the colour of the window's own background (theme-color) — the bar's, so it reads as part of it
     try {
       var tc = document.querySelector('meta[name=theme-color]');
@@ -250,24 +264,29 @@
   // 1.81.44: nothing is moved by the gap any more (style.css: the screen's bottom part is not the page's to draw on). Instead iOS is asked to
   // measure the page again, the known way round this: the viewport meta set to something else for a frame and back (at most 3 times a
   // visit, 10 s apart). What came of it is kept in pwIosNudge for the 診斷紀錄 line.
-  var nudged = { tries: 0, at: 0, before: 0, after: 0 };
+  // 1.81.46 (使用者 23:31 診斷紀錄：「重設 1 次（之前 812、之後 874）」— asking iOS works — but the page went back to 812 a while later,
+  // and a second ask that put back the same viewport did nothing): whenever the page is found short again it is asked again (at most every
+  // 2 s, 30 times a visit), each time with the other of two equal viewports (with and without minimum-scale=1, which the page has anyway at
+  // scale 1), kept — not put back — so every ask is a real change for iOS. The page is also looked at every 4 s while on screen (iOS does
+  // not always say when it makes the page shorter).
+  var nudged = { tries: 0, at: 0, before: 0, after: 0, ok: 0 };
   window.pwIosNudge = nudged;
   function nudge(gap) {
     var now = Date.now();
-    if (nudged.tries >= 3 || now - nudged.at < 10000) return;
+    if (nudged.tries >= 30 || now - nudged.at < 2000) return;
     var vp = document.querySelector('meta[name=viewport]');
     if (!vp) return;
     var c = vp.getAttribute('content') || '';
     nudged.tries += 1; nudged.at = now; nudged.before = window.innerHeight;
     try {
-      vp.setAttribute('content', c + ', minimum-scale=1');
+      vp.setAttribute('content', /, minimum-scale=1$/.test(c) ? c.replace(/, minimum-scale=1$/, '') : c + ', minimum-scale=1');
       requestAnimationFrame(function () {
-        vp.setAttribute('content', c);
         window.scrollTo(window.scrollX, window.scrollY);
-        setTimeout(function () { nudged.after = window.innerHeight; measure(); }, 400);
+        setTimeout(function () { nudged.after = window.innerHeight; if (screen.height - nudged.after < 20) nudged.ok += 1; measure(); }, 400);
       });
-    } catch (e) { vp.setAttribute('content', c); }
+    } catch (e) { /* the page as it was */ }
   }
+  setInterval(function () { if (document.visibilityState === 'visible' && navigator.standalone) measure(); }, 4000);
   window.pwIosGap = measure;
   measure();
   window.addEventListener('resize', measure);
