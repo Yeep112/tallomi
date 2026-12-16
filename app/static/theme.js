@@ -181,3 +181,35 @@
   apply();
   window.addEventListener('orientationchange', function () { setTimeout(apply, 60); });
 })();
+
+// 1.81.41 (使用者 2026-12-16 11:42 診斷紀錄「畫面沒有到螢幕最下面：螢幕高 874、頁面高 812」，00:46 和 11:40 兩段錄影): an iPhone app from the
+// home screen with the status bar see-through (black-translucent, ours) should lay the page over the whole screen. iOS 18 often gives the page
+// a height short by the status bar (874 − 62 = 812) while still drawing it from the top of the screen: everything held to the bottom edge —
+// the bar, ＋, the sheets, the toasts — sat 62 pt above the bottom, the page showing under them. Reopening the app did not help. The missing
+// height is measured (screen − page, an iPhone held upright, the phone's keyboard down) and written as --ios-gap; style.css moves the things
+// held to the bottom down by it. Nothing changes where the page is as tall as the screen, on a computer, in a browser tab or on an iPad.
+(function () {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+  var root = document.documentElement, last = -1;
+  function measure() {
+    var gap = 0;
+    try {
+      var meta = document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]');
+      var upright = window.matchMedia && window.matchMedia('(orientation: portrait)').matches;
+      if (navigator.standalone && meta && meta.getAttribute('content') === 'black-translucent' && upright && screen.width <= 500 && !root.classList.contains('kb-open')) {
+        var g = Math.round(screen.height - window.innerHeight);
+        if (g >= 20 && g <= 140) gap = g;
+      } else if (root.classList.contains('kb-open')) return;          // (keyboard up: keep what was measured)
+    } catch (e) { gap = 0; }
+    if (gap === last) return;
+    last = gap;
+    if (gap) { root.style.setProperty('--ios-gap', gap + 'px'); root.classList.add('ios-gap'); }
+    else { root.style.removeProperty('--ios-gap'); root.classList.remove('ios-gap'); }
+  }
+  window.pwIosGap = measure;
+  measure();
+  window.addEventListener('resize', measure);
+  window.addEventListener('orientationchange', function () { setTimeout(measure, 300); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(measure, 300); });
+  document.addEventListener('DOMContentLoaded', measure);
+})();

@@ -2878,5 +2878,12 @@ button.wd-col:focus-visible { outline: 2px solid var(--brass, var(--primary)); o
 .day-float { position: fixed; top: env(safe-area-inset-top, 0px); left: 14px; right: 14px; z-index: 20; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 7px 10px;
   border-radius: 0 0 var(--r-2) var(--r-2); background: linear-gradient(var(--brass-wash), var(--brass-wash)), var(--paper); box-shadow: 0 2px 8px rgba(0, 0, 0, .12); pointer-events: none; }
 .day-float[hidden] { display: none; }
-/* 1.81.40: the number pad put away keeps its room at the end of the form (amountPad), so the form does not jump back */
-.amt-pad.kept { visibility: hidden; pointer-events: none; }
+/* 1.81.41: an iPhone app from the home screen whose page iOS made shorter than the screen (theme.js sets --ios-gap): what is held to the
+   bottom edge goes down by the missing part, onto the real bottom of the screen. A negative bottom margin moves a fixed box held by its
+   `bottom` without touching that value (each keeps its own distance from the edge, safe area included). */
+html.ios-gap body .side, html.ios-gap body .fab, html.ios-gap body #toasts, html.ios-gap body .pw-toastbar, html.ios-gap body #tip-card,
+html.ios-gap body #stale-note, html.ios-gap body .outbox-pill, html.ios-gap body > .peek-btn, html.ios-gap body .skin-drag-bar,
+html.ios-gap body .skin-conv, html.ios-gap body dialog[open]:not(.pal) { margin-bottom: calc(-1 * var(--ios-gap, 0px)); }
+html.ios-gap dialog::backdrop, html.ios-gap body .peek-back { bottom: calc(-1 * var(--ios-gap, 0px)); }
+/* (the phone's keyboard up: a sheet sits on the keyboard as before, --kb is measured from the page's own bottom — no gap to add there) */
+html.ios-gap.kb-open body dialog[open]:not(.pal) { margin-bottom: var(--kb, 0px); }

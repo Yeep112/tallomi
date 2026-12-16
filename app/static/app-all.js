@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2471],["app-compare.js",2623],["app-periods.js",2899],["app-list.js",2969],["app-advance.js",3185],["app-tiles.js",3652],["app-calendar.js",4094],["app-events.js",4350],["app-exchange.js",4714],["app-market.js",5118],["app-invest.js",5321],["app-dividend.js",6333],["app-goals.js",6478],["app-phone.js",6674],["app-onphone.js",6753],["app-import.js",6981],["app-onboard.js",7133],["app-lock.js",7238],["app-mode.js",7360],["app-update.js",7651],["app-offline.js",8090],["app-local.js",8355],["app-recurring.js",9097],["app-withdraw.js",9612],["app-rules.js",9838],["app-palette.js",9908],["app-skin.js",10042],["app-listkeys.js",13245],["app-balance.js",13345],["app-bills.js",13466],["app-networth.js",13623],["app-home.js",13762],["app-quick.js",13848],["app-guide.js",14172],["app-ai.js",14546],["app.js",14812]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2471],["app-compare.js",2623],["app-periods.js",2899],["app-list.js",2969],["app-advance.js",3185],["app-tiles.js",3652],["app-calendar.js",4096],["app-events.js",4352],["app-exchange.js",4716],["app-market.js",5120],["app-invest.js",5323],["app-dividend.js",6335],["app-goals.js",6480],["app-phone.js",6676],["app-onphone.js",6755],["app-import.js",6983],["app-onboard.js",7135],["app-lock.js",7240],["app-mode.js",7362],["app-update.js",7653],["app-offline.js",8092],["app-local.js",8357],["app-recurring.js",9099],["app-withdraw.js",9614],["app-rules.js",9840],["app-palette.js",9910],["app-skin.js",10044],["app-listkeys.js",13247],["app-balance.js",13347],["app-bills.js",13468],["app-networth.js",13625],["app-home.js",13764],["app-quick.js",13850],["app-guide.js",14174],["app-ai.js",14544],["app.js",14810]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -3714,7 +3714,7 @@ function nextToFill(holder, m) {
   const sc = holder.closest('.dlg-body');
   if (sc && sc.contains(pick)) {
     const r = pick.getBoundingClientRect(), b = sc.getBoundingClientRect(), vv = window.visualViewport;
-    const pad = holder.querySelector('.amt-pad:not([hidden]):not(.kept)');                         // (the built-in number pad covers the bottom of the sheet)
+    const pad = holder.querySelector('.amt-pad:not([hidden])');                         // (the built-in number pad covers the bottom of the sheet)
     const bottom = Math.min(b.bottom, vv ? vv.offsetTop + vv.height : innerHeight, pad && pick !== holder.querySelector('input[name=amount]') ? pad.getBoundingClientRect().top : Infinity) - 16;
     if (r.bottom > bottom || r.top < b.top) sc.scrollTop += r.top - b.top - Math.max(12, (bottom - b.top - r.height) / 3);
   } else pick.scrollIntoView({ block: 'nearest' });
@@ -3786,7 +3786,7 @@ function amountPad(holder, m, { open = true } = {}) {
   // 今天／昨天 and the categories. The form scrolls up by just what is missing (the templates at its top leave first; it scrolls back as
   // usual), and never so far that the amount itself would leave the screen.
   const fit = () => {
-    if (pad.hidden || pad.classList.contains('kept') || !pad.isConnected) return;
+    if (pad.hidden || !pad.isConnected) return;
     const sc = pad.closest('.dlg-body'), amt = holder.querySelector('input[name=amount]');
     if (!sc || !amt) return;
     const last = holder.querySelector('.cat-quick') || holder.querySelector('.day-pick') || amt;
@@ -3794,19 +3794,22 @@ function amountPad(holder, m, { open = true } = {}) {
     const room = Math.floor(amt.getBoundingClientRect().top - sc.getBoundingClientRect().top - 6);
     if (need > 0 && room > 0) sc.scrollTop += Math.min(need, room);
   };
-  // the pad shows while the amount is being typed and steps aside for the other boxes
-  // 1.81.40 (使用者 2026-12-16 00:44 錄影：再記一筆時畫面上下跳): the pad going away took its room with it, so a form that fit() had scrolled up
-  // a little for the pad dropped back by that much, and came up again with the pad — every time the amount box was left and tapped again.
-  // While the form is scrolled, the pad put away keeps its room (out of sight, not touchable); with the form at its top it goes for good.
+  // 1.81.41 (使用者 2026-12-16 11:40 錄影「沒解決」): the pad no longer steps aside for the other boxes. Every time it went or came the form
+  // under it moved (the room it took, the scroll fit() made for it), and in this form that was every tap: the amount, 類別, 帳戶, the type.
+  // Once up it stays up until the sheet closes; the phone's own keyboard (備註, typing a category) covers that part of the screen anyway and
+  // hides it meanwhile (html.kb-open, style.css). fit() runs only while the sheet opens and when the pad first comes (編輯交易: the amount
+  // tapped), never again — nothing above what was touched moves afterwards.
+  let fitted = false;
   const show = (on) => {
-    m.padOpen = on;
-    const sc = pad.closest('.dlg-body');
-    const keep = !on && !!sc && sc.scrollTop > 0;
-    pad.hidden = !on && !keep; pad.classList.toggle('kept', keep);
-    if (on) requestAnimationFrame(fit);
+    if (!on || !pad.hidden) return;
+    m.padOpen = true; pad.hidden = false;
+    if (!fitted) { fitted = true; requestAnimationFrame(fit); }
   };
   holder.pwFit = () => requestAnimationFrame(fit);                        // (1.81.5: the template row opening pushes the categories down: it asks for the pad to make room again)
-  if (open) { setTimeout(fit, 80); setTimeout(fit, 400); }                // (the form goes into its dialog after this returns; once more when the sheet has slid in)
+  // (the form goes into its dialog after this returns; once more when the sheet has slid in). A form drawn again in an open sheet (支出／收入
+  // ／轉帳, a template) keeps where it was scrolled to (1.81.21): no fit then.
+  const fresh = !document.querySelector('dialog[open] .tx-form');
+  if (open && fresh) { fitted = true; setTimeout(fit, 80); setTimeout(fit, 400); } else if (open) fitted = true;
   box.addEventListener('focus', () => {
     show(true);
     // 1.81.32 (13:27 錄影): coming here with the phone's keyboard still up (its ∧ ∨ arrows from 備註) iOS left the keyboard there over the pad:
@@ -3818,7 +3821,6 @@ function amountPad(holder, m, { open = true } = {}) {
     }
   });
   box.addEventListener('pointerdown', () => show(true));
-  holder.addEventListener('focusin', (e) => { const t = e.target; if (t !== holder.querySelector('input[name=amount]') && t.matches && t.matches('input:not([type=checkbox]):not([type=radio]), textarea')) show(false); });
   return pad;
 }
 
@@ -14495,6 +14497,10 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.41", items: [
+    { k: "修正", t: "iPhone 從主畫面打開時，下方選單、＋、記一筆面板、提示離螢幕底部一截（約 62 點）。原因是 iOS 給頁面的高度少了最上面狀態列那一段（螢幕 874、頁面 812）；現在每次開啟時量出少了多少，貼在底部的東西就往下移多少。高度正常時不會變。" },
+    { k: "修正", t: "記一筆時點金額、類別、帳戶、切支出／收入，面板內容一直上下跳。數字鍵盤改成打開後就一直留著，不再自己收起來；用手機鍵盤打字（備註、打字找類別）時才被蓋住。打開類別格子時會捲到鍵盤上方看得到的地方。" },
+  ] },
   { v: "1.81.40", items: [
     { k: "修正", t: "iPhone 的交易頁，日期標題會蓋住當天第一筆、上面空一塊（1.81.37 的「日期標題黏在上方」在 iPhone 上位置算錯）。手機改成畫面最上面另外一個小標籤顯示現在捲到哪一天，日期標題本身不再移動。" },
     { k: "修正", t: "「動漫風」的手機下方選單變成一大塊淺色、左邊多出「‹」「›」兩個箭頭（動漫風還在套用舊版橫條選單的樣式）。現在動漫風也是浮動的圓角選單，只換成它自己的顏色。" },
@@ -14507,14 +14513,6 @@ const WHATS_NEW = [
   { v: "1.81.39", items: [
     { k: "修正", t: "手機「記一筆／再記一筆／編輯」面板，選完類別（類別格子和數字鍵盤一起收起來）時整個面板會往下掉、露出後面的頁面，打開「更多選項」又被推回去。現在面板打開後只會變高、不會變矮，多出來的空間留在下面；手機鍵盤出來時照舊讓位。" },
     { k: "修正", t: "從「這筆是」選「分帳」時，分帳面板出來的一瞬間會和原本的記一筆面板疊在一起；現在原本的先藏起來，分帳面板直接滑上來。" },
-  ] },
-  { v: "1.81.38", items: [
-    { k: "新增", t: "總覽最上面一行「今天還可以花 ○○」（本月有預算的類別合計，扣掉已花，除以剩下的天數），快不夠時變黃、超過時變紅；點一下跳到預算。" },
-    { k: "新增", t: "月曆每一天底下有一條細線，長短代表當天花多少（花最多的那天最長）；金額隱藏時不顯示。" },
-    { k: "新增", t: "月曆換月時，下方的收入、支出、結餘會從上個月的數字滾動到這個月的。" },
-    { k: "新增", t: "手機在任何頁面往下拉一點再放開，就打開搜尋（頁面、設定、帳戶、類別、標籤、交易都搜得到，打設定裡的字也能直接跳到那一頁）；拉到底照舊是更新。" },
-    { k: "改善", t: "空的頁面（還沒有交易、帳戶、儲蓄目標、某一天沒有交易、報表這段期間沒資料）會說明這裡放什麼，並有「新增第一筆」之類的按鈕；篩選後沒結果會有「清除篩選」。" },
-    { k: "新增", t: "手機的頁面標題旁有一個小標記：綠點＝電腦連線中；「3 筆待送」＝改動還在手機上；「電腦不在」＝連不上電腦。點一下看待送的是哪幾筆。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -16525,8 +16523,10 @@ function catField(m) {
   const inSight = () => requestAnimationFrame(() => {
     const sc = menu.closest('.dlg-body'); if (!sc || menu.hidden) return;
     const r = menu.getBoundingClientRect(), b = sc.getBoundingClientRect(), row = input.getBoundingClientRect();
+    // 1.81.41: the number pad stays up now (it no longer steps aside), so the grid's room ends where the pad begins
+    const pad = sc.querySelector('.amt-pad:not([hidden])'), end = pad && pad.getClientRects().length ? Math.min(b.bottom, pad.getBoundingClientRect().top) : b.bottom;
     // the grid comes into sight as far as the field itself stays on screen above it (1.81.24's first try scrolled the field away: the grid's top went to the top)
-    if (r.bottom > b.bottom - 8) sc.scrollTop += Math.max(0, Math.min(r.bottom - b.bottom + 8, row.top - b.top - 8));
+    if (r.bottom > end - 8) sc.scrollTop += Math.max(0, Math.min(r.bottom - end + 8, row.top - b.top - 8));
   });
   const openAll = () => { hi = -1; typing = false; menu.dataset.all = '1'; paint(true); inSight(); };
   input.addEventListener('input', () => { m.category = input.value; hi = -1; typing = true; if (input.value.trim()) paint(false); else paint(true); });
