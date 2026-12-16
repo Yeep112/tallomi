@@ -50,12 +50,12 @@
     else if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); }
   });
   // (1.81.4: bootBytes = how much the program weighs, written in by the build: the splash shows the download as a percentage)
-  fetch(BASE + 'wheels.json').then((r) => r.json()).then((wheels) => worker.postMessage({ type: 'init', wheels, bootBytes: Number('16615587') || 0 })).catch((e) => fail(String(e)));
+  fetch(BASE + 'wheels.json').then((r) => r.json()).then((wheels) => worker.postMessage({ type: 'init', wheels, bootBytes: Number('16615510') || 0 })).catch((e) => fail(String(e)));
 
   // ---- last-seen answers. The program takes a few seconds to wake up on a phone; meanwhile the page can already be drawn from the
   // answers it got last time (a thin bar says they are being refreshed). Only reads are ever answered this way, only while the
   // program is still starting, and never for a book with a PIN lock (a locked book must not show its numbers before the PIN).
-  const BUILD = '1.81.39';
+  const BUILD = '1.81.40';
   // SHAPE says which form the kept answers have. They survive an update (the first start after an update is drawn at once too) as long as the shape is the
   // same; it is raised by hand whenever an answer loses or renames a field (tests/test_phone_answers_170.py fails when that happens without it).
   const SHAPE = 1;
@@ -101,8 +101,10 @@
   let engineReady = false;
   window.__phoneStale = 0;
   // kept answers drawn by a newer page that cannot read them: drop them for this version and start again the plain way (once)
-  const staleBroke = () => {
+  const staleBroke = (e) => {
     if (engineReady || !window.__phoneStale) return;
+    // (1.81.40: Chrome's "ResizeObserver loop …" notice is no error of the page — a box resized twice in one frame — not a sign of broken answers)
+    if (e && /ResizeObserver loop/i.test(String(e.message || ''))) return;
     try { localStorage.setItem('pw_stale_off', BUILD); } catch { /* no storage: the plain start is all there is */ }
     BC.drop();
     try { if (sessionStorage.getItem('pw_stale_retry')) return; sessionStorage.setItem('pw_stale_retry', '1'); } catch { /* reload at most once more */ }

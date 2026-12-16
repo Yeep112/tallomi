@@ -520,7 +520,7 @@ input.devname { width: 100%; max-width: 240px; }
   .pair-box { justify-content: center; } .pair-code { font-size: 34px; }
 
   /* dialogs slide up from the bottom like a sheet */
-  dialog { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 16px 16px 0 0; max-height: 92dvh; padding-bottom: env(safe-area-inset-bottom); }
+  dialog { width: 100vw; max-width: 100vw; margin: auto 0 0; top: auto; bottom: 0; border-radius: 16px 16px 0 0; max-height: 92dvh; padding-bottom: env(safe-area-inset-bottom); }   /* (1.81.40: held to the bottom edge by its place too, not by the auto margin alone — 編輯交易 sat 64 px above it on an iPhone) */
   dialog.wide { width: 100vw; }
   dialog[open] { animation: sheet .2s ease-out; }
   @keyframes sheet { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -740,7 +740,7 @@ td.name .cico { margin-right: 8px; }
 .ledger.period td.pbar span { display: block; height: 8px; border-radius: 4px; background: var(--brass); opacity: .7; min-width: 2px; }
 .ledger.period tr.click:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  .ledger.tx tr.day-row { display: block; padding: 0; margin-top: 6px; }
+  .ledger.tx tr.day-row, .ledger.tx.by-day tr.day-row { display: block; padding: 0; margin-top: 6px; position: static; }   /* 1.81.40: no sticky row on a phone (WebKit misplaces it): .day-float says the day */
   .ledger.tx tr.day-row td { display: block; padding: 8px 6px; }
   .ledger.stack.period td.pbar { display: none; }
   .ledger.stack.period td.name { font-size: 16px; font-weight: 600; }
@@ -1606,7 +1606,7 @@ dialog.pal { margin: 12vh auto auto; width: min(580px, calc(100vw - 32px)); max-
 .side-cmd kbd, .keyhelp kbd { font: inherit; font-size: 11.5px; padding: 1px 6px; border: 1px solid currentColor; border-radius: 4px; opacity: .8; white-space: nowrap; }
 .keyhelp { display: grid; gap: 6px; }
 .kh-row { display: grid; grid-template-columns: 9em 1fr; gap: 10px; align-items: center; }
-@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { dialog.pal { margin: 8vh auto auto; border-radius: var(--r-3); width: calc(100vw - 24px); } }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { dialog.pal { margin: 8vh auto auto; top: 0; bottom: auto; border-radius: var(--r-3); width: calc(100vw - 24px); } }
 
 /* 1.63.0 — the phone's own copy of the book (app-local.js) */
 .locveil { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(10, 20, 36, .72); padding: 24px; }
@@ -2874,3 +2874,9 @@ button.wd-col:focus-visible { outline: 2px solid var(--brass, var(--primary)); o
 .conn-mark.wait { background: var(--brass-wash); color: var(--ink-2); } .conn-mark.wait i { background: var(--brass); box-shadow: none; }
 .conn-mark.away { background: var(--hover); } .conn-mark.away i { background: var(--ink-3); box-shadow: none; }
 .conn-row { display: grid; gap: 2px; padding-top: 8px; border-top: 1px solid var(--line); }
+/* 1.81.40: the day at the top of a phone's list of entries (the day headings themselves do not stick there) */
+.day-float { position: fixed; top: env(safe-area-inset-top, 0px); left: 14px; right: 14px; z-index: 20; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 7px 10px;
+  border-radius: 0 0 var(--r-2) var(--r-2); background: linear-gradient(var(--brass-wash), var(--brass-wash)), var(--paper); box-shadow: 0 2px 8px rgba(0, 0, 0, .12); pointer-events: none; }
+.day-float[hidden] { display: none; }
+/* 1.81.40: the number pad put away keeps its room at the end of the form (amountPad), so the form does not jump back */
+.amt-pad.kept { visibility: hidden; pointer-events: none; }

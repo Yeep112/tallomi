@@ -189,21 +189,21 @@ html[data-skin="anime"] .ledger tbody tr:hover td:first-child { border-radius: 1
 html[data-skin="anime"] .ledger tbody tr:hover td:last-child { border-radius: 0 12px 12px 0; }
 
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  html[data-skin="anime"] .side { margin: 0; height: auto; top: auto; border-radius: 22px 22px 0 0; border-width: 2px 0 0; }
-  /* 1.80.7: the phone's tab bar is (almost) solid: the page under it no longer shows through the icons */
-  html[data-skin="anime"] .side { background: color-mix(in srgb, var(--surface) 97%, transparent); }
-  html[data-skin="anime"] .nav .nav-more { color: var(--ink); border-top: 0; border-radius: 16px; padding: 7px 0 6px; background: var(--surface); }
-  html[data-skin="anime"] .nav .nav-more.on { background: linear-gradient(var(--brass-wash), var(--brass-wash)) var(--surface); color: var(--brass-ink); }
-  /* 1.78.6: "more tabs this way" is a light fade with a small arrow (the dark fade of 經典 looked like a smudge on the light bar) */
-  html[data-skin="anime"] .side::before, html[data-skin="anime"] .side::after { width: 34px; display: grid; align-items: center; font-size: 22px; line-height: 1; color: var(--brass); }
-  html[data-skin="anime"] .side::before { content: "‹"; justify-items: start; padding-left: 4px; border-radius: 22px 0 0 0; background: linear-gradient(to right, var(--surface) 35%, transparent); }
-  html[data-skin="anime"] .side::after { content: "›"; justify-items: end; padding-right: 4px; border-radius: 0; background: linear-gradient(to left, var(--surface) 35%, transparent); }
-  html[data-skin="anime"] .nav a { border-radius: 16px; border-top: 0; padding: 7px 0 6px; }
+  /* 1.81.40 (使用者 2026-12-16 00:46 錄影：下方選單變成一大塊、左邊多了 ‹ ›): the phone's bar has been a floating pill since 1.81.30, four
+     pages at a time since 1.81.33 — but 動漫風 still dressed the bar of 1.78–1.81.16 (a strip across the bottom that slid sideways, with a
+     ‹ / › fade at each end and a pinned 總覽). On the pill those made a tall pale block with two stray arrows. 動漫風 now only colours the
+     pill: light glass, its own ink, the bubble in the sticker colour. (Every bar test ran with 經典; tests/test_stable_18140.py runs both.) */
+  html[data-skin="anime"] .side { margin: 0; height: auto; top: auto; border-radius: 999px; border: 1.5px solid var(--line-2);
+    background: color-mix(in srgb, var(--surface) 96%, transparent); color: var(--ink); }
+  html[data-skin="anime"] .side::before, html[data-skin="anime"] .side::after { content: none; display: none; }
+  html[data-skin="anime"] .nav a { border-radius: 999px; border-top: 0; padding: 0; color: var(--ink-2); }
+  html[data-skin="anime"] .nav a[aria-current="page"] { background: none; box-shadow: none; color: var(--brass-ink); }
   html[data-skin="anime"] .nav a[aria-current="page"]::after { content: none; }
-  /* 1.81.16: the pinned 總覽 covers the tabs sliding under it with the bar's own light colour (not 經典's dark --side) */
-  html[data-skin="anime"] .nav a.nav-pin { background: var(--surface); }
-  html[data-skin="anime"] .nav a.nav-pin[aria-current="page"] { background: linear-gradient(var(--brass-wash), var(--brass-wash)) var(--surface); }
-  html[data-skin="anime"] .side[data-pin]::before { border-radius: 0; }
+  html[data-skin="anime"] .nav .nav-blob { background: var(--brass-wash); box-shadow: inset 0 0 0 2px var(--sticker); }
+  html[data-skin="anime"] .nav.scrubbing .nav-blob, html[data-skin="anime"] .nav.nav-moving .nav-blob { background: color-mix(in srgb, var(--brass) 22%, var(--surface)); box-shadow: inset 0 0 0 2px var(--brass); }
+  html[data-skin="anime"] .side > .nav-dots { color: var(--ink-2); }
+  html[data-skin="anime"] .side > .nav-tip { background: var(--surface); color: var(--ink); border: 1.5px solid var(--line-2); }
+  html[data-skin="anime"] dialog { border-radius: 22px 22px 0 0; border-width: 2px 2px 0; }       /* a sheet on the bottom edge: no round corners or line down there */
   html[data-skin="anime"] h1 { font-size: 25px; }
   html[data-skin="anime"] .section { padding: 12px 14px 14px; border-radius: 18px; margin-top: 16px; }
 }
