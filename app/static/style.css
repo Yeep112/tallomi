@@ -987,6 +987,9 @@ html.phone #sync-line { display: none; }
   html.kb-open dialog { margin-bottom: var(--kb, 0px); max-height: min(calc(100dvh - var(--kb, 0px) - 16px), calc(var(--vvh, 100dvh) - env(safe-area-inset-top, 0px) - 8px)); padding-bottom: 0; }
   /* (1.81.32: the built-in number pad steps aside while the phone's own keyboard is up — both at once filled the sheet, 13:27 錄影) */
   html.kb-open .amt-pad { display: none; }
+  /* (1.81.45, 21:32 錄影: 備註 focused, both keyboards showed — the pad also steps aside the moment a box that brings the phone's keyboard is
+     focused, whether or not the keyboard was measured; the type, category and account taps still leave it where it is) */
+  dialog:has(:is(input:not([type=checkbox], [type=radio], [type=button], [type=submit], [type=range], [type=file], [type=color], [inputmode=none]), textarea):focus) .amt-pad { display: none; }
   html.kb-open .dlg-body { max-height: calc(100dvh - var(--kb, 0px) - 150px); }
   html.kb-open .side { display: none; }
 }
@@ -2527,6 +2530,28 @@ input.amt.pad-on { caret-color: var(--primary); }
   .entry .tpl-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
 }
 /* a wide screen: the list of entries may use the room (the account's name is no longer cut short) */
+/* 1.81.44: a computer screen 1800 px wide and up (zoomed out counts): the transactions page has this month's days in a column on its right
+   (app-txaside.js). The column sits in the page's own right margin, so nothing of the list moves under it. */
+.tx-aside { display: none; }
+@media (min-width: 1800px) and (pointer: fine) {
+  .main:has(> .tx-aside) { position: relative; max-width: 1880px; padding-right: 380px; }
+  .tx-aside { display: block; position: absolute; top: 0; bottom: 64px; right: 40px; width: 316px; }
+  .tx-aside-in { position: sticky; top: 16px; padding: 14px 14px 10px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--brass); border-radius: var(--r-1); box-shadow: var(--shadow-soft); }
+  .txa-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+  .txa-week, .txa-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+  .txa-week { font-size: 12px; margin-bottom: 3px; }
+  .txa-day { position: relative; min-height: 40px; padding: 3px 1px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; font: inherit;
+             display: flex; flex-direction: column; align-items: center; gap: 1px; overflow: hidden; color: var(--ink);
+             background: color-mix(in srgb, var(--neg, #c0392b) calc(var(--lvl, 0) * 32%), var(--surface, #fff)); }
+  .txa-day:hover:not(:disabled) { border-color: var(--line-2, #bbb); }
+  .txa-day.out { opacity: .35; cursor: default; }
+  .txa-day.today .txa-n { font-weight: 700; text-decoration: underline; }
+  .txa-day.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .txa-n { font-size: 13px; line-height: 1.2; }
+  .txa-amt { font-size: 10.5px; line-height: 1.1; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+  .txa-sum { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font-size: 13px; }
+  .txa-tip { margin: 6px 0 0; }
+}
 @media (min-width: 1500px) {
   .main:has(> #view > .period-bar) { max-width: 1520px; }
   .ledger.tx td.c-acct { max-width: 24em; }

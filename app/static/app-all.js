@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2471],["app-compare.js",2623],["app-periods.js",2899],["app-list.js",2969],["app-advance.js",3185],["app-tiles.js",3652],["app-calendar.js",4096],["app-events.js",4352],["app-exchange.js",4716],["app-market.js",5120],["app-invest.js",5323],["app-dividend.js",6335],["app-goals.js",6480],["app-phone.js",6676],["app-onphone.js",6755],["app-import.js",6983],["app-onboard.js",7135],["app-lock.js",7240],["app-mode.js",7362],["app-update.js",7653],["app-offline.js",8092],["app-local.js",8357],["app-recurring.js",9099],["app-withdraw.js",9614],["app-rules.js",9840],["app-palette.js",9910],["app-skin.js",10044],["app-listkeys.js",13247],["app-balance.js",13347],["app-bills.js",13468],["app-networth.js",13625],["app-home.js",13764],["app-quick.js",13850],["app-guide.js",14174],["app-ai.js",14546],["app.js",14812]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2471],["app-compare.js",2623],["app-periods.js",2899],["app-list.js",2969],["app-advance.js",3185],["app-tiles.js",3652],["app-calendar.js",4096],["app-events.js",4352],["app-exchange.js",4716],["app-market.js",5120],["app-invest.js",5323],["app-dividend.js",6335],["app-goals.js",6480],["app-phone.js",6676],["app-onphone.js",6755],["app-import.js",6983],["app-onboard.js",7135],["app-lock.js",7240],["app-mode.js",7362],["app-update.js",7653],["app-offline.js",8092],["app-local.js",8357],["app-recurring.js",9099],["app-withdraw.js",9614],["app-rules.js",9840],["app-palette.js",9910],["app-skin.js",10044],["app-listkeys.js",13247],["app-balance.js",13347],["app-bills.js",13468],["app-networth.js",13625],["app-home.js",13764],["app-quick.js",13850],["app-guide.js",14174],["app-ai.js",14547],["app-txaside.js",14813],["app.js",14896]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -14497,6 +14497,15 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.45", items: [
+    { k: "修正", t: "iPhone 記一筆時點「備註」或「標籤」打字，手機鍵盤和內建數字鍵盤不會再同時擠在畫面上：一點會跳出手機鍵盤的框，數字鍵盤就先收起來；點回金額就會再出現。另外修好這支 iPhone 上偵測不到手機鍵盤的問題（頁面跟著鍵盤一起變矮）。" },
+    { k: "新功能", t: "電腦版螢幕很寬（或把畫面縮小）時，交易頁右邊多一欄這個月的小月曆：每天花了多少（顏色越深花越多）、整個月的收入、支出、淨額，‹ › 換月。點一天，列表只看那一天；再點一次回到全部。隱藏金額時也會藏起來。" },
+    { k: "新功能", t: "iPhone 從主畫面打開、頁面一直沒有填滿螢幕時，會跳出一次提示，可以改成「安全範圍」：頁面放在上方狀態列和底部橫線之間，大小由 iOS 自己算好。設定 → 外觀 →「iPhone 畫面範圍」也能隨時改回「滿版」。" },
+    { k: "改善", t: "iPhone 頁面沒填滿時，下面那條空白的顏色改成跟下方選單一樣。" },
+    { k: "新功能", t: "電腦閒置時（插著電、10 分鐘沒動），Tallomi 會在你帳本的副本上自己檢查一次每一頁的排版：只讀副本、不上傳，結果只記哪一頁、多寬、哪一種元素，沒有任何名稱、備註或金額。收更新時會列出結果。設定裡的「閒置時先測試」關掉就不會跑。" },
+    { k: "改善", t: "手機的排版診斷紀錄也會自動送到電腦，收更新時一起列出，不用再複製貼上。電腦版的日期標籤會自己檢查位置，不對時記進診斷紀錄。" },
+    { k: "改善", t: "新增「慢 3 倍」的畫面測試工具，提早找出電腦忙的時候才會失敗的測試。" },
+  ] },
   { v: "1.81.44", items: [
     { k: "緊急修正", t: "iPhone 從主畫面打開時，1.81.42、1.81.43 把面板和下方選單往下移，結果面板最下面一截（儲存、數字鍵盤底部）和選單跑到看不到、按不到的地方，很難記帳。現在全部回到原本的位置，每個按鈕都看得到、按得到（下面可能留一條空白）。" },
     { k: "改善", t: "偵測到 iPhone 頁面比螢幕矮時，請 iOS 重新量一次頁面大小，診斷紀錄會記下有沒有效。" },
@@ -14507,14 +14516,6 @@ const WHATS_NEW = [
     { k: "修正", t: "總覽「最近的紀錄」裡比較長的類別名稱（例如 transportation）會蓋到旁邊的備註；現在太長的會用「…」結尾。" },
     { k: "改善", t: "每次更新都會在不同寬度（含觸控的 520、640）檢查每一頁：按鈕、輸入框不重疊，按鈕文字不被切掉，表格的字不跑到隔壁格。" },
     { k: "改善", t: "iPhone 排版的診斷紀錄多記狀態列設定，而且會先重量一次再記，看得出有沒有補上。" },
-  ] },
-  { v: "1.81.42", items: [
-    { k: "修正", t: "上一版把 iPhone 的下方選單、＋、提示往下移太多，蓋到螢幕最下面那條橫線（回主畫面的手勢區），容易按到別的東西。現在它們停在橫線上方，跟一般 iPhone 一樣的位置；面板照舊貼到最底，裡面的按鈕留在橫線上方。" },
-    { k: "修正", t: "記一筆時點金額（用 Tallomi 自己的數字鍵盤），有時被當成手機鍵盤開著，面板離底部一截；現在只有真的跳出手機鍵盤的框才算。" },
-    { k: "修正", t: "電腦版交易頁上面「範本、記過」那一排跑出卡片右邊（記過的交易多的時候），後面的「存成範本、清除帶入資料」也被擠出去。現在那一排在卡片裡左右滑。" },
-    { k: "修正", t: "電腦版交易列表最上面空一大塊、日期標題蓋住當天第一筆（1.81.37 的日期標題黏在上方，在電腦上也會算錯位置）。現在跟手機一樣：日期標題不移動，往下捲時「記一筆」下面另外顯示現在捲到哪一天。" },
-    { k: "改善", t: "電腦版放大、縮小（Ctrl ＋／－）時每一頁都檢查過，沒有東西跑出頁面或出現左右捲軸。" },
-    { k: "改善", t: "iPhone 畫面沒貼底的診斷紀錄多記選單、面板底部的位置和安全區，面板打開時也會記一筆，方便確認。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -14807,6 +14808,89 @@ async function aiBoot() {
   setTimeout(aiBoot, 180000);
 }
 document.addEventListener('DOMContentLoaded', () => setTimeout(() => { if (typeof S !== 'undefined') aiBoot(); }, 2500));
+;
+/* ---- app-txaside.js ---- */
+// 1.81.44 (使用者 2026-12-16 貼回的「可改進」：電腦版很寬時只是置中，可以在交易頁右邊多一欄，放這個月的小月曆或當天小計，把空間用起來):
+// on a computer screen wide enough (style.css: 1800 px and up; zoomed out counts) the transactions page gets a column on its right:
+// a small calendar of a month with what was spent each day (deeper colour = more), the month's 收入／支出／淨額, ‹ › for other months.
+// A tap on a day shows only that day in the list; a tap on it again shows them all again. The numbers come from the same request as the
+// 月曆 page (calFetch, its kept answers included), so it works with the computer away (the phone's copy) and on the 用戶版 just the same.
+// Amounts follow 隱藏金額. Not on a phone: the column is never there below 1800 px.
+const TXA = { y: 0, m: 0 };
+const TXA_Q = '(min-width: 1800px) and (pointer: fine)';
+
+function txAsideGone() { const a = document.getElementById('tx-aside'); if (a) a.remove(); }
+
+function txAsideAmount(v) { return isHidden() ? '***' : calAmount(v); }
+
+function txAside() {
+  txAsideGone();
+  if (isPhone() || !window.matchMedia(TXA_Q).matches) return;
+  const main = document.querySelector('.main');
+  if (!main) return;
+  const f = S.txf;
+  if (!TXA.y) {                                                       // the month of the day the list is narrowed to, else this month
+    const d = f.from && f.from === f.to ? new Date(`${f.from}T12:00:00`) : new Date();
+    TXA.y = d.getFullYear(); TXA.m = d.getMonth() + 1;
+  }
+  const box = h('aside', { id: 'tx-aside', class: 'tx-aside', 'aria-label': '這個月每天的支出' });
+  const inner = h('div', { class: 'tx-aside-in' }, h('div', { class: 'muted small' }, '讀取中…'));
+  box.append(inner);
+  main.append(box);
+  const place = () => {                                               // its top lines up with the 記一筆 card
+    const eb = document.querySelector('#view form.entry'), mr = main.getBoundingClientRect();
+    if (eb) box.style.top = `${Math.max(0, Math.round(eb.getBoundingClientRect().top - mr.top))}px`;
+  };
+  requestAnimationFrame(place); setTimeout(place, 400);
+  const y = TXA.y, m = TXA.m;
+  const show = (data) => {
+    if (!box.isConnected || y !== TXA.y || m !== TXA.m) return;
+    const d = data[0] || {}, days = Object.fromEntries((d.groups || []).map((g) => [g.key, g]));
+    const { start, weeks, first, lastDay } = calRange(y, m);
+    const inMonth = (key) => key >= ymd(first) && key <= ymd(lastDay);
+    let inc = 0, exp = 0;
+    Object.values(days).forEach((g) => { if (inMonth(g.key)) { inc += g.income || 0; exp += g.expense || 0; } });
+    const maxExp = Math.max(1, ...Object.values(days).filter((g) => inMonth(g.key)).map((g) => g.expense || 0));
+    const today = ymd(new Date()), picked = f.from && f.from === f.to ? f.from : '';
+    const go = (_, dm) => { const t = new Date(TXA.y, TXA.m - 1 + dm, 1); TXA.y = t.getFullYear(); TXA.m = t.getMonth() + 1; txAside(); };
+    const cells = [];
+    for (let i = 0; i < weeks * 7; i++) {
+      const dd = new Date(start); dd.setDate(start.getDate() + i);
+      const key = ymd(dd), g = days[key], out = !inMonth(key);
+      const lvl = g && !out && g.expense ? Math.sqrt(g.expense / maxExp) : 0;
+      cells.push(h('button', {
+        type: 'button', class: 'txa-day' + (out ? ' out' : '') + (key === today ? ' today' : '') + (key === picked ? ' on' : ''),
+        style: lvl && !isHidden() ? `--lvl:${lvl.toFixed(2)}` : null, disabled: out ? true : null,
+        title: out ? null : `${key}${g ? `　收入 ${txAsideAmount(g.income || 0)}　支出 ${txAsideAmount(g.expense || 0)}` : '　沒有紀錄'}`,
+        'aria-pressed': key === picked ? 'true' : 'false',
+        onclick: () => {
+          if (key === picked) { f.from = ''; f.to = ''; } else { f.from = key; f.to = key; }
+          f.limit = TX_PAGE; f.back = null; renderRoute();
+        },
+      }, h('span', { class: 'txa-n' }, String(dd.getDate())), g && !out && g.expense ? h('span', { class: 'txa-amt' }, txAsideAmount(g.expense)) : null));
+    }
+    inner.replaceChildren(
+      h('div', { class: 'txa-head' },
+        h('button', { type: 'button', class: 'btn sm ghost', 'aria-label': '上個月', onclick: () => go(0, -1) }, '‹'),
+        h('strong', null, `${y} 年 ${m} 月`),
+        h('button', { type: 'button', class: 'btn sm ghost', 'aria-label': '下個月', onclick: () => go(0, 1) }, '›')),
+      h('div', { class: 'txa-week muted' }, ...['一', '二', '三', '四', '五', '六', '日'].map((w) => h('span', null, w))),
+      h('div', { class: 'txa-grid' }, ...cells),
+      h('div', { class: 'txa-sum' },
+        h('span', null, '收入 ', h('b', { class: 'pos' }, txAsideAmount(inc))),
+        h('span', null, '支出 ', h('b', { class: 'neg' }, txAsideAmount(exp))),
+        h('span', null, '淨額 ', h('b', { class: inc - exp < 0 ? 'neg' : 'pos' }, (inc - exp < 0 && !isHidden() ? '−' : '') + txAsideAmount(inc - exp)))),
+      h('p', { class: 'muted small txa-tip' }, picked ? '再點一次同一天，列表回到全部。' : '點一天，列表只看那一天。'));
+    place();
+  };
+  const k = calKey(y, m), kept = typeof CAL_KEEP !== 'undefined' ? CAL_KEEP.get(k) : null;
+  if (kept && kept.rev === (S.rev || 0) && Date.now() - kept.at < CAL_KEEP_MS) show(kept.data);
+  else calFetch(y, m).then((data) => { try { CAL_KEEP.set(k, { rev: S.rev || 0, at: Date.now(), data }); } catch { /* fine */ } show(data); })
+    .catch(() => { if (box.isConnected) inner.replaceChildren(h('div', { class: 'muted small' }, '這個月的每日小計讀不到，等一下會再試。')); });
+}
+
+window.addEventListener('hashchange', () => { if (!/^#\/transactions/.test(location.hash)) txAsideGone(); });
+window.matchMedia(TXA_Q).addEventListener('change', () => { if (/^#\/transactions/.test(location.hash || '')) txAside(); else txAsideGone(); });
 ;
 /* ---- app.js ---- */
 'use strict';
@@ -17539,6 +17623,13 @@ function dayFloat(listBox, under) {
       shown = key;
     }
     el.hidden = false;
+    if (under && !dayFloat.told && window.pwDiag && pwDiag.note) {   // 1.81.44: the computer's window (WebView2) checks itself once: the label where it was put
+      const er = el.getBoundingClientRect();
+      if (Math.abs(er.top - top) > 3 || Math.abs(er.left - tb.left) > 3 || Math.abs(er.width - tb.width) > 3) {
+        dayFloat.told = true;
+        pwDiag.note('layout', `電腦版日期標籤位置不對：應在上 ${Math.round(top)}、左 ${Math.round(tb.left)}、寬 ${Math.round(tb.width)}，實際上 ${Math.round(er.top)}、左 ${Math.round(er.left)}、寬 ${Math.round(er.width)}（視窗 ${innerWidth}×${innerHeight}、縮放 ${(window.devicePixelRatio || 1).toFixed(2)}）`, { p: 'transactions' });
+      }
+    }
   };
   const soon = () => { if (!raf) raf = requestAnimationFrame(look); };
   window.addEventListener('scroll', soon, { passive: true });
@@ -17564,6 +17655,7 @@ async function viewTransactions(view) {
   } else {
     const eb = entryBar();
     view.append(h('div', { class: 'page-head' }, h('h1', null, '交易', eyeButton('transactions'))), eb);
+    if (typeof txAside === 'function') txAside();                          // 1.81.44: a wide screen: this month's days on the right
   }
   view.append(savedFilterBar(f, nFilters));                                // 1.80.8 常用篩選
   const listBox = h('div');
@@ -18741,6 +18833,11 @@ async function settingsBody(view) {
             setTimeout(() => location.reload(), 350);
           } }, l))),
         h('span', { class: 'hint' }, '整個畫面一起放大或縮小（字、按鈕、下方選單），只影響這支手機；電腦用瀏覽器的縮放（Ctrl ＋／－）。')),
+      // 1.81.45: an iPhone opened from the home screen whose page iOS makes shorter than the screen: lay the page out in the safe area instead
+      navigator.standalone ? h('div', { class: 'field ios-fit' }, h('span', { style: 'font-weight:500' }, 'iPhone 畫面範圍（這支手機）'),
+        h('div', { class: 'seg', role: 'group', 'aria-label': 'iPhone 畫面範圍' }, [['cover', '滿版'], ['safe', '安全範圍']].map(([k, l]) => h('button', { type: 'button', 'data-fit': k, 'aria-pressed': String((lsGet('pw_ios_fit') === 'safe' ? 'safe' : 'cover') === k),
+          onclick: () => { lsSet('pw_ios_fit', k === 'safe' ? 'safe' : ''); toast(k === 'safe' ? '改成安全範圍：頁面放在狀態列和底部橫線之間' : '改回滿版'); setTimeout(() => location.reload(), 350); } }, l))),
+        h('span', { class: 'hint' }, '滿版：頁面鋪滿整個螢幕（預設）。下面出現一條空白、或面板底部被切到時，改成「安全範圍」：頁面放在上方狀態列和底部橫線之間，iOS 自己算好大小。')) : null,
       // 1.81.4: the built-in number pad of 記一筆 (a touch screen; kept on this device)
       h('label', { class: 'row-inline' }, h('input', { type: 'checkbox', name: 'keypad', checked: lsGet('pw_keypad') !== '0', onchange: (e) => { lsSet('pw_keypad', e.target.checked ? '1' : '0'); toast(e.target.checked ? '記一筆會用內建的數字鍵盤' : '記一筆改用手機自己的鍵盤'); } }),
         h('span', null, h('b', null, '記一筆用內建數字鍵盤'), '（手機、平板：金額用畫面上的大數字鍵輸入，不用等手機的鍵盤；只影響這台裝置）')),
@@ -19249,14 +19346,20 @@ async function freshenRemote(at) {
   (function keyboardGuard() {
     const vv = window.visualViewport; if (!vv) return;
     const root = document.documentElement;
-    let was = false, y0 = 0;
+    let was = false, y0 = 0, tall = window.innerHeight;
     const update = () => {
       const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
       const a = document.activeElement;
+      // 1.81.45 (使用者 2026-12-16 21:32 錄影：打備註時手機鍵盤和內建數字鍵盤同時在畫面上): on this iPhone the page itself got shorter with the
+      // keyboard (the viewport resizes its content), so "page − visible part" stayed 0 and the keyboard was never seen. The keyboard is now
+      // also measured against the tallest the page has been with no box being typed in.
+      const busy = !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName);
+      if (!busy) tall = window.innerHeight;                                    // (with no box being typed in, the page's height is the whole)
       // (1.81.42: not a box that brings up no keyboard — the amount with the built-in number pad, the category grid's box: on an iPhone whose
       // page is shorter than the screen that counted as "the keyboard is up" and held the sheet off the bottom)
       const typing = !!a && a.inputMode !== 'none' && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|file|color)$/.test(a.type)));
-      const open = kb > 90 && typing;                                        // a gap without a focused text box is scrolling / bounce, not a keyboard
+      const gone = Math.max(kb, Math.round(tall - vv.height - vv.offsetTop));
+      const open = gone > 90 && typing;                                      // a gap without a focused text box is scrolling / bounce, not a keyboard
       if (open && !was) y0 = window.scrollY;
       root.style.setProperty('--kb', open ? `${kb}px` : '0px');
       // 1.81.32 (使用者 2026-12-15 13:27 錄影：跑版): the part of the screen that is visible above the keyboard. A sheet is at most that tall
@@ -19658,12 +19761,15 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     const lost = Math.round(screen.height - window.innerHeight);
     if (lost < 20 || lost > 140) return;
     const meta = document.querySelector('meta[name=viewport]');
+    if (typeof window.pwIosGap === 'function') window.pwIosGap();               // (1.81.43: measured again first: the line says whether it is made up for)
+    // (1.81.45: written whenever the page is still short after iOS was asked to measure again — a page that came right is not short: nothing to write)
     if (!said && window.pwDiag && pwDiag.note) {
       said = true;
-      if (typeof window.pwIosGap === 'function') window.pwIosGap();             // (1.81.43: measured again first: the line says whether it is made up for)
       const bar = document.querySelector('.side'), d = document.querySelector('dialog[open]'), pr = floorProbe().getBoundingClientRect();
       const env = (() => { const t = h('div', { style: 'position:fixed;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden' }); document.body.appendChild(t); const v = parseFloat(getComputedStyle(t).paddingBottom) || 0; t.remove(); return v; })();
-      pwDiag.note('layout', `畫面沒有到螢幕最下面：螢幕高 ${screen.height}、頁面高 ${window.innerHeight}、看得到 ${Math.round(visualViewport.height)}（上移 ${Math.round(visualViewport.offsetTop)}）、固定的底 ${Math.round(pr.bottom)}、選單底 ${bar ? Math.round(bar.getBoundingClientRect().bottom) : '-'}、面板底 ${d ? Math.round(d.getBoundingClientRect().bottom) : '-'}、差 ${getComputedStyle(document.documentElement).getPropertyValue('--ios-gap').trim() || 0}（不再往下移）、重設 ${(window.pwIosNudge || {}).tries || 0} 次（之前 ${(window.pwIosNudge || {}).before || '-'}、之後 ${(window.pwIosNudge || {}).after || '-'}）、安全區底 ${env}、鍵盤 ${document.documentElement.classList.contains('kb-open') ? '開' : '關'}、狀態列 ${(document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]') || { getAttribute: () => '-' }).getAttribute('content')}、文字大小 ${lsGet('pw_text') || 'm'}`);
+      pwDiag.note('layout', `畫面沒有到螢幕最下面：螢幕高 ${screen.height}、頁面高 ${window.innerHeight}、看得到 ${Math.round(visualViewport.height)}（上移 ${Math.round(visualViewport.offsetTop)}）、固定的底 ${Math.round(pr.bottom)}、選單底 ${bar ? Math.round(bar.getBoundingClientRect().bottom) : '-'}、面板底 ${d ? Math.round(d.getBoundingClientRect().bottom) : '-'}、差 ${getComputedStyle(document.documentElement).getPropertyValue('--ios-gap').trim() || 0}（不再往下移）、重設 ${(window.pwIosNudge || {}).tries || 0} 次（之前 ${(window.pwIosNudge || {}).before || '-'}、之後 ${(window.pwIosNudge || {}).after || '-'}）、安全區底 ${env}、鍵盤 ${document.documentElement.classList.contains('kb-open') ? '開' : '關'}、狀態列 ${(document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]') || { getAttribute: () => '-' }).getAttribute('content')}、範圍 ${lsGet('pw_ios_fit') === 'safe' ? '安全範圍' : '滿版'}、文字大小 ${lsGet('pw_text') || 'm'}`);
+      // 1.81.45: still short after iOS was asked to measure again, and the page is laid out full-screen: say once where to change it
+      if (lsGet('pw_ios_fit') !== 'safe' && lsGet('pw_ios_fit_told') !== '1' && (window.pwIosNudge || {}).tries) { lsSet('pw_ios_fit_told', '1'); setTimeout(() => toast('畫面沒有填滿螢幕（設定 → 外觀 → iPhone 畫面範圍 也能改）', false, { label: '改成安全範圍', run: () => { lsSet('pw_ios_fit', 'safe'); location.reload(); } }), 600); }
     }
     window.scrollTo(window.scrollX, window.scrollY);
   };

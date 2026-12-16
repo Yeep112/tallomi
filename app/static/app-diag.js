@@ -183,7 +183,7 @@
       if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;                // the computer's own window: nothing to send
       if (typeof LOC === 'object' && LOC && LOC.mode && LOC.mode !== 'pc') return;               // working from the phone's copy: the computer is away
       const after = Number(localStorage.getItem(SENT)) || 0;
-      const fresh = read().filter((e) => e && e.at > after && ['freeze', 'slow-start', 'cut-off', 'error', 'jank', 'slow-tap', 'slow-nav'].includes(e.k));
+      const fresh = read().filter((e) => e && e.at > after && ['freeze', 'slow-start', 'cut-off', 'error', 'jank', 'slow-tap', 'slow-nav', 'layout'].includes(e.k));
       if (!fresh.length) return;
       fetch('/api/diag', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Pennyworth': '1' }, priority: 'low',
         body: JSON.stringify({ ua: navigator.userAgent.slice(0, 160), notes: fresh.slice(-100) }) })
@@ -209,7 +209,7 @@
 
 // The settings section. (Only functions here: the page builders live in app.js, which loads after this file.)
 function diagSection() {
-  const KIND = { error: '錯誤', 'cut-off': '被中斷', freeze: '停住', 'slow-start': '慢啟動', 'remote-late': '更新慢', jank: '卡頓', 'slow-tap': '點了沒反應', 'slow-nav': '換頁慢' };
+  const KIND = { error: '錯誤', 'cut-off': '被中斷', freeze: '停住', 'slow-start': '慢啟動', 'remote-late': '更新慢', jank: '卡頓', 'slow-tap': '點了沒反應', 'slow-nav': '換頁慢', layout: '排版' };
   const list = h('div', { class: 'rows' });
   const paint = () => {
     const v = window.pwDiag.read().slice().reverse();

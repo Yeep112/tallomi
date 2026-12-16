@@ -154,6 +154,20 @@
   }
 })(typeof window !== 'undefined' ? window : globalThis);
 
+// 1.81.45 (使用者 2026-12-16 20:33：頁面比螢幕矮 62 點，重量也沒用時改 viewport-fit): 設定 → 外觀 →「iPhone 畫面範圍」(pw_ios_fit, this phone
+// only). 「安全範圍」 lays the page out inside the screen's safe area (viewport-fit=auto instead of cover): iOS then gives the page the room
+// between the status bar and the home bar itself, instead of a full-screen page it may make 62 pt short. Put on here, before the text
+// size reads the viewport, so the first picture already has it; changing it opens the page again.
+(function () {
+  if (typeof document === 'undefined') return;
+  var fit = null;
+  try { fit = localStorage.getItem('pw_ios_fit'); } catch (e) { /* no storage */ }
+  var meta = document.querySelector('meta[name=viewport]');
+  if (fit !== 'safe' || !meta) return;
+  document.documentElement.setAttribute('data-ios-fit', 'safe');
+  meta.setAttribute('content', (meta.getAttribute('content') || '').replace(/viewport-fit=cover/, 'viewport-fit=auto'));
+})();
+
 // 1.81.37 (使用者 2026-12-15 19:15：文字大小設定（小／標準／大），手機版整個介面跟著放大，不只是瀏覽器的縮放): 設定 → 外觀 → 文字大小 (pw_text,
 // this device only). A phone's page is drawn at a scale of its own — the viewport is made narrower by the same factor and shown bigger, the
 // way the phone itself zooms — so text, buttons and the bar all grow together and every position the page measures stays right. A computer
@@ -216,6 +230,16 @@
     if (key === last) return;
     last = key;
     if (gap) nudge(gap);
+    // 1.81.45: the strip under a short page takes the colour of the window's own background (theme-color) — the bar's, so it reads as part of it
+    try {
+      var tc = document.querySelector('meta[name=theme-color]');
+      if (tc) {
+        if (!tc.getAttribute('data-base')) tc.setAttribute('data-base', tc.getAttribute('content') || '');
+        var bar = gap && document.querySelector('.side'), col = bar ? getComputedStyle(bar).backgroundColor : '';
+        if (gap && col && !/rgba\(0, 0, 0, 0\)|transparent/.test(col)) tc.setAttribute('content', col);
+        else if (!gap) tc.setAttribute('content', tc.getAttribute('data-base'));
+      }
+    } catch (e) { /* only a colour */ }
     if (gap) {
       root.style.setProperty('--ios-gap', gap + 'px');
       root.style.setProperty('--ios-home', home + 'px');
@@ -256,5 +280,6 @@
   [400, 1200, 3000, 6000].forEach(function (ms) { setTimeout(measure, ms); });
   window.addEventListener('pageshow', function () { setTimeout(measure, 300); });
   document.addEventListener('focusout', function () { setTimeout(measure, 700); });
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { setTimeout(measure, 300); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { setTimeout(measure, 300); });  // 1.81.44: and on every change of page (iOS can make the page shorter long after opening; costs one look)
+  window.addEventListener('hashchange', function () { setTimeout(measure, 250); });
 })();
