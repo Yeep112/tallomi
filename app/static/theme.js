@@ -215,12 +215,34 @@
     var key = gap + '/' + home;
     if (key === last) return;
     last = key;
+    if (gap) nudge(gap);
     if (gap) {
       root.style.setProperty('--ios-gap', gap + 'px');
       root.style.setProperty('--ios-home', home + 'px');
       root.style.setProperty('--ios-lift', Math.max(0, gap - home) + 'px');
       root.classList.add('ios-gap');
     } else { ['--ios-gap', '--ios-home', '--ios-lift'].forEach(function (k) { root.style.removeProperty(k); }); root.classList.remove('ios-gap'); }
+  }
+  // 1.81.44: nothing is moved by the gap any more (style.css: the screen's bottom part is not the page's to draw on). Instead iOS is asked to
+  // measure the page again, the known way round this: the viewport meta set to something else for a frame and back (at most 3 times a
+  // visit, 10 s apart). What came of it is kept in pwIosNudge for the 診斷紀錄 line.
+  var nudged = { tries: 0, at: 0, before: 0, after: 0 };
+  window.pwIosNudge = nudged;
+  function nudge(gap) {
+    var now = Date.now();
+    if (nudged.tries >= 3 || now - nudged.at < 10000) return;
+    var vp = document.querySelector('meta[name=viewport]');
+    if (!vp) return;
+    var c = vp.getAttribute('content') || '';
+    nudged.tries += 1; nudged.at = now; nudged.before = window.innerHeight;
+    try {
+      vp.setAttribute('content', c + ', minimum-scale=1');
+      requestAnimationFrame(function () {
+        vp.setAttribute('content', c);
+        window.scrollTo(window.scrollX, window.scrollY);
+        setTimeout(function () { nudged.after = window.innerHeight; measure(); }, 400);
+      });
+    } catch (e) { vp.setAttribute('content', c); }
   }
   window.pwIosGap = measure;
   measure();

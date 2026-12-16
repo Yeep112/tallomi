@@ -2888,14 +2888,8 @@ button.wd-col:focus-visible { outline: 2px solid var(--brass, var(--primary)); o
    least its longest line (the chips in one line) pushed it out of the card. It may be as narrow as the card: the chips slide inside. */
 .entry > .tpl-bar { min-width: 0; max-width: 100%; }
 .tpl-bar > .tpl-chips { max-width: 100%; }
-/* 1.81.41: an iPhone app from the home screen whose page iOS made shorter than the screen (theme.js sets --ios-gap): what is held to the
-   bottom edge goes down by the missing part, onto the real bottom of the screen. A negative bottom margin moves a fixed box held by its
-   `bottom` without touching that value (each keeps its own distance from the edge, safe area included). */
-html.ios-gap body .side, html.ios-gap body .fab, html.ios-gap body #toasts, html.ios-gap body .pw-toastbar, html.ios-gap body #tip-card,
-html.ios-gap body #stale-note, html.ios-gap body .outbox-pill, html.ios-gap body > .peek-btn, html.ios-gap body .skin-drag-bar,
-html.ios-gap body .skin-conv { margin-bottom: calc(-1 * var(--ios-lift, var(--ios-gap, 0px))); }
-/* 1.81.42: the sheets reach the very bottom (the whole gap) and keep the home bar's room inside, so their buttons stay clear of it */
-html.ios-gap body dialog[open]:not(.pal) { margin-bottom: calc(-1 * var(--ios-gap, 0px)); padding-bottom: calc(env(safe-area-inset-bottom) + var(--ios-home, 0px)); }
-html.ios-gap dialog::backdrop, html.ios-gap body .peek-back { bottom: calc(-1 * var(--ios-gap, 0px)); }
-/* (the phone's keyboard up: a sheet sits on the keyboard as before, --kb is measured from the page's own bottom — no gap to add there) */
-html.ios-gap.kb-open body dialog[open]:not(.pal) { margin-bottom: var(--kb, 0px); }
+/* 1.81.44 (使用者 2026-12-16 18:58「現在排版問題 讓我記帳都有困難」＋診斷紀錄 18:56「補 62px／62px、面板底 874」): 1.81.41–1.81.43 moved
+   the bar, ＋ and the sheets down by the part iOS left out of the page (--ios-gap, 62 px) — but on such an iPhone the bottom 62 px of the
+   screen is not the page's to draw on: the sheets' last part (儲存, the bottom of the number pad) and the bar went where they cannot be seen
+   or tapped. Nothing is moved any more: everything stays inside the page iOS gives (a strip shows under it, every button is reachable).
+   theme.js still measures the gap (for the 診斷紀錄) and asks iOS to measure the page again (pwIosNudge). */

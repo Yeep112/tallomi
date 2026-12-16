@@ -14497,6 +14497,10 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.44", items: [
+    { k: "緊急修正", t: "iPhone 從主畫面打開時，1.81.42、1.81.43 把面板和下方選單往下移，結果面板最下面一截（儲存、數字鍵盤底部）和選單跑到看不到、按不到的地方，很難記帳。現在全部回到原本的位置，每個按鈕都看得到、按得到（下面可能留一條空白）。" },
+    { k: "改善", t: "偵測到 iPhone 頁面比螢幕矮時，請 iOS 重新量一次頁面大小，診斷紀錄會記下有沒有效。" },
+  ] },
   { v: "1.81.43", items: [
     { k: "修正", t: "iPhone 從主畫面打開時，1.81.42 有時沒有把選單、＋、面板往下補（診斷紀錄寫「補 0／0」）。原因是 App 剛打開時頁面高度還是對的，過一下 iOS 才縮短，而且沒有通知頁面。現在打開後會多量幾次，回到 App、收鍵盤、打開面板時也會重量。" },
     { k: "改善", t: "電腦版螢幕很寬（或縮小畫面）時，內容放在選單右邊的正中間，不再全部靠左、右邊空一大塊。" },
@@ -14511,10 +14515,6 @@ const WHATS_NEW = [
     { k: "修正", t: "電腦版交易列表最上面空一大塊、日期標題蓋住當天第一筆（1.81.37 的日期標題黏在上方，在電腦上也會算錯位置）。現在跟手機一樣：日期標題不移動，往下捲時「記一筆」下面另外顯示現在捲到哪一天。" },
     { k: "改善", t: "電腦版放大、縮小（Ctrl ＋／－）時每一頁都檢查過，沒有東西跑出頁面或出現左右捲軸。" },
     { k: "改善", t: "iPhone 畫面沒貼底的診斷紀錄多記選單、面板底部的位置和安全區，面板打開時也會記一筆，方便確認。" },
-  ] },
-  { v: "1.81.41", items: [
-    { k: "修正", t: "iPhone 從主畫面打開時，下方選單、＋、記一筆面板、提示離螢幕底部一截（約 62 點）。原因是 iOS 給頁面的高度少了最上面狀態列那一段（螢幕 874、頁面 812）；現在每次開啟時量出少了多少，貼在底部的東西就往下移多少。高度正常時不會變。" },
-    { k: "修正", t: "記一筆時點金額、類別、帳戶、切支出／收入，面板內容一直上下跳。數字鍵盤改成打開後就一直留著，不再自己收起來；用手機鍵盤打字（備註、打字找類別）時才被蓋住。打開類別格子時會捲到鍵盤上方看得到的地方。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -19663,7 +19663,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
       if (typeof window.pwIosGap === 'function') window.pwIosGap();             // (1.81.43: measured again first: the line says whether it is made up for)
       const bar = document.querySelector('.side'), d = document.querySelector('dialog[open]'), pr = floorProbe().getBoundingClientRect();
       const env = (() => { const t = h('div', { style: 'position:fixed;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden' }); document.body.appendChild(t); const v = parseFloat(getComputedStyle(t).paddingBottom) || 0; t.remove(); return v; })();
-      pwDiag.note('layout', `畫面沒有到螢幕最下面：螢幕高 ${screen.height}、頁面高 ${window.innerHeight}、看得到 ${Math.round(visualViewport.height)}（上移 ${Math.round(visualViewport.offsetTop)}）、固定的底 ${Math.round(pr.bottom)}、選單底 ${bar ? Math.round(bar.getBoundingClientRect().bottom) : '-'}、面板底 ${d ? Math.round(d.getBoundingClientRect().bottom) : '-'}、補 ${getComputedStyle(document.documentElement).getPropertyValue('--ios-gap').trim() || 0}／${getComputedStyle(document.documentElement).getPropertyValue('--ios-lift').trim() || 0}、安全區底 ${env}、鍵盤 ${document.documentElement.classList.contains('kb-open') ? '開' : '關'}、狀態列 ${(document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]') || { getAttribute: () => '-' }).getAttribute('content')}、文字大小 ${lsGet('pw_text') || 'm'}`);
+      pwDiag.note('layout', `畫面沒有到螢幕最下面：螢幕高 ${screen.height}、頁面高 ${window.innerHeight}、看得到 ${Math.round(visualViewport.height)}（上移 ${Math.round(visualViewport.offsetTop)}）、固定的底 ${Math.round(pr.bottom)}、選單底 ${bar ? Math.round(bar.getBoundingClientRect().bottom) : '-'}、面板底 ${d ? Math.round(d.getBoundingClientRect().bottom) : '-'}、差 ${getComputedStyle(document.documentElement).getPropertyValue('--ios-gap').trim() || 0}（不再往下移）、重設 ${(window.pwIosNudge || {}).tries || 0} 次（之前 ${(window.pwIosNudge || {}).before || '-'}、之後 ${(window.pwIosNudge || {}).after || '-'}）、安全區底 ${env}、鍵盤 ${document.documentElement.classList.contains('kb-open') ? '開' : '關'}、狀態列 ${(document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]') || { getAttribute: () => '-' }).getAttribute('content')}、文字大小 ${lsGet('pw_text') || 'm'}`);
     }
     window.scrollTo(window.scrollX, window.scrollY);
   };
