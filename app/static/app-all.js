@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2471],["app-compare.js",2623],["app-periods.js",2899],["app-list.js",2969],["app-advance.js",3185],["app-tiles.js",3652],["app-calendar.js",4096],["app-events.js",4352],["app-exchange.js",4716],["app-market.js",5120],["app-invest.js",5323],["app-dividend.js",6335],["app-goals.js",6480],["app-phone.js",6676],["app-onphone.js",6755],["app-import.js",6983],["app-onboard.js",7135],["app-lock.js",7240],["app-mode.js",7362],["app-update.js",7653],["app-offline.js",8092],["app-local.js",8357],["app-recurring.js",9099],["app-withdraw.js",9614],["app-rules.js",9840],["app-palette.js",9910],["app-skin.js",10044],["app-listkeys.js",13247],["app-balance.js",13347],["app-bills.js",13468],["app-networth.js",13625],["app-home.js",13764],["app-quick.js",13850],["app-guide.js",14174],["app-ai.js",14548],["app.js",14814]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2471],["app-compare.js",2623],["app-periods.js",2899],["app-list.js",2969],["app-advance.js",3185],["app-tiles.js",3652],["app-calendar.js",4096],["app-events.js",4352],["app-exchange.js",4716],["app-market.js",5120],["app-invest.js",5323],["app-dividend.js",6335],["app-goals.js",6480],["app-phone.js",6676],["app-onphone.js",6755],["app-import.js",6983],["app-onboard.js",7135],["app-lock.js",7240],["app-mode.js",7362],["app-update.js",7653],["app-offline.js",8092],["app-local.js",8357],["app-recurring.js",9099],["app-withdraw.js",9614],["app-rules.js",9840],["app-palette.js",9910],["app-skin.js",10044],["app-listkeys.js",13247],["app-balance.js",13347],["app-bills.js",13468],["app-networth.js",13625],["app-home.js",13764],["app-quick.js",13850],["app-guide.js",14174],["app-ai.js",14546],["app.js",14812]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -14497,6 +14497,13 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.43", items: [
+    { k: "修正", t: "iPhone 從主畫面打開時，1.81.42 有時沒有把選單、＋、面板往下補（診斷紀錄寫「補 0／0」）。原因是 App 剛打開時頁面高度還是對的，過一下 iOS 才縮短，而且沒有通知頁面。現在打開後會多量幾次，回到 App、收鍵盤、打開面板時也會重量。" },
+    { k: "改善", t: "電腦版螢幕很寬（或縮小畫面）時，內容放在選單右邊的正中間，不再全部靠左、右邊空一大塊。" },
+    { k: "修正", t: "總覽「最近的紀錄」裡比較長的類別名稱（例如 transportation）會蓋到旁邊的備註；現在太長的會用「…」結尾。" },
+    { k: "改善", t: "每次更新都會在不同寬度（含觸控的 520、640）檢查每一頁：按鈕、輸入框不重疊，按鈕文字不被切掉，表格的字不跑到隔壁格。" },
+    { k: "改善", t: "iPhone 排版的診斷紀錄多記狀態列設定，而且會先重量一次再記，看得出有沒有補上。" },
+  ] },
   { v: "1.81.42", items: [
     { k: "修正", t: "上一版把 iPhone 的下方選單、＋、提示往下移太多，蓋到螢幕最下面那條橫線（回主畫面的手勢區），容易按到別的東西。現在它們停在橫線上方，跟一般 iPhone 一樣的位置；面板照舊貼到最底，裡面的按鈕留在橫線上方。" },
     { k: "修正", t: "記一筆時點金額（用 Tallomi 自己的數字鍵盤），有時被當成手機鍵盤開著，面板離底部一截；現在只有真的跳出手機鍵盤的框才算。" },
@@ -14508,15 +14515,6 @@ const WHATS_NEW = [
   { v: "1.81.41", items: [
     { k: "修正", t: "iPhone 從主畫面打開時，下方選單、＋、記一筆面板、提示離螢幕底部一截（約 62 點）。原因是 iOS 給頁面的高度少了最上面狀態列那一段（螢幕 874、頁面 812）；現在每次開啟時量出少了多少，貼在底部的東西就往下移多少。高度正常時不會變。" },
     { k: "修正", t: "記一筆時點金額、類別、帳戶、切支出／收入，面板內容一直上下跳。數字鍵盤改成打開後就一直留著，不再自己收起來；用手機鍵盤打字（備註、打字找類別）時才被蓋住。打開類別格子時會捲到鍵盤上方看得到的地方。" },
-  ] },
-  { v: "1.81.40", items: [
-    { k: "修正", t: "iPhone 的交易頁，日期標題會蓋住當天第一筆、上面空一塊（1.81.37 的「日期標題黏在上方」在 iPhone 上位置算錯）。手機改成畫面最上面另外一個小標籤顯示現在捲到哪一天，日期標題本身不再移動。" },
-    { k: "修正", t: "「動漫風」的手機下方選單變成一大塊淺色、左邊多出「‹」「›」兩個箭頭（動漫風還在套用舊版橫條選單的樣式）。現在動漫風也是浮動的圓角選單，只換成它自己的顏色。" },
-    { k: "修正", t: "手機面板改成固定貼在螢幕底部（「編輯交易」在 iPhone 上曾離底部一截），動漫風的面板底部不再有圓角和邊線。" },
-    { k: "修正", t: "記一筆時，離開金額框再點回來（數字鍵盤收起再出現），整個表單會往下、往上跳一下；現在不會動。" },
-    { k: "修正", t: "「編輯交易」面板開關「更多選項」時高度會跳；現在所有手機面板打開後都只變高不變矮。" },
-    { k: "改善", t: "文字大小改成選了之後重新開啟頁面才生效，不在開著的時候改變畫面比例（那可能讓 iPhone 的面板和下方選單離開螢幕底部）。" },
-    { k: "新增", t: "iPhone 畫面沒有貼到螢幕最下面時，會記進診斷紀錄，方便找原因。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -19662,9 +19660,10 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     const meta = document.querySelector('meta[name=viewport]');
     if (!said && window.pwDiag && pwDiag.note) {
       said = true;
+      if (typeof window.pwIosGap === 'function') window.pwIosGap();             // (1.81.43: measured again first: the line says whether it is made up for)
       const bar = document.querySelector('.side'), d = document.querySelector('dialog[open]'), pr = floorProbe().getBoundingClientRect();
       const env = (() => { const t = h('div', { style: 'position:fixed;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden' }); document.body.appendChild(t); const v = parseFloat(getComputedStyle(t).paddingBottom) || 0; t.remove(); return v; })();
-      pwDiag.note('layout', `畫面沒有到螢幕最下面：螢幕高 ${screen.height}、頁面高 ${window.innerHeight}、看得到 ${Math.round(visualViewport.height)}（上移 ${Math.round(visualViewport.offsetTop)}）、固定的底 ${Math.round(pr.bottom)}、選單底 ${bar ? Math.round(bar.getBoundingClientRect().bottom) : '-'}、面板底 ${d ? Math.round(d.getBoundingClientRect().bottom) : '-'}、補 ${getComputedStyle(document.documentElement).getPropertyValue('--ios-gap').trim() || 0}／${getComputedStyle(document.documentElement).getPropertyValue('--ios-lift').trim() || 0}、安全區底 ${env}、鍵盤 ${document.documentElement.classList.contains('kb-open') ? '開' : '關'}、文字大小 ${lsGet('pw_text') || 'm'}`);
+      pwDiag.note('layout', `畫面沒有到螢幕最下面：螢幕高 ${screen.height}、頁面高 ${window.innerHeight}、看得到 ${Math.round(visualViewport.height)}（上移 ${Math.round(visualViewport.offsetTop)}）、固定的底 ${Math.round(pr.bottom)}、選單底 ${bar ? Math.round(bar.getBoundingClientRect().bottom) : '-'}、面板底 ${d ? Math.round(d.getBoundingClientRect().bottom) : '-'}、補 ${getComputedStyle(document.documentElement).getPropertyValue('--ios-gap').trim() || 0}／${getComputedStyle(document.documentElement).getPropertyValue('--ios-lift').trim() || 0}、安全區底 ${env}、鍵盤 ${document.documentElement.classList.contains('kb-open') ? '開' : '關'}、狀態列 ${(document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]') || { getAttribute: () => '-' }).getAttribute('content')}、文字大小 ${lsGet('pw_text') || 'm'}`);
     }
     window.scrollTo(window.scrollX, window.scrollY);
   };

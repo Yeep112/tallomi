@@ -75,6 +75,9 @@ a.btn { color: inherit; text-decoration: none; }
 .dot.ok { background: #5CBA91; } .dot.err { background: #E58A80; } .dot.busy { background: var(--side-accent); } .dot.off { background: #E0B04A; }
 
 .main { padding: 0 40px 64px; min-width: 0; max-width: 1180px; width: 100%; }
+/* 1.81.43 (使用者 2026-12-16：縮小到很小時右邊空一大塊): a screen wider than the page's column (zoomed out, or a wide monitor) puts the column
+   in the middle of the room right of the menu, not against the menu with all the room on the right. No change where the column fills it. */
+.main { margin-inline: auto; }
 .page-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 34px 0 6px; flex-wrap: wrap; }
 h1 { font-family: var(--serif); font-weight: 500; font-size: 32px; line-height: 1.15; margin: 0; letter-spacing: .1px; }
 h2 { font-size: 15px; font-weight: 600; margin: 0; }
@@ -2698,7 +2701,8 @@ table.ledger.tx.hold-sel.selecting .tx-row.picked { background: color-mix(in srg
    are cut with …, the whole line opens the entry) — the amount must never be pushed out of the card */
 .ledger.tx.recent-tx { table-layout: fixed; width: 100%; }
 .ledger.tx.recent-tx th:nth-child(1) { width: 8.2em; }
-.ledger.tx.recent-tx th:nth-child(3) { width: 8em; }
+.ledger.tx.recent-tx th:nth-child(3) { width: 10em; }
+.ledger.tx.recent-tx td.c-cat { overflow: hidden; text-overflow: ellipsis; }   /* 1.81.43: a long name (transportation) ran over the 備註 next to it; now it ends in … */
 .ledger.tx.recent-tx th:nth-child(5) { width: 20%; }
 .ledger.tx.recent-tx th:nth-child(6) { width: 8.4em; }
 .ledger.tx.recent-tx td.note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: none; }

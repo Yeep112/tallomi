@@ -228,4 +228,11 @@
   window.addEventListener('orientationchange', function () { setTimeout(measure, 300); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(measure, 300); });
   document.addEventListener('DOMContentLoaded', measure);
+  // 1.81.43 (使用者 15:46 診斷紀錄「補 0／0」，頁面高 812): measured once, too early — the page was still as tall as the screen when the app
+  // opened and iOS made it shorter a moment later without a resize event. Measured again a few times after opening, when the app comes
+  // back, after the phone's keyboard goes, on the visible part changing, and by the layout check before it writes its line.
+  [400, 1200, 3000, 6000].forEach(function (ms) { setTimeout(measure, ms); });
+  window.addEventListener('pageshow', function () { setTimeout(measure, 300); });
+  document.addEventListener('focusout', function () { setTimeout(measure, 700); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { setTimeout(measure, 300); });
 })();
