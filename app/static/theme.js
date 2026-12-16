@@ -201,10 +201,26 @@
         if (g >= 20 && g <= 140) gap = g;
       } else if (root.classList.contains('kb-open')) return;          // (keyboard up: keep what was measured)
     } catch (e) { gap = 0; }
-    if (gap === last) return;
-    last = gap;
-    if (gap) { root.style.setProperty('--ios-gap', gap + 'px'); root.classList.add('ios-gap'); }
-    else { root.style.removeProperty('--ios-gap'); root.classList.remove('ios-gap'); }
+    // 1.81.42 (使用者 13:27 錄影「選單太下面 會按到別的東西」): moving the bar and ＋ down by the whole gap put them over the home bar
+    // (the line at the bottom of an iPhone without a button) — on such a page iOS also says there is no room to keep for it (safe area 0).
+    // The sheets still go down by the whole gap (they reach the bottom of the screen and keep the room inside: --ios-home); the bar, ＋
+    // and the toasts go down by the gap less that room (--ios-lift), so they end where they do on an iPhone whose page is right.
+    var home = 0;
+    if (gap >= 40) {
+      var env = 0;
+      try { var t = document.createElement('div'); t.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)';
+            root.appendChild(t); env = parseFloat(getComputedStyle(t).paddingBottom) || 0; root.removeChild(t); } catch (e) { env = 0; }
+      home = Math.max(0, 34 - Math.round(env));
+    }
+    var key = gap + '/' + home;
+    if (key === last) return;
+    last = key;
+    if (gap) {
+      root.style.setProperty('--ios-gap', gap + 'px');
+      root.style.setProperty('--ios-home', home + 'px');
+      root.style.setProperty('--ios-lift', Math.max(0, gap - home) + 'px');
+      root.classList.add('ios-gap');
+    } else { ['--ios-gap', '--ios-home', '--ios-lift'].forEach(function (k) { root.style.removeProperty(k); }); root.classList.remove('ios-gap'); }
   }
   window.pwIosGap = measure;
   measure();

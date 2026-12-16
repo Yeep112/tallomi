@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2471],["app-compare.js",2623],["app-periods.js",2899],["app-list.js",2969],["app-advance.js",3185],["app-tiles.js",3652],["app-calendar.js",4096],["app-events.js",4352],["app-exchange.js",4716],["app-market.js",5120],["app-invest.js",5323],["app-dividend.js",6335],["app-goals.js",6480],["app-phone.js",6676],["app-onphone.js",6755],["app-import.js",6983],["app-onboard.js",7135],["app-lock.js",7240],["app-mode.js",7362],["app-update.js",7653],["app-offline.js",8092],["app-local.js",8357],["app-recurring.js",9099],["app-withdraw.js",9614],["app-rules.js",9840],["app-palette.js",9910],["app-skin.js",10044],["app-listkeys.js",13247],["app-balance.js",13347],["app-bills.js",13468],["app-networth.js",13625],["app-home.js",13764],["app-quick.js",13850],["app-guide.js",14174],["app-ai.js",14544],["app.js",14810]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2471],["app-compare.js",2623],["app-periods.js",2899],["app-list.js",2969],["app-advance.js",3185],["app-tiles.js",3652],["app-calendar.js",4096],["app-events.js",4352],["app-exchange.js",4716],["app-market.js",5120],["app-invest.js",5323],["app-dividend.js",6335],["app-goals.js",6480],["app-phone.js",6676],["app-onphone.js",6755],["app-import.js",6983],["app-onboard.js",7135],["app-lock.js",7240],["app-mode.js",7362],["app-update.js",7653],["app-offline.js",8092],["app-local.js",8357],["app-recurring.js",9099],["app-withdraw.js",9614],["app-rules.js",9840],["app-palette.js",9910],["app-skin.js",10044],["app-listkeys.js",13247],["app-balance.js",13347],["app-bills.js",13468],["app-networth.js",13625],["app-home.js",13764],["app-quick.js",13850],["app-guide.js",14174],["app-ai.js",14548],["app.js",14814]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -14497,6 +14497,14 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.42", items: [
+    { k: "修正", t: "上一版把 iPhone 的下方選單、＋、提示往下移太多，蓋到螢幕最下面那條橫線（回主畫面的手勢區），容易按到別的東西。現在它們停在橫線上方，跟一般 iPhone 一樣的位置；面板照舊貼到最底，裡面的按鈕留在橫線上方。" },
+    { k: "修正", t: "記一筆時點金額（用 Tallomi 自己的數字鍵盤），有時被當成手機鍵盤開著，面板離底部一截；現在只有真的跳出手機鍵盤的框才算。" },
+    { k: "修正", t: "電腦版交易頁上面「範本、記過」那一排跑出卡片右邊（記過的交易多的時候），後面的「存成範本、清除帶入資料」也被擠出去。現在那一排在卡片裡左右滑。" },
+    { k: "修正", t: "電腦版交易列表最上面空一大塊、日期標題蓋住當天第一筆（1.81.37 的日期標題黏在上方，在電腦上也會算錯位置）。現在跟手機一樣：日期標題不移動，往下捲時「記一筆」下面另外顯示現在捲到哪一天。" },
+    { k: "改善", t: "電腦版放大、縮小（Ctrl ＋／－）時每一頁都檢查過，沒有東西跑出頁面或出現左右捲軸。" },
+    { k: "改善", t: "iPhone 畫面沒貼底的診斷紀錄多記選單、面板底部的位置和安全區，面板打開時也會記一筆，方便確認。" },
+  ] },
   { v: "1.81.41", items: [
     { k: "修正", t: "iPhone 從主畫面打開時，下方選單、＋、記一筆面板、提示離螢幕底部一截（約 62 點）。原因是 iOS 給頁面的高度少了最上面狀態列那一段（螢幕 874、頁面 812）；現在每次開啟時量出少了多少，貼在底部的東西就往下移多少。高度正常時不會變。" },
     { k: "修正", t: "記一筆時點金額、類別、帳戶、切支出／收入，面板內容一直上下跳。數字鍵盤改成打開後就一直留著，不再自己收起來；用手機鍵盤打字（備註、打字找類別）時才被蓋住。打開類別格子時會捲到鍵盤上方看得到的地方。" },
@@ -14509,10 +14517,6 @@ const WHATS_NEW = [
     { k: "修正", t: "「編輯交易」面板開關「更多選項」時高度會跳；現在所有手機面板打開後都只變高不變矮。" },
     { k: "改善", t: "文字大小改成選了之後重新開啟頁面才生效，不在開著的時候改變畫面比例（那可能讓 iPhone 的面板和下方選單離開螢幕底部）。" },
     { k: "新增", t: "iPhone 畫面沒有貼到螢幕最下面時，會記進診斷紀錄，方便找原因。" },
-  ] },
-  { v: "1.81.39", items: [
-    { k: "修正", t: "手機「記一筆／再記一筆／編輯」面板，選完類別（類別格子和數字鍵盤一起收起來）時整個面板會往下掉、露出後面的頁面，打開「更多選項」又被推回去。現在面板打開後只會變高、不會變矮，多出來的空間留在下面；手機鍵盤出來時照舊讓位。" },
-    { k: "修正", t: "從「這筆是」選「分帳」時，分帳面板出來的一瞬間會和原本的記一筆面板疊在一起；現在原本的先藏起來，分帳面板直接滑上來。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -15178,6 +15182,12 @@ function swipeDownClose(dlg, canClose) {
 // pad both close) dropped the whole sheet and showed the page behind it, opening 更多選項 pushed it back up. A form sheet now only grows while
 // it is open: its tallest height so far is kept as its least (--hold; never more than the screen allows), the room left over stays at the
 // bottom of its scrolling middle. While the phone's keyboard is up the sheet follows the keyboard as before (1.81.32), and is not measured.
+// 1.81.42: a fixed box held at bottom 0, for the 診斷紀錄 (where the bottom is for the bar and ＋)
+function floorProbe() {
+  let p = document.getElementById('floor-probe');
+  if (!p) { p = h('div', { id: 'floor-probe', 'aria-hidden': 'true', style: 'position:fixed;left:0;bottom:0;width:1px;height:1px;visibility:hidden;pointer-events:none' }); document.body.appendChild(p); }
+  return p;
+}
 function sheetHold(dlg) {
   if (!window.ResizeObserver) return;
   let tall = 0, raf = 0;
@@ -15231,7 +15241,7 @@ function openDialog({ title, body, primary, wide, extraFoot, cancelLabel = '取�
   dlg.addEventListener('pointerdown', (e) => { downOutside = e.target === dlg && outside(e); });
   dlg.addEventListener('click', (e) => { if (e.target === dlg && downOutside && outside(e) && !submit.disabled) dlg.close(); downOutside = false; });
   swipeDownClose(dlg, () => !submit.disabled);
-  if (isPhone()) sheetHold(dlg);                                             // 1.81.39: a sheet never drops (1.81.40: every sheet — 編輯交易 is not a wide one)
+  if (isPhone()) { sheetHold(dlg); setTimeout(() => { if (typeof window.pwLayoutCheck === 'function') window.pwLayoutCheck(); }, 1200); }   // (1.81.42: the 診斷紀錄 line again, with the sheet's numbers) 1.81.39: a sheet never drops (1.81.40: every sheet — 編輯交易 is not a wide one)
   if (wide && isPhone()) sheetOver(dlg);                                     // 1.81.39: a form sheet covers the one under it
   lockScroll();                      // (1.81.4: before the box is in the page — reading where the page is scrolled to then costs nothing; after it, the browser had to lay the whole page out twice for every box that opens)
   document.body.appendChild(dlg);
@@ -17497,18 +17507,29 @@ function openSplitDialog(tx) {
 // sticky on the table row). On an iPhone (WebKit) a sticky table row is put in the wrong place — the heading sat one row too low, over the
 // day's first entry, with an empty block where it belonged. A phone no longer uses it: the rows stay plain, and the day at the top of the
 // screen is said by one small label of its own, fixed at the top (the same on every browser). A computer keeps the CSS (Chromium).
-function dayFloat(listBox) {
+// 1.81.42 (使用者 2026-12-16 14:27、14:29 電腦版截圖：最上面空一大塊、日期標題蓋住當天第一筆): a computer's sticky rows (Edge WebView2 with
+// the 動漫風 background) were misplaced the same way, so a computer uses the label too: it sits just under the 記一筆 bar (which sticks) and
+// lines up with the list.
+function dayFloat(listBox, under) {
   let el = document.getElementById('day-float');
   if (!el) { el = h('div', { id: 'day-float', class: 'day-float', hidden: true, 'aria-hidden': 'true' }); document.body.appendChild(el); }
+  el.classList.toggle('wide', !!under);
+  if (!under) { el.style.top = el.style.left = el.style.width = ''; }
   let raf = 0, shown = '';
   const hide = () => { if (!el.hidden) { el.hidden = true; shown = ''; } };
   const look = () => {
     raf = 0;
-    if (!listBox.isConnected) { window.removeEventListener('scroll', soon); hide(); return; }
+    if (!listBox.isConnected) { window.removeEventListener('scroll', soon); window.removeEventListener('resize', soon); hide(); return; }
     if (document.querySelector('dialog[open]')) { hide(); return; }
     const r = listBox._r, table = listBox.querySelector('table.ledger.tx.by-day');
     if (!r || !table) { hide(); return; }
-    const tb = table.getBoundingClientRect(), top = el.offsetTop || 0;
+    const tb = table.getBoundingClientRect();
+    if (under) {                                                     // (a computer: under the 記一筆 bar when it is on screen, over the list)
+      const u = under.isConnected ? under.getBoundingClientRect() : null;
+      el.style.top = `${Math.max(0, Math.round(u && u.bottom > 0 ? u.bottom : 0))}px`;
+      el.style.left = `${Math.round(tb.left)}px`; el.style.width = `${Math.round(tb.width)}px`;
+    }
+    const top = under ? parseFloat(el.style.top) || 0 : el.offsetTop || 0;          // (a hidden label has no offsetTop)
     const hit = document.elementFromPoint(Math.min(innerWidth - 8, tb.left + 24), top + 6);
     const row = hit && hit.closest ? hit.closest('tr.day-row, tr.tx-row') : null;
     if (!row || !table.contains(row)) { hide(); return; }
@@ -17523,6 +17544,8 @@ function dayFloat(listBox) {
   };
   const soon = () => { if (!raf) raf = requestAnimationFrame(look); };
   window.addEventListener('scroll', soon, { passive: true });
+  if (under) window.addEventListener('resize', soon);
+  soon();
   return soon;
 }
 async function viewTransactions(view) {
@@ -17543,9 +17566,6 @@ async function viewTransactions(view) {
   } else {
     const eb = entryBar();
     view.append(h('div', { class: 'page-head' }, h('h1', null, '交易', eyeButton('transactions'))), eb);
-    // (1.81.37: the 記一筆 bar sticks at the top of a computer's screen: the day headings stick just under it)
-    const tall = () => { const box = eb.parentElement; if (box) box.style.setProperty('--stick-top', `${Math.ceil(eb.getBoundingClientRect().height)}px`); };   // (its box on screen: the page is built elsewhere first)
-    if (window.ResizeObserver) new ResizeObserver(tall).observe(eb); else requestAnimationFrame(tall);
   }
   view.append(savedFilterBar(f, nFilters));                                // 1.80.8 常用篩選
   const listBox = h('div');
@@ -17666,7 +17686,7 @@ async function viewTransactions(view) {
     S.afterShow = phone ? () => openQuickAdd({}) : () => { const a = $('input[name=amount]'); if (a) { a.scrollIntoView({ block: 'center' }); if (!onTouch()) a.focus(); } };
   }
   await load();
-  if (phone) dayFloat(listBox);                                              // 1.81.40: the day at the top of the screen (a phone)
+  dayFloat(listBox, phone ? null : view.querySelector('form.entry'));          // 1.81.40: the day at the top of the screen (1.81.42: a computer too)
 }
 
 // ------------------------------------------------------------------ accounts
@@ -19235,7 +19255,9 @@ async function freshenRemote(at) {
     const update = () => {
       const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
       const a = document.activeElement;
-      const typing = !!a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|file|color)$/.test(a.type)));
+      // (1.81.42: not a box that brings up no keyboard — the amount with the built-in number pad, the category grid's box: on an iPhone whose
+      // page is shorter than the screen that counted as "the keyboard is up" and held the sheet off the bottom)
+      const typing = !!a && a.inputMode !== 'none' && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|file|color)$/.test(a.type)));
       const open = kb > 90 && typing;                                        // a gap without a focused text box is scrolling / bounce, not a keyboard
       if (open && !was) y0 = window.scrollY;
       root.style.setProperty('--kb', open ? `${kb}px` : '0px');
@@ -19631,15 +19653,18 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 // right (a scroll to where it is). Nothing is moved by guesswork.
 (() => {
   if (!navigator.standalone || !window.visualViewport) return;
-  let said = false;
+  let said = false, saidSheet = false;
   const check = () => {
+    if (said && !saidSheet && document.querySelector('dialog[open]')) { said = false; saidSheet = true; }      // (once more with a sheet open: its numbers)
     if (document.documentElement.classList.contains('kb-open') || !window.matchMedia('(orientation: portrait)').matches) return;
     const lost = Math.round(screen.height - window.innerHeight);
     if (lost < 20 || lost > 140) return;
     const meta = document.querySelector('meta[name=viewport]');
     if (!said && window.pwDiag && pwDiag.note) {
       said = true;
-      pwDiag.note('layout', `畫面沒有到螢幕最下面：螢幕高 ${screen.height}、頁面高 ${window.innerHeight}、看得到 ${Math.round(visualViewport.height)}、文字大小 ${lsGet('pw_text') || 'm'}、viewport「${meta ? meta.getAttribute('content') : ''}」`);
+      const bar = document.querySelector('.side'), d = document.querySelector('dialog[open]'), pr = floorProbe().getBoundingClientRect();
+      const env = (() => { const t = h('div', { style: 'position:fixed;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden' }); document.body.appendChild(t); const v = parseFloat(getComputedStyle(t).paddingBottom) || 0; t.remove(); return v; })();
+      pwDiag.note('layout', `畫面沒有到螢幕最下面：螢幕高 ${screen.height}、頁面高 ${window.innerHeight}、看得到 ${Math.round(visualViewport.height)}（上移 ${Math.round(visualViewport.offsetTop)}）、固定的底 ${Math.round(pr.bottom)}、選單底 ${bar ? Math.round(bar.getBoundingClientRect().bottom) : '-'}、面板底 ${d ? Math.round(d.getBoundingClientRect().bottom) : '-'}、補 ${getComputedStyle(document.documentElement).getPropertyValue('--ios-gap').trim() || 0}／${getComputedStyle(document.documentElement).getPropertyValue('--ios-lift').trim() || 0}、安全區底 ${env}、鍵盤 ${document.documentElement.classList.contains('kb-open') ? '開' : '關'}、文字大小 ${lsGet('pw_text') || 'm'}`);
     }
     window.scrollTo(window.scrollX, window.scrollY);
   };
@@ -19647,5 +19672,6 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(check, 800); });
   document.addEventListener('focusout', () => setTimeout(check, 900));
   setTimeout(check, 2500);
+  window.pwLayoutCheck = check;
 })();
 ;

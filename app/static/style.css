@@ -730,7 +730,8 @@ td.name .cico { margin-right: 8px; }
 .day-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
 /* 1.81.37 (使用者 2026-12-15 19:15：日期分組的標題捲動時黏在上方，並顯示那天的小計): the day's heading (date, 收入／支出／淨額) stays at the top of
    the screen while its entries scroll under it; the next day's heading takes its place. Below the bar of ticked entries (.sel-bar, z 4). */
-.ledger.tx.by-day tr.day-row { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--stick-top, 0px)); z-index: 3; }   /* (the row: a sticky cell did not stick in this table; --stick-top: under a computer's 記一筆 bar, which sticks too) */
+/* 1.81.42: no sticky rows anywhere (a computer's Edge WebView2 misplaced them too: an empty block on top, a heading over the day's first
+   entry); .day-float says the day at the top, on a computer just under the 記一筆 bar */
 .ledger.tx.by-day tr.day-row td { background: linear-gradient(var(--brass-wash), var(--brass-wash)), var(--paper); }
 .day-name { font-weight: 600; }
 .pf { display: inline-flex; gap: 5px; align-items: baseline; font-size: 13px; }
@@ -2878,12 +2879,19 @@ button.wd-col:focus-visible { outline: 2px solid var(--brass, var(--primary)); o
 .day-float { position: fixed; top: env(safe-area-inset-top, 0px); left: 14px; right: 14px; z-index: 20; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 7px 10px;
   border-radius: 0 0 var(--r-2) var(--r-2); background: linear-gradient(var(--brass-wash), var(--brass-wash)), var(--paper); box-shadow: 0 2px 8px rgba(0, 0, 0, .12); pointer-events: none; }
 .day-float[hidden] { display: none; }
+.day-float.wide { right: auto; border-radius: 0 0 var(--r-1) var(--r-1); padding: 8px 12px; z-index: 4; }   /* (top, left, width: the list's, from dayFloat) */
+/* 1.81.42 (使用者 14:27、14:29 截圖：範本、記過那一排跑出卡片右邊): the row of templates is a flex item of the 記一筆 bar; its width at
+   least its longest line (the chips in one line) pushed it out of the card. It may be as narrow as the card: the chips slide inside. */
+.entry > .tpl-bar { min-width: 0; max-width: 100%; }
+.tpl-bar > .tpl-chips { max-width: 100%; }
 /* 1.81.41: an iPhone app from the home screen whose page iOS made shorter than the screen (theme.js sets --ios-gap): what is held to the
    bottom edge goes down by the missing part, onto the real bottom of the screen. A negative bottom margin moves a fixed box held by its
    `bottom` without touching that value (each keeps its own distance from the edge, safe area included). */
 html.ios-gap body .side, html.ios-gap body .fab, html.ios-gap body #toasts, html.ios-gap body .pw-toastbar, html.ios-gap body #tip-card,
 html.ios-gap body #stale-note, html.ios-gap body .outbox-pill, html.ios-gap body > .peek-btn, html.ios-gap body .skin-drag-bar,
-html.ios-gap body .skin-conv, html.ios-gap body dialog[open]:not(.pal) { margin-bottom: calc(-1 * var(--ios-gap, 0px)); }
+html.ios-gap body .skin-conv { margin-bottom: calc(-1 * var(--ios-lift, var(--ios-gap, 0px))); }
+/* 1.81.42: the sheets reach the very bottom (the whole gap) and keep the home bar's room inside, so their buttons stay clear of it */
+html.ios-gap body dialog[open]:not(.pal) { margin-bottom: calc(-1 * var(--ios-gap, 0px)); padding-bottom: calc(env(safe-area-inset-bottom) + var(--ios-home, 0px)); }
 html.ios-gap dialog::backdrop, html.ios-gap body .peek-back { bottom: calc(-1 * var(--ios-gap, 0px)); }
 /* (the phone's keyboard up: a sheet sits on the keyboard as before, --kb is measured from the page's own bottom — no gap to add there) */
 html.ios-gap.kb-open body dialog[open]:not(.pal) { margin-bottom: var(--kb, 0px); }
