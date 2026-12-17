@@ -284,8 +284,27 @@ function diagSection() {
   const slowShow = (r) => { const t = slowText(r); slow.textContent = t; slow.hidden = !t; slow.classList.toggle('slow-bad', !!(r && r.state === 'failed')); };
   try { slowShow(JSON.parse(lsGet(SLOW_KEPT) || 'null')); } catch { /* nothing kept */ }
   const slowLoad = () => { if (window.PW_PHONE) return; api('GET', '/api/slow-check').then((r) => { lsSet(SLOW_KEPT, JSON.stringify(r)); slowShow(r); }).catch(() => {}); };
-  const sec = h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '診斷紀錄')), list, lay, slow, chart);
-  sec.onShown = () => { if (chart.load) chart.load(); layLoad(); slowLoad(); };
+  // 1.81.52 (使用者 2026-12-17：設定 → 關於顯示最近幾次完整測試花了多久、用了幾個核心): 收更新 and the idle 先測試 keep how long each whole run took
+  // (tools/receive_update.py keep_history, beside the update backups); the computer answers /api/test-history; kept on this device
+  const runs = h('div', { class: 'hint test-runs', hidden: true });
+  const mins = (x) => (x >= 45 ? `${Math.max(1, Math.round(x / 60))} 分鐘` : '不到 1 分鐘');
+  const runsShow = (r) => {
+    const list = (r && r.runs) || [];
+    runs.hidden = !list.length;
+    if (!list.length) return;
+    const one = list.find((x) => x.workers === 1), many = list.find((x) => x.workers > 1);
+    const fast = one && many && many.secs > 0 && one.secs / many.secs >= 1.3 ? `（同時跑比一次一個快約 ${Math.round(one.secs / many.secs * 10) / 10} 倍）` : '';
+    runs.replaceChildren(h('div', null, `最近幾次完整測試${fast}：`), h('ul', { class: 'test-runs-list' }, list.slice(0, 5).map((x) => h('li', null,
+      `${x.when ? x.when.slice(5).replace('-', '/') + '　' : ''}${x.version}　${x.by}　${x.workers > 1 ? `${x.workers} 個核心` : '一次一個'}　${mins(x.secs)}`))));
+  };
+  const RUNS_KEPT = 'pw_test_runs';
+  try { runsShow(JSON.parse(lsGet(RUNS_KEPT) || 'null')); } catch { /* nothing kept */ }
+  const runsLoad = () => { if (window.PW_PHONE) return; api('GET', '/api/test-history').then((r) => { lsSet(RUNS_KEPT, JSON.stringify(r)); runsShow(r); }).catch(() => {}); };
+  // 1.81.52: the phone bar's recoveries of the last 7 days, and whether sliding now starts only from its upper part
+  const navN = typeof navDrops === 'function' ? navDrops().length : 0;
+  const navLine = navN ? h('p', { class: 'hint nav-drops', style: 'margin:0' }, `下方選單最近 7 天自動恢復 ${navN} 次${typeof navCareful === 'function' && navCareful() ? '：已把「按住滑動選頁」的起點避開選單下緣（靠近底部橫線那一半只當點一下）' : `（${NAV_CAREFUL_AT} 次以上會把按住滑動的起點避開選單下緣）`}`) : null;
+  const sec = h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '診斷紀錄')), list, lay, navLine, slow, runs, chart);
+  sec.onShown = () => { if (chart.load) chart.load(); layLoad(); slowLoad(); runsLoad(); };
   return sec;
 }
 
