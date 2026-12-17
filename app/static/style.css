@@ -2954,3 +2954,13 @@ button.wd-col:focus-visible { outline: 2px solid var(--brass, var(--primary)); o
 @media (prefers-reduced-motion: reduce) { .skin-avatar.char-hop, .char-say { animation: none; } }
 .rv-biggest { margin: 8px 0 0; }
 .rv-nav .rv-save { margin-left: auto; }
+/* 1.81.51 */
+.note-help { display: contents; }
+.split-again { margin-top: 6px; }
+.split-again[hidden] { display: none; }
+.split-same { white-space: normal; text-align: left; max-width: 100%; }
+.note-merge .note-group { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); }
+.note-merge .note-group-names { display: flex; flex-wrap: wrap; gap: 6px; }
+.note-chip.static { cursor: default; }
+.note-merge select { max-width: 60vw; }
+.skin-lines textarea { width: 100%; box-sizing: border-box; font: inherit; }
