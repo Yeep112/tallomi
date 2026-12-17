@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2471],["app-compare.js",2623],["app-periods.js",2899],["app-list.js",2969],["app-advance.js",3185],["app-tiles.js",3652],["app-calendar.js",4106],["app-events.js",4362],["app-exchange.js",4726],["app-market.js",5130],["app-invest.js",5333],["app-dividend.js",6345],["app-goals.js",6490],["app-phone.js",6686],["app-onphone.js",6765],["app-import.js",6993],["app-onboard.js",7145],["app-lock.js",7250],["app-mode.js",7372],["app-update.js",7663],["app-offline.js",8102],["app-local.js",8367],["app-recurring.js",9109],["app-withdraw.js",9624],["app-rules.js",9850],["app-palette.js",9920],["app-skin.js",10054],["app-listkeys.js",13257],["app-balance.js",13357],["app-bills.js",13478],["app-networth.js",13635],["app-home.js",13774],["app-quick.js",13860],["app-guide.js",14184],["app-ai.js",14557],["app-txaside.js",14823],["app.js",14924]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2471],["app-compare.js",2623],["app-periods.js",2899],["app-list.js",2969],["app-advance.js",3185],["app-tiles.js",3652],["app-calendar.js",4106],["app-events.js",4362],["app-exchange.js",4726],["app-market.js",5130],["app-invest.js",5333],["app-dividend.js",6345],["app-goals.js",6490],["app-phone.js",6686],["app-onphone.js",6765],["app-import.js",6993],["app-onboard.js",7145],["app-lock.js",7250],["app-mode.js",7372],["app-update.js",7663],["app-offline.js",8102],["app-local.js",8367],["app-recurring.js",9109],["app-withdraw.js",9624],["app-rules.js",9850],["app-palette.js",9920],["app-skin.js",10054],["app-listkeys.js",13257],["app-balance.js",13357],["app-bills.js",13478],["app-networth.js",13635],["app-home.js",13774],["app-quick.js",13860],["app-guide.js",14184],["app-ai.js",14555],["app-txaside.js",14821],["app.js",14922]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -14507,6 +14507,12 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.49", items: [
+    { k: "新功能", t: "設定 → 外觀 多一個「狀態列文字（這支手機）」白字／黑字（只在 iPhone「安全範圍」時出現）。頂端是淺色、時鐘看不清楚時改成黑字，頂端也會換成淺色的頁面底色；把 Tallomi 從多工畫面滑掉再打開後 iOS 才會換。" },
+    { k: "新功能", t: "設定 → 關於 → 診斷紀錄 下面多一行「上次慢 4 倍檢查」：日期、跑了幾個畫面測試檔、全部通過或哪幾個沒過（你電腦上的 runner 每週日清晨跑完後會更新；手機連到電腦時也看得到，連不上時顯示上次的）。" },
+    { k: "改善", t: "診斷紀錄選了某一類時，「清除」只清那一類（按鈕會寫「清除「錯誤」」）。" },
+    { k: "改善", t: "下方選單的測試全部改成「等畫面真的停下來」再檢查，不再固定等幾毫秒；Claude 那邊的測試紀錄也只記最外層那一輪。" },
+  ] },
   { v: "1.81.48", items: [
     { k: "新功能", t: "設定 → 關於 → 診斷紀錄 可以只看某一類：全部／排版／錯誤／同步／慢（每一類旁邊有幾筆）；複製也只複製看得到的那些。選了哪一類這支裝置會記住。" },
     { k: "修正", t: "iPhone「安全範圍」頂端狀態列的顏色改成配色裡白色時鐘看得清楚的那一個（淡紫的頁面底色會讓白色時鐘、電量看不到，改用配色的主色，太淡就自動調深）。" },
@@ -14518,14 +14524,6 @@ const WHATS_NEW = [
     { k: "改善", t: "iPhone「安全範圍」幫底部橫線留的距離，改用這支手機在滿版時 iOS 給的實際數值（沒看過就用 34 點）；頂端狀態列的顏色跟著目前的配色。" },
     { k: "改善", t: "安全範圍下一切正常時不再寫診斷紀錄，紀錄更乾淨。" },
     { k: "改善", t: "你電腦上的雲端完整測試會多跑一次「慢 4 倍」檢查（只跑這次改動碰到的畫面測試），提早抓出在忙碌電腦上會失敗的測試。" },
-  ] },
-  { v: "1.81.46", items: [
-    { k: "改善", t: "iPhone 從主畫面打開時，頁面變矮就再請 iOS 重新量一次（每次縮短都會再量，不是最多 3 次）。同一次使用裡第二次發現頁面變矮，直接自動改成「安全範圍」（你的錄影證明它最穩）；之後會跳一次說明，可以按「改回滿版」。自己選過滿版就不會再自動切換。" },
-    { k: "修正", t: "「安全範圍」裡 iOS 沒有替底部橫線留位置，下方選單和面板按鈕太貼底；現在會留 34 點，不再壓到回主畫面的手勢區。" },
-    { k: "修正", t: "記一筆選帳戶時，帳戶那一列如果被數字鍵盤蓋住，面板會往上捲剛好讓整列露出來；沒被蓋住就什麼都不動。" },
-    { k: "新功能", t: "電腦版寬螢幕交易頁的月曆側欄可以切換看「支出／收入／淨額」，下面列出這個月花最多的 3 個類別。" },
-    { k: "新功能", t: "設定 → 關於 → 診斷紀錄 下面多一行「上次排版檢查」，不用等收更新也看得到電腦閒置時檢查的結果；手機連不上電腦時顯示上次拿到的。" },
-    { k: "改善", t: "測試用的依賴表改在你電腦（runner）上整張重記，不佔用發佈時間。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -18866,6 +18864,13 @@ async function settingsBody(view) {
         h('div', { class: 'seg', role: 'group', 'aria-label': 'iPhone 畫面範圍' }, [['cover', '滿版'], ['safe', '安全範圍']].map(([k, l]) => h('button', { type: 'button', 'data-fit': k, 'aria-pressed': String((lsGet('pw_ios_fit') === 'safe' ? 'safe' : 'cover') === k),
           onclick: () => { lsSet('pw_ios_fit', k === 'safe' ? 'safe' : 'cover'); toast(k === 'safe' ? '改成安全範圍：頁面放在狀態列和底部橫線之間' : '改回滿版'); setTimeout(() => location.reload(), 350); } }, l))),
         h('span', { class: 'hint' }, '滿版：頁面鋪滿整個螢幕（預設）。下面出現一條空白、或面板底部被切到時，改成「安全範圍」：頁面放在上方狀態列和底部橫線之間，iOS 自己算好大小。')) : null,
+      // 1.81.49 (使用者 2026-12-17：iOS 若不照 theme-color 變色，加「狀態列文字：白／黑」): in the safe area the status bar is not the page's to draw
+      // on; its words can be white (black-translucent, as before) or black (default — iOS then gives the bar a light background). theme.js puts
+      // it on before the page is drawn; iOS may only take it when the app is opened again.
+      navigator.standalone && document.documentElement.getAttribute('data-ios-fit') === 'safe' ? h('div', { class: 'field ios-bar' }, h('span', { style: 'font-weight:500' }, '狀態列文字（這支手機）'),
+        h('div', { class: 'seg', role: 'group', 'aria-label': '狀態列文字' }, [['light', '白字'], ['dark', '黑字']].map(([k, l]) => h('button', { type: 'button', 'data-bar': k, 'aria-pressed': String((lsGet('pw_ios_bar') === 'dark' ? 'dark' : 'light') === k),
+          onclick: () => { lsSet('pw_ios_bar', k === 'dark' ? 'dark' : ''); toast('改好了：把 Tallomi 從多工畫面滑掉再打開，iOS 才會換'); setTimeout(() => location.reload(), 900); } }, l))),
+        h('span', { class: 'hint' }, '頂端時鐘、電量的顏色。白字配深色的頂端；如果頂端是淺色、時鐘看不清楚，改成黑字。')) : null,
       // 1.81.4: the built-in number pad of 記一筆 (a touch screen; kept on this device)
       h('label', { class: 'row-inline' }, h('input', { type: 'checkbox', name: 'keypad', checked: lsGet('pw_keypad') !== '0', onchange: (e) => { lsSet('pw_keypad', e.target.checked ? '1' : '0'); toast(e.target.checked ? '記一筆會用內建的數字鍵盤' : '記一筆改用手機自己的鍵盤'); } }),
         h('span', null, h('b', null, '記一筆用內建數字鍵盤'), '（手機、平板：金額用畫面上的大數字鍵輸入，不用等手機的鍵盤；只影響這台裝置）')),

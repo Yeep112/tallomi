@@ -197,13 +197,19 @@
   window.pwDiag = {
     send,
     read, note,
-    clear() { try { localStorage.removeItem(KEY); } catch { /* ignore */ } },
+    // 1.81.49: drop = only the notes it says yes to (one kind); none = everything
+    clear(drop) {
+      try {
+        if (!drop) { localStorage.removeItem(KEY); return; }
+        localStorage.setItem(KEY, JSON.stringify(read().filter((e) => !(e && drop(e)))));
+      } catch { /* ignore */ }
+    },
     start(ms, why) { if (ms > 3500) note('slow-start', `開啟到看見畫面用了 ${(ms / 1000).toFixed(1)} 秒${why ? `（${why}）` : ''}`); },       // called by app.js once the first page is drawn; 1.72.1: with where the time went
     // 1.81.47 (使用者 2026-12-17：診斷紀錄舊的很多行，只看最近 3 天): days = only what happened in the last N days (copied the same way)
     text(days, keep) {
       const v = (days ? read().filter((e) => e && e.at > Date.now() - days * 864e5) : read()).filter((e) => e && (!keep || keep(e))), ua = navigator.userAgent.replace(/\s+/g, ' ').slice(0, 160);
       // 1.81.48: in the safe area, the colour given to the window behind the status bar (to compare with what the phone shows)
-      const tb = document.documentElement.getAttribute('data-ios-fit') === 'safe' && window.pwTopBar ? `　頂端 ${window.pwTopBar.colour}（${window.pwTopBar.from}）` : '';
+      const tb = document.documentElement.getAttribute('data-ios-fit') === 'safe' && window.pwTopBar ? `　頂端 ${window.pwTopBar.colour}（${window.pwTopBar.from}${window.pwTopBar.words ? '、' + window.pwTopBar.words : ''}）` : '';
       return [`Tallomi ${build()}　${new Date().toLocaleString('zh-TW', { hour12: false })}${tb}`, ua, ...v.map((e) => `${new Date(e.at).toLocaleString('zh-TW', { hour12: false })}　${e.k}${e.p ? '@' + e.p : ''}${e.n > 1 ? ' ×' + e.n : ''}　${e.t}`)].join('\n');
     },
   };
@@ -242,7 +248,11 @@ function diagSection() {
           : days() && allV.length ? `最近 ${days()} 天沒有紀錄（更早的 ${allV.length} 筆在「全部」）。` : '目前沒有紀錄，一切正常。'),
       h('div', { class: 'row-inline' },
         h('button', { class: 'btn', type: 'button', disabled: !v.length, onclick: async () => { try { await navigator.clipboard.writeText(window.pwDiag.text(days(), kind() ? (e) => GROUP_OF[e.k] === kind() : null)); toast(`已複製${days() ? `最近 ${days()} 天的` : ''}${kind() ? `「${GROUPS.find(([g]) => g === kind())[1]}」` : ''}診斷紀錄`); } catch { toast('這個瀏覽器不讓程式複製，請手動選取文字', true); } } }, '複製'),
-        h('button', { class: 'btn ghost', type: 'button', disabled: !v.length, onclick: () => { window.pwDiag.clear(); paint(); toast('已清除診斷紀錄'); } }, '清除')));
+        h('button', { class: 'btn ghost', type: 'button', disabled: !v.length, onclick: () => {
+          // 1.81.49 (使用者 2026-12-17：「清除」只清目前這一類): with a kind chosen only that kind goes (every day of it, not only those shown)
+          const g = kind(), name = g ? GROUPS.find(([x]) => x === g)[1] : '';
+          window.pwDiag.clear(g ? (e) => GROUP_OF[e.k] === g : null); paint(); toast(g ? `已清除「${name}」的診斷紀錄` : '已清除診斷紀錄');
+        } }, kind() ? `清除「${GROUPS.find(([g]) => g === kind())[1]}」` : '清除')));
   };
   paint();
   const chart = tempChart();
@@ -260,8 +270,22 @@ function diagSection() {
   const layShow = (r) => { const t = layText(r); lay.textContent = t; lay.hidden = !t; };
   try { layShow(JSON.parse(lsGet(LAY_KEPT) || 'null')); } catch { /* nothing kept */ }
   const layLoad = () => { if (window.PW_PHONE) return; api('GET', '/api/layout-audit').then((r) => { lsSet(LAY_KEPT, JSON.stringify(r)); layShow(r); }).catch(() => {}); };
-  const sec = h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '診斷紀錄')), list, lay, chart);
-  sec.onShown = () => { if (chart.load) chart.load(); layLoad(); };
+  // 1.81.49 (使用者 2026-12-17：每週慢 4 倍的結果在設定 → 關於也看得到): the runner's weekly run (every screen test on a CPU slowed 4×)
+  // leaves its report next to the update backups; the computer answers /api/slow-check; kept on this device like the line above
+  const slow = h('p', { class: 'hint slow-check', style: 'margin:0', hidden: true });
+  const slowText = (r) => {
+    if (!r || !r.state) return '';
+    if (r.state === 'none') return '上次慢 4 倍檢查：還沒有跑過（你電腦上的 runner 每週日清晨跑一次）';
+    const short = (t) => String(t).split(' - ')[0].replace(/^tests\//, '');
+    const head = `上次慢 ${r.rate || 4} 倍檢查：${r.when || '-'}，${r.files || 0} 個畫面測試檔`;
+    return r.state === 'clean' ? `${head}，全部通過` : `${head}，${r.count || '有'} 個沒過：${(r.failed || []).map(short).join('、')}${r.count > (r.failed || []).length ? '…' : ''}`;
+  };
+  const SLOW_KEPT = 'pw_slow_check';
+  const slowShow = (r) => { const t = slowText(r); slow.textContent = t; slow.hidden = !t; slow.classList.toggle('slow-bad', !!(r && r.state === 'failed')); };
+  try { slowShow(JSON.parse(lsGet(SLOW_KEPT) || 'null')); } catch { /* nothing kept */ }
+  const slowLoad = () => { if (window.PW_PHONE) return; api('GET', '/api/slow-check').then((r) => { lsSet(SLOW_KEPT, JSON.stringify(r)); slowShow(r); }).catch(() => {}); };
+  const sec = h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '診斷紀錄')), list, lay, slow, chart);
+  sec.onShown = () => { if (chart.load) chart.load(); layLoad(); slowLoad(); };
   return sec;
 }
 

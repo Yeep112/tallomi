@@ -1645,6 +1645,7 @@ html.stale::after { content: ''; position: fixed; left: 0; top: 0; width: 100%; 
 .diag-days { margin-bottom: 6px; }
 .diag-kinds { margin-bottom: 6px; flex-wrap: wrap; max-width: 100%; }      /* 1.81.48: 全部／排版／錯誤／同步／慢 */
 .diag-kinds button { padding: 6px 10px; }
+.slow-check.slow-bad { color: var(--expense); }                                  /* 1.81.49: 上次慢 4 倍檢查 had failures */
 .diag-when { color: var(--ink-3); margin-right: 8px; white-space: nowrap; }
 .diag-kind.error, .diag-kind.cut-off { color: var(--expense); }
 

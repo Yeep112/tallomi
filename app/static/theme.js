@@ -167,6 +167,12 @@
   document.documentElement.setAttribute('data-ios-fit', 'safe');
   // (1.81.46: switched by the program — app.js says so once with a toast: pw_ios_fit_auto)
   meta.setAttribute('content', (meta.getAttribute('content') || '').replace(/viewport-fit=cover/, 'viewport-fit=auto'));
+  // 1.81.49 設定 → 外觀 →「狀態列文字」(pw_ios_bar, this phone): 黑字 = the status bar style 'default' (black words; only in the safe area, where
+  // the page does not reach under the bar anyway). 白字 (the default) keeps black-translucent.
+  try {
+    var bar = document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]');
+    if (bar && localStorage.getItem('pw_ios_bar') === 'dark') { bar.setAttribute('content', 'default'); document.documentElement.setAttribute('data-ios-bar', 'dark'); }
+  } catch (e) { /* as it was */ }
 })();
 
 // 1.81.37 (使用者 2026-12-15 19:15：文字大小設定（小／標準／大），手機版整個介面跟著放大，不只是瀏覽器的縮放): 設定 → 外觀 → 文字大小 (pw_text,
@@ -290,17 +296,31 @@
     return 1.05 / (0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2] + 0.05);
   }
   function hex(rgb) { return '#' + rgb.map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join('').toUpperCase(); }
+  function onBlack(rgb) { return 21 / onWhite(rgb); }                     // (black's contrast: (L + 0.05) / 0.05)
   function topColour() {
     var cs = getComputedStyle(root), names = ['--paper', '--brass', '--primary', '--brass-ink'], first = null;
+    // 1.81.49: black words (狀態列文字 黑字): the page's own colour when black reads on it, else the lightest of the palette
+    if (root.getAttribute('data-ios-bar') === 'dark') {
+      var best = null, bestC = 0;
+      for (var j = 0; j < names.length; j += 1) {
+        var c = rgbOf(cs.getPropertyValue(names[j]).trim());
+        if (!c) continue;
+        if (onBlack(c) >= 4.5) { window.pwTopBar = { colour: hex(c), from: names[j], words: '黑字' }; return hex(c); }
+        if (onBlack(c) > bestC) { bestC = onBlack(c); best = [c, names[j]]; }
+      }
+      if (!best) return '';
+      window.pwTopBar = { colour: hex(best[0]), from: best[1], words: '黑字' };
+      return hex(best[0]);
+    }
     for (var i = 0; i < names.length; i += 1) {
       var rgb = rgbOf(cs.getPropertyValue(names[i]).trim());
       if (!rgb) continue;
       if (!first && names[i] === '--brass') first = rgb;
-      if (onWhite(rgb) >= 3) { window.pwTopBar = { colour: hex(rgb), from: names[i] }; return hex(rgb); }
+      if (onWhite(rgb) >= 3) { window.pwTopBar = { colour: hex(rgb), from: names[i], words: '白字' }; return hex(rgb); }
     }
     if (!first) return '';
     for (var k = 0; k < 12 && onWhite(first) < 3; k += 1) first = first.map(function (v) { return v * 0.85; });
-    window.pwTopBar = { colour: hex(first), from: '--brass（調深）' };
+    window.pwTopBar = { colour: hex(first), from: '--brass（調深）', words: '白字' };
     return hex(first);
   }
   window.pwTopColour = topColour;
