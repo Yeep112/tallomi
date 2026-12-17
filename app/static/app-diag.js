@@ -199,8 +199,9 @@
     read, note,
     clear() { try { localStorage.removeItem(KEY); } catch { /* ignore */ } },
     start(ms, why) { if (ms > 3500) note('slow-start', `開啟到看見畫面用了 ${(ms / 1000).toFixed(1)} 秒${why ? `（${why}）` : ''}`); },       // called by app.js once the first page is drawn; 1.72.1: with where the time went
-    text() {
-      const v = read(), ua = navigator.userAgent.replace(/\s+/g, ' ').slice(0, 160);
+    // 1.81.47 (使用者 2026-12-17：診斷紀錄舊的很多行，只看最近 3 天): days = only what happened in the last N days (copied the same way)
+    text(days) {
+      const v = days ? read().filter((e) => e && e.at > Date.now() - days * 864e5) : read(), ua = navigator.userAgent.replace(/\s+/g, ' ').slice(0, 160);
       return [`Tallomi ${build()}　${new Date().toLocaleString('zh-TW', { hour12: false })}`, ua, ...v.map((e) => `${new Date(e.at).toLocaleString('zh-TW', { hour12: false })}　${e.k}${e.p ? '@' + e.p : ''}${e.n > 1 ? ' ×' + e.n : ''}　${e.t}`)].join('\n');
     },
   };
@@ -211,16 +212,22 @@
 function diagSection() {
   const KIND = { error: '錯誤', 'cut-off': '被中斷', freeze: '停住', 'slow-start': '慢啟動', 'remote-late': '更新慢', jank: '卡頓', 'slow-tap': '點了沒反應', 'slow-nav': '換頁慢', layout: '排版' };
   const list = h('div', { class: 'rows' });
+  // 1.81.47: 最近 3 天 (the default) or 全部; a long line shows its first part and opens with a tap on the row (and closes the same way)
+  const DIAG_DAYS = 'pw_diag_days';
+  const days = () => (lsGet(DIAG_DAYS) === 'all' ? 0 : 3);
   const paint = () => {
-    const v = window.pwDiag.read().slice().reverse();
+    const allV = window.pwDiag.read().slice().reverse();
+    const v = days() ? allV.filter((e) => e && e.at > Date.now() - days() * 864e5) : allV;
     list.replaceChildren(
+      h('div', { class: 'seg diag-days', role: 'group', 'aria-label': '診斷紀錄的範圍' }, [[3, '最近 3 天'], [0, '全部']].map(([d, l]) => h('button', { type: 'button', 'aria-pressed': String(days() === d),
+        onclick: () => { lsSet(DIAG_DAYS, d ? '' : 'all'); paint(); } }, d ? l : `${l}（${allV.length}）`))),
       h('p', { class: 'hint', style: 'margin:0' }, '程式遇到錯誤、畫面被中斷（閃退或記憶體不足）、停住超過半秒，或開啟太慢時，會在這支裝置上留一行記錄，方便找出原因。只存在這支裝置上、不會傳出去；只記錄錯誤訊息、發生的頁面和時間，不會主動記金額或備註。'),
-      v.length ? h('ul', { class: 'diag-list' }, v.slice(0, 40).map((e) => h('li', null,
+      v.length ? h('ul', { class: 'diag-list' }, v.slice(0, 40).map((e) => h('li', { class: e.t && e.t.length > 70 ? 'diag-long' : null, onclick: (ev) => { const li = ev.currentTarget; if (li.classList.contains('diag-long')) li.classList.toggle('open'); } },
         h('span', { class: 'diag-when' }, new Date(e.at).toLocaleString('zh-TW', { hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })),
         h('b', { class: 'diag-kind ' + e.k }, KIND[e.k] || e.k), e.p ? h('span', { class: 'muted' }, ` ${e.p}`) : null, e.n > 1 ? h('span', { class: 'muted' }, ` ×${e.n}`) : null, h('span', null, `　${e.t}`))))
-        : h('p', { class: 'muted', style: 'margin:0' }, '目前沒有紀錄，一切正常。'),
+        : h('p', { class: 'muted', style: 'margin:0' }, days() && allV.length ? `最近 ${days()} 天沒有紀錄（更早的 ${allV.length} 筆在「全部」）。` : '目前沒有紀錄，一切正常。'),
       h('div', { class: 'row-inline' },
-        h('button', { class: 'btn', type: 'button', disabled: !v.length, onclick: async () => { try { await navigator.clipboard.writeText(window.pwDiag.text()); toast('已複製診斷紀錄'); } catch { toast('這個瀏覽器不讓程式複製，請手動選取文字', true); } } }, '複製'),
+        h('button', { class: 'btn', type: 'button', disabled: !v.length, onclick: async () => { try { await navigator.clipboard.writeText(window.pwDiag.text(days())); toast(days() ? `已複製最近 ${days()} 天的診斷紀錄` : '已複製診斷紀錄'); } catch { toast('這個瀏覽器不讓程式複製，請手動選取文字', true); } } }, '複製'),
         h('button', { class: 'btn ghost', type: 'button', disabled: !v.length, onclick: () => { window.pwDiag.clear(); paint(); toast('已清除診斷紀錄'); } }, '清除')));
   };
   paint();

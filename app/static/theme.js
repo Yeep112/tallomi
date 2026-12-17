@@ -217,7 +217,15 @@
         var sb = 0, t2 = document.createElement('div'); t2.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)';
         root.appendChild(t2); sb = parseFloat(getComputedStyle(t2).paddingBottom) || 0; root.removeChild(t2);
         var reach = screen.height >= 812 && screen.height - window.innerHeight < 70 && !root.classList.contains('kb-open');
-        if (sb < 1 && reach) root.style.setProperty('--sab', '34px'); else if (!root.classList.contains('kb-open')) root.style.removeProperty('--sab');
+        // 1.81.47 (使用者 2026-12-17：34 點是寫死的，改成依機型的實際數值): the room iOS gave this phone's home bar while laid out
+        // full-screen (remembered then, pw_sab_seen), 34 when never seen (every iPhone with a home bar, upright)
+        var seenB = 0;
+        try { seenB = parseFloat(localStorage.getItem('pw_sab_seen')) || 0; } catch (e) { seenB = 0; }
+        var keep = seenB >= 10 && seenB <= 60 ? Math.round(seenB) : 34;
+        if (sb < 1 && reach) root.style.setProperty('--sab', keep + 'px'); else if (!root.classList.contains('kb-open')) root.style.removeProperty('--sab');
+        // 1.81.47 (使用者：安全範圍頂端那條跟著動漫風的配色): the window's own colour behind the status bar = the page's background colour
+        var tc0 = document.querySelector('meta[name=theme-color]'), bg = getComputedStyle(root).getPropertyValue('--paper').trim();
+        if (tc0 && bg) { if (!tc0.getAttribute('data-base')) tc0.setAttribute('data-base', tc0.getAttribute('content') || ''); tc0.setAttribute('content', bg); }
       } catch (e) { /* the safe area as iOS gives it */ }
       return;
     }
@@ -240,6 +248,14 @@
             root.appendChild(t); env = parseFloat(getComputedStyle(t).paddingBottom) || 0; root.removeChild(t); } catch (e) { env = 0; }
       home = Math.max(0, 34 - Math.round(env));
     }
+    // 1.81.47: full-screen, upright, keyboard down: the room iOS keeps for the home bar is remembered for the safe area (above)
+    try {
+      if (navigator.standalone && !root.classList.contains('kb-open') && window.matchMedia('(orientation: portrait)').matches) {
+        var t3 = document.createElement('div'); t3.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)';
+        root.appendChild(t3); var sb3 = parseFloat(getComputedStyle(t3).paddingBottom) || 0; root.removeChild(t3);
+        if (sb3 >= 10 && sb3 <= 60) localStorage.setItem('pw_sab_seen', String(Math.round(sb3)));
+      }
+    } catch (e) { /* not kept */ }
     if (gap) nudge(gap);                                               // (1.81.46: every time it is found short, not only when it changes)
     var key = gap + '/' + home;
     if (key === last) return;

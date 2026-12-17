@@ -1639,6 +1639,10 @@ html.stale::after { content: ''; position: fixed; left: 0; top: 0; width: 100%; 
 
 .diag-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13.5px; }
 .diag-list li { padding: 6px 8px; border-radius: var(--r-1); background: var(--paper); overflow-wrap: anywhere; }
+/* 1.81.47: a long line shows two lines until tapped (the whole row toggles it) */
+.diag-list li.diag-long { cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.diag-list li.diag-long.open { display: block; -webkit-line-clamp: unset; }
+.diag-days { margin-bottom: 6px; }
 .diag-when { color: var(--ink-3); margin-right: 8px; white-space: nowrap; }
 .diag-kind.error, .diag-kind.cut-off { color: var(--expense); }
 

@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2471],["app-compare.js",2623],["app-periods.js",2899],["app-list.js",2969],["app-advance.js",3185],["app-tiles.js",3652],["app-calendar.js",4106],["app-events.js",4362],["app-exchange.js",4726],["app-market.js",5130],["app-invest.js",5333],["app-dividend.js",6345],["app-goals.js",6490],["app-phone.js",6686],["app-onphone.js",6765],["app-import.js",6993],["app-onboard.js",7145],["app-lock.js",7250],["app-mode.js",7372],["app-update.js",7663],["app-offline.js",8102],["app-local.js",8367],["app-recurring.js",9109],["app-withdraw.js",9624],["app-rules.js",9850],["app-palette.js",9920],["app-skin.js",10054],["app-listkeys.js",13257],["app-balance.js",13357],["app-bills.js",13478],["app-networth.js",13635],["app-home.js",13774],["app-quick.js",13860],["app-guide.js",14184],["app-ai.js",14558],["app-txaside.js",14824],["app.js",14925]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2471],["app-compare.js",2623],["app-periods.js",2899],["app-list.js",2969],["app-advance.js",3185],["app-tiles.js",3652],["app-calendar.js",4106],["app-events.js",4362],["app-exchange.js",4726],["app-market.js",5130],["app-invest.js",5333],["app-dividend.js",6345],["app-goals.js",6490],["app-phone.js",6686],["app-onphone.js",6765],["app-import.js",6993],["app-onboard.js",7145],["app-lock.js",7250],["app-mode.js",7372],["app-update.js",7663],["app-offline.js",8102],["app-local.js",8367],["app-recurring.js",9109],["app-withdraw.js",9624],["app-rules.js",9850],["app-palette.js",9920],["app-skin.js",10054],["app-listkeys.js",13257],["app-balance.js",13357],["app-bills.js",13478],["app-networth.js",13635],["app-home.js",13774],["app-quick.js",13860],["app-guide.js",14184],["app-ai.js",14560],["app-txaside.js",14826],["app.js",14927]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -14507,6 +14507,12 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.47", items: [
+    { k: "改善", t: "診斷紀錄預設只看「最近 3 天」（可以切到「全部」），複製也只複製看得到的那些；很長的一行先顯示兩行，點整列展開、再點收起。" },
+    { k: "改善", t: "iPhone「安全範圍」幫底部橫線留的距離，改用這支手機在滿版時 iOS 給的實際數值（沒看過就用 34 點）；頂端狀態列的顏色跟著目前的配色。" },
+    { k: "改善", t: "安全範圍下一切正常時不再寫診斷紀錄，紀錄更乾淨。" },
+    { k: "改善", t: "你電腦上的雲端完整測試會多跑一次「慢 4 倍」檢查（只跑這次改動碰到的畫面測試），提早抓出在忙碌電腦上會失敗的測試。" },
+  ] },
   { v: "1.81.46", items: [
     { k: "改善", t: "iPhone 從主畫面打開時，頁面變矮就再請 iOS 重新量一次（每次縮短都會再量，不是最多 3 次）。同一次使用裡第二次發現頁面變矮，直接自動改成「安全範圍」（你的錄影證明它最穩）；之後會跳一次說明，可以按「改回滿版」。自己選過滿版就不會再自動切換。" },
     { k: "修正", t: "「安全範圍」裡 iOS 沒有替底部橫線留位置，下方選單和面板按鈕太貼底；現在會留 34 點，不再壓到回主畫面的手勢區。" },
@@ -14523,10 +14529,6 @@ const WHATS_NEW = [
     { k: "新功能", t: "電腦閒置時（插著電、10 分鐘沒動），Tallomi 會在你帳本的副本上自己檢查一次每一頁的排版：只讀副本、不上傳，結果只記哪一頁、多寬、哪一種元素，沒有任何名稱、備註或金額。收更新時會列出結果。設定裡的「閒置時先測試」關掉就不會跑。" },
     { k: "改善", t: "手機的排版診斷紀錄也會自動送到電腦，收更新時一起列出，不用再複製貼上。電腦版的日期標籤會自己檢查位置，不對時記進診斷紀錄。" },
     { k: "改善", t: "新增「慢 3 倍」的畫面測試工具，提早找出電腦忙的時候才會失敗的測試。" },
-  ] },
-  { v: "1.81.44", items: [
-    { k: "緊急修正", t: "iPhone 從主畫面打開時，1.81.42、1.81.43 把面板和下方選單往下移，結果面板最下面一截（儲存、數字鍵盤底部）和選單跑到看不到、按不到的地方，很難記帳。現在全部回到原本的位置，每個按鈕都看得到、按得到（下面可能留一條空白）。" },
-    { k: "改善", t: "偵測到 iPhone 頁面比螢幕矮時，請 iOS 重新量一次頁面大小，診斷紀錄會記下有沒有效。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -19789,6 +19791,9 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     if (document.documentElement.classList.contains('kb-open') || !window.matchMedia('(orientation: portrait)').matches) return;
     const lost = Math.round(screen.height - window.innerHeight);
     if (lost < 20 || lost > 140) return;
+    // 1.81.47 (使用者 01:24 紀錄：安全範圍裡「差 0、重設 0 次」也記了一行): laid out in the safe area the page is shorter than the screen by
+    // the status bar on purpose — nothing to write unless it is short by more than that
+    if (document.documentElement.getAttribute('data-ios-fit') === 'safe' && lost < 70) return;
     const meta = document.querySelector('meta[name=viewport]');
     if (typeof window.pwIosGap === 'function') window.pwIosGap();               // (1.81.43: measured again first: the line says whether it is made up for)
     // (1.81.45: written whenever the page is still short after iOS was asked to measure again — a page that came right is not short: nothing to write)
