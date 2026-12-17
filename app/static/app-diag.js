@@ -200,9 +200,11 @@
     clear() { try { localStorage.removeItem(KEY); } catch { /* ignore */ } },
     start(ms, why) { if (ms > 3500) note('slow-start', `開啟到看見畫面用了 ${(ms / 1000).toFixed(1)} 秒${why ? `（${why}）` : ''}`); },       // called by app.js once the first page is drawn; 1.72.1: with where the time went
     // 1.81.47 (使用者 2026-12-17：診斷紀錄舊的很多行，只看最近 3 天): days = only what happened in the last N days (copied the same way)
-    text(days) {
-      const v = days ? read().filter((e) => e && e.at > Date.now() - days * 864e5) : read(), ua = navigator.userAgent.replace(/\s+/g, ' ').slice(0, 160);
-      return [`Tallomi ${build()}　${new Date().toLocaleString('zh-TW', { hour12: false })}`, ua, ...v.map((e) => `${new Date(e.at).toLocaleString('zh-TW', { hour12: false })}　${e.k}${e.p ? '@' + e.p : ''}${e.n > 1 ? ' ×' + e.n : ''}　${e.t}`)].join('\n');
+    text(days, keep) {
+      const v = (days ? read().filter((e) => e && e.at > Date.now() - days * 864e5) : read()).filter((e) => e && (!keep || keep(e))), ua = navigator.userAgent.replace(/\s+/g, ' ').slice(0, 160);
+      // 1.81.48: in the safe area, the colour given to the window behind the status bar (to compare with what the phone shows)
+      const tb = document.documentElement.getAttribute('data-ios-fit') === 'safe' && window.pwTopBar ? `　頂端 ${window.pwTopBar.colour}（${window.pwTopBar.from}）` : '';
+      return [`Tallomi ${build()}　${new Date().toLocaleString('zh-TW', { hour12: false })}${tb}`, ua, ...v.map((e) => `${new Date(e.at).toLocaleString('zh-TW', { hour12: false })}　${e.k}${e.p ? '@' + e.p : ''}${e.n > 1 ? ' ×' + e.n : ''}　${e.t}`)].join('\n');
     },
   };
   void T0;
@@ -210,24 +212,36 @@
 
 // The settings section. (Only functions here: the page builders live in app.js, which loads after this file.)
 function diagSection() {
-  const KIND = { error: '錯誤', 'cut-off': '被中斷', freeze: '停住', 'slow-start': '慢啟動', 'remote-late': '更新慢', jank: '卡頓', 'slow-tap': '點了沒反應', 'slow-nav': '換頁慢', layout: '排版' };
+  const KIND = { error: '錯誤', 'cut-off': '被中斷', freeze: '停住', 'slow-start': '慢啟動', 'remote-late': '更新慢', jank: '卡頓', 'slow-tap': '點了沒反應', 'slow-nav': '換頁慢', layout: '排版', 'cut-answer': '回答不完整', 'script-missing': '程式沒載到' };
+  // 1.81.48 (使用者 2026-12-17：診斷紀錄加一個只看某一類的篩選): 全部／排版／錯誤／同步／慢 (pw_diag_kind, this device); 複製 copies what is shown
+  const GROUPS = [['', '全部'], ['layout', '排版'], ['error', '錯誤'], ['sync', '同步'], ['slow', '慢']];
+  const GROUP_OF = { layout: 'layout', error: 'error', 'cut-off': 'error', 'script-missing': 'error', 'remote-late': 'sync', 'cut-answer': 'sync',
+    freeze: 'slow', jank: 'slow', 'slow-start': 'slow', 'slow-tap': 'slow', 'slow-nav': 'slow' };
+  const DIAG_KIND = 'pw_diag_kind';
+  const kind = () => { const k = lsGet(DIAG_KIND) || ''; return GROUPS.some(([g]) => g === k) ? k : ''; };
+  const inKind = (e) => !kind() || GROUP_OF[e.k] === kind();
   const list = h('div', { class: 'rows' });
   // 1.81.47: 最近 3 天 (the default) or 全部; a long line shows its first part and opens with a tap on the row (and closes the same way)
   const DIAG_DAYS = 'pw_diag_days';
   const days = () => (lsGet(DIAG_DAYS) === 'all' ? 0 : 3);
   const paint = () => {
     const allV = window.pwDiag.read().slice().reverse();
-    const v = days() ? allV.filter((e) => e && e.at > Date.now() - days() * 864e5) : allV;
+    const recent = days() ? allV.filter((e) => e && e.at > Date.now() - days() * 864e5) : allV;
+    const v = recent.filter(inKind);
+    const count = (g) => recent.filter((e) => !g || GROUP_OF[e.k] === g).length;
     list.replaceChildren(
       h('div', { class: 'seg diag-days', role: 'group', 'aria-label': '診斷紀錄的範圍' }, [[3, '最近 3 天'], [0, '全部']].map(([d, l]) => h('button', { type: 'button', 'aria-pressed': String(days() === d),
         onclick: () => { lsSet(DIAG_DAYS, d ? '' : 'all'); paint(); } }, d ? l : `${l}（${allV.length}）`))),
+      h('div', { class: 'seg diag-kinds', role: 'group', 'aria-label': '診斷紀錄的類別' }, GROUPS.map(([g, l]) => h('button', { type: 'button', 'aria-pressed': String(kind() === g), 'data-kind': g,
+        onclick: () => { lsSet(DIAG_KIND, g); paint(); } }, `${l}${count(g) ? ` ${count(g)}` : ''}`))),
       h('p', { class: 'hint', style: 'margin:0' }, '程式遇到錯誤、畫面被中斷（閃退或記憶體不足）、停住超過半秒，或開啟太慢時，會在這支裝置上留一行記錄，方便找出原因。只存在這支裝置上、不會傳出去；只記錄錯誤訊息、發生的頁面和時間，不會主動記金額或備註。'),
       v.length ? h('ul', { class: 'diag-list' }, v.slice(0, 40).map((e) => h('li', { class: e.t && e.t.length > 70 ? 'diag-long' : null, onclick: (ev) => { const li = ev.currentTarget; if (li.classList.contains('diag-long')) li.classList.toggle('open'); } },
         h('span', { class: 'diag-when' }, new Date(e.at).toLocaleString('zh-TW', { hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })),
         h('b', { class: 'diag-kind ' + e.k }, KIND[e.k] || e.k), e.p ? h('span', { class: 'muted' }, ` ${e.p}`) : null, e.n > 1 ? h('span', { class: 'muted' }, ` ×${e.n}`) : null, h('span', null, `　${e.t}`))))
-        : h('p', { class: 'muted', style: 'margin:0' }, days() && allV.length ? `最近 ${days()} 天沒有紀錄（更早的 ${allV.length} 筆在「全部」）。` : '目前沒有紀錄，一切正常。'),
+        : h('p', { class: 'muted', style: 'margin:0' }, kind() && recent.length ? `這段時間沒有「${GROUPS.find(([g]) => g === kind())[1]}」的紀錄（其他類別 ${recent.length} 筆）。`
+          : days() && allV.length ? `最近 ${days()} 天沒有紀錄（更早的 ${allV.length} 筆在「全部」）。` : '目前沒有紀錄，一切正常。'),
       h('div', { class: 'row-inline' },
-        h('button', { class: 'btn', type: 'button', disabled: !v.length, onclick: async () => { try { await navigator.clipboard.writeText(window.pwDiag.text(days())); toast(days() ? `已複製最近 ${days()} 天的診斷紀錄` : '已複製診斷紀錄'); } catch { toast('這個瀏覽器不讓程式複製，請手動選取文字', true); } } }, '複製'),
+        h('button', { class: 'btn', type: 'button', disabled: !v.length, onclick: async () => { try { await navigator.clipboard.writeText(window.pwDiag.text(days(), kind() ? (e) => GROUP_OF[e.k] === kind() : null)); toast(`已複製${days() ? `最近 ${days()} 天的` : ''}${kind() ? `「${GROUPS.find(([g]) => g === kind())[1]}」` : ''}診斷紀錄`); } catch { toast('這個瀏覽器不讓程式複製，請手動選取文字', true); } } }, '複製'),
         h('button', { class: 'btn ghost', type: 'button', disabled: !v.length, onclick: () => { window.pwDiag.clear(); paint(); toast('已清除診斷紀錄'); } }, '清除')));
   };
   paint();

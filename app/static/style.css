@@ -1643,6 +1643,8 @@ html.stale::after { content: ''; position: fixed; left: 0; top: 0; width: 100%; 
 .diag-list li.diag-long { cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .diag-list li.diag-long.open { display: block; -webkit-line-clamp: unset; }
 .diag-days { margin-bottom: 6px; }
+.diag-kinds { margin-bottom: 6px; flex-wrap: wrap; max-width: 100%; }      /* 1.81.48: 全部／排版／錯誤／同步／慢 */
+.diag-kinds button { padding: 6px 10px; }
 .diag-when { color: var(--ink-3); margin-right: 8px; white-space: nowrap; }
 .diag-kind.error, .diag-kind.cut-off { color: var(--expense); }
 

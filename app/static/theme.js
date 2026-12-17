@@ -223,9 +223,12 @@
         try { seenB = parseFloat(localStorage.getItem('pw_sab_seen')) || 0; } catch (e) { seenB = 0; }
         var keep = seenB >= 10 && seenB <= 60 ? Math.round(seenB) : 34;
         if (sb < 1 && reach) root.style.setProperty('--sab', keep + 'px'); else if (!root.classList.contains('kb-open')) root.style.removeProperty('--sab');
-        // 1.81.47 (使用者：安全範圍頂端那條跟著動漫風的配色): the window's own colour behind the status bar = the page's background colour
-        var tc0 = document.querySelector('meta[name=theme-color]'), bg = getComputedStyle(root).getPropertyValue('--paper').trim();
-        if (tc0 && bg) { if (!tc0.getAttribute('data-base')) tc0.setAttribute('data-base', tc0.getAttribute('content') || ''); tc0.setAttribute('content', bg); }
+        // 1.81.47 (使用者：安全範圍頂端那條跟著動漫風的配色): the window's own colour behind the status bar follows the palette.
+        // 1.81.48: the clock and battery there are white (status bar black-translucent), so a light page colour would hide them: the first
+        // of the palette's colours (page, accent, primary, accent ink) that white reads well on (contrast 3:1 and more), else the accent
+        // darkened until it does. What was chosen is kept in pwTopBar for the 診斷紀錄's first line.
+        var tc0 = document.querySelector('meta[name=theme-color]'), pick = topColour();
+        if (tc0 && pick) { if (!tc0.getAttribute('data-base')) tc0.setAttribute('data-base', tc0.getAttribute('content') || ''); tc0.setAttribute('content', pick); }
       } catch (e) { /* the safe area as iOS gives it */ }
       return;
     }
@@ -277,6 +280,31 @@
       root.classList.add('ios-gap');
     } else { ['--ios-gap', '--ios-home', '--ios-lift'].forEach(function (k) { root.style.removeProperty(k); }); root.classList.remove('ios-gap'); }
   }
+  // 1.81.48: colours as rgb numbers (the palette may give hsl() or #hex), white's contrast on one (WCAG), the status bar's colour
+  function rgbOf(c) {
+    try { var t = document.createElement('i'); t.style.color = c; root.appendChild(t); var m = getComputedStyle(t).color.match(/[\d.]+/g); root.removeChild(t);
+          return m && m.length >= 3 ? [+m[0], +m[1], +m[2]] : null; } catch (e) { return null; }
+  }
+  function onWhite(rgb) {
+    var l = rgb.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 1.05 / (0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2] + 0.05);
+  }
+  function hex(rgb) { return '#' + rgb.map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join('').toUpperCase(); }
+  function topColour() {
+    var cs = getComputedStyle(root), names = ['--paper', '--brass', '--primary', '--brass-ink'], first = null;
+    for (var i = 0; i < names.length; i += 1) {
+      var rgb = rgbOf(cs.getPropertyValue(names[i]).trim());
+      if (!rgb) continue;
+      if (!first && names[i] === '--brass') first = rgb;
+      if (onWhite(rgb) >= 3) { window.pwTopBar = { colour: hex(rgb), from: names[i] }; return hex(rgb); }
+    }
+    if (!first) return '';
+    for (var k = 0; k < 12 && onWhite(first) < 3; k += 1) first = first.map(function (v) { return v * 0.85; });
+    window.pwTopBar = { colour: hex(first), from: '--brass（調深）' };
+    return hex(first);
+  }
+  window.pwTopColour = topColour;
+
   // 1.81.44: nothing is moved by the gap any more (style.css: the screen's bottom part is not the page's to draw on). Instead iOS is asked to
   // measure the page again, the known way round this: the viewport meta set to something else for a frame and back (at most 3 times a
   // visit, 10 s apart). What came of it is kept in pwIosNudge for the 診斷紀錄 line.

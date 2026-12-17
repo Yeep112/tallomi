@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2471],["app-compare.js",2623],["app-periods.js",2899],["app-list.js",2969],["app-advance.js",3185],["app-tiles.js",3652],["app-calendar.js",4106],["app-events.js",4362],["app-exchange.js",4726],["app-market.js",5130],["app-invest.js",5333],["app-dividend.js",6345],["app-goals.js",6490],["app-phone.js",6686],["app-onphone.js",6765],["app-import.js",6993],["app-onboard.js",7145],["app-lock.js",7250],["app-mode.js",7372],["app-update.js",7663],["app-offline.js",8102],["app-local.js",8367],["app-recurring.js",9109],["app-withdraw.js",9624],["app-rules.js",9850],["app-palette.js",9920],["app-skin.js",10054],["app-listkeys.js",13257],["app-balance.js",13357],["app-bills.js",13478],["app-networth.js",13635],["app-home.js",13774],["app-quick.js",13860],["app-guide.js",14184],["app-ai.js",14560],["app-txaside.js",14826],["app.js",14927]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1953],["app-tags.js",2471],["app-compare.js",2623],["app-periods.js",2899],["app-list.js",2969],["app-advance.js",3185],["app-tiles.js",3652],["app-calendar.js",4106],["app-events.js",4362],["app-exchange.js",4726],["app-market.js",5130],["app-invest.js",5333],["app-dividend.js",6345],["app-goals.js",6490],["app-phone.js",6686],["app-onphone.js",6765],["app-import.js",6993],["app-onboard.js",7145],["app-lock.js",7250],["app-mode.js",7372],["app-update.js",7663],["app-offline.js",8102],["app-local.js",8367],["app-recurring.js",9109],["app-withdraw.js",9624],["app-rules.js",9850],["app-palette.js",9920],["app-skin.js",10054],["app-listkeys.js",13257],["app-balance.js",13357],["app-bills.js",13478],["app-networth.js",13635],["app-home.js",13774],["app-quick.js",13860],["app-guide.js",14184],["app-ai.js",14557],["app-txaside.js",14823],["app.js",14924]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -14507,6 +14507,12 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.48", items: [
+    { k: "新功能", t: "設定 → 關於 → 診斷紀錄 可以只看某一類：全部／排版／錯誤／同步／慢（每一類旁邊有幾筆）；複製也只複製看得到的那些。選了哪一類這支裝置會記住。" },
+    { k: "修正", t: "iPhone「安全範圍」頂端狀態列的顏色改成配色裡白色時鐘看得清楚的那一個（淡紫的頁面底色會讓白色時鐘、電量看不到，改用配色的主色，太淡就自動調深）。" },
+    { k: "改善", t: "你電腦上的 runner 每週日清晨會在閒置時把「全部」畫面測試用慢 4 倍跑一次（低優先、手機在用 Tallomi 時會暫停），提早抓出在忙碌電腦上會失敗的測試。" },
+    { k: "改善", t: "測試更穩、出問題更好查：分類格子「按住拖曳」的測試拿掉重試（原因 1.81.46 已修，之後在你電腦跑了 3 次都乾淨）；Claude 這邊每次跑測試都把哪些沒過記在檔案裡。" },
+  ] },
   { v: "1.81.47", items: [
     { k: "改善", t: "診斷紀錄預設只看「最近 3 天」（可以切到「全部」），複製也只複製看得到的那些；很長的一行先顯示兩行，點整列展開、再點收起。" },
     { k: "改善", t: "iPhone「安全範圍」幫底部橫線留的距離，改用這支手機在滿版時 iOS 給的實際數值（沒看過就用 34 點）；頂端狀態列的顏色跟著目前的配色。" },
@@ -14520,15 +14526,6 @@ const WHATS_NEW = [
     { k: "新功能", t: "電腦版寬螢幕交易頁的月曆側欄可以切換看「支出／收入／淨額」，下面列出這個月花最多的 3 個類別。" },
     { k: "新功能", t: "設定 → 關於 → 診斷紀錄 下面多一行「上次排版檢查」，不用等收更新也看得到電腦閒置時檢查的結果；手機連不上電腦時顯示上次拿到的。" },
     { k: "改善", t: "測試用的依賴表改在你電腦（runner）上整張重記，不佔用發佈時間。" },
-  ] },
-  { v: "1.81.45", items: [
-    { k: "修正", t: "iPhone 記一筆時點「備註」或「標籤」打字，手機鍵盤和內建數字鍵盤不會再同時擠在畫面上：一點會跳出手機鍵盤的框，數字鍵盤就先收起來；點回金額就會再出現。另外修好這支 iPhone 上偵測不到手機鍵盤的問題（頁面跟著鍵盤一起變矮）。" },
-    { k: "新功能", t: "電腦版螢幕很寬（或把畫面縮小）時，交易頁右邊多一欄這個月的小月曆：每天花了多少（顏色越深花越多）、整個月的收入、支出、淨額，‹ › 換月。點一天，列表只看那一天；再點一次回到全部。隱藏金額時也會藏起來。" },
-    { k: "新功能", t: "iPhone 從主畫面打開、頁面一直沒有填滿螢幕時，會跳出一次提示，可以改成「安全範圍」：頁面放在上方狀態列和底部橫線之間，大小由 iOS 自己算好。設定 → 外觀 →「iPhone 畫面範圍」也能隨時改回「滿版」。" },
-    { k: "改善", t: "iPhone 頁面沒填滿時，下面那條空白的顏色改成跟下方選單一樣。" },
-    { k: "新功能", t: "電腦閒置時（插著電、10 分鐘沒動），Tallomi 會在你帳本的副本上自己檢查一次每一頁的排版：只讀副本、不上傳，結果只記哪一頁、多寬、哪一種元素，沒有任何名稱、備註或金額。收更新時會列出結果。設定裡的「閒置時先測試」關掉就不會跑。" },
-    { k: "改善", t: "手機的排版診斷紀錄也會自動送到電腦，收更新時一起列出，不用再複製貼上。電腦版的日期標籤會自己檢查位置，不對時記進診斷紀錄。" },
-    { k: "改善", t: "新增「慢 3 倍」的畫面測試工具，提早找出電腦忙的時候才會失敗的測試。" },
   ] },
 ];
 // WHATS_NEW:end
