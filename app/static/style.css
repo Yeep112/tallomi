@@ -2932,3 +2932,25 @@ button.wd-col:focus-visible { outline: 2px solid var(--brass, var(--primary)); o
    screen is not the page's to draw on: the sheets' last part (儲存, the bottom of the number pad) and the bar went where they cannot be seen
    or tapped. Nothing is moved any more: everything stays inside the page iOS gives (a strip shows under it, every button is reachable).
    theme.js still measures the gap (for the 診斷紀錄) and asks iOS to measure the page again (pwIosNudge). */
+
+/* 1.81.50 記一筆的小幫手 (app-entryhelp.js) */
+.note-sugg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.note-sugg[hidden] { display: none; }
+.note-chip { display: inline-flex; align-items: baseline; gap: 6px; max-width: 100%; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; font-size: .9em; }
+.note-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14em; }
+.note-chip small { color: var(--ink-3); white-space: nowrap; }
+.split-sum .split-sum-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.split-sum .split-sum-row > span { flex: 1 1 12em; min-width: 0; overflow-wrap: anywhere; }
+.split-open { justify-self: start; }
+/* 角色陪記帳: the days in a row on the round picture, a word beside it */
+.page-head > .char-streak { flex: none; align-self: flex-end; position: relative; z-index: 2; margin-bottom: 2px; padding: 1px 7px; border-radius: 999px;
+  background: var(--brass); color: #fff; font-size: 11px; font-weight: 700; line-height: 1.5; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+.char-say { position: fixed; z-index: 80; max-width: min(260px, calc(100vw - 16px)); padding: 8px 12px; border-radius: 14px; background: var(--surface); color: var(--ink);
+  border: 1.5px solid var(--brass); box-shadow: 0 4px 14px rgba(0, 0, 0, .14); font-size: 14px; line-height: 1.45; animation: charSayIn .22s ease-out; cursor: pointer; }
+.char-say.going { opacity: 0; transition: opacity .35s; }
+@keyframes charSayIn { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+.skin-avatar.char-hop { animation: charHop .55s ease-out; }
+@keyframes charHop { 0%, 100% { translate: 0 0; } 35% { translate: 0 -9px; } 65% { translate: 0 2px; } }
+@media (prefers-reduced-motion: reduce) { .skin-avatar.char-hop, .char-say { animation: none; } }
+.rv-biggest { margin: 8px 0 0; }
+.rv-nav .rv-save { margin-left: auto; }
