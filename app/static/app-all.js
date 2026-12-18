@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1963],["app-tags.js",2482],["app-compare.js",2635],["app-periods.js",2915],["app-list.js",2985],["app-advance.js",3201],["app-tiles.js",3676],["app-entryhelp.js",4135],["app-refund.js",4515],["app-warranty.js",4565],["app-abroad.js",4624],["app-close.js",4780],["app-calendar.js",4890],["app-events.js",5146],["app-exchange.js",5510],["app-market.js",5914],["app-invest.js",6117],["app-dividend.js",7129],["app-goals.js",7274],["app-phone.js",7597],["app-onphone.js",7676],["app-import.js",7904],["app-onboard.js",8056],["app-lock.js",8161],["app-mode.js",8283],["app-update.js",8574],["app-offline.js",9013],["app-local.js",9278],["app-recurring.js",10024],["app-withdraw.js",10539],["app-rules.js",10765],["app-palette.js",10835],["app-skin.js",10973],["app-listkeys.js",14208],["app-balance.js",14308],["app-bills.js",14429],["app-networth.js",14586],["app-home.js",14725],["app-quick.js",14811],["app-guide.js",15135],["app-ai.js",15509],["app-txaside.js",15775],["app.js",15876]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1963],["app-tags.js",2482],["app-compare.js",2635],["app-periods.js",2915],["app-list.js",2985],["app-advance.js",3201],["app-tiles.js",3676],["app-entryhelp.js",4135],["app-refund.js",4515],["app-warranty.js",4565],["app-abroad.js",4624],["app-close.js",4780],["app-calendar.js",4890],["app-events.js",5146],["app-exchange.js",5510],["app-market.js",5914],["app-invest.js",6117],["app-dividend.js",7129],["app-goals.js",7274],["app-phone.js",7597],["app-onphone.js",7676],["app-import.js",7904],["app-onboard.js",8056],["app-lock.js",8161],["app-mode.js",8283],["app-update.js",8574],["app-offline.js",9013],["app-local.js",9278],["app-recurring.js",10043],["app-withdraw.js",10558],["app-rules.js",10784],["app-palette.js",10854],["app-skin.js",10992],["app-listkeys.js",14227],["app-balance.js",14327],["app-bills.js",14448],["app-networth.js",14605],["app-home.js",14744],["app-quick.js",14830],["app-guide.js",15154],["app-ai.js",15524],["app-txaside.js",15790],["app.js",15891]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -9623,11 +9623,12 @@ async function locReplay() {
   LOC.returning = true; LOC.bypass = true;
   setLocVeil('電腦已連線，正在補送手機上記下的變更…');
   let sent = 0, bad = 0, away = false;
-  const tally = {};
+  const tally = {}, locked = [];                                      // 1.81.56: the changes that went into a locked month (每月結帳「鎖住這個月」)
   try {
     const maps = (await kvGet('idmaps')) || {};
     for (const it of await locJournal()) {
       const { path, body } = locRemap(maps, it);
+      LOC.lockedSent = [];
       try {
         const r = body && body.__raw ? await apiNetGo(it.method, path, locUnB64(body.__raw, body.type), true) : await apiNetGo(it.method, path, body);
         const info = locPathInfo(it.path), kind = it.method === 'POST' && info.id == null && /^\/api\/(transactions|accounts|templates|bills|recurring|exchange|goals|invest\/trades|invest\/securities|invest\/dividends)$/.test(it.path) ? info.kind
@@ -9638,6 +9639,8 @@ async function locReplay() {
         if (/^\/api\/goals\/\d+\/buy$/.test(it.path) && it.res && it.res.tx_id != null && r && r.tx_id != null) (maps.tx = maps.tx || {})[it.res.tx_id] = r.tx_id;   // 1.81.53: the expense a bought wish became
         await kvPut('idmaps', maps);
         sent += 1;
+        const said = (body && typeof body === 'object' && body.month_ok) || /[?&]month_ok=1/.test(path);       // asked about on the phone already
+        if (said || LOC.lockedSent.length) locked.push({ what: locLabel(it).what, month: LOC.lockedSent[0] || String((body && body.time) || '').slice(0, 7), note: String((body && body.note) || '').slice(0, 30), amount: body && body.amount, at: it.at });
       } catch (e) {
         if (e && e.network) { away = true; break; }
         bad += 1;
@@ -9650,6 +9653,7 @@ async function locReplay() {
       LOC.mode = 'pc'; S.rev = null;
       const what = Object.entries(tally).map(([k, n]) => `${k} ${n}`).join('、');
       toast(sent || bad ? `電腦已連線，補送了 ${sent} 筆變更${what ? `（${what}）` : ''}${bad ? `，${bad} 筆電腦沒收（設定頁可查看）` : ''}，已回到同步` : '電腦已連線，已回到同步', bad > 0);
+      if (locked.length) locLockedNote(locked);
     }
   } catch (e) { away = true; }
   finally {
@@ -10018,6 +10022,21 @@ function storageUseLine() {
     } else p.textContent = '這個瀏覽器不告訴我們用了多少儲存空間。';
   } catch { p.textContent = ''; }
   return p;
+}
+
+// 1.81.56 (使用者 2026-12-18：補送時列出改到鎖住月份的那幾筆): after the log was sent, the changes that went into a month already closed and locked
+// (每月結帳「🔒 鎖住這個月」) — asked about on the phone, or locked on the computer meanwhile — are listed, so they do not pass unseen
+function locLockedNote(list) {
+  const mo = (m) => (/^\d{4}-\d{2}$/.test(m) ? `${m.slice(0, 4)} 年 ${+m.slice(5)} 月` : '鎖住的月份');
+  try { if (window.pwDiag) pwDiag.note('remote-late', `補送時有 ${list.length} 筆改到鎖住的月份：${[...new Set(list.map((x) => mo(x.month)))].join('、')}`); } catch { /* the list below is what counts */ }
+  openDialog({
+    title: '補送時改到鎖住的月份',
+    body: h('div', { class: 'rows locked-sent', style: 'padding:0;max-width:none' },
+      h('p', { class: 'hint', style: 'margin:0' }, `電腦沒開時在手機上做的變更已經補送到電腦。其中 ${list.length} 筆是在已經結帳、鎖住的月份裡改的，結帳的數字可能要再對一次：`),
+      h('ul', { class: 'locked-list' }, list.map((x) => h('li', null, h('b', null, mo(x.month)), `　${x.what}`, x.note ? `　${x.note}` : '', x.amount != null && x.amount !== '' ? `　${x.amount}` : '',
+        x.at ? h('small', { class: 'muted' }, `　（手機上 ${new Date(x.at).toLocaleString('zh-TW', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}）`) : null))),
+      h('div', { class: 'row-inline' }, h('button', { class: 'btn', type: 'button', onclick: (e) => { e.target.closest('dialog').close(); if (typeof openCloseDialog === 'function') openCloseDialog(list.find((x) => /^\d{4}-\d{2}$/.test(x.month)) ? list.find((x) => /^\d{4}-\d{2}$/.test(x.month)).month : undefined); } }, '打開那個月的結帳'))),
+  });
 }
 ;
 /* ---- app-recurring.js ---- */
@@ -15458,6 +15477,15 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.57", items: [
+    { k: "修正", t: "手機下方選單按住很快滑到某一頁（例如從「代墊」滑到「投資」）、停一下再放開時，有時會被當成「快撥換一組」，跳到另一組四個、最後回到總覽。現在快撥要在放開的那一刻手指還在動才算；滑到一頁停住再放開，就是打開那一頁。" },
+    { k: "改善", t: "診斷紀錄的操作記錄會寫「選單快滑停在一頁」，之後若還有誤判比較好找原因。" },
+  ] },
+  { v: "1.81.56", items: [
+    { k: "改善", t: "手機連到電腦時，程式檔先用手機自己存的那份。電腦有新版本時，手機會先在背景把新版本的檔案全部下載好，才切換過去；電腦太忙（例如在跑測試）下載不完，就先繼續用目前的版本、過一下再試，不會再出現「程式檔沒有載到」。" },
+    { k: "新功能", t: "連到電腦的手機會把「開啟時間」一起送到電腦（「電腦沒開也能用」時記下的，電腦回來後補送），收更新時黑色視窗會列出最近幾次和中位數，不用手動複製。" },
+    { k: "新功能", t: "「電腦沒開也能用」時在手機上改到已經鎖住的月份，電腦回來補送後會跳出一張清單，列出是哪個月、改了哪幾筆，可以直接打開那個月的結帳再對一次。" },
+  ] },
   { v: "1.81.55", items: [
     { k: "新功能", t: "診斷紀錄多了「開啟時間」：每次打開 App 都記下網頁載入、看到畫面、手機上的程式準備好各花幾秒；用戶版和「電腦沒開也能用」還會拆成每一步（等前一個視窗、Pyodide、套件與帳本、程式檔、啟動程式裡的解壓／載入／建立）。設定 → 關於 → 診斷紀錄 →「開啟時間」看得到中位數和最近幾次，按「複製」時也會一起帶上，方便找出最慢的那一段再加快。" },
     { k: "新功能", t: "出國模式可以填「回國日期」：卡片顯示「第 N 天／共 M 天」，過了回國日期會在卡片和提醒裡問你要不要結束出國模式（也可以按「延長」）。" },
@@ -15465,19 +15493,6 @@ const WHATS_NEW = [
     { k: "新功能", t: "每月結帳完成後可以勾「🔒 鎖住這個月」：之後要新增、修改或刪除那個月的交易時，會先問「X 月已經鎖住，確定要改嗎？」；重新打開那個月就會解鎖。" },
     { k: "新功能", t: "每月結帳裡多了「各月份」：一頁列出最近 12 個月，每個月完成幾項、哪天結帳、有沒有鎖住，點一下打開那個月。" },
     { k: "改善", t: "設定頁的搜尋不再搜「這版有哪些新功能」的內容（只看它的標題），搜尋結果不會因為更新說明多出「關於」。" },
-  ] },
-  { v: "1.81.54", items: [
-    { k: "新功能", t: "出國模式——設定 → 帳務 →「出國模式」（或指令面板打「出國」）填旅行名稱、當地幣別、先記在哪個帳戶、信用卡海外手續費，按「出發」。之後每一筆新交易都會自動帶上這趟旅行的標籤、從你選的帳戶記；刷台幣信用卡時可以直接打外幣金額（例如 1000 日圓），會自動換算加上手續費，備註留下「（JPY 1,000）」。電腦和手機一起切換。" },
-    { k: "新功能", t: "出國時總覽最上面有這趟旅行的卡片：今天花了多少、這趟總共、平均每天，幫這個標籤設了預算的話還會顯示剩多少；「整趟明細」直接打開標籤頁，「結束旅行」關掉出國模式（記過的交易都還在）。" },
-    { k: "新功能", t: "每月結帳——每月 1～10 號，總覽會出現「上個月結帳」，打開是一張清單：待確認清空、交易都有類別、定期交易正常、信用卡帳單對過、代墊沒有逾期（這五項 Tallomi 會自己檢查），帳戶餘額對過、看過月度回顧、備份（看過就勾）。每一項都有按鈕直接去處理，全部完成後按「結帳完成」。也可以從 設定 → 帳務 →「每月結帳」或指令面板打開，看任何一個月。" },
-    { k: "", t: "以上都可以在手機「電腦沒開也能用」和用戶版用。" },
-  ] },
-  { v: "1.81.53", items: [
-    { k: "新功能", t: "退款連回原交易——打開一筆支出按「退款」，填退回多少、退到哪個帳戶，就記成一筆連到原本那筆的退款。退款算成這個類別少花的錢（不是收入），類別支出、預算和報表會自動扣掉；原本那筆會顯示「已退 X」（全部退完顯示「全額退款」），分幾次退也可以。" },
-    { k: "新功能", t: "預算結轉——類別 → 預算 可以勾「沒花完留到下個月」或「超支從下個月扣」（兩個都可以勾），從勾的這個月開始算；總覽的預算卡和類別磚塊會用加減過的金額，旁邊寫「含上月留下 +X」或「上月超支 −X」。" },
-    { k: "新功能", t: "願望清單——儲蓄目標裡按「新增願望」記想買的東西（價格、要記成哪個類別、存在哪個帳戶或自己記已存多少），總覽顯示「再存多少就能買」，錢夠了會說「可以買了」；按「買了」就記成一筆支出（可以順便填保固），願望移到「已經買了」。" },
-    { k: "新功能", t: "保固到期提醒——記支出時在「更多選項」填「保固到期」（或按 1 年、2 年、3 年），到期前一個月總覽的提醒會列出來；「保固中的東西」（也可以從指令面板打「保固」打開）列出所有還在保固的東西和已經過保的。" },
-    { k: "", t: "以上都可以在手機「電腦沒開也能用」和用戶版用，電腦回來會一起補送。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -16120,6 +16135,13 @@ async function apiNetGo(method, path, body, isForm, again) {
   }
   // 1.81.55 每月結帳「鎖住這個月」: a change to an entry of a locked month is answered month_locked: ask, then send it again saying yes (month_ok)
   if (r.status === 409 && data && data.month_locked) {
+    // 1.81.56: what the phone did while the computer was away is being sent: it was done already (and asked about there if that copy knew the month
+    // was locked) — sent saying yes, and listed at the end (locReplay) so a change in a locked month does not pass unseen
+    if (typeof LOC === 'object' && LOC && LOC.returning) {
+      (LOC.lockedSent = LOC.lockedSent || []).push(data.month_locked);
+      if (method === 'DELETE' || body == null || isForm || typeof body !== 'object') return apiNetGo(method, path + (path.includes('?') ? '&' : '?') + 'month_ok=1', body, isForm, again);
+      return apiNetGo(method, path, { ...body, month_ok: true }, isForm, again);
+    }
     const ok = typeof confirmBox === 'function' && await confirmBox({ title: `${+data.month_locked.slice(5)} 月已經鎖住`, confirmLabel: '確定要改',
       message: h('p', null, `${data.month_locked.slice(0, 4)} 年 ${+data.month_locked.slice(5)} 月已經結帳並鎖住。確定要新增、修改或刪除這個月的交易嗎？（要解鎖可以到 設定 → 帳務 → 每月結帳）`) });
     if (!ok) { const err = new Error('沒有改：那個月已經鎖住'); err.status = 409; err.quiet = true; throw err; }
@@ -16696,8 +16718,18 @@ function navDrops() {
 }
 function navDropKeep() { try { lsSet(NAV_DROPS, JSON.stringify([...navDrops(), Date.now()].slice(-20))); } catch { /* ignore */ } }
 function navCareful() { return navDrops().length >= NAV_CAREFUL_AT; }
+// 1.81.57 (使用者 2026-12-18 10:46 錄影：在 代墊 頁快速滑到「投資」放開，卻換到另一組、最後回到總覽): a quick slide that slows down and stops on a
+// page before letting go was taken for a flick (the whole move was short and fast enough). A flick is still moving when the finger leaves:
+// its speed over the last NAV_FLICK.tail ms has to be at least NAV_FLICK.endSpeed too.
+NAV_FLICK.tail = 80; NAV_FLICK.endSpeed = 0.25;
+function navEndSpeed(hist, x, t) {
+  const old = hist.filter((p) => t - p.t <= NAV_FLICK.tail);
+  const ref = old.length ? old[0] : hist[hist.length - 1];
+  if (!ref) return Infinity;
+  return Math.abs(x - ref.x) / Math.max(t - ref.t, 16);
+}
 function navScrub(nav) {
-  let id = null, x0 = 0, y0 = 0, t0 = 0, xl = 0, on = false, cur = null, holdT = 0, noClick = false, drag = null, order = null, edgeT = 0, edgeAt = 0;
+  let id = null, x0 = 0, y0 = 0, t0 = 0, xl = 0, on = false, cur = null, holdT = 0, noClick = false, drag = null, order = null, edgeT = 0, edgeAt = 0, hist = [];
   const p = () => navParts();
   const buzz = () => { if (navigator.vibrate) { try { navigator.vibrate(6); } catch { /* not allowed */ } } };
   const start = () => {
@@ -16770,7 +16802,9 @@ function navScrub(nav) {
     // a quick flick sideways: the next / previous four (whether or not the bubble had started to follow)
     const dx = e ? e.clientX - x0 : 0, dt = e ? performance.now() - t0 : 1e9;
     const flick = go && navPaged() && navGroups() > 1 && dt < NAV_FLICK.ms && Math.abs(dx) >= NAV_FLICK.px && Math.abs(dx) / Math.max(dt, 1) >= NAV_FLICK.speed
-      && Math.abs(dx) > Math.abs((e ? e.clientY : y0) - y0);
+      && Math.abs(dx) > Math.abs((e ? e.clientY : y0) - y0)
+      && navEndSpeed(hist, e ? e.clientX : xl, performance.now()) >= NAV_FLICK.endSpeed;      // (1.81.57: still moving when it let go)
+    if (go && !flick && dt < NAV_FLICK.ms && Math.abs(dx) >= NAV_FLICK.px && window.pwTrail) pwTrail(`選單快滑停在一頁（${Math.round(dt)} ms）`);
     if (flick) {
       on = false; id = null; cur = null; noClick = true; nav.classList.remove('scrubbing');
       p().tip.classList.remove('show');
@@ -16808,11 +16842,13 @@ function navScrub(nav) {
     if (navCareful()) { const r = nav.getBoundingClientRect(); if (e.clientY > r.top + r.height * NAV_SAFE_TOP) return; }
     if (id != null) { if (!stale() && e.pointerId === id) return; drop('新的手指'); }        // (the old finger is long gone: start again with this one)
     id = e.pointerId; lastAt = performance.now(); x0 = xl = e.clientX; y0 = e.clientY; t0 = performance.now(); cur = null; noClick = false;
+    hist = [{ t: t0, x: x0 }];
     holdT = setTimeout(() => { if (id != null && !on) lift(); }, NAV_HOLD);
   });
   nav.addEventListener('pointermove', (e) => {
     if (e.pointerId !== id) return;
     xl = e.clientX; lastAt = performance.now();
+    hist.push({ t: lastAt, x: xl }); if (hist.length > 12) hist.shift();
     if (drag) { carry(e.clientX); edge(e.clientX); return; }
     if (!on) {
       if (Math.abs(e.clientX - x0) < 8) { if (Math.abs(e.clientY - y0) > 14) { clearTimeout(holdT); end(false, e); } return; }
@@ -20199,9 +20235,43 @@ async function applyRemoteChange() {
 // An update copied onto the computer changes the program's files; every open window and phone notices (the fingerprint in
 // the page no longer matches) and reloads itself as soon as nothing is being typed.
 const PW_BUILD = (document.querySelector('meta[name="pw-build"]') || {}).content || '';
+// 1.81.56 (使用者 2026-12-18：手機連到電腦時程式檔先用手機自己存的、背景再跟電腦確認版本): a phone on the computer switches to a new build only once
+// the new service worker is in and every file of the new page is kept on the phone — fetched in the background, patiently (the computer may be busy
+// running the tests); meanwhile the phone goes on with the version it has. Then the new page is kept too, so the reload opens without the computer.
+const PREP_TRY = 'pw_update_prep';
+async function prepareUpdate() {
+  if (!(S.st && S.st.remote) || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return true;        // (the computer's own window: nothing to keep)
+  const reg = await navigator.serviceWorker.getRegistration().catch(() => null);
+  if (!reg) return true;
+  try { await reg.update(); } catch { return false; }
+  const until = Date.now() + 180000;                                   // the new service worker fetches the changed files as it installs
+  while (reg.installing && Date.now() < until) await sleep(500);
+  if (reg.waiting) await sleep(800);                                   // (it takes over by itself: skipWaiting at install)
+  let html;
+  try { const r = await fetch('/', { cache: 'no-store', credentials: 'same-origin' }); if (!r.ok || r.redirected) return false; html = await r.text(); } catch { return false; }
+  const files = [...new Set([...html.matchAll(/(?:src|href)="(\/static\/[^"]+\?v=[^"]+)"/g)].map((m) => m[1]))];
+  for (const u of files) {
+    let ok = false;
+    for (let t = 0; t < 3 && !ok; t++) {
+      const ac = new AbortController(), t0 = setTimeout(() => ac.abort(), 60000);          // (one file may take long while the computer is busy — not for ever)
+      try { const r = await fetch(u, { signal: ac.signal }); ok = r.ok && (await r.arrayBuffer()).byteLength > 0; } catch { ok = false; } finally { clearTimeout(t0); }
+      if (!ok) await sleep(4000);
+    }
+    if (!ok) return false;
+  }
+  try { (navigator.serviceWorker.controller || reg.active).postMessage({ type: 'set-page', html }); } catch { /* opened from the computer then */ }
+  await sleep(300);
+  return true;
+}
 async function reloadForUpdate() {
   let last = 0; try { last = Number(sessionStorage.getItem('pw_reloaded') || 0); } catch { /* ignore */ }
   if (Date.now() - last < 30000) return;                     // never loop
+  if (Date.now() - (Number(lsGet(PREP_TRY)) || 0) < 120000) return;      // (1.81.56: the last try to fetch the new files failed a moment ago)
+  if (S.st && S.st.remote && !(await prepareUpdate())) {      // 1.81.56: not everything arrived: stay on this version, try again in a while
+    if (window.pwDiag) pwDiag.note('remote-late', '電腦有新版本，但程式檔還沒全部下載到手機：先用目前的版本，稍後再試');
+    lsSet(PREP_TRY, String(Date.now()));
+    return;
+  }
   for (let i = 0; i < 400; i++) {
     if (document.visibilityState === 'visible' && !busyTyping()) break;
     await sleep(1500);
@@ -20209,8 +20279,10 @@ async function reloadForUpdate() {
   try { sessionStorage.setItem('pw_reloaded', String(Date.now())); } catch { /* ignore */ }
   toast('Tallomi 有新版本，正在更新…');
   try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch { /* no service worker */ }
-  try { const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c) c.postMessage({ type: 'forget-page' }); } catch { /* no service worker */ }   // 1.72.7: the phone's kept page is the old one:
-  try { for (const k of await caches.keys()) await (await caches.open(k)).delete('/__page'); } catch { /* no caches */ }                                     // open the computer's
+  if (!(S.st && S.st.remote)) {                               // (1.81.56: a phone on the computer has the new page kept already — prepareUpdate)
+    try { const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c) c.postMessage({ type: 'forget-page' }); } catch { /* no service worker */ }   // 1.72.7: the phone's kept page is the old one:
+    try { for (const k of await caches.keys()) await (await caches.open(k)).delete('/__page'); } catch { /* no caches */ }                                     // open the computer's
+  }
   await sleep(600);
   location.reload();
 }

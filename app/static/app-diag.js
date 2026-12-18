@@ -176,7 +176,7 @@
 
   // 1.79.3: a phone sends its notes to the computer it uses (only to that computer: freezes, slow starts, cut-offs, errors, with their page
   // and timings; never an amount, a note or a name), quietly, now and then; receive_update lists them, so no screenshot is needed.
-  const SENT = 'pw_diag_sent';
+  const SENT = 'pw_diag_sent', BOOT_SENT = 'pw_boot_sent';
   const send = () => {
     try {
       if (window.PW_PHONE || document.visibilityState !== 'visible' || navigator.onLine === false) return;
@@ -184,10 +184,16 @@
       if (typeof LOC === 'object' && LOC && LOC.mode && LOC.mode !== 'pc') return;               // working from the phone's copy: the computer is away
       const after = Number(localStorage.getItem(SENT)) || 0;
       const fresh = read().filter((e) => e && e.at > after && ['freeze', 'slow-start', 'cut-off', 'error', 'jank', 'slow-tap', 'slow-nav', 'layout'].includes(e.k));
-      if (!fresh.length) return;
+      // 1.81.56 (使用者 2026-12-18：開啟時間也送到電腦): the starts not sent yet (also those made while the computer was away), sent with the notes
+      const bootAfter = Number(localStorage.getItem(BOOT_SENT)) || 0, boots = bootRead().filter((x) => x.at > bootAfter && Date.now() - x.at > 60000);     // (a minute old: its 程式好 is in)
+      if (!fresh.length && !boots.length) return;
       fetch('/api/diag', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Pennyworth': '1' }, priority: 'low',
-        body: JSON.stringify({ ua: navigator.userAgent.slice(0, 160), notes: fresh.slice(-100) }) })
-        .then((r) => { if (r.ok) localStorage.setItem(SENT, String(Math.max(...fresh.map((e) => e.at)))); }).catch(() => {});
+        body: JSON.stringify({ ua: navigator.userAgent.slice(0, 160), notes: fresh.slice(-100), boots: boots.slice(-40) }) })
+        .then((r) => {
+          if (!r.ok) return;
+          if (fresh.length) localStorage.setItem(SENT, String(Math.max(...fresh.map((e) => e.at))));
+          if (boots.length) localStorage.setItem(BOOT_SENT, String(Math.max(...boots.map((x) => x.at))));
+        }).catch(() => {});
     } catch { /* next time */ }
   };
   setTimeout(send, 20000);

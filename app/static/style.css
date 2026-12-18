@@ -3036,3 +3036,6 @@ button.wd-col:focus-visible { outline: 2px solid var(--brass, var(--primary)); o
 .close-month { width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--surface); color: inherit; text-align: left; font: inherit; cursor: pointer; }
 .close-month b { flex: 1 1 120px; }
 .close-month.closed { background: color-mix(in srgb, var(--income) 7%, var(--surface)); }
+/* 1.81.56 補送時改到鎖住的月份 */
+.locked-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.locked-list li { overflow-wrap: anywhere; }
