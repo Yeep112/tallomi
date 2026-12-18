@@ -11,6 +11,10 @@ async function fetchBytes(url) {
   return new Uint8Array(await r.arrayBuffer());
 }
 
+// 1.81.55 開啟時間: when each step of the start was done (ms since this worker started, cumulative) — kept with the run in 診斷紀錄
+const T0 = performance.now(), TT = {};
+const lap = (k) => { TT[k] = Math.round(performance.now() - T0); };
+
 const LOCK_WAIT = 10000;                                  // ms to wait for a book another (closing) window still holds
 async function boot(d) {
   // one window at a time owns the copy: two windows saving into the same browser storage would overwrite each other
@@ -29,20 +33,25 @@ async function boot(d) {
     }
     if (!got) throw new Error('BUSY');
   }
+  lap('lock');
   say('stage', '載入程式…');
   const base = d.runtime.replace(/\/?$/, '/');
   const { loadPyodide } = await import(base + 'pyodide/pyodide.mjs');
   py = await loadPyodide({ indexURL: base + 'pyodide/' });
+  lap('pyodide');
   await py.loadPackage(['sqlite3', 'ssl', 'jinja2', 'markupsafe', 'click', 'pyodide-http']);
+  lap('pkgs');
   py.FS.mkdirTree('/tmp/w');
   for (const w of ['flask', 'werkzeug', 'blinker', 'itsdangerous']) {
     for (const n of d.wheels.filter((x) => x.startsWith(w + '-'))) py.FS.writeFile('/tmp/w/' + n, await fetchBytes(base + 'wheels/' + n));
   }
   py.FS.writeFile('/tmp/app.zip', d.engine);
+  lap('files');
   say('stage', '讀取手機上的帳本…');
   py.FS.mkdirTree('/data');
   py.FS.mount(py.FS.filesystems.IDBFS, {}, '/data');
   await new Promise((res, rej) => py.FS.syncfs(true, (e) => (e ? rej(e) : res())));
+  lap('book');
   if (d.install) {                                    // a fresh copy of the book replaces whatever was here (only when nothing is waiting to be sent)
     py.FS.writeFile('/tmp/snap.zip', d.install);
     py.runPython(`
@@ -102,14 +111,21 @@ if want_bio:                           # this phone unlocks its own copy with Fa
         if _d.get('hash'):
             _d['bio'] = True
             json.dump(_d, open(_p, 'w'))
+_tm = {}
+_tm1 = time.perf_counter()
 from app import server
+_tm['import'] = round((time.perf_counter() - _tm1) * 1000)
+_tm1 = time.perf_counter()
 _app = server.create_app()
+_tm['create'] = round((time.perf_counter() - _tm1) * 1000)
 _client = _app.test_client()
 def handle(method, path, headers, body):
     r = _client.open(path, method=method, headers=dict(headers), data=(body.to_bytes() if body is not None else None))
     return r.status_code, dict(r.headers), r.get_data()
 `);
   handle = py.globals.get('handle');
+  lap('app');
+  try { const x = py.globals.get('_tm'); Object.assign(TT, x.toJs({ dict_converter: Object.fromEntries })); x.destroy(); } catch (e) { TT.err = String(e).slice(0, 120); }
 }
 
 // the saving of the book is kept in order and never overlaps
@@ -128,7 +144,7 @@ function save() {
 onmessage = async (ev) => {
   const d = ev.data;
   if (d.type === 'init') {
-    ready = boot(d).then(() => say('ready')).catch((e) => say('error', String((e && e.message) || e)));
+    ready = boot(d).then(() => { lap('done'); postMessage({ type: 'timing', t: TT }); say('ready'); }).catch((e) => say('error', String((e && e.message) || e)));
     return;
   }
   const { id, method, path, headers, body } = d;

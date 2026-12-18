@@ -3002,3 +3002,37 @@ button.wd-col:focus-visible { outline: 2px solid var(--brass, var(--primary)); o
 .wty-main { min-width: 0; overflow-wrap: anywhere; }
 .wty-until { white-space: nowrap; }
 .wty-over { margin-top: 12px; }
+/* 1.81.54 出國模式 */
+.abroad-bar { background: color-mix(in srgb, var(--brass) 14%, var(--surface)); }
+.abroad-fx .abroad-calc { display: block; margin-top: 2px; }
+.abroad-card .section-head h2 small { font-size: 13px; font-weight: 400; }
+.ab-cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px 14px; margin: 4px 0 6px; }
+.ab-cell { display: flex; flex-direction: column; min-width: 0; }
+.ab-cell b { font-size: 1.15em; overflow-wrap: anywhere; }
+.ab-rate { margin: 0 0 8px; }
+.ab-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+/* 1.81.54 每月結帳 */
+.close-card { padding-top: 10px; padding-bottom: 10px; }
+.close-line { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
+.close-text { flex: 1 1 140px; min-width: 0; }
+.close-card.ready .close-text b { color: var(--income); }
+.close-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.close-step { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-2); }
+.close-step.done { background: color-mix(in srgb, var(--income) 7%, var(--surface)); }
+.close-tick { display: flex; align-items: flex-start; gap: 10px; flex: 1 1 220px; min-width: 0; cursor: pointer; }
+.close-tick input { margin-top: 3px; flex: none; }
+.close-title { min-width: 0; overflow-wrap: anywhere; }
+.close-why { display: block; color: var(--expense); }
+.close-done, .close-left { margin: 10px 0 0; }
+/* 1.81.55 */
+.boot-times { margin: 8px 0 0; }
+.boot-times summary { cursor: pointer; }
+.boot-list { margin: 4px 0 0; padding-left: 18px; }
+.boot-list li { overflow-wrap: anywhere; margin: 2px 0; }
+.ab-over { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 8px; padding: 8px 10px; border-radius: var(--r-2); background: var(--late-wash, #FBE3E1); }
+.ab-over span { flex: 1 1 180px; }
+.close-lock { align-items: flex-start; gap: 8px; margin-top: 8px; }
+.close-months { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.close-month { width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--surface); color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.close-month b { flex: 1 1 120px; }
+.close-month.closed { background: color-mix(in srgb, var(--income) 7%, var(--surface)); }

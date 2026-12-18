@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1963],["app-tags.js",2482],["app-compare.js",2634],["app-periods.js",2914],["app-list.js",2984],["app-advance.js",3200],["app-tiles.js",3675],["app-entryhelp.js",4133],["app-refund.js",4513],["app-warranty.js",4563],["app-calendar.js",4622],["app-events.js",4878],["app-exchange.js",5242],["app-market.js",5646],["app-invest.js",5849],["app-dividend.js",6861],["app-goals.js",7006],["app-phone.js",7329],["app-onphone.js",7408],["app-import.js",7636],["app-onboard.js",7788],["app-lock.js",7893],["app-mode.js",8015],["app-update.js",8306],["app-offline.js",8745],["app-local.js",9010],["app-recurring.js",9754],["app-withdraw.js",10269],["app-rules.js",10495],["app-palette.js",10565],["app-skin.js",10701],["app-listkeys.js",13936],["app-balance.js",14036],["app-bills.js",14157],["app-networth.js",14314],["app-home.js",14453],["app-quick.js",14539],["app-guide.js",14863],["app-ai.js",15240],["app-txaside.js",15506],["app.js",15607]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1963],["app-tags.js",2482],["app-compare.js",2635],["app-periods.js",2915],["app-list.js",2985],["app-advance.js",3201],["app-tiles.js",3676],["app-entryhelp.js",4135],["app-refund.js",4515],["app-warranty.js",4565],["app-abroad.js",4624],["app-close.js",4780],["app-calendar.js",4890],["app-events.js",5146],["app-exchange.js",5510],["app-market.js",5914],["app-invest.js",6117],["app-dividend.js",7129],["app-goals.js",7274],["app-phone.js",7597],["app-onphone.js",7676],["app-import.js",7904],["app-onboard.js",8056],["app-lock.js",8161],["app-mode.js",8283],["app-update.js",8574],["app-offline.js",9013],["app-local.js",9278],["app-recurring.js",10024],["app-withdraw.js",10539],["app-rules.js",10765],["app-palette.js",10835],["app-skin.js",10973],["app-listkeys.js",14208],["app-balance.js",14308],["app-bills.js",14429],["app-networth.js",14586],["app-home.js",14725],["app-quick.js",14811],["app-guide.js",15135],["app-ai.js",15509],["app-txaside.js",15775],["app.js",15876]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -2485,7 +2485,7 @@ function reportExcludeBar(d) {
 
 // ------------------------------------------------------------------- current tag mode
 const PIN_KEY = 'pw_pin_tags';
-const pinnedTags = () => lsGet(PIN_KEY) || '';
+const pinnedTags = () => lsGet(PIN_KEY) || (typeof abroadTag === 'function' ? abroadTag() : '');           // (1.81.54: 出國模式 is a pinned tag for the whole book)
 function setPinnedTags(text) {
   lsSet(PIN_KEY, text || '');
   S.entry.tags = text || '';
@@ -2494,6 +2494,7 @@ function setPinnedTags(text) {
 }
 // The strip at the top of the entry bar while the mode is on.
 function pinBar() {
+  if (!lsGet(PIN_KEY) && typeof abroadBar === 'function' && abroadTrip()) return abroadBar();           // 1.81.54 出國模式
   const text = pinnedTags();
   if (!text) return null;
   return h('div', { class: 'pin-bar', role: 'status' },
@@ -3469,7 +3470,7 @@ function askAmountDialog(m, t, redraw) {
 }
 // 清除帶入資料: empty everything a template (or typing) filled in. The kind, the account, the day and any photos stay.
 function clearFilled(m) {
-  Object.assign(m, { amount: '', to_amount: '', note: '', category: '', tags: pinnedTags(), advance: '', counterparty: '', due: '', auto_settle: '', no_budget: false, no_stats: false, save_tpl: false, tpl_ask: false, repeat: false });
+  Object.assign(m, { amount: '', fx_amt: '', to_amount: '', note: '', category: '', tags: pinnedTags(), advance: '', counterparty: '', due: '', auto_settle: '', no_budget: false, no_stats: false, save_tpl: false, tpl_ask: false, repeat: false });
 }
 function clearButton(m, redraw) {
   return h('button', { class: 'btn sm ghost', type: 'button', title: '把金額、類別、備註、標籤、代墊設定都清空，重新開始（類型、帳戶、日期不變）',
@@ -3687,6 +3688,7 @@ function openQuickAdd({ type = 'expense', category = '', date = '', seed = null,
   const m = { type, account_id: S.entry.account_id || (first ? first.id : null), to_account_id: null, amount: '', to_amount: '', category, note: '', tags: pinnedTags(), time: '',
     advance: '', counterparty: '', due: '', no_budget: false, no_stats: false };
   if (seed) Object.assign(m, seed, { time: '' });                    // "record it again": same fields, the time is now
+  else if (typeof abroadEntry === 'function') abroadEntry(m);         // 1.81.54 出國模式: the trip's tag and account
   if (date) m.time = date === nowLocal().slice(0, 10) ? nowLocal().slice(0, 16) : `${date}T${nowLocal().slice(11, 16)}`;
   // a transfer starts on the first other account, unless the entry being repeated (or a quick-entry link) already names where it goes
   if (type === 'transfer' && (!m.to_account_id || m.to_account_id == m.account_id)) { const o = activeAccounts().find((a) => a.id != m.account_id); m.to_account_id = o ? o.id : null; }
@@ -4313,7 +4315,7 @@ async function recordSplit(m) {
   }
   if (typeof outboxPaint === 'function') outboxPaint();
   toast(`已拆成 ${parts.length} 筆記下：${parts.map((p) => `${p.category} ${num(parseNum(p.amount), ccy)}`).join('、')}${waiting ? `（${waiting} 筆先存在手機，連上電腦後自動送出）` : ''}`);
-  Object.assign(m, { amount: '', to_amount: '', note: '', category: '', tags: pinnedTags(), time: '', advance: '', counterparty: '', due: '', auto_settle: '', no_budget: false, no_stats: false, save_tpl: false, tpl_ask: false, repeat: false, parts: null });
+  Object.assign(m, { amount: '', fx_amt: '', to_amount: '', note: '', category: '', tags: pinnedTags(), time: '', advance: '', counterparty: '', due: '', auto_settle: '', no_budget: false, no_stats: false, save_tpl: false, tpl_ask: false, repeat: false, parts: null });
   if (m.dayPaint) m.dayPaint();
   entryRecorded(parts.length);
   return waiting === parts.length ? { pending: true } : { id: null, split: parts.length };
@@ -4616,6 +4618,272 @@ async function openWarrantyList() {
         : h('p', { class: 'hint' }, '還沒有記保固的東西。記一筆支出時，在「更多選項」填「保固到期」（或按 1 年、2 年），到期前一個月會在總覽提醒。'),
       over.length ? h('details', { class: 'wty-over' }, h('summary', null, `已經過保的（${over.length}）`), h('ul', { class: 'wty-ul' }, over.map(row))) : null),
   });
+}
+;
+/* ---- app-abroad.js ---- */
+/* Tallomi 1.81.54 — 出國模式 (使用者 2026-12-17)
+   One switch for a trip (kept with the book: S.st.abroad, PUT /api/abroad — the phone and the computer are in the same mode, offline too):
+   - every new entry carries the trip's tag (the 標籤 page then has the whole trip) and starts on the trip's account;
+   - an expense on an account of another currency (a 台幣 credit card) can be typed in the foreign amount: the form works out what the card
+     will charge (amount × rate × (1 + 海外手續費)) and keeps 「JPY 1,200」 in the note;
+   - the overview starts with the trip: spent today, so far, per day, and what is left of the trip's budget (the tag's 標籤預算).
+   Started from 設定 → 帳務 →「出國模式」, the 指令面板, or the 標籤 page; 「結束旅行」 on the bar above the entry form or on the card.
+   1.81.55 (使用者 2026-12-18): 回國日期 (until) — 第 N 天／共 M 天, and once it has passed the card and the reminders ask to end the mode; the
+   trip currency's rate is refreshed once a day (the computer does it by itself; the phone's own copy and the 用戶版 from here when online). */
+
+const abroadTrip = () => (S.st && S.st.abroad) || null;
+const abroadTag = () => (abroadTrip() ? abroadTrip().name : '');
+// a new entry: the trip's tag and account (once per entry form: what the person changes afterwards stays changed)
+function abroadEntry(m) {
+  const a = abroadTrip();
+  if (!a || !m) return m;
+  const key = `${a.name}|${a.since}`;
+  if (m._abroad === key) return m;
+  m._abroad = key;
+  const tags = String(m.tags || '').split(/[,，、;；\s]+/).filter(Boolean);
+  if (!tags.some((t) => t.replace(/^#/, '').toLowerCase() === a.name.toLowerCase())) m.tags = [...tags, a.name].join(' ');
+  const ac = a.account_id && activeAccounts().find((x) => x.id === a.account_id);
+  if (ac && m.type !== 'transfer') m.account_id = ac.id;
+  return m;
+}
+// the bar above the entry form while a trip is on (instead of the 目前標籤 bar)
+function abroadBar() {
+  const a = abroadTrip();
+  if (!a) return null;
+  return h('div', { class: 'pin-bar abroad-bar', role: 'status' },
+    h('span', null, '✈ 出國模式：'), h('b', { class: 'tag-chip on' }, '#' + a.name), h('span', { class: 'hint' }, `每一筆都會自動帶上${a.currency !== S.st.base ? `，可以打 ${a.currency} 金額` : ''}`),
+    h('button', { class: 'btn sm', type: 'button', onclick: () => abroadEnd() }, '結束旅行'));
+}
+// the foreign amount on an account of another currency: what the card will charge
+function abroadAmountField(m, editing) {
+  const a = abroadTrip(), ac = typeof acct === 'function' ? acct(m.account_id) : null;
+  if (!a || editing || m.type !== 'expense' || !ac || ac.currency === a.currency || m.advance) return null;
+  const rates = rateTable(), have = rates[a.currency] && rates[ac.currency];
+  const out = h('small', { class: 'hint abroad-calc' });
+  let inp;
+  const calc = () => {
+    const v = parseFloat(String(m.fx_amt || '').replace(/,/g, ''));
+    if (!have) { out.textContent = `還沒有 ${a.currency} 的匯率：到 設定 → 帳務 → 幣別與匯率 填一下`; return; }
+    if (!(v > 0)) { out.textContent = `1 ${a.currency} ≈ ${num(rates[a.currency] / rates[ac.currency], ac.currency, false, true)} ${ac.currency}，加海外手續費 ${a.fee}%`; return; }
+    const d = NO_CENTS.has(ac.currency) ? 0 : digits(ac.currency), raw = v * rates[a.currency] / rates[ac.currency] * (1 + a.fee / 100);
+    m.amount = String(Math.round(raw * 10 ** d) / 10 ** d);
+    const form = inp.closest('.tx-form, form.entry'), box = form && form.querySelector('input[name=amount]');
+    if (box && box.value !== m.amount) { box.value = m.amount; box.dispatchEvent(new Event('input', { bubbles: true })); }
+    out.textContent = `≈ ${num(+m.amount, ac.currency)} ${ac.currency}（含手續費 ${a.fee}%，以帳單為準）`;
+  };
+  inp = h('input', { class: 'amt', name: 'fx_amt', inputmode: 'decimal', autocomplete: 'off', placeholder: '0', value: m.fx_amt || '', 'aria-label': `${a.currency} 金額`,
+    oninput: (e) => { m.fx_amt = e.target.value; m.fx_ccy = a.currency; calc(); } });
+  calc();
+  return h('label', { class: 'field abroad-fx' }, h('span', null, `${a.currency} 金額（刷 ${ac.currency} 的帳戶時換算）`), inp, out);
+}
+// 「JPY 1,200」 in the note of an entry typed in the foreign amount
+function abroadNote(m) {
+  const v = parseFloat(String(m.fx_amt || '').replace(/,/g, ''));
+  if (!(v > 0) || !m.fx_ccy || m.type !== 'expense') return m.note;
+  const tagT = `${m.fx_ccy} ${num(v, m.fx_ccy, false, true)}`;
+  return String(m.note || '').includes(tagT) ? m.note : `${m.note ? m.note + ' ' : ''}（${tagT}）`;
+}
+
+// ------------------------------------------------------------------ start / change / end
+function openAbroadDialog() {
+  const cur = abroadTrip(), base = S.st.base;
+  const ccys = [...new Set([...(S.st.currencies || []), ...S.st.rates.rates.map((r) => r.currency), 'JPY', 'KRW', 'USD', 'EUR', 'THB'])].filter((c) => c !== base);
+  const m = { name: cur ? cur.name : '', currency: cur ? cur.currency : (ccys[0] || 'JPY'), account_id: cur ? (cur.account_id || '') : '', fee: cur ? String(cur.fee) : '1.5', rate: '', until: cur ? (cur.until || '') : '' };
+  const rateOf = (c) => { const r = S.st.rates.rates.find((x) => x.currency === c); return r && r.rate ? String(r.rate) : ''; };
+  m.rate = rateOf(m.currency);
+  const rateIn = h('input', { name: 'abroad-rate', inputmode: 'decimal', autocomplete: 'off', value: m.rate, placeholder: '例如 0.21', oninput: (e) => { m.rate = e.target.value; } });
+  const rateLbl = h('span', null, `匯率：1 ${m.currency} = ? ${base}`);
+  const body = h('div', { class: 'rows abroad-form', style: 'padding:0;max-width:none' },
+    h('p', { class: 'hint', style: 'margin:0' }, '打開後，每一筆新的交易都會自動帶上這趟旅行的標籤、從你選的帳戶記；刷台幣信用卡時可以直接打外幣金額，自動換算加上海外手續費。電腦和手機一起切換。'),
+    h('label', { class: 'field' }, h('span', null, '這趟旅行叫什麼（會變成標籤）'), h('input', { name: 'abroad-name', maxlength: 30, autocomplete: 'off', value: m.name, placeholder: '例如 日本旅行', oninput: (e) => { m.name = e.target.value; } })),
+    h('div', { class: 'grid2' },
+      h('label', { class: 'field' }, h('span', null, '當地幣別'), h('select', { name: 'abroad-ccy', onchange: (e) => { m.currency = e.target.value; rateLbl.textContent = `匯率：1 ${m.currency} = ? ${base}`; if (!m.rate || m.rate === rateOf(cur ? cur.currency : '')) { m.rate = rateOf(m.currency); rateIn.value = m.rate; } } },
+        ccys.map((c) => h('option', { value: c, selected: c === m.currency }, c)))),
+      h('label', { class: 'field' }, rateLbl, rateIn)),
+    h('div', { class: 'grid2' },
+      h('label', { class: 'field' }, h('span', null, '新的一筆先記在'), h('select', { name: 'abroad-account', onchange: (e) => { m.account_id = e.target.value; } },
+        h('option', { value: '' }, '照平常'), activeAccounts().map((a) => h('option', { value: a.id, selected: String(a.id) === String(m.account_id) }, `${a.name}（${a.currency}）`)))),
+      h('label', { class: 'field' }, h('span', null, '信用卡海外手續費（%）'), h('input', { name: 'abroad-fee', inputmode: 'decimal', autocomplete: 'off', value: m.fee, oninput: (e) => { m.fee = e.target.value; } }))),
+    h('label', { class: 'field' }, h('span', null, '回國日期（可不填；過了這天會提醒你結束出國模式）'), h('input', { type: 'date', name: 'abroad-until', value: m.until, onchange: (e) => { m.until = e.target.value; } })),
+    h('p', { class: 'hint', style: 'margin:0' }, '這趟的預算可以在「標籤」頁幫這個標籤設；總覽會顯示還剩多少。'));
+  openDialog({
+    title: cur ? '出國模式' : '開始出國模式', body,
+    extraFoot: cur ? h('button', { class: 'btn danger', type: 'button', onclick: (e) => { e.target.closest('dialog').close(); abroadEnd(); } }, '結束旅行') : null,
+    primary: { label: cur ? '儲存' : '出發', run: async () => {
+      if (m.rate.trim() && m.rate.trim() !== rateOf(m.currency)) await api('PUT', '/api/rates', { rates: { [m.currency]: m.rate.trim() } });
+      await api('PUT', '/api/abroad', { trip: { name: m.name, currency: m.currency, account_id: m.account_id ? +m.account_id : null, fee: m.fee === '' ? 1.5 : Number(m.fee), until: m.until || '' } });
+      if (S.entry) S.entry._abroad = null;
+      await afterChange(cur ? '已儲存出國模式' : `出發了！之後的每一筆都會帶上 #${m.name.replace(/\s+/g, '')}`);
+    } },
+  });
+}
+async function abroadEnd() {
+  const a = abroadTrip(); if (!a) return;
+  const ok = await confirmBox({ title: '結束旅行？', confirmLabel: '結束', message: h('p', null, `之後的新交易不會再自動帶 #${a.name}。這趟記過的交易都還在，到「標籤」頁看 #${a.name} 就有整趟的花費。`) });
+  if (!ok) return;
+  try {
+    await api('PUT', '/api/abroad', { trip: null });
+    if (S.entry) { S.entry.tags = String(S.entry.tags || '').split(/\s+/).filter((t) => t && t.toLowerCase() !== a.name.toLowerCase()).join(' '); S.entry._abroad = null; }
+    await afterChange('已結束出國模式');
+  } catch (e) { fail(e); }
+}
+
+// ------------------------------------------------------------------ the overview card
+async function abroadCard() {
+  const a = abroadTrip(); if (!a) return null;
+  let r; try { r = (await api('GET', '/api/abroad')).trip; } catch { return null; }
+  if (!r) return null;
+  const b = r.base;
+  abroadRateDaily(r);
+  const cell = (label, v, cls) => h('div', { class: 'ab-cell' }, h('span', { class: 'label muted' }, label), h('b', { class: 'num ' + (cls || '') }, num(v, b)));
+  return h('section', { class: 'section abroad-card' },
+    h('div', { class: 'section-head' }, h('h2', null, `✈ ${r.name}`, h('small', { class: 'muted' }, `　第 ${r.days} 天${r.of ? `／共 ${r.of} 天` : ''}`)),
+      h('span', { class: 'head-btns' },
+        h('a', { class: 'btn sm ghost', href: '#/tags', onclick: () => { S.tagSel = r.name; lsSet('pw_tag_sel', r.name); } }, '整趟明細'),
+        h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openAbroadDialog() }, '設定'))),
+    r.over ? h('div', { class: 'ab-over', role: 'status' }, h('span', null, `回國日期 ${r.until.slice(5).replace('-', '/')} 已經過了，要結束出國模式嗎？`),
+      h('button', { class: 'btn sm primary', type: 'button', onclick: () => abroadEnd() }, '結束旅行'),
+      h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openAbroadDialog() }, '延長')) : null,
+    h('div', { class: 'ab-cells' }, cell('今天', r.today), cell('這趟', r.total), cell('平均每天', r.avg),
+      r.budget ? cell('預算還剩', r.left, r.left < 0 ? 'neg' : 'pos') : null),
+    r.rate ? h('p', { class: 'hint ab-rate' }, `1 ${r.currency} ≈ ${num(r.rate, b, false, true)} ${b}${abroadRateWhen(r.rate_at)}　信用卡海外手續費 ${r.fee}%`) : h('p', { class: 'hint ab-rate' }, `還沒有 ${r.currency} 的匯率，按「設定」填一下`),
+    h('div', { class: 'ab-acts' }, h('button', { class: 'btn primary', type: 'button', onclick: () => openQuickAdd({ type: 'expense' }) }, '記一筆'),
+      h('button', { class: 'btn ghost', type: 'button', onclick: () => abroadEnd() }, '結束旅行')));
+}
+
+// 1.81.55: when the rate is from — 「今天 09:12 更新」 or 「12/16 的匯率」
+function abroadRateWhen(at) {
+  if (!at) return '';
+  const d = String(at).slice(0, 10), t = String(at).slice(11, 16);
+  return d === ymdToday() ? `（今天 ${t} 更新）` : `（${d.slice(5).replace('-', '/')} 的匯率）`;
+}
+// 1.81.55: once a day while abroad, the trip currency's rate from the web — the phone's own copy and the 用戶版 (the computer does it by itself);
+// at most one try an hour, quietly: no network just leaves the rate as it was
+function abroadRateDaily(r) {
+  const own = window.PW_PHONE || (typeof LOC === 'object' && LOC && LOC.mode === 'local');
+  if (!own || !r || r.currency === r.base || navigator.onLine === false || String(r.rate_at || '').slice(0, 10) >= ymdToday()) return;
+  const last = Number(lsGet('pw_abroad_rate_try')) || 0;
+  if (Date.now() - last < 3600e3) return;
+  lsSet('pw_abroad_rate_try', String(Date.now()));
+  api('POST', '/api/rates/refresh').then((x) => { if (x && (x.updated || []).includes(r.currency)) afterChange(); }).catch(() => {});
+}
+// 1.81.55: the reminder once the trip's 回國日期 has passed
+function abroadOverBanner() {
+  const a = abroadTrip();
+  if (!a || !a.until || ymdToday() <= a.until) return null;
+  return h('div', { class: 'banner late abroad-over' }, h('span', null, h('b', null, '旅行結束了？'), `${a.name} 的回國日期 ${a.until.slice(5).replace('-', '/')} 已經過了，新的交易還會自動帶 #${a.name}。`),
+    h('button', { class: 'btn sm', type: 'button', onclick: () => abroadEnd() }, '結束旅行'),
+    h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openAbroadDialog() }, '延長'));
+}
+;
+/* ---- app-close.js ---- */
+/* Tallomi 1.81.54 — 每月結帳流程 (使用者 2026-12-17)
+   At the start of a month (the 1st–10th) the overview offers last month's list (S.st.month_close, kept with the book): 待確認清空、交易都有類別、
+   定期交易正常、信用卡對帳、代墊沒有逾期 the book checks by itself; 帳戶餘額對過、看過月度回顧、備份 are ticked by the person. Each step has a
+   button that goes where it is done. 「結帳完成」 closes the month. GET/PUT /api/month-close (app/monthclose.py); kept in the phone's log offline.
+   1.81.55 (使用者 2026-12-18): a closed month can be locked (「鎖住這個月」: changing its entries asks first, see apiNetGo's month_locked), and
+   「各月份」 lists the last 12 months — how far each list got, when it was closed, locked — one tap opens that month. */
+
+const CLOSE_LATER = 'pw_close_later';
+const closeLabel = (ym) => `${+ym.slice(5)} 月`;
+// the line on the overview (only the 1st–10th, for last month, until it is closed or put off on this device)
+function closeCard() {
+  const b = S.st && S.st.month_close;
+  if (!b || b.closed || lsGet(CLOSE_LATER) === b.month) return null;
+  return h('section', { class: 'section close-card' + (b.done === b.total ? ' ready' : '') },
+    h('div', { class: 'close-line' },
+      h('span', { class: 'close-ico', 'aria-hidden': 'true' }, '🧾'),
+      h('span', { class: 'close-text' }, h('b', null, `${closeLabel(b.month)}結帳`), h('small', { class: 'muted' }, `　${b.done}／${b.total} 項完成`)),
+      h('span', { class: 'head-btns' },
+        h('button', { class: 'btn sm primary', type: 'button', onclick: () => openCloseDialog(b.month) }, b.done ? '繼續' : '開始結帳'),
+        h('button', { class: 'btn sm ghost', type: 'button', onclick: (e) => { lsSet(CLOSE_LATER, b.month); e.target.closest('.close-card').remove(); } }, '之後再說'))));
+}
+// where each step is done
+function closeGo(step, st, done) {
+  const ym = st.month, y = +ym.slice(0, 4), mo = +ym.slice(5, 7), last = new Date(y, mo, 0).getDate();
+  const shut = () => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); };
+  const go = {
+    inbox: () => { if (typeof openInbox === 'function') openInbox(); },
+    uncat: () => { shut(); S.txf = { ...S.txf, q: '', type: '', account_id: '', tag: '', category: '未分類', from: `${ym}-01`, to: `${ym}-${String(last).padStart(2, '0')}`, limit: TX_PAGE, back: null }; location.hash = '#/transactions'; },
+    recurring: () => { shut(); goThen('settings/money', () => openRecurringManager()); },
+    cards: () => { const c = (step.cards || [])[0]; const a = c && acct(c.account_id); if (a && typeof openCardRecon === 'function') openCardRecon(a, c.end); },
+    owed: () => { shut(); location.hash = '#/advances'; },
+    balances: () => { shut(); location.hash = '#/accounts'; },
+    review: () => { if (typeof openReviewDialog === 'function') openReviewDialog(ym); },
+    backup: () => { shut(); settingsGo('data', window.PW_PHONE ? '備份與匯出' : '匯出與備份'); },
+  }[step.id];
+  if (!go || (step.auto && done && !step.count && !['review', 'balances'].includes(step.id))) return null;
+  const label = { inbox: '去確認', uncat: '去分類', recurring: '去看看', cards: '去對帳', owed: '去看代墊', balances: '看帳戶', review: '看回顧', backup: '去備份' }[step.id];
+  return h('button', { class: 'btn sm ghost', type: 'button', onclick: go }, label);
+}
+async function openCloseDialog(ym) {
+  let st = null;
+  const box = h('div', { class: 'close-box' }, h('p', { class: 'hint' }, '讀取中…'));
+  const title = h('span', { class: 'rv-title' });
+  const load = async (m) => {
+    try { st = await api('GET', `/api/month-close?month=${m}`); } catch (e) { box.replaceChildren(h('div', { class: 'neg' }, e.message || String(e))); return; }
+    paint();
+  };
+  const save = async (p) => {
+    try { st = await api('PUT', '/api/month-close', { month: st.month, ...p }); paint(); await afterChange(); } catch (e) { fail(e); }
+  };
+  const paint = () => {
+    prevBtn.hidden = nextBtn.hidden = closeBtn.hidden = false;
+    title.textContent = `${st.month.slice(0, 4)} 年 ${closeLabel(st.month)}`;
+    nextBtn.disabled = st.month >= (typeof thisYm === 'function' ? thisYm() : '');
+    const ticks = st.steps.filter((s) => s.ticked).map((s) => s.id);
+    const row = (s) => h('li', { class: 'close-step' + (s.done ? ' done' : '') },
+      h('label', { class: 'close-tick' },
+        h('input', { type: 'checkbox', name: `close-${s.id}`, checked: s.done, disabled: s.auto && s.done && !s.ticked,
+          'aria-label': s.title, onchange: (e) => save({ ticks: e.target.checked ? [...ticks, s.id] : ticks.filter((x) => x !== s.id) }) }),
+        h('span', { class: 'close-title' }, s.title,
+          s.auto ? h('small', { class: 'muted' }, s.done && !s.count ? '　✓ 自動檢查通過' : s.ticked ? '　（已略過）' : '') : null,
+          s.detail && !s.ticked ? h('small', { class: 'close-why' }, s.detail) : null)),
+      closeGo(s, st, s.done));
+    box.replaceChildren(
+      h('p', { class: 'hint', style: 'margin:0 0 8px' }, '每個月初把上個月整理一次：有 ✓ 的是 Tallomi 自己檢查過的，其他的看過就勾起來（自動檢查的項目不適用也可以勾「略過」）。'),
+      h('ol', { class: 'close-steps' }, st.steps.map(row)),
+      st.closed ? h('p', { class: 'close-done pos' }, `✓ ${closeLabel(st.month)}已在 ${String(st.closed_at).slice(0, 16).replace('T', ' ')} 結帳完成`)
+        : h('p', { class: 'hint close-left' }, st.all_done ? '都完成了，按「結帳完成」。' : `還有 ${st.total - st.done} 項。`),
+      st.closed ? h('label', { class: 'row-inline close-lock' }, h('input', { type: 'checkbox', name: 'close-lock', checked: !!st.locked, onchange: (e) => save({ lock: e.target.checked }) }),
+        h('span', null, h('b', null, '🔒 鎖住這個月'), h('small', { class: 'muted' }, '　之後要新增、修改或刪除這個月的交易時，會先問一次'))) : null);
+    closeBtn.textContent = st.closed ? '重新打開' : '結帳完成';
+    closeBtn.disabled = !st.closed && !st.all_done;
+    closeBtn.classList.toggle('primary', !st.closed);
+  };
+  const prevBtn = h('button', { class: 'btn sm', type: 'button', 'aria-label': '上一個月', onclick: () => load(shiftYm(st.month, -1)) }, '◀');
+  const nextBtn = h('button', { class: 'btn sm', type: 'button', 'aria-label': '下一個月', onclick: () => load(shiftYm(st.month, 1)) }, '▶');
+  const closeBtn = h('button', { class: 'btn primary close-finish', type: 'button', disabled: true, onclick: () => { if (st) save({ close: !st.closed }); } }, '結帳完成');
+  // 1.81.55 各月份: the last year at a glance; a month opens its list
+  const listBtn = h('button', { class: 'btn sm ghost close-all', type: 'button', 'aria-pressed': 'false', onclick: async () => {
+    if (listBtn.getAttribute('aria-pressed') === 'true') { listBtn.setAttribute('aria-pressed', 'false'); listBtn.textContent = '各月份'; paint(); return; }
+    let r; try { r = await api('GET', '/api/month-close/summary'); } catch (e) { fail(e); return; }
+    listBtn.setAttribute('aria-pressed', 'true'); listBtn.textContent = '回到這個月';
+    prevBtn.hidden = nextBtn.hidden = closeBtn.hidden = true;                    // (the list has no month of its own to move from or close)
+    title.textContent = '最近 12 個月';
+    box.replaceChildren(h('ul', { class: 'close-months' }, r.months.map((x) => h('li', null, h('button', { type: 'button', class: 'close-month' + (x.closed ? ' closed' : x.done === x.total ? ' ready' : ''),
+      onclick: () => { listBtn.setAttribute('aria-pressed', 'false'); listBtn.textContent = '各月份'; load(x.month); } },
+      h('b', null, `${x.month.slice(0, 4)} 年 ${closeLabel(x.month)}`), h('span', { class: 'num' }, `${x.done}／${x.total} 完成`),
+      h('span', { class: 'close-when' + (x.closed ? ' pos' : ' muted') }, x.closed ? `${String(x.closed_at).slice(5, 10).replace('-', '/')} 結帳${x.locked ? ' 🔒' : ''}` : '還沒結帳'))))));
+  } }, '各月份');
+  openDialog({ title: '每月結帳', wide: true, body: h('div', null, h('div', { class: 'rv-nav' }, prevBtn, title, nextBtn, listBtn), box), extraFoot: closeBtn });
+  await load(ym || (typeof shiftYm === 'function' ? shiftYm(thisYm(), -1) : ''));
+}
+// 設定 → 帳務: the two 1.81.54 sections
+function abroadCloseSections() {
+  const a = typeof abroadTrip === 'function' ? abroadTrip() : null;
+  return [
+    h('section', { class: 'section', 'data-sec': '出國模式' }, h('div', { class: 'section-head' }, h('h2', null, '出國模式')),
+      h('div', { class: 'rows' },
+        h('p', { class: 'hint', style: 'margin:0' }, a ? `進行中：#${a.name}（${a.currency}），從 ${a.since.replace(/-/g, '/')} 開始。每一筆新的交易都會帶上這個標籤。`
+          : '出國時打開：每一筆自動帶上旅行的標籤、從你選的帳戶記，刷台幣信用卡可以直接打外幣金額（自動算匯率和海外手續費），總覽會顯示今天和這趟花了多少。'),
+        h('div', { class: 'row-inline' }, h('button', { class: 'btn' + (a ? '' : ' primary'), type: 'button', onclick: () => openAbroadDialog() }, a ? '設定' : '開始出國模式'),
+          a ? h('button', { class: 'btn ghost', type: 'button', onclick: () => abroadEnd() }, '結束旅行') : null))),
+    h('section', { class: 'section', 'data-sec': '每月結帳' }, h('div', { class: 'section-head' }, h('h2', null, '每月結帳')),
+      h('div', { class: 'rows' },
+        h('p', { class: 'hint', style: 'margin:0' }, '月初把上個月整理一次：待確認、沒分類的交易、信用卡對帳、代墊、帳戶餘額、月度回顧、備份。每個月 1～10 號總覽會提醒。'),
+        h('div', { class: 'row-inline' }, h('button', { class: 'btn', type: 'button', onclick: () => openCloseDialog() }, '開始結帳')))),
+  ];
 }
 ;
 /* ---- app-calendar.js ---- */
@@ -9020,7 +9288,7 @@ const LOC_CACHE = 'tallomi-engine';                  // the runtime files (from 
 const LOC_SHELL = 'tallomi-offline';                 // the page itself (the service worker keeps it as new as the program)
 const LOC = { mode: 'pc', worker: null, ready: null, n: 0, waiting: new Map(), db: null, rev: 0, bypass: false, entering: null, returning: false,
   syncing: false, lastTry: 0, down: 0, problems: 0, pending: 0, error: '', warm: '' };
-const locOn = () => lsGet(LOC_FLAG) === '1';
+const locOn = () => { try { return localStorage.getItem(LOC_FLAG) === '1'; } catch { return false; } };      // (1.81.55: not lsGet — when app.js did not arrive this file still runs, and its 「找不到 lsGet」 hid the real problem in 診斷紀錄)
 // When the phone last found the computer away. A start-up soon after goes straight for the copy: the copy is started while the first question
 // to the computer is still on its way, and a slow answer counts as "away" sooner. (localStorage is read directly: this file runs before app.js.)
 const LOC_HINT = 'pw_loc_down', LOC_HINT_MS = 10 * 60 * 1000;
@@ -9090,6 +9358,7 @@ const LOC_LOG = [['POST', /^\/api\/transactions$/], ['PUT', /^\/api\/transaction
   // 1.78.5: receipt photos (kept on the phone, sent when the computer is back), goals, dividends, the two auto-update switches, counting friends' advances
   ['POST', /^\/api\/transactions\/\d+\/receipts$/], ['DELETE', /^\/api\/receipts\/\d+$/],
   ['POST', /^\/api\/goals$/], ['PUT', /^\/api\/goals\/\d+$/], ['DELETE', /^\/api\/goals\/\d+$/],  ['POST', /^\/api\/goals\/\d+\/buy$/],              // 1.81.53 願望清單「買了」
+  ['PUT', /^\/api\/abroad$/], ['PUT', /^\/api\/month-close$/],                                                     // 1.81.54 出國模式、每月結帳
   ['POST', /^\/api\/invest\/dividends$/], ['PUT', /^\/api\/invest\/dividends\/\d+$/], ['DELETE', /^\/api\/invest\/dividends\/\d+$/],
   ['PUT', /^\/api\/invest\/auto$/], ['PUT', /^\/api\/fx\/auto$/], ['POST', /^\/api\/advances\/count-friends$/],
   // 1.81.4: 信用卡對帳 (which entries are ticked, the amount on the bill) and 「不是」 on a found monthly charge
@@ -9128,6 +9397,7 @@ async function locStart1(install) {
     w.addEventListener('message', (ev) => {
       const d = ev.data;
       if (d.type === 'stage') { if (LOC.mode === 'entering') setLocVeil(d.m); }
+      else if (d.type === 'timing') LOC.times = d.t;                           // 1.81.55: how long each step of the start took (診斷紀錄 → 開啟時間)
       else if (d.type === 'ready') resolve();
       else if (d.type === 'error') { LOC.worker = null; reject(new Error(d.m === 'BUSY' ? 'Tallomi 已經在另一個視窗開著，請先關掉那個視窗' : d.m)); }
       else if (d.type === 'savefail') pwSaveFail(true, d.m);                         // 1.81.16: the copy could not be saved on the phone
@@ -9551,7 +9821,7 @@ function locLabel(it) {
     [/^\/api\/cat-rules/, '分類規則'], [/^\/api\/notes\/merge/, '備註整理'], [/^\/api\/frequent/, '常用項目'], [/^\/api\/exchange$/, '換匯'],
     [/^\/api\/invest\/trades/, m === 'POST' ? '投資買賣' : `${verb}投資買賣`], [/^\/api\/invest\/securities/, `${verb}股票資料`], [/^\/api\/invest\/dividends/, `${verb}股利`],
     [/^\/api\/invest\/settings$/, '投資設定'], [/^\/api\/invest\/auto$/, '股價自動更新'], [/^\/api\/fx\/auto$/, '匯率自動更新'],
-    [/^\/api\/goals\/\d+\/buy$/, '願望：買了'], [/^\/api\/goals/, `${verb}目標`],
+    [/^\/api\/abroad$/, '出國模式'], [/^\/api\/month-close$/, '每月結帳'], [/^\/api\/goals\/\d+\/buy$/, '願望：買了'], [/^\/api\/goals/, `${verb}目標`],
     [/^\/api\/skin\/images$/, '上傳角色圖片'], [/^\/api\/skin\/groups$/, '角色圖片分類'], [/^\/api\/skin\/images\//, m === 'DELETE' ? '刪除角色圖片' : '編輯角色圖片'],
   ];
   let what = null;
@@ -10609,6 +10879,8 @@ function paletteItems() {
   for (const [r, label] of Object.entries(GO_NAMES)) out.push(['前往', `前往 ${label}`, `${r} 跳到 開啟 頁面`, () => { location.hash = '#/' + r; }]);
   out.push(['前往', '儲蓄目標', '目標 存錢 goal saving 進度', () => { if (typeof openGoalsManager === 'function') openGoalsManager(); }]);
   out.push(['前往', '願望清單', '願望 想買 wish 再存多少', () => { if (typeof openGoalsManager === 'function') openGoalsManager(); }]);              // 1.81.53
+  out.push(['前往', '出國模式', '出國 旅行 海外 外幣 刷卡 手續費 abroad trip', () => { if (typeof openAbroadDialog === 'function') openAbroadDialog(); }]);       // 1.81.54
+  out.push(['前往', '每月結帳', '結帳 月初 整理 對帳 檢查 close', () => { if (typeof openCloseDialog === 'function') openCloseDialog().catch(fail); }]);
   out.push(['前往', '保固中的東西', '保固 到期 warranty 送修', () => { if (typeof openWarrantyList === 'function') openWarrantyList().catch(fail); }]);
   out.push(['前往', '月度回顧', '回顧 上個月 review 每月 異常', () => { if (typeof openReviewDialog === 'function') openReviewDialog(); }]);
   out.push(['設定', '管理分類規則', '分類規則 自動分類 備註 關鍵字 rules', () => goThen('settings/money', () => openCatRulesEditor())]);
@@ -15186,29 +15458,26 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.55", items: [
+    { k: "新功能", t: "診斷紀錄多了「開啟時間」：每次打開 App 都記下網頁載入、看到畫面、手機上的程式準備好各花幾秒；用戶版和「電腦沒開也能用」還會拆成每一步（等前一個視窗、Pyodide、套件與帳本、程式檔、啟動程式裡的解壓／載入／建立）。設定 → 關於 → 診斷紀錄 →「開啟時間」看得到中位數和最近幾次，按「複製」時也會一起帶上，方便找出最慢的那一段再加快。" },
+    { k: "新功能", t: "出國模式可以填「回國日期」：卡片顯示「第 N 天／共 M 天」，過了回國日期會在卡片和提醒裡問你要不要結束出國模式（也可以按「延長」）。" },
+    { k: "新功能", t: "出國模式期間，旅行幣別的換算價格每天自動從網路更新一次（電腦開著時自己更新；手機在「電腦沒開也能用」和用戶版有網路時更新），卡片會寫是今天幾點更新的。" },
+    { k: "新功能", t: "每月結帳完成後可以勾「🔒 鎖住這個月」：之後要新增、修改或刪除那個月的交易時，會先問「X 月已經鎖住，確定要改嗎？」；重新打開那個月就會解鎖。" },
+    { k: "新功能", t: "每月結帳裡多了「各月份」：一頁列出最近 12 個月，每個月完成幾項、哪天結帳、有沒有鎖住，點一下打開那個月。" },
+    { k: "改善", t: "設定頁的搜尋不再搜「這版有哪些新功能」的內容（只看它的標題），搜尋結果不會因為更新說明多出「關於」。" },
+  ] },
+  { v: "1.81.54", items: [
+    { k: "新功能", t: "出國模式——設定 → 帳務 →「出國模式」（或指令面板打「出國」）填旅行名稱、當地幣別、先記在哪個帳戶、信用卡海外手續費，按「出發」。之後每一筆新交易都會自動帶上這趟旅行的標籤、從你選的帳戶記；刷台幣信用卡時可以直接打外幣金額（例如 1000 日圓），會自動換算加上手續費，備註留下「（JPY 1,000）」。電腦和手機一起切換。" },
+    { k: "新功能", t: "出國時總覽最上面有這趟旅行的卡片：今天花了多少、這趟總共、平均每天，幫這個標籤設了預算的話還會顯示剩多少；「整趟明細」直接打開標籤頁，「結束旅行」關掉出國模式（記過的交易都還在）。" },
+    { k: "新功能", t: "每月結帳——每月 1～10 號，總覽會出現「上個月結帳」，打開是一張清單：待確認清空、交易都有類別、定期交易正常、信用卡帳單對過、代墊沒有逾期（這五項 Tallomi 會自己檢查），帳戶餘額對過、看過月度回顧、備份（看過就勾）。每一項都有按鈕直接去處理，全部完成後按「結帳完成」。也可以從 設定 → 帳務 →「每月結帳」或指令面板打開，看任何一個月。" },
+    { k: "", t: "以上都可以在手機「電腦沒開也能用」和用戶版用。" },
+  ] },
   { v: "1.81.53", items: [
     { k: "新功能", t: "退款連回原交易——打開一筆支出按「退款」，填退回多少、退到哪個帳戶，就記成一筆連到原本那筆的退款。退款算成這個類別少花的錢（不是收入），類別支出、預算和報表會自動扣掉；原本那筆會顯示「已退 X」（全部退完顯示「全額退款」），分幾次退也可以。" },
     { k: "新功能", t: "預算結轉——類別 → 預算 可以勾「沒花完留到下個月」或「超支從下個月扣」（兩個都可以勾），從勾的這個月開始算；總覽的預算卡和類別磚塊會用加減過的金額，旁邊寫「含上月留下 +X」或「上月超支 −X」。" },
     { k: "新功能", t: "願望清單——儲蓄目標裡按「新增願望」記想買的東西（價格、要記成哪個類別、存在哪個帳戶或自己記已存多少），總覽顯示「再存多少就能買」，錢夠了會說「可以買了」；按「買了」就記成一筆支出（可以順便填保固），願望移到「已經買了」。" },
     { k: "新功能", t: "保固到期提醒——記支出時在「更多選項」填「保固到期」（或按 1 年、2 年、3 年），到期前一個月總覽的提醒會列出來；「保固中的東西」（也可以從指令面板打「保固」打開）列出所有還在保固的東西和已經過保的。" },
     { k: "", t: "以上都可以在手機「電腦沒開也能用」和用戶版用，電腦回來會一起補送。" },
-  ] },
-  { v: "1.81.52", items: [
-    { k: "改善", t: "電腦閒置時的「先測試」也改成同時跑好幾個（一樣低優先、你在用電腦時先讓出一半），更常在你按收更新之前就測完，收更新可以直接用它的結果。" },
-    { k: "新功能", t: "設定 → 關於 → 診斷紀錄 下面列出最近幾次完整測試：日期、版本、是收更新還是先測試、用了幾個核心、花了幾分鐘，還有同時跑比一次一個快幾倍。" },
-    { k: "改善", t: "下方選單 7 天內自動恢復 3 次以上時，「按住滑動選頁」只從選單上半開始，靠近底部橫線的下半只當點一下，減少 iPhone 把手指收走；診斷紀錄會寫最近恢復了幾次。" },
-    { k: "新功能", t: "設定 → 帳務 → 備註整理 多了「自己選要合併的備註」：打幾個字找、勾起來、選或打一個要留下的名字就合併（例如麥當勞／M記／McDonald's）。" },
-    { k: "新功能", t: "角色台詞分三種場合：記完一筆、連續記帳、太久沒記帳，各寫各的（{天} 會換成連續天數或沒記帳的天數）。" },
-  ] },
-  { v: "1.81.51", items: [
-    { k: "改善", t: "收更新的完整測試改成同時跑好幾個（電腦有幾個核心就用到幾個、最多 8 個，留 2 個給你），會顯示這次用了幾個核心、預計還要幾分鐘；你正在用滑鼠、鍵盤時先讓出一半，閒下來再加回去。跑完會說這次花了多久、和上次比較（第一次會自動安裝免費的 pytest-xdist）。" },
-    { k: "修正", t: "下方選單有時會卡在「手指還按著」的樣子（泡泡停住、名字一直浮著，之後點選單都沒反應）：iPhone 把手指收走卻沒通知選單時（例如滑到底部橫線、切到背景），現在會自動恢復，新的一點也一定接得到。" },
-    { k: "修正", t: "在備註框打字（鍵盤開著）時點「更多選項」，第一下就會打開（以前鍵盤收起、畫面移動，第一下常常沒反應）。" },
-    { k: "新功能", t: "設定 → 外觀 →「金額異常提醒」可以選關掉／3 倍／5 倍／10 倍；平常 500 以上的類別（例如房租）少打一個 0 也會先問。" },
-    { k: "新功能", t: "記帳時打的備註上次拆過類別（例如「全聯」拆成食材＋日用品），會出現「用同樣拆法」，類別都帶好，只要填金額。" },
-    { k: "新功能", t: "設定 → 帳務 →「備註整理」：列出看起來是同一家的備註（全聯／全聯福利中心、7-11／711），選一個名字一鍵合併，交易、範本和定期交易一起改。" },
-    { k: "新功能", t: "設定 → 角色圖片 →「角色台詞」：自己寫角色陪記帳時說的話（一行一句，{天} 會換成連續天數），可以每個角色（圖片分類）各寫各的。" },
-    { k: "改善", t: "編輯範本可以改備註，打字時也會列出以前打過的備註。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -15848,6 +16117,14 @@ async function apiNetGo(method, path, body, isForm, again) {
     lsDrop();                                                                    // 1.72.6: a book that is locked now keeps nothing on the phone, and a page drawn from last time is taken off first
     if (document.documentElement.classList.contains('stale') && !S.lsStale) $('#view').replaceChildren();
     await showLock(); return apiNetGo(method, path, body, isForm, again);
+  }
+  // 1.81.55 每月結帳「鎖住這個月」: a change to an entry of a locked month is answered month_locked: ask, then send it again saying yes (month_ok)
+  if (r.status === 409 && data && data.month_locked) {
+    const ok = typeof confirmBox === 'function' && await confirmBox({ title: `${+data.month_locked.slice(5)} 月已經鎖住`, confirmLabel: '確定要改',
+      message: h('p', null, `${data.month_locked.slice(0, 4)} 年 ${+data.month_locked.slice(5)} 月已經結帳並鎖住。確定要新增、修改或刪除這個月的交易嗎？（要解鎖可以到 設定 → 帳務 → 每月結帳）`) });
+    if (!ok) { const err = new Error('沒有改：那個月已經鎖住'); err.status = 409; err.quiet = true; throw err; }
+    if (method === 'DELETE' || body == null || isForm || typeof body !== 'object') return apiNetGo(method, path + (path.includes('?') ? '&' : '?') + 'month_ok=1', body, isForm, again);
+    return apiNetGo(method, path, { ...body, month_ok: true }, isForm, again);
   }
   if (r.status === 401 && data && data.pair) { location.replace('/pair' + (typeof isQuickHash === 'function' && isQuickHash(location.hash) ? location.hash : '')); throw new Error('這支手機需要重新配對'); }      // a quick-entry link survives the pairing page
   if ((r.status === 404 || r.status === 405) && path.startsWith('/api/') && (!data || data.error === '找不到' || !data.error))
@@ -17201,6 +17478,7 @@ function txFields(m, redraw, { editing = false } = {}) {
   out.push(h('label', { class: 'field' }, h('span', null, m.type === 'adjust' ? '金額（正數為增加、負數為減少）' : '金額'),
     h('input', { class: 'amt', name: 'amount', inputmode: 'decimal', autocomplete: 'off', placeholder: '0', value: m.amount, 'aria-label': '金額', oninput: (e) => { m.amount = e.target.value; if (hintFn) hintFn(); } })));
   if (from) out.push(h('span', { class: 'ccy-tag' }, from.currency));
+  if (typeof abroadAmountField === 'function') { const fx = abroadAmountField(m, editing); if (fx) out.push(fx); }     // 1.81.54 出國模式：打外幣金額
   if (!editing && m.type !== 'adjust') out.push(dayPick(m));
   out.push(sel(m.account_id, m.account_id, (e) => { m.account_id = +e.target.value; redraw(); }, repay ? '還到哪個帳戶' : isT ? '轉出帳戶' : '帳戶'));
   if (isT) {
@@ -17561,7 +17839,7 @@ function rateTable() {
 }
 function payload(m) {
   return { type: m.type, time: m.time || undefined, account_id: m.account_id, to_account_id: m.type === 'transfer' ? m.to_account_id : undefined,
-    amount: m.amount, to_amount: m.type === 'transfer' ? m.to_amount : undefined, category: m.type === 'transfer' ? '' : m.category, note: m.note,
+    amount: m.amount, to_amount: m.type === 'transfer' ? m.to_amount : undefined, category: m.type === 'transfer' ? '' : m.category, note: typeof abroadNote === 'function' ? abroadNote(m) : m.note,
     tags: m.type === 'adjust' ? undefined : (m.tags || ''),
     advance: m.type === 'expense' ? (m.advance || '') : '', counterparty: m.type === 'expense' && m.advance ? (m.counterparty || '') : '', due: m.type === 'expense' && m.advance ? (m.due || '') : '',
     no_budget: m.type === 'expense' ? !!m.no_budget : false, no_stats: m.type === 'expense' ? !!m.no_stats : false,
@@ -17572,6 +17850,7 @@ function payload(m) {
 function entryBar() {
   const wrap = h('form', { class: 'entry', 'aria-label': '記一筆' });
   const m = S.entry;
+  if (typeof abroadEntry === 'function') abroadEntry(m);                       // 1.81.54 出國模式
   const redraw = () => { const n = entryBar(); wrap.replaceWith(n); const a = $('input[name=amount]', n); if (a && m.amount === '' && !onTouch()) a.focus(); };
   const pin = pinBar();
   if (pin) wrap.appendChild(pin);
@@ -17809,6 +18088,8 @@ async function viewOverview(view) {
     h('div', { class: 'head-btns' }, h('button', { class: 'btn sm ghost home-edit-btn', type: 'button', title: '選擇總覽要顯示哪些區塊、先後順序', onclick: () => openHomeLayoutDialog() }, '自訂首頁'))));
   if (S.st.notice) view.append(h('div', { class: 'banner' }, h('span', null, S.st.notice)));
   { const tl = todayLeftLine(); if (tl) view.append(tl); }                     // 1.81.38: 今天還可以花多少, the first line under the title
+  if (typeof abroadCard === 'function' && abroadTrip()) { const ab = await abroadCard(); if (ab) view.append(ab); }      // 1.81.54 出國模式
+  if (typeof closeCard === 'function') { const mc = closeCard(); if (mc) view.append(mc); }                          // 1.81.54 每月結帳
   if (s.missing_rates.length) {
     view.append(h('div', { class: 'banner' }, h('span', null, `缺少 ${s.missing_rates.join('、')} 的匯率，這些帳戶還沒有算進總資產與報表。`),
       h('a', { class: 'btn sm', href: '#/settings/money' }, '去填匯率')));
@@ -17818,7 +18099,7 @@ async function viewOverview(view) {
     review: () => (typeof reviewBlock === 'function' ? reviewBlock() : null),
     goals: () => (typeof goalsBlock === 'function' ? goalsBlock() : null),
     networth: () => (typeof netWorthTrend === 'function' ? netWorthTrend({ compact: true }) : null),
-    reminders: async () => todoBox([['定期交易', recurringBanner()], ['代墊', owedBanner()], ['待確認', inboxBanner()], ['信用卡', await cardsBanner()], ['到價', fxAlertBanner()], ['固定扣款', recurSuggestBanner()], ['定期交易金額', recurAlertBanner()], ['備份', typeof phoneBackupBanner === 'function' ? phoneBackupBanner() : null], ['儲存空間', typeof phoneStorageBanner === 'function' ? await phoneStorageBanner() : null], ['保固', typeof warrantyBanner === 'function' ? warrantyBanner() : null]]),      // (1.80.8: a card's payment due soon; 1.81.0: two or more fold into 待處理 N 件)
+    reminders: async () => todoBox([['定期交易', recurringBanner()], ['代墊', owedBanner()], ['待確認', inboxBanner()], ['信用卡', await cardsBanner()], ['到價', fxAlertBanner()], ['固定扣款', recurSuggestBanner()], ['定期交易金額', recurAlertBanner()], ['備份', typeof phoneBackupBanner === 'function' ? phoneBackupBanner() : null], ['儲存空間', typeof phoneStorageBanner === 'function' ? await phoneStorageBanner() : null], ['保固', typeof warrantyBanner === 'function' ? warrantyBanner() : null], ['出國', typeof abroadOverBanner === 'function' ? abroadOverBanner() : null]]),      // (1.80.8: a card's payment due soon; 1.81.0: two or more fold into 待處理 N 件)
     events: () => (typeof eventsBlock === 'function' ? eventsBlock() : null),
     tiles: () => overviewTiles(),
     budget: () => budgetCard(),
@@ -19220,7 +19501,7 @@ function importReportDialog(rep, title = '匯入完成') {
 const SETTINGS_GROUPS = [
   ['look', '外觀', ['外觀'], '主題 顏色 配色 隱藏 金額 眼睛 上次 記住 頁面 開啟 啟動 提示 說明 教學'],
   ['skin', '角色圖片', ['角色圖片'], '角色 圖片 照片 背景 頭像 影片 動圖 gif 動漫 風格 輪播 每天 隨機 分類 立牌 橫幅 花瓣 省電'],
-  ['money', '帳務', ['類別', '分類規則', '備註整理', '幣別與匯率', '定期交易'], '類別 分類規則 自動 規則 匯率 幣別 主要幣別 固定 訂閱 房租 備註 店名 合併 打錯'],
+  ['money', '帳務', ['類別', '分類規則', '備註整理', '幣別與匯率', '定期交易', '出國模式', '每月結帳'], '類別 分類規則 自動 規則 匯率 幣別 主要幣別 固定 訂閱 房租 備註 店名 合併 打錯 出國 旅行 海外 手續費 結帳 月初 整理 對帳'],
   ['sync', '同步', ['手機連線', '這支手機', 'Google 試算表', '行事曆', '離線模式', '電腦沒開也能用', 'AI 連線'], 'sheets google 同步 金鑰 試算表 手機 tailscale 離線 ai claude chatgpt mcp 人工智慧 助理 連接器 行事曆 日曆 訂閱 iphone google calendar 提醒 通知'],
   ['quick', '快速記帳', ['快速記帳', '自動記帳（待確認）'], '快速記帳 網址 連結 捷徑 shortcut 主畫面 iphone android qr code 書籤 待確認 自動記帳 背面輕點 apple pay 交易 自動化 收件匣'],
   ['data', '資料', ['匯入資料', '匯出與備份', '備份與匯出', 'PIN 鎖', '暫存資料', '危險區'], '匯入 匯出 csv 備份 還原 pin 密碼 鎖 清除 刪除 暫存 清理 空間'],
@@ -19428,7 +19709,8 @@ function groupSettings(nodes) {
       if (q) {
         let hit = 0;
         for (const x of secs) {
-          const ok = (x.textContent + ' ' + d.dataset.words + ' ' + d.dataset.group).toLowerCase().includes(q);
+          // (1.81.55: 這版有哪些新功能 is searched by its title only — its notes name every feature, and a search found 關於 for anything)
+          const ok = ((x.classList.contains('whats-new') ? titleOf(x) : x.textContent) + ' ' + d.dataset.words + ' ' + d.dataset.group).toLowerCase().includes(q);
           x.hidden = !ok; if (ok) { hit++; if (x.onShown) x.onShown(); }
         }
         d.hidden = !hit; d.open = true; if (hit) { any = true; if (d.onShown) d.onShown(); }
@@ -19669,6 +19951,7 @@ async function settingsBody(view) {
   view.append(catRulesSection());
   if (typeof noteMergeSection === 'function') view.append(noteMergeSection());          // 1.81.51 備註整理 (app-entryhelp.js)
   view.append(recurringSection());                           // the owner PC, a paired phone and the phone version all have it
+  if (typeof abroadCloseSections === 'function') view.append(...abroadCloseSections());          // 1.81.54 出國模式、每月結帳 (app-close.js)
   if (st.remote) {         // a paired phone: appearance + currency only. Files, backups and the Google connection stay on the computer.
     view.append(h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '這支手機')),
       h('div', { class: 'rows' }, h('p', { class: 'hint', style: 'margin:0' }, '你正在用手機連到家裡電腦上的 Tallomi。Google 試算表、匯入匯出、備份與手機管理只能在電腦上操作。'),
@@ -20108,6 +20391,17 @@ async function freshenRemote(at) {
     else parts.push(`讀帳本 ${sec(now - tRefresh0)}`);
     if (S.st && S.st.phone && !window.__phoneStale && S.st.lock && S.st.lock.enabled) parts.push('PIN 鎖開著，不先顯示上次的畫面');
     pwDiag.start(Math.round(now), parts.join('・'));
+    // 1.81.55 開啟時間: every start, kept on this device (設定 → 關於 → 診斷紀錄); a phone's own program may be ready later than the first page
+    if (pwDiag.bootRun) {
+      const nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+      const loc = typeof LOC === 'object' && LOC && LOC.mode === 'local';
+      const kind = !S.st ? '沒有啟動成功' : window.PW_PHONE ? '用戶版' : loc ? '電腦沒開' : S.st.remote ? '連到電腦' : '電腦';
+      const wt = () => window.__pwWorkerTimes || (loc && LOC.times) || null;
+      pwDiag.bootRun({ kind, html: nav ? Math.round(nav.responseEnd) : null, page: Math.round(tRefresh0), first: Math.round(now), stale: !!(window.__phoneStale || S.lsShown),
+        ...(tEngine ? { engine: Math.round(tEngine) } : {}), ...(wt() ? { w: wt() } : {}) });
+      const later = window.__phoneReady || (loc && LOC.ready);
+      if (later && !tEngine) later.then(() => pwDiag.bootRun({ engine: Math.round(performance.now()), ...(wt() ? { w: wt() } : {}) }, true)).catch(() => {});
+    }
   }
   const remote = !!(S.st && S.st.remote);
   const phone = !!(S.st && S.st.phone);

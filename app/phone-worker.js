@@ -35,6 +35,11 @@ async function fetchBytes(url) {
   return new Uint8Array(await r.arrayBuffer());
 }
 
+// 1.81.55 (使用者 2026-12-18：先在診斷紀錄量每個階段花多久): when each step of the start was done, in ms since this worker started (cumulative);
+// the page keeps it with the run (設定 → 關於 → 診斷紀錄 →「開啟時間」)
+const T0 = performance.now(), TT = {};
+const lap = (k) => { TT[k] = Math.round(performance.now() - T0); };
+
 const LOCK_WAIT = 10000;                                  // ms to wait for a book another (closing) window still holds
 async function boot() {
   // Only one window may own the book at a time: two copies saving into the same browser storage would overwrite each other.
@@ -53,6 +58,7 @@ async function boot() {
     }
     if (!got) throw new Error('BUSY');
   }
+  lap('lock');
   say('stage', '載入程式…');
   dl.on = true;
   // Everything the program is made of is asked for right away, while Pyodide itself is still starting: the downloads and the
@@ -65,6 +71,7 @@ async function boot() {
   })();
   files.catch(() => {});                                // a failure is reported where the files are used; no "unhandled" noise before that
   py = await loadPyodide({ indexURL: new URL('./pyodide/', import.meta.url).href });
+  lap('pyodide');
   py.FS.mkdirTree('/data');
   py.FS.mount(py.FS.filesystems.IDBFS, {}, '/data');
   // the packages and the reading of the book (browser storage) are independent of each other
@@ -72,7 +79,9 @@ async function boot() {
     py.loadPackage(['sqlite3', 'ssl', 'jinja2', 'markupsafe', 'click', 'pyodide-http']),
     new Promise((res, rej) => py.FS.syncfs(true, (e) => (e ? rej(e) : res()))),
   ]);
+  lap('pkgs');
   const got = await files;
+  lap('files'); TT.bundle = !!got.bundle; TT.mb = Math.round(dl.got / 104857.6) / 10;
   dl.on = false;                                        // everything has arrived
   say('stage', '讀取你的帳本…');
   if (got.bundle) {
@@ -86,6 +95,7 @@ async function boot() {
   say('stage', '啟動中…');
   py.runPython(`
 import zipfile, glob, site, sys, os, time
+_tm0 = time.perf_counter(); _tm = {}
 sp = site.getsitepackages()[0]
 if os.path.exists('/tmp/bundle.zip'):               # compiled: sp/... goes next to the other packages, pw/... is the program
     z = zipfile.ZipFile('/tmp/bundle.zip')
@@ -101,6 +111,7 @@ else:
     for w in glob.glob('/tmp/w/*.whl'):
         zipfile.ZipFile(w).extractall(sp)
     zipfile.ZipFile('/tmp/app.zip').extractall('/pw')
+_tm['unzip'] = round((time.perf_counter() - _tm0) * 1000)
 # The browser's time zone (a fixed offset is enough for a bookkeeping day boundary)
 m = int(tz_offset_min); a = abs(m)
 os.environ['TZ'] = 'UTC' + ('-' if m < 0 else '') + str(a // 60) + (':%02d' % (a % 60) if a % 60 else '')
@@ -131,14 +142,20 @@ def _as_url_error(fn):
     return wrapped
 urllib.request.urlopen = _as_url_error(urllib.request.urlopen)
 urllib.request.OpenerDirector.open = _as_url_error(urllib.request.OpenerDirector.open)
+_tm1 = time.perf_counter()
 from app import server
+_tm['import'] = round((time.perf_counter() - _tm1) * 1000)
+_tm1 = time.perf_counter()
 _app = server.create_app()
+_tm['create'] = round((time.perf_counter() - _tm1) * 1000)
 _client = _app.test_client()
 def handle(method, path, headers, body):
     r = _client.open(path, method=method, headers=dict(headers), data=(body.to_bytes() if body is not None else None))
     return r.status_code, dict(r.headers), r.get_data()
 `);
   handle = py.globals.get('handle');
+  lap('app');
+  try { const x = py.globals.get('_tm'); Object.assign(TT, x.toJs({ dict_converter: Object.fromEntries })); x.destroy(); } catch (e) { TT.err = String(e).slice(0, 120); }
   // 1.81.20: a book that still held its pictures moved them to the media folder while starting: kept in the phone's storage now (otherwise
   // the move is done again on every start until something is written)
   try { if (py.runPython("int(getattr(_app.config['book'], 'media_moved', 0) or 0)") > 0) { say('stage', '整理圖片…'); await save(); } } catch { /* next write saves it */ }
@@ -162,7 +179,7 @@ onmessage = async (ev) => {
   if (d.type === 'init') {
     self.__wheels = d.wheels;
     dl.expect = Number(d.bootBytes) || 0;
-    ready = boot().then(() => say('ready')).catch((e) => say('error', String((e && e.message) || e)));
+    ready = boot().then(() => { lap('done'); postMessage({ type: 'timing', t: TT }); say('ready'); }).catch((e) => say('error', String((e && e.message) || e)));
     return;
   }
   const { id, method, path, headers, body } = d;

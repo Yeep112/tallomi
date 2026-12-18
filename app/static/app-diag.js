@@ -194,9 +194,39 @@
   setInterval(send, 180000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(send, 15000); });
 
+  // 1.81.55 (使用者 2026-12-18：先在診斷紀錄量開啟的每個階段): every start of the app on this device — where it ran (用戶版／電腦沒開／連到電腦／電腦),
+  // when the page arrived, when the first page was drawn (and whether from the answers kept last time), and on a phone when its own program was
+  // ready with each of its steps (the worker's laps: 等前一個視窗, Pyodide, 套件與帳本, 程式檔, 解壓, 載入程式, 建立) — the last 15, this device only.
+  const BOOT = 'pw_boot_runs', BOOT_MAX = 15;
+  const bootRead = () => { try { const v = JSON.parse(localStorage.getItem(BOOT) || '[]'); return Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []; } catch { return []; } };
+  const bootRun = (rec, more) => {
+    try {
+      const v = bootRead();
+      if (more) { const last = v[v.length - 1]; if (!last || Date.now() - last.at > 180000) return; Object.assign(last, rec); }
+      else v.push({ at: Date.now(), ...rec });
+      localStorage.setItem(BOOT, JSON.stringify(v.slice(-BOOT_MAX)));
+    } catch { /* storage full or blocked */ }
+  };
+  const s1 = (ms) => (ms == null ? '—' : `${(Math.max(0, ms) / 1000).toFixed(1)}`);
+  const W_STEPS = [['lock', '等前一個視窗'], ['pyodide', 'Pyodide'], ['pkgs', '套件與帳本'], ['files', '程式檔'], ['app', '啟動程式'], ['done', '整理']];
+  const bootLine = (x) => {
+    const parts = [`${new Date(x.at).toLocaleString('zh-TW', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}　${x.kind || ''}`];
+    parts.push(`網頁 ${s1(x.html)}`, `看到畫面 ${s1(x.first)} 秒${x.stale ? '（先用上次的畫面）' : ''}`);
+    if (x.engine != null) parts.push(`程式好 ${s1(x.engine)} 秒`);
+    const w = x.w;
+    if (w && typeof w === 'object') {
+      let prev = 0; const seg = [];
+      W_STEPS.forEach(([k, name]) => { if (typeof w[k] === 'number') { const d = w[k] - prev; prev = w[k]; if (d >= 50 || k === 'pyodide' || k === 'app') seg.push(`${name} ${s1(d)}`); } });
+      const inner = ['unzip', 'import', 'create'].filter((k) => typeof w[k] === 'number').map((k) => `${{ unzip: '解壓', import: '載入', create: '建立' }[k]} ${s1(w[k])}`);
+      if (seg.length) parts.push(`（${seg.join('・')}${inner.length ? `；啟動程式裡：${inner.join('・')}` : ''}${w.mb ? `；讀了 ${w.mb} MB${w.bundle ? '、預先編譯' : ''}` : ''}）`);
+    }
+    return parts.join('　');
+  };
+  const bootText = (n) => { const v = bootRead().slice(-(n || BOOT_MAX)).reverse(); return v.length ? ['開啟時間（最近的在上面，秒）：', ...v.map(bootLine)] : []; };
+
   window.pwDiag = {
     send,
-    read, note,
+    read, note, bootRun, bootRead, bootLine, bootText,
     // 1.81.49: drop = only the notes it says yes to (one kind); none = everything
     clear(drop) {
       try {
@@ -210,7 +240,8 @@
       const v = (days ? read().filter((e) => e && e.at > Date.now() - days * 864e5) : read()).filter((e) => e && (!keep || keep(e))), ua = navigator.userAgent.replace(/\s+/g, ' ').slice(0, 160);
       // 1.81.48: in the safe area, the colour given to the window behind the status bar (to compare with what the phone shows)
       const tb = document.documentElement.getAttribute('data-ios-fit') === 'safe' && window.pwTopBar ? `　頂端 ${window.pwTopBar.colour}（${window.pwTopBar.from}${window.pwTopBar.words ? '、' + window.pwTopBar.words : ''}）` : '';
-      return [`Tallomi ${build()}　${new Date().toLocaleString('zh-TW', { hour12: false })}${tb}`, ua, ...v.map((e) => `${new Date(e.at).toLocaleString('zh-TW', { hour12: false })}　${e.k}${e.p ? '@' + e.p : ''}${e.n > 1 ? ' ×' + e.n : ''}　${e.t}`)].join('\n');
+      return [`Tallomi ${build()}　${new Date().toLocaleString('zh-TW', { hour12: false })}${tb}`, ua, ...v.map((e) => `${new Date(e.at).toLocaleString('zh-TW', { hour12: false })}　${e.k}${e.p ? '@' + e.p : ''}${e.n > 1 ? ' ×' + e.n : ''}　${e.t}`),
+        ...(keep ? [] : bootText(8))].join('\n');              // (1.81.55: the last starts, so a copy of the log carries them)
     },
   };
   void T0;
@@ -303,7 +334,19 @@ function diagSection() {
   // 1.81.52: the phone bar's recoveries of the last 7 days, and whether sliding now starts only from its upper part
   const navN = typeof navDrops === 'function' ? navDrops().length : 0;
   const navLine = navN ? h('p', { class: 'hint nav-drops', style: 'margin:0' }, `下方選單最近 7 天自動恢復 ${navN} 次${typeof navCareful === 'function' && navCareful() ? '：已把「按住滑動選頁」的起點避開選單下緣（靠近底部橫線那一半只當點一下）' : `（${NAV_CAREFUL_AT} 次以上會把按住滑動的起點避開選單下緣）`}`) : null;
-  const sec = h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '診斷紀錄')), list, lay, navLine, slow, runs, chart);
+  // 1.81.55 開啟時間: the last starts on this device, with the median of each part (the slow part of a start is what gets fixed first)
+  const bootBox = (() => {
+    const v = (window.pwDiag && pwDiag.bootRead) ? pwDiag.bootRead() : [];
+    if (!v.length) return null;
+    const med = (xs) => { const a = xs.filter((x) => typeof x === 'number').sort((p, q) => p - q); return a.length ? a[Math.floor((a.length - 1) / 2)] : null; };
+    const kinds = [...new Set(v.map((x) => x.kind))];
+    const sums = kinds.map((k) => { const mine = v.filter((x) => x.kind === k), f = med(mine.map((x) => x.first)), e = med(mine.map((x) => x.engine));
+      return `${k}：看到畫面中位數 ${(f / 1000).toFixed(1)} 秒${e != null ? `、程式好 ${(e / 1000).toFixed(1)} 秒` : ''}（${mine.length} 次）`; });
+    return h('details', { class: 'boot-times hint' }, h('summary', null, `開啟時間（最近 ${v.length} 次）`),
+      h('p', { style: 'margin:4px 0' }, sums.join('；')),
+      h('ul', { class: 'boot-list' }, v.slice().reverse().slice(0, 10).map((x) => h('li', null, pwDiag.bootLine(x)))));
+  })();
+  const sec = h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '診斷紀錄')), list, lay, navLine, slow, runs, bootBox, chart);
   sec.onShown = () => { if (chart.load) chart.load(); layLoad(); slowLoad(); runsLoad(); };
   return sec;
 }
