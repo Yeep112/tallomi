@@ -2132,6 +2132,15 @@ dialog.inv-trade-dlg .dlg-body { overflow-x: hidden; }
 .nav-pick-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .nav-pick-item { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; min-height: 34px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); cursor: pointer; }
 .nav-pick-item.on { border-color: var(--brass); background: var(--brass-wash); font-weight: 600; }
+/* 1.81.58 設定 → 外觀：下方選單的順序（原本在選單上長按拖動） */
+.nav-order { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; max-width: 420px; }
+.nav-order-group { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.nav-order-group:first-child { margin-top: 0; }
+.nav-order-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.nav-order-ic { display: inline-flex; width: 22px; height: 22px; flex: none; }
+.nav-order-ic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nav-order-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-order-row .btn { min-width: 40px; min-height: 34px; padding: 0 8px; }
 .look-rows { margin: 0; }
 /* 1.80.7 總覽 in six sizes (it had 18): 12 tags · 13 labels and notes · 16 text, names and section titles · 20 key numbers · 27 page title · 40 total */
 .ov-cols :is(.rv-top-d small, .w-swap) { font-size: 12px; }

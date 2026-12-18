@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1963],["app-tags.js",2482],["app-compare.js",2635],["app-periods.js",2915],["app-list.js",2985],["app-advance.js",3201],["app-tiles.js",3676],["app-entryhelp.js",4135],["app-refund.js",4515],["app-warranty.js",4565],["app-abroad.js",4624],["app-close.js",4780],["app-calendar.js",4890],["app-events.js",5146],["app-exchange.js",5510],["app-market.js",5914],["app-invest.js",6117],["app-dividend.js",7129],["app-goals.js",7274],["app-phone.js",7597],["app-onphone.js",7676],["app-import.js",7904],["app-onboard.js",8056],["app-lock.js",8161],["app-mode.js",8283],["app-update.js",8574],["app-offline.js",9013],["app-local.js",9278],["app-recurring.js",10043],["app-withdraw.js",10558],["app-rules.js",10784],["app-palette.js",10854],["app-skin.js",10992],["app-listkeys.js",14227],["app-balance.js",14327],["app-bills.js",14448],["app-networth.js",14605],["app-home.js",14744],["app-quick.js",14830],["app-guide.js",15154],["app-ai.js",15524],["app-txaside.js",15790],["app.js",15891]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1963],["app-tags.js",2482],["app-compare.js",2635],["app-periods.js",2915],["app-list.js",2985],["app-advance.js",3201],["app-tiles.js",3676],["app-entryhelp.js",4135],["app-refund.js",4515],["app-warranty.js",4565],["app-abroad.js",4624],["app-close.js",4780],["app-calendar.js",4890],["app-events.js",5146],["app-exchange.js",5510],["app-market.js",5914],["app-invest.js",6117],["app-dividend.js",7129],["app-goals.js",7274],["app-phone.js",7597],["app-onphone.js",7676],["app-import.js",7904],["app-onboard.js",8056],["app-lock.js",8161],["app-mode.js",8283],["app-update.js",8574],["app-offline.js",9013],["app-local.js",9278],["app-recurring.js",10043],["app-withdraw.js",10558],["app-rules.js",10784],["app-palette.js",10854],["app-skin.js",10992],["app-listkeys.js",14227],["app-balance.js",14327],["app-bills.js",14448],["app-networth.js",14605],["app-home.js",14744],["app-quick.js",14830],["app-guide.js",15154],["app-ai.js",15520],["app-txaside.js",15786],["app.js",15887]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -15477,6 +15477,10 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.58", items: [
+    { k: "改善", t: "手機下方選單長按一個圖示不會再把它拿起來移動，放開就是打開那一頁；按住之後再左右滑，一樣是選頁。" },
+    { k: "改善", t: "下方選單的順序改到 設定 → 外觀 →「手機下方選單」調整：列出全部頁面（每 4 個一組，就是選單上一次看到的那 4 個），每一頁旁邊有 ↑ ↓ 可以往前、往後移；「恢復原本的順序」照舊。電腦和手機一起變。" },
+  ] },
   { v: "1.81.57", items: [
     { k: "修正", t: "手機下方選單按住很快滑到某一頁（例如從「代墊」滑到「投資」）、停一下再放開時，有時會被當成「快撥換一組」，跳到另一組四個、最後回到總覽。現在快撥要在放開的那一刻手指還在動才算；滑到一頁停住再放開，就是打開那一頁。" },
     { k: "改善", t: "診斷紀錄的操作記錄會寫「選單快滑停在一頁」，之後若還有誤判比較好找原因。" },
@@ -15485,14 +15489,6 @@ const WHATS_NEW = [
     { k: "改善", t: "手機連到電腦時，程式檔先用手機自己存的那份。電腦有新版本時，手機會先在背景把新版本的檔案全部下載好，才切換過去；電腦太忙（例如在跑測試）下載不完，就先繼續用目前的版本、過一下再試，不會再出現「程式檔沒有載到」。" },
     { k: "新功能", t: "連到電腦的手機會把「開啟時間」一起送到電腦（「電腦沒開也能用」時記下的，電腦回來後補送），收更新時黑色視窗會列出最近幾次和中位數，不用手動複製。" },
     { k: "新功能", t: "「電腦沒開也能用」時在手機上改到已經鎖住的月份，電腦回來補送後會跳出一張清單，列出是哪個月、改了哪幾筆，可以直接打開那個月的結帳再對一次。" },
-  ] },
-  { v: "1.81.55", items: [
-    { k: "新功能", t: "診斷紀錄多了「開啟時間」：每次打開 App 都記下網頁載入、看到畫面、手機上的程式準備好各花幾秒；用戶版和「電腦沒開也能用」還會拆成每一步（等前一個視窗、Pyodide、套件與帳本、程式檔、啟動程式裡的解壓／載入／建立）。設定 → 關於 → 診斷紀錄 →「開啟時間」看得到中位數和最近幾次，按「複製」時也會一起帶上，方便找出最慢的那一段再加快。" },
-    { k: "新功能", t: "出國模式可以填「回國日期」：卡片顯示「第 N 天／共 M 天」，過了回國日期會在卡片和提醒裡問你要不要結束出國模式（也可以按「延長」）。" },
-    { k: "新功能", t: "出國模式期間，旅行幣別的換算價格每天自動從網路更新一次（電腦開著時自己更新；手機在「電腦沒開也能用」和用戶版有網路時更新），卡片會寫是今天幾點更新的。" },
-    { k: "新功能", t: "每月結帳完成後可以勾「🔒 鎖住這個月」：之後要新增、修改或刪除那個月的交易時，會先問「X 月已經鎖住，確定要改嗎？」；重新打開那個月就會解鎖。" },
-    { k: "新功能", t: "每月結帳裡多了「各月份」：一頁列出最近 12 個月，每個月完成幾項、哪天結帳、有沒有鎖住，點一下打開那個月。" },
-    { k: "改善", t: "設定頁的搜尋不再搜「這版有哪些新功能」的內容（只看它的標題），搜尋結果不會因為更新說明多出「關於」。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -16555,6 +16551,27 @@ function navReveal() {
 // 1.81.2 (asked: 下面介面僅顯示5個外 左右滑要能看到全部的介面): the other pages follow the four in the bar, reached by swiping it sideways
 // (CSS `order`; the swipe between pages keeps the whole order); on a computer the side menu lists them all, in their own order.
 const NAV_DEFAULT = ['overview', 'calendar', 'transactions', 'reports'];
+// 1.81.58: every page in the bar's order (look.nav first, then the rest as on the page; hidden pages left out), for 設定 → 外觀
+function navFullOrder(look) {
+  const all = [...document.querySelectorAll('.nav a[data-route]')].filter((a) => !a.hidden).map((a) => a.dataset.route);
+  const chosen = navChosen(look).filter((r) => all.includes(r));
+  return [...chosen, ...all.filter((r) => !chosen.includes(r))];
+}
+function navOrderEditor(look, save) {
+  const order = navFullOrder(look);
+  const name = (r) => { const a = document.querySelector(`.nav a[data-route=${r}]`); return a ? a.textContent.trim() : r; };
+  const icon = (r) => { const a = document.querySelector(`.nav a[data-route=${r}] svg`); return a ? a.cloneNode(true) : null; };
+  const move = (i, d) => { const o = order.slice(), j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; save(o); };
+  const rows = [];
+  order.forEach((r, i) => {
+    if (i % NAV_PER === 0) rows.push(h('li', { class: 'nav-order-group', 'aria-hidden': 'true' }, `第 ${i / NAV_PER + 1} 組`));
+    rows.push(h('li', { class: 'nav-order-row', 'data-route': r },
+      h('span', { class: 'nav-order-ic' }, icon(r)), h('span', { class: 'nav-order-name' }, name(r)),
+      h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': `${name(r)} 往前`, disabled: i === 0, onclick: () => move(i, -1) }, '↑'),
+      h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': `${name(r)} 往後`, disabled: i === order.length - 1, onclick: () => move(i, 1) }, '↓')));
+  });
+  return h('ol', { class: 'nav-order', 'aria-label': '下方選單的順序' }, rows);
+}
 function navLabel(look) { const v = (look || (S.st && S.st.prefs && S.st.prefs.look) || {}).nav_label; return v === 'always' ? 'always' : 'switch'; }
 function navChosen(look) { const v = (look || (S.st && S.st.prefs && S.st.prefs.look) || {}).nav; return Array.isArray(v) && v.length ? v : NAV_DEFAULT; }
 const NAV_PER = 4;                     // 1.81.33: pages a phone's bar shows at a time (navGo / navScrub below)
@@ -16699,16 +16716,10 @@ function navUnder(x) {                 // the link under x among the ones in sig
   for (const a of links) { const r = a.getBoundingClientRect(), dd = x < r.left ? r.left - x : x > r.right ? x - r.right : 0; if (dd < d) { d = dd; best = a; } }
   return best;
 }
-// 1.81.31 (使用者 2026-12-15 09:13): pressing an icon and holding it still (0.5 s) picks it up instead: sliding then moves it along the bar (the
-// others make room) and letting go keeps the new order — saved like 設定 → 外觀 (look.nav is now the whole order, every page).
-const NAV_HOLD = 500;
+// 1.81.31 (使用者 2026-12-15 09:13) picked an icon held still up to carry it to a new place; 1.81.58 (使用者 2026-12-18): no more — a long
+// press only opens the page, and the order (look.nav, the whole order, every page) is set in 設定 → 外觀 (navOrderEditor below).
+const NAV_LONG = 350;
 function navOrder() { return [...document.querySelectorAll('.nav a[data-route]')].filter((a) => !a.hidden && a.getClientRects().length).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map((a) => a.dataset.route); }
-async function navSaveOrder(order) {
-  const look = { ...((S.st && S.st.prefs && S.st.prefs.look) || {}), nav: order };
-  if (S.st && S.st.prefs) S.st.prefs.look = look;
-  lsSet('pw_look', JSON.stringify(look)); applyNav(look);
-  try { const r = await api('PUT', '/api/settings', { ui_look: { nav: order } }); if (r && r.prefs && r.prefs.look && S.st && S.st.prefs) S.st.prefs.look = r.prefs.look; } catch (e) { fail(e); }
-}
 // A quick flick: short, fast and far enough. Slower or held longer, the finger is choosing a page (the bubble).
 const NAV_FLICK = { ms: 320, px: 34, speed: 0.35 }, NAV_EDGE = { px: 22, ms: 450 };
 // 1.81.52: the bar's recoveries (a finger iOS ended without telling it) of the last 7 days, kept on this device
@@ -16722,6 +16733,8 @@ function navCareful() { return navDrops().length >= NAV_CAREFUL_AT; }
 // page before letting go was taken for a flick (the whole move was short and fast enough). A flick is still moving when the finger leaves:
 // its speed over the last NAV_FLICK.tail ms has to be at least NAV_FLICK.endSpeed too.
 NAV_FLICK.tail = 80; NAV_FLICK.endSpeed = 0.25;
+// (1.81.58: times are the events' own (e.timeStamp): a page busy when the finger lifts handles the lift late, which is not the finger stopping)
+function navEvT(e) { return (e && e.timeStamp > 0) ? e.timeStamp : performance.now(); }
 function navEndSpeed(hist, x, t) {
   const old = hist.filter((p) => t - p.t <= NAV_FLICK.tail);
   const ref = old.length ? old[0] : hist[hist.length - 1];
@@ -16729,7 +16742,7 @@ function navEndSpeed(hist, x, t) {
   return Math.abs(x - ref.x) / Math.max(t - ref.t, 16);
 }
 function navScrub(nav) {
-  let id = null, x0 = 0, y0 = 0, t0 = 0, xl = 0, on = false, cur = null, holdT = 0, noClick = false, drag = null, order = null, edgeT = 0, edgeAt = 0, hist = [];
+  let id = null, x0 = 0, y0 = 0, t0 = 0, xl = 0, on = false, cur = null, noClick = false, edgeT = 0, edgeAt = 0, hist = [];
   const p = () => navParts();
   const buzz = () => { if (navigator.vibrate) { try { navigator.vibrate(6); } catch { /* not allowed */ } } };
   const start = () => {
@@ -16753,57 +16766,16 @@ function navScrub(nav) {
       const g = navGroupNow(nav) + side;
       if (g < 0 || g >= navGroups()) return;
       navGo(g); buzz();
-      setTimeout(() => { if (id == null) return; if (drag) carry(xl); else if (on) follow(xl); edge(xl, true); }, 380);
+      setTimeout(() => { if (id == null) return; if (on) follow(xl); edge(xl, true); }, 380);
     }, NAV_EDGE.ms);
   };
-  const lift = () => {                                   // held still: the icon under the finger is picked up
-    const a = navUnder(x0); if (!a) return;
-    drag = a; order = navOrder(); noClick = true;
-    clearTimeout(navTipT);
-    nav.classList.add('nav-moving'); a.classList.add('nav-lifted');
-    p().tip.classList.add('show');
-    try { nav.setPointerCapture(id); } catch { /* the pointer is gone */ }
-    buzz();
-    navPlace(p(), a, x0, `移動「${a.textContent.trim()}」`);
-  };
-  const carry = (x) => {                                 // the lifted icon goes to the place under the finger; the others close up behind it
-    const say = `移動「${drag.textContent.trim()}」`;
-    const over = navUnder(x); if (!over || over === drag) { navPlace(p(), drag, x, say); return; }
-    const to = order.indexOf(over.dataset.route);
-    order = order.filter((r) => r !== drag.dataset.route); order.splice(to, 0, drag.dataset.route);
-    // 1.81.34 (使用者 2026-12-15 16:34): the others slide over to make room (FLIP: where each was, where it is now, a short slide between)
-    const was = new Map(navLinks().map((a) => [a, a.getBoundingClientRect().left]));
-    navLinks().forEach((a) => a.style.setProperty('--nav-order', order.indexOf(a.dataset.route)));
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      for (const [a, x] of was) {
-        if (a === drag || !a.animate) continue;
-        const dx = x - a.getBoundingClientRect().left;
-        // 1.81.35 (使用者 2026-12-15 17:56): a little spring — just past its place, then back, as on an iPhone's home screen
-        const over = Math.sign(dx) * -Math.min(6, Math.abs(dx) * 0.08);
-        if (Math.abs(dx) > 1) a.animate([{ transform: `translateX(${dx}px)`, easing: 'cubic-bezier(.2, .8, .3, 1)' }, { transform: `translateX(${over}px)`, offset: 0.7, easing: 'ease-in-out' }, { transform: 'translateX(0)' }], { duration: 260 });
-      }
-    }
-    buzz();
-    navPlace(p(), drag, x, say);
-  };
   const end = (go, e) => {
-    clearTimeout(holdT); clearTimeout(edgeT); edgeT = 0; edgeAt = 0;
-    if (drag) {
-      const a = drag, was = navChosen(), next = order; drag = null; order = null; id = null;
-      nav.classList.remove('nav-moving'); a.classList.remove('nav-lifted');
-      p().tip.classList.remove('show');
-      if (go && next && next.join() !== navOrder().join()) applyNav({ nav: next });
-      if (go && next && JSON.stringify(next) !== JSON.stringify(was)) { navSaveOrder(next); toast('已調整下方選單的順序'); }
-      else applyNav();
-      navBlob(false, true);
-      setTimeout(() => { noClick = false; }, 60);
-      return;
-    }
+    clearTimeout(edgeT); edgeT = 0; edgeAt = 0;
     // a quick flick sideways: the next / previous four (whether or not the bubble had started to follow)
-    const dx = e ? e.clientX - x0 : 0, dt = e ? performance.now() - t0 : 1e9;
+    const dx = e ? e.clientX - x0 : 0, dt = e ? navEvT(e) - t0 : 1e9;
     const flick = go && navPaged() && navGroups() > 1 && dt < NAV_FLICK.ms && Math.abs(dx) >= NAV_FLICK.px && Math.abs(dx) / Math.max(dt, 1) >= NAV_FLICK.speed
       && Math.abs(dx) > Math.abs((e ? e.clientY : y0) - y0)
-      && navEndSpeed(hist, e ? e.clientX : xl, performance.now()) >= NAV_FLICK.endSpeed;      // (1.81.57: still moving when it let go)
+      && navEndSpeed(hist, e ? e.clientX : xl, navEvT(e)) >= NAV_FLICK.endSpeed;      // (1.81.57: still moving when it let go)
     if (go && !flick && dt < NAV_FLICK.ms && Math.abs(dx) >= NAV_FLICK.px && window.pwTrail) pwTrail(`選單快滑停在一頁（${Math.round(dt)} ms）`);
     if (flick) {
       on = false; id = null; cur = null; noClick = true; nav.classList.remove('scrubbing');
@@ -16813,7 +16785,16 @@ function navScrub(nav) {
       setTimeout(() => { noClick = false; }, 60);
       return;
     }
-    if (!on) { id = null; return; }
+    if (!on) {
+      // 1.81.58 (使用者 2026-12-18 12:01–12:02：「長按下方功能列不要移動該功能，僅切換到該頁面即可；真的要切換順序可以放在設定介面」): a finger
+      // held still on an icon and let go opens that page (iOS sends no click after a long press); the order is set in 設定 → 外觀
+      const held = e ? navEvT(e) - t0 : 0;
+      if (go && e && held >= NAV_LONG && Math.abs(e.clientX - x0) < 8) {
+        const a = navUnder(x0);
+        if (a) { noClick = true; if (a.dataset.route !== S.route) { location.hash = a.getAttribute('href').slice(1); navBlob(true, true); } setTimeout(() => { noClick = false; }, 60); }
+      }
+      id = null; return;
+    }
     on = false; id = null; nav.classList.remove('scrubbing');
     const a = cur; cur = null;
     if (go && a && a.dataset.route !== S.route) { location.hash = a.getAttribute('href').slice(1); navBlob(true, true); }      // (the page change brings its own four)
@@ -16841,18 +16822,15 @@ function navScrub(nav) {
     // lower part of the bar (nearest the home bar, where iOS takes fingers for its own gestures) only taps; sliding starts from the upper part
     if (navCareful()) { const r = nav.getBoundingClientRect(); if (e.clientY > r.top + r.height * NAV_SAFE_TOP) return; }
     if (id != null) { if (!stale() && e.pointerId === id) return; drop('新的手指'); }        // (the old finger is long gone: start again with this one)
-    id = e.pointerId; lastAt = performance.now(); x0 = xl = e.clientX; y0 = e.clientY; t0 = performance.now(); cur = null; noClick = false;
+    id = e.pointerId; lastAt = performance.now(); x0 = xl = e.clientX; y0 = e.clientY; t0 = navEvT(e); cur = null; noClick = false;
     hist = [{ t: t0, x: x0 }];
-    holdT = setTimeout(() => { if (id != null && !on) lift(); }, NAV_HOLD);
   });
   nav.addEventListener('pointermove', (e) => {
     if (e.pointerId !== id) return;
     xl = e.clientX; lastAt = performance.now();
-    hist.push({ t: lastAt, x: xl }); if (hist.length > 12) hist.shift();
-    if (drag) { carry(e.clientX); edge(e.clientX); return; }
+    hist.push({ t: navEvT(e), x: xl }); if (hist.length > 12) hist.shift();
     if (!on) {
-      if (Math.abs(e.clientX - x0) < 8) { if (Math.abs(e.clientY - y0) > 14) { clearTimeout(holdT); end(false, e); } return; }
-      clearTimeout(holdT);
+      if (Math.abs(e.clientX - x0) < 8) { if (Math.abs(e.clientY - y0) > 14) end(false, e); return; }
       start();
       try { nav.setPointerCapture(id); } catch { /* the pointer is gone */ }
     }
@@ -19873,8 +19851,9 @@ async function settingsBody(view) {
         segBtns('漲跌顏色', [['tw', '台股：紅漲綠跌'], ['intl', '國際：綠漲紅跌']], lk.updown === 'intl' ? 'intl' : 'tw', (v) => saveLook({ updown: v })),
         h('span', { class: 'hint' }, '股價、投資損益和淨資產的漲跌都用這個；收入綠、支出紅不受影響。')),
       h('div', { class: 'field nav-pick' }, h('span', { style: 'font-weight:500' }, '手機下方選單'),
-        // 1.81.31 (使用者 2026-12-15): the order is set on the bar itself (長按圖示拖動), replacing 選 4 頁
-        h('span', { class: 'hint' }, '下方選單列出全部頁面。按住一個圖示不動半秒會拿起來，左右拖到想放的位置放開，就換好順序；按住選單左右滑、放開就換到那一頁。電腦的左邊選單一律照原本的順序。'),
+        // 1.81.58 (使用者 2026-12-18): the order is set here (it was 長按圖示拖動 on the bar, 1.81.31–1.81.57)
+        h('span', { class: 'hint' }, '下方選單列出全部頁面，一次看到 4 個，左右快撥換下一組；按住選單左右滑、放開就換到那一頁，長按一個圖示也是打開那一頁。順序在下面用 ↑ ↓ 調整。電腦的左邊選單一律照原本的順序。'),
+        navOrderEditor(lk, (order) => saveLook({ nav: order })),
         h('div', { class: 'row-inline' }, h('span', null, '頁名'),
           segBtns('下方選單的頁名', [['switch', '只在換頁時浮出來'], ['always', '一直顯示目前那頁']], navLabel(lk), (v) => saveLook({ nav_label: v }))),
         h('div', null, h('button', { class: 'btn sm ghost', type: 'button', onclick: () => saveLook({ nav: NAV_DEFAULT }) }, '恢復原本的順序'))),
