@@ -200,7 +200,7 @@ html[data-skin="anime"] .ledger tbody tr:hover td:last-child { border-radius: 0 
   html[data-skin="anime"] .nav a[aria-current="page"] { background: none; box-shadow: none; color: var(--brass-ink); }
   html[data-skin="anime"] .nav a[aria-current="page"]::after { content: none; }
   html[data-skin="anime"] .nav .nav-blob { background: var(--brass-wash); box-shadow: inset 0 0 0 2px var(--sticker); }
-  html[data-skin="anime"] .nav.scrubbing .nav-blob, html[data-skin="anime"] .nav.nav-moving .nav-blob { background: color-mix(in srgb, var(--brass) 22%, var(--surface)); box-shadow: inset 0 0 0 2px var(--brass); }
+  html[data-skin="anime"] .nav.scrubbing .nav-blob { background: color-mix(in srgb, var(--brass) 22%, var(--surface)); box-shadow: inset 0 0 0 2px var(--brass); }
   html[data-skin="anime"] .side > .nav-dots { color: var(--ink-2); }
   html[data-skin="anime"] .side > .nav-tip { background: var(--surface); color: var(--ink); border: 1.5px solid var(--line-2); }
   html[data-skin="anime"] dialog { border-radius: 22px 22px 0 0; border-width: 2px 2px 0; }       /* a sheet on the bottom edge: no round corners or line down there */

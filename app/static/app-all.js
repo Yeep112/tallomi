@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1963],["app-tags.js",2482],["app-compare.js",2635],["app-periods.js",2915],["app-list.js",2985],["app-advance.js",3201],["app-tiles.js",3676],["app-entryhelp.js",4135],["app-refund.js",4515],["app-warranty.js",4565],["app-abroad.js",4624],["app-close.js",4780],["app-calendar.js",4890],["app-events.js",5146],["app-exchange.js",5510],["app-market.js",5914],["app-invest.js",6117],["app-dividend.js",7129],["app-goals.js",7274],["app-phone.js",7597],["app-onphone.js",7676],["app-import.js",7904],["app-onboard.js",8056],["app-lock.js",8161],["app-mode.js",8283],["app-update.js",8574],["app-offline.js",9013],["app-local.js",9278],["app-recurring.js",10043],["app-withdraw.js",10558],["app-rules.js",10784],["app-palette.js",10854],["app-skin.js",10992],["app-listkeys.js",14227],["app-balance.js",14327],["app-bills.js",14448],["app-networth.js",14605],["app-home.js",14744],["app-quick.js",14830],["app-guide.js",15154],["app-ai.js",15520],["app-txaside.js",15786],["app.js",15887]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1963],["app-tags.js",2482],["app-compare.js",2635],["app-periods.js",2915],["app-list.js",2985],["app-advance.js",3201],["app-tiles.js",3676],["app-entryhelp.js",4135],["app-refund.js",4515],["app-warranty.js",4565],["app-abroad.js",4624],["app-close.js",4780],["app-calendar.js",4890],["app-events.js",5146],["app-exchange.js",5510],["app-market.js",5914],["app-invest.js",6117],["app-dividend.js",7129],["app-goals.js",7274],["app-phone.js",7597],["app-onphone.js",7676],["app-import.js",7904],["app-onboard.js",8056],["app-lock.js",8161],["app-mode.js",8283],["app-update.js",8574],["app-offline.js",9013],["app-local.js",9278],["app-recurring.js",10043],["app-withdraw.js",10558],["app-rules.js",10784],["app-palette.js",10854],["app-skin.js",10992],["app-listkeys.js",14227],["app-balance.js",14327],["app-bills.js",14448],["app-networth.js",14605],["app-home.js",14744],["app-quick.js",14830],["app-guide.js",15154],["app-ai.js",15521],["app-txaside.js",15787],["app.js",15888]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -15477,6 +15477,12 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.59", items: [
+    { k: "改善", t: "設定 → 外觀 →「手機下方選單」的順序，每一頁多了「移到」：可以直接放到最前面或第 N 組（往後移放在那一組的最後、往前移放在那一組的第一個），不用一格一格按。" },
+    { k: "新功能", t: "順序清單上面多一條迷你選單，顯示某一組四個在下方選單上的樣子；點「第 1 組／第 2 組…」（清單裡的組名也可以點）換一組看，移動之後會自動顯示那一頁所在的那一組。" },
+    { k: "改善", t: "調整順序和預覽不會列進「最近改過」。" },
+    { k: "改善", t: "清掉已經用不到的選單拖動樣式；開發用的測試依賴表在記錄時沒過的測試會自動再跑一次。" },
+  ] },
   { v: "1.81.58", items: [
     { k: "改善", t: "手機下方選單長按一個圖示不會再把它拿起來移動，放開就是打開那一頁；按住之後再左右滑，一樣是選頁。" },
     { k: "改善", t: "下方選單的順序改到 設定 → 外觀 →「手機下方選單」調整：列出全部頁面（每 4 個一組，就是選單上一次看到的那 4 個），每一頁旁邊有 ↑ ↓ 可以往前、往後移；「恢復原本的順序」照舊。電腦和手機一起變。" },
@@ -15484,11 +15490,6 @@ const WHATS_NEW = [
   { v: "1.81.57", items: [
     { k: "修正", t: "手機下方選單按住很快滑到某一頁（例如從「代墊」滑到「投資」）、停一下再放開時，有時會被當成「快撥換一組」，跳到另一組四個、最後回到總覽。現在快撥要在放開的那一刻手指還在動才算；滑到一頁停住再放開，就是打開那一頁。" },
     { k: "改善", t: "診斷紀錄的操作記錄會寫「選單快滑停在一頁」，之後若還有誤判比較好找原因。" },
-  ] },
-  { v: "1.81.56", items: [
-    { k: "改善", t: "手機連到電腦時，程式檔先用手機自己存的那份。電腦有新版本時，手機會先在背景把新版本的檔案全部下載好，才切換過去；電腦太忙（例如在跑測試）下載不完，就先繼續用目前的版本、過一下再試，不會再出現「程式檔沒有載到」。" },
-    { k: "新功能", t: "連到電腦的手機會把「開啟時間」一起送到電腦（「電腦沒開也能用」時記下的，電腦回來後補送），收更新時黑色視窗會列出最近幾次和中位數，不用手動複製。" },
-    { k: "新功能", t: "「電腦沒開也能用」時在手機上改到已經鎖住的月份，電腦回來補送後會跳出一張清單，列出是哪個月、改了哪幾筆，可以直接打開那個月的結帳再對一次。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -16457,12 +16458,16 @@ async function refresh() {
 window.pwBusy = () => [S.refreshing ? '重新整理' : '', S.warming ? '先拿其他頁' : '', S.netWaiting ? `等電腦回 ${S.netWaiting} 個問題` : '',
   document.querySelector('dialog[open]') ? '開著對話框' : ''].filter(Boolean).join('、') || '沒有在做別的';
 async function refreshNow() {
+  const askedAt = performance.now();
   const kept = S.lsStale ? lsHit('/api/state') : null;  // 1.72.6: drawn from last time first (boot); the real answers follow at once
   if (!kept) pfRoute(currentRoute());                  // the page's own questions leave now, together with the one for the state (not one after the other)
   const st = kept || (await pfState()) || await api('GET', '/api/state');
   // (1.81.4: only a whole state ever takes the place of the one in use — see the note on cut-off answers in apiNetGo)
   if (!st || typeof st !== 'object' || !st.version || !Array.isArray(st.accounts)) { const err = new Error('電腦的回答不完整，稍後會再試一次'); err.network = true; throw err; }
   S.st = st;
+  // 1.81.59: a look saved here (設定 → 外觀, e.g. the bar's order) while this state was on its way — still going out, or answered after
+  // this was asked for — stays as this page has it (an older state would put the old order back for a moment)
+  if (S.st.prefs && S.lookLocal && (S.lookBusy || S.lookDoneAt > askedAt)) S.st.prefs.look = S.lookLocal;
   if (!kept && pfStateRid) lsKeep('/api/state', S.st, pfStateRid);     // (when it came the normal way apiNetGo kept it already)
   S.lastRefresh = Date.now(); S.day = nowLocal().slice(0, 10);
   if (S.st) while (stWaiters.length) stWaiters.shift()(S.st);
@@ -16557,20 +16562,53 @@ function navFullOrder(look) {
   const chosen = navChosen(look).filter((r) => all.includes(r));
   return [...chosen, ...all.filter((r) => !chosen.includes(r))];
 }
+let lookSeq = 0, lookQ = Promise.resolve();      // (saveLook in 設定 → 外觀: one save at a time, the last answer wins)
+// 1.81.59 (使用者 2026-12-18 貼回的清單): each row can also jump — 「移到」 the front or into another four (moving forward it becomes the last of
+// that four, moving back the first) — and above the list a small bar shows one four as the phone's bar will (tap 第 N 組 to see another).
+let navOrderPeek = 0;
+function navMoveTo(order, i, to) {            // to: 'front' or a group number (0-based)
+  const o = order.slice(), [r] = o.splice(i, 1);
+  const at = to === 'front' ? 0 : Math.min(o.length, to * NAV_PER + (i < to * NAV_PER ? NAV_PER - 1 : 0));
+  o.splice(at, 0, r);
+  return o;
+}
 function navOrderEditor(look, save) {
-  const order = navFullOrder(look);
+  const order = navFullOrder(look), groups = Math.ceil(order.length / NAV_PER);
   const name = (r) => { const a = document.querySelector(`.nav a[data-route=${r}]`); return a ? a.textContent.trim() : r; };
   const icon = (r) => { const a = document.querySelector(`.nav a[data-route=${r}] svg`); return a ? a.cloneNode(true) : null; };
-  const move = (i, d) => { const o = order.slice(), j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; save(o); };
-  const rows = [];
-  order.forEach((r, i) => {
-    if (i % NAV_PER === 0) rows.push(h('li', { class: 'nav-order-group', 'aria-hidden': 'true' }, `第 ${i / NAV_PER + 1} 組`));
-    rows.push(h('li', { class: 'nav-order-row', 'data-route': r },
-      h('span', { class: 'nav-order-ic' }, icon(r)), h('span', { class: 'nav-order-name' }, name(r)),
-      h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': `${name(r)} 往前`, disabled: i === 0, onclick: () => move(i, -1) }, '↑'),
-      h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': `${name(r)} 往後`, disabled: i === order.length - 1, onclick: () => move(i, 1) }, '↓')));
-  });
-  return h('ol', { class: 'nav-order', 'aria-label': '下方選單的順序' }, rows);
+  const box = h('div', { class: 'nav-order-box', 'data-no-recent': '' });
+  const keep = (o, r) => { navOrderPeek = Math.floor(o.indexOf(r) / NAV_PER); save(o); };      // (the preview follows the page that moved)
+  const move = (i, d) => { const o = order.slice(), j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; keep(o, o[j]); };
+  const paint = () => {
+    navOrderPeek = Math.max(0, Math.min(groups - 1, navOrderPeek));
+    const four = order.slice(navOrderPeek * NAV_PER, (navOrderPeek + 1) * NAV_PER);
+    const peek = h('div', { class: 'nav-order-peek' },
+      h('div', { class: 'seg nav-order-tabs', role: 'group', 'aria-label': '預覽哪一組' },
+        Array.from({ length: groups }, (_, k) => h('button', { type: 'button', 'aria-pressed': String(k === navOrderPeek), onclick: () => { navOrderPeek = k; paint(); } }, `第 ${k + 1} 組`))),
+      h('div', { class: 'nav-order-bar', 'aria-label': `第 ${navOrderPeek + 1} 組在下方選單上的樣子` },
+        four.map((r) => h('span', { class: 'nav-order-cell' + (r === S.route ? ' on' : '') }, icon(r), h('small', null, name(r))))));
+    const rows = [];
+    order.forEach((r, i) => {
+      const g = Math.floor(i / NAV_PER);
+      if (i % NAV_PER === 0) rows.push(h('li', { class: 'nav-order-group' + (g === navOrderPeek ? ' peek' : '') },
+        h('button', { type: 'button', 'aria-label': `預覽第 ${g + 1} 組`, onclick: () => { navOrderPeek = g; paint(); } }, `第 ${g + 1} 組`)));
+      const to = h('select', { class: 'nav-order-to', 'aria-label': `${name(r)} 移到`, onchange: (e) => {
+        const v = e.target.value; if (!v) return;
+        const o = navMoveTo(order, i, v === 'front' ? 'front' : Number(v)); keep(o, r);
+      } },
+        h('option', { value: '', selected: true }, '移到…'),
+        i > 0 ? h('option', { value: 'front' }, '最前面') : null,
+        Array.from({ length: groups }, (_, k) => k === g ? null : h('option', { value: String(k) }, `第 ${k + 1} 組`)));
+      rows.push(h('li', { class: 'nav-order-row' + (g === navOrderPeek ? ' peek' : ''), 'data-route': r },
+        h('span', { class: 'nav-order-ic' }, icon(r)), h('span', { class: 'nav-order-name' }, name(r)),
+        to,
+        h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': `${name(r)} 往前`, disabled: i === 0, onclick: () => move(i, -1) }, '↑'),
+        h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': `${name(r)} 往後`, disabled: i === order.length - 1, onclick: () => move(i, 1) }, '↓')));
+    });
+    box.replaceChildren(peek, h('ol', { class: 'nav-order', 'aria-label': '下方選單的順序' }, rows));
+  };
+  paint();
+  return box;
 }
 function navLabel(look) { const v = (look || (S.st && S.st.prefs && S.st.prefs.look) || {}).nav_label; return v === 'always' ? 'always' : 'switch'; }
 function navChosen(look) { const v = (look || (S.st && S.st.prefs && S.st.prefs.look) || {}).nav; return Array.isArray(v) && v.length ? v : NAV_DEFAULT; }
@@ -16699,7 +16737,7 @@ function navBlob(showName, keepGroup) {          // (keepGroup: the four in sigh
   const a = p.nav.querySelector('a[aria-current="page"]');
   p.blob.hidden = !a || !navPhone();
   if (!a || !navPhone()) { p.tip.classList.remove('show'); p.dots.hidden = true; return; }
-  if (navPaged() && !keepGroup && !p.nav.classList.contains('scrubbing') && !p.nav.classList.contains('nav-moving')) {
+  if (navPaged() && !keepGroup && !p.nav.classList.contains('scrubbing')) {
     const g = navGroupOf(a);
     if (g >= 0 && g !== navGroupNow(p.nav)) navGo(g, !!showName); else navDots(navGroupNow(p.nav));
   } else navDots(navPaged() ? navGroupNow(p.nav) : 0);
@@ -19604,7 +19642,7 @@ function setPrevOf(el) {
 }
 function setRecentNote(el) {
   const g = el && el.closest ? el.closest('.set-group') : null, sec = el.closest('section'), h2 = sec && sec.querySelector('.section-head h2');
-  if (!g || !h2 || el.closest('dialog')) return;
+  if (!g || !h2 || el.closest('dialog') || el.closest('[data-no-recent]')) return;      // (1.81.59: the bar's order list — a preview tab or 移到 is not a setting to 改回去)
   const it = { id: `${setDevId()}.${Date.now().toString(36)}`, k: g.dataset.key, t: h2.textContent.trim(), w: setControlName(el), at: Date.now(), dev: setDevKind(), sent: false };
   const prev = setPrevOf(el);
   if (prev) it.prev = prev;
@@ -19834,7 +19872,15 @@ async function settingsBody(view) {
   const saveLook = async (patch) => {
     S.st.prefs.look = { ...lookNow(), ...patch }; lsSet('pw_look', JSON.stringify(S.st.prefs.look));
     Theme.applyLook(colorNow(), S.st.prefs.look); applyNav(S.st.prefs.look); paintLook();
-    try { const r = await api('PUT', '/api/settings', { ui_look: patch }); if (r && r.prefs && r.prefs.look) S.st.prefs.look = r.prefs.look; } catch (e) { fail(e); }
+    // 1.81.59 (test_navbar_18159 sometimes: two quick moves of the bar's order, the first answer came back after the second change and put
+    // the older order back): saves go out one after another, and only the answer to the last one replaces what this page holds
+    const n = ++lookSeq;
+    S.lookLocal = S.st.prefs.look; S.lookBusy = true;
+    lookQ = lookQ.then(async () => {
+      try { const r = await api('PUT', '/api/settings', { ui_look: patch }); if (n === lookSeq && r && r.prefs && r.prefs.look) S.st.prefs.look = S.lookLocal = r.prefs.look; } catch (e) { fail(e); }
+      if (n === lookSeq) { S.lookBusy = false; S.lookDoneAt = performance.now(); }
+    });
+    return lookQ;
   };
   const segBtns = (name, list, cur, pick) => h('div', { class: 'seg', role: 'group', 'aria-label': name },
     list.map(([v, label]) => h('button', { type: 'button', 'aria-pressed': String(cur === v), onclick: () => pick(v) }, label)));
@@ -19852,7 +19898,7 @@ async function settingsBody(view) {
         h('span', { class: 'hint' }, '股價、投資損益和淨資產的漲跌都用這個；收入綠、支出紅不受影響。')),
       h('div', { class: 'field nav-pick' }, h('span', { style: 'font-weight:500' }, '手機下方選單'),
         // 1.81.58 (使用者 2026-12-18): the order is set here (it was 長按圖示拖動 on the bar, 1.81.31–1.81.57)
-        h('span', { class: 'hint' }, '下方選單列出全部頁面，一次看到 4 個，左右快撥換下一組；按住選單左右滑、放開就換到那一頁，長按一個圖示也是打開那一頁。順序在下面用 ↑ ↓ 調整。電腦的左邊選單一律照原本的順序。'),
+        h('span', { class: 'hint' }, '下方選單列出全部頁面，一次看到 4 個，左右快撥換下一組；按住選單左右滑、放開就換到那一頁，長按一個圖示也是打開那一頁。順序在下面用 ↑ ↓ 調整（一次移一格），或用「移到」直接放到最前面、第 N 組；上面那條是某一組在選單上的樣子，點「第 N 組」換一組看。電腦的左邊選單一律照原本的順序。'),
         navOrderEditor(lk, (order) => saveLook({ nav: order })),
         h('div', { class: 'row-inline' }, h('span', null, '頁名'),
           segBtns('下方選單的頁名', [['switch', '只在換頁時浮出來'], ['always', '一直顯示目前那頁']], navLabel(lk), (v) => saveLook({ nav_label: v }))),
