@@ -3451,3 +3451,11 @@ html:is([data-skin="anime"], [data-cards]) .ms-track > .ms-slide { background: n
 .adv-many-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px; align-items: center; }
 .adv-many-who { display: grid; min-width: 0; } .adv-many-who small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adv-many-row input.amt { width: 100%; box-sizing: border-box; text-align: right; }
+/* 1.81.76 列高（緊湊）、我的主題、版本不同的提示、新手設定最後一步 */
+html[data-dense] table.ledger td, html[data-dense] table.ledger th { padding-top: 4px; padding-bottom: 4px; }
+.look-sets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.look-set { display: inline-flex; align-items: center; gap: 2px; }
+.look-set-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--line); }
+.look-set-x { border: 0; background: none; color: var(--muted); cursor: pointer; min-width: 28px; min-height: 28px; }
+.upd-bar.ver-hint { white-space: normal; max-width: min(520px, calc(100vw - 24px)); gap: 8px; }
+.ob-more { padding: 10px; border: 1px solid var(--line); border-radius: var(--r-2); }
