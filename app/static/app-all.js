@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2943],["app-list.js",3014],["app-advance.js",3230],["app-tiles.js",3810],["app-entryhelp.js",4433],["app-refund.js",4821],["app-warranty.js",4871],["app-abroad.js",4930],["app-close.js",5086],["app-calendar.js",5196],["app-events.js",5544],["app-exchange.js",5909],["app-market.js",6348],["app-invest.js",6551],["app-dividend.js",7651],["app-goals.js",7822],["app-phone.js",8209],["app-onphone.js",8288],["app-import.js",8580],["app-onboard.js",8732],["app-lock.js",8850],["app-mode.js",8972],["app-update.js",9263],["app-offline.js",9702],["app-local.js",9975],["app-recurring.js",10745],["app-withdraw.js",11286],["app-rules.js",11512],["app-palette.js",11582],["app-skin.js",11720],["app-listkeys.js",13063],["app-balance.js",13163],["app-bills.js",13284],["app-networth.js",13489],["app-home.js",13628],["app-quick.js",13722],["app-guide.js",14080],["app-ai.js",14466],["app-txaside.js",14732],["app-reports.js",14833],["app-settings.js",15261],["app.js",16044]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2943],["app-list.js",3014],["app-advance.js",3230],["app-tiles.js",3810],["app-entryhelp.js",4443],["app-refund.js",4831],["app-warranty.js",4881],["app-abroad.js",4940],["app-close.js",5096],["app-calendar.js",5206],["app-events.js",5554],["app-exchange.js",5919],["app-market.js",6358],["app-invest.js",6561],["app-dividend.js",7661],["app-goals.js",7832],["app-phone.js",8219],["app-onphone.js",8298],["app-import.js",8590],["app-onboard.js",8742],["app-lock.js",8860],["app-mode.js",8982],["app-update.js",9273],["app-offline.js",9712],["app-local.js",9985],["app-recurring.js",10755],["app-withdraw.js",11296],["app-rules.js",11522],["app-palette.js",11592],["app-skin.js",11730],["app-listkeys.js",13073],["app-balance.js",13173],["app-bills.js",13294],["app-networth.js",13499],["app-home.js",13638],["app-quick.js",13732],["app-guide.js",14090],["app-ai.js",14471],["app-txaside.js",14737],["app-reports.js",14838],["app-settings.js",15266],["app.js",16049]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -3813,6 +3813,16 @@ function openSettleMany(list, done) {
 'use strict';
 
 // ---- add an entry in a dialog (type / category / day already chosen)
+// 1.81.79 (實際操作後：記一筆的面板太滿，數字鍵盤蓋住帳戶那一排): 「精簡」 beside the title folds the 範本 row away (範本、記過、存成範本、
+// 清除帶入資料), so the amount, the day, the account and the category fit above the keys. Remembered on this device; 「完整」 brings it back.
+function qaLeanBtn() {
+  const on = () => lsGet('pw_qa_lean') === '1';
+  const b = h('button', { class: 'btn sm ghost qa-lean-btn', type: 'button', name: 'qa-lean', 'aria-pressed': String(on()), title: '精簡：先把範本那一排收起來；再按一次回到完整',
+    onclick: () => { lsSet('pw_qa_lean', on() ? '0' : '1'); paint(); } }, '');
+  const paint = () => { const d = b.closest('dialog'); if (d) d.classList.toggle('qa-lean', on()); b.setAttribute('aria-pressed', String(on())); b.textContent = on() ? '完整' : '精簡'; };
+  paint(); requestAnimationFrame(paint);                                          // (again once it is in the dialog)
+  return b;
+}
 function openQuickAdd({ type = 'expense', category = '', date = '', seed = null, title: given = '', onSaved = null } = {}) {
   if (!S.st) {                                                       // 1.72.1: tapped while the book is still loading: open once it is there (several taps open one form)
     if (!S.qaWaiting) { S.qaWaiting = true; toast('帳本還在載入，好了就會打開'); whenState().then(() => { S.qaWaiting = false; openQuickAdd({ type, category, date, seed, title: given, onSaved }); }); }
@@ -3881,7 +3891,7 @@ function openQuickAdd({ type = 'expense', category = '', date = '', seed = null,
   const scan = seed || onSaved ? null : h('button', { class: 'btn ghost qa-scan', type: 'button', title: '拍紙本電子發票左邊的 QR code，自動填金額、日期和品項（在這支手機上讀，不用網路）',
     onclick: () => scanInvoice(m, draw) }, '📷 掃發票');
   ns.style.marginRight = '';
-  openDialog({ title, wide: true, body: holder, extraFoot: h('div', { class: 'qa-foot-l' }, ns, scan, more),
+  openDialog({ title, wide: true, body: holder, headAct: qaLeanBtn(), extraFoot: h('div', { class: 'qa-foot-l' }, ns, scan, more),
     primary: { label: '記下', run: async () => { const amt = holder.querySelector('input[name=amount]'); if (amt && typeof amountExprApply === 'function') amountExprApply(amt);       // (the pad sends no "change": a sum typed on it is worked out here)
       const acctId = m.account_id; const made = await recordEntry(m, { bg: !onSaved }); S.entry.account_id = acctId; if (made.pending) return; if (onSaved) { try { await onSaved(m, made); } catch (e) { fail(e); } }
       if (more && lsGet('pw_qa_more') === '1') {
@@ -14412,6 +14422,11 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.79", items: [
+    { k: "新功能", t: "記一筆的標題旁邊多一顆「精簡」：按了就把範本那一排（範本、記過、存成範本、清除帶入資料）收起來，金額、日期、帳戶、類別都排在數字鍵盤上面；再按「完整」回來。這台裝置會記住。" },
+    { k: "修正", t: "手機的設定 → 關於整頁縮得很小、內容只佔左半邊（12/23 00:19 的錄影）。原因是「上次慢 4 倍檢查」那一行列出沒過的測試名稱，很長又不能換行，把整頁撐寬了；現在會換行。" },
+    { k: "修正", t: "投資頁沒有對照指數的資料時，「設定資產配置目標」下面多出一個空白的框。" },
+  ] },
   { v: "1.81.78", items: [
     { k: "新功能", t: "預算卡片「還有多少沒有分配」旁邊多一顆「分配」：選一個類別、填要加多少，直接加到那個類別的每月預算（還沒有預算的類別會新設一個）。" },
     { k: "新功能", t: "設定 → 一般多一個「高對比」：文字更深、線條更明顯，戶外陽光下比較看得清楚（只影響這台裝置）。" },
@@ -14425,16 +14440,6 @@ const WHATS_NEW = [
   { v: "1.81.77", items: [
     { k: "新功能", t: "定期交易（訂閱、房租…）改過金額後，那一列會寫「12/22 起漲了 60（原本 330，+18%），一年多 720」；降價也會寫。顯示一年，方便看出哪些訂閱變貴了。" },
     { k: "新功能", t: "總覽的預算卡片多一行「本月收入 X，預算合計 Y：還有 Z 沒有分配」；預算加起來比收入多時也會提醒。這個月有收入才顯示。" },
-  ] },
-  { v: "1.81.76", items: [
-    { k: "新功能", t: "手機月曆縮成一週時，在那一週上往左、往右滑就換到下一週、上一週（選到同一個星期幾），不用先展開整個月。" },
-    { k: "新功能", t: "設定 → 外觀多一排「我的主題」：把現在的顏色和外觀設定存成一組（例如白天、晚上），之後點一下就換過去；記在這支裝置，最多 8 組。" },
-    { k: "新功能", t: "設定 → 一般多一個「表格用緊湊的列高」，電腦版的交易、明細表格一頁可以看到更多列（只影響這台裝置；手機的交易列表本來就有自己的緊湊模式）。" },
-    { k: "新功能", t: "分類頁每個類別多寫「平均一筆多少」（主要幣別的帳戶）；很久沒用的類別會提示可以用「改名／合併」併到別的類別。" },
-    { k: "新功能", t: "電腦已經是新版本、手機畫面還是舊的時候，頂端會出現一條提示和「立即更新」（原本自動換版的機制照舊）。" },
-    { k: "改善", t: "待補送的紀錄裡，被電腦拒絕的那幾筆多一顆「重試」（原本只能刪除）。" },
-    { k: "改善", t: "用戶版第一次打開的新手設定從 4 步縮成 3 步（匯入舊紀錄和 PIN 鎖合在最後一步，都可以之後再做）。" },
-    { k: "改善", t: "你在用電腦時，背景的測試只留 1 個繼續跑（原本留四分之一），電腦比較不會卡。" },
   ] },
 ];
 // WHATS_NEW:end

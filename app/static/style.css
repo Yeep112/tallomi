@@ -3474,3 +3474,11 @@ html[data-contrast] .section, html[data-contrast] .ledger td { border-color: var
 .btn:active:not([disabled]), .chip:active:not([disabled]) { transform: scale(.97); }
 @media (prefers-reduced-motion: reduce) { .btn:active:not([disabled]), .chip:active:not([disabled]) { transform: none; } }
 @media (max-width: 760px) { .cat-more { display: none; } }
+/* 1.81.79 記一筆「精簡」；投資頁沒有對照資料時不留空白框 */
+dialog.qa-lean .tpl-bar { display: none; }
+.qa-lean-btn { margin-left: auto; }
+.section.inv-bench:empty { display: none; }
+/* 1.81.79 (使用者 2026-12-23 00:19 錄影：設定 → 關於 整頁縮得很小、內容只佔左半邊): the weekly slow check lists the tests that failed by
+   their file::name — one very long word with nowhere to break made the whole page wider than the phone. Such lines may break anywhere. */
+.slow-check, .test-runs, .diag-ver, .diag-list, .diag-row { overflow-wrap: anywhere; }
+.hint { overflow-wrap: break-word; }
