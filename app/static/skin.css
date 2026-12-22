@@ -1,0 +1,729 @@
+/* 1.78.0 — 外觀風格「動漫風」與角色圖片（設定 → 外觀 → 風格）。
+   Only active under html[data-skin="anime"] (the character pictures work with either style). Colours still come from theme.js,
+   so every interface colour — 櫻花、薄荷、天空、夜空… — gets the same cute treatment and keeps its readable contrast.
+   Font: "Tallomi Round", a subset of jf open 粉圓 (SIL Open Font License; its notice and full licence are the comment below, kept with the font). */
+/*
+Tallomi Round (vendor/fonts/tallomi-round.woff) is a subset of jf open huninn 2.1 (https://github.com/justfont/open-huninn-font),
+renamed because the original names are Reserved Font Names. Licensed under the SIL Open Font License 1.1, reproduced below.
+
+[Kosugi Maru]
+Copyright (c) 2010 MOTOYA CO.,LTD.      
+
+[Varela Round]
+Copyright (c) 2011-2016 The Varela Round Project Authors (https://github.com/alefalefalef/Varela-Round-Hebrew/), with Reserved Font Names 'Varela' and 'Varela Round'.      
+
+[jf open huninn]
+Copyright (c) 2020-2024 The jf open huninn font is redistributed by justfont Co., LTD., with Reserved Font Names 'open huninn' and 'huninn'. under SIL Open Font License. The Hanzi part of this project was derived from Kosugi Maru under Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+*/
+@font-face { font-family: "Tallomi Round"; font-display: swap; src: url("vendor/fonts/tallomi-round.woff") format("woff"); }
+
+html[data-skin="anime"] {
+  --sans: "Tallomi Round", "Segoe UI Variable Text", "Microsoft JhengHei UI", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+  --serif: var(--sans);
+  --radius: 18px;
+  --r-1: 10px; --r-2: 14px; --r-3: 20px;     /* 1.78.6: the shared corner sizes, rounder */
+  --glass: color-mix(in srgb, var(--surface) var(--glass-p, 90%), transparent);     /* 1.79.0: 看得到背景 ←→ 文字清楚 */
+  --sticker: color-mix(in srgb, var(--brass) 26%, transparent);
+  --petal: color-mix(in srgb, var(--brass) 40%, #FFFFFF);   /* a light tint of the interface colour: pink on 櫻花, lilac on 薰衣草, pale blue on 天空 */
+}
+
+/* ---------- the page: soft glows and a light manga screentone ---------- */
+/* 1.78.3: the screentone and glows are painted once on a fixed layer of their own (#skin-bg), not as a background-attachment:fixed
+   body background, which the browser repaints on every scroll frame */
+html[data-skin="anime"] { background: var(--paper); }
+html[data-skin="anime"] body { background: transparent; letter-spacing: .02em; }
+#skin-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; transform: translateZ(0);
+  background:
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1.6px) 0 0 / 16px 16px,
+    radial-gradient(60vw 50vh at 100% 0%, color-mix(in srgb, var(--brass) 16%, transparent), transparent 70%),
+    radial-gradient(50vw 50vh at 0% 100%, color-mix(in srgb, var(--income) 10%, transparent), transparent 70%),
+    var(--paper); }
+html[data-skin="anime"] .app { position: relative; z-index: 1; }
+
+/* ---------- side menu: a frosted card with pill-shaped items ---------- */
+html[data-skin="anime"] .side {
+  background: var(--glass); color: var(--ink);
+  margin: 12px 0 12px 12px; height: calc(100vh - 24px); height: calc(100dvh - 24px); top: 12px; border-radius: 26px;
+  border: 2px solid var(--line-2); box-shadow: var(--shadow-soft);
+}
+@media (min-width: 721px) and (pointer: fine) { html[data-skin="anime"] .side { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); } }
+html[data-skin="anime"] .brand { font-size: 26px; border-bottom: 2px dashed var(--sticker); color: var(--brass-ink); }
+html[data-skin="anime"] .brand::before { content: "✦ "; color: var(--brass); font-size: .7em; vertical-align: .25em; }
+html[data-skin="anime"] .brand small { color: var(--ink-3); }
+html[data-skin="anime"] .nav a { color: var(--ink-2); border-left: 0; border-radius: 999px; padding: 9px 14px; transition: background .15s, transform .12s; }
+html[data-skin="anime"] .nav a svg { stroke-width: 1.9; }
+html[data-skin="anime"] .nav a:hover { background: var(--hover); }
+html[data-skin="anime"] .nav a[aria-current="page"] { background: var(--brass-wash); color: var(--brass-ink); box-shadow: inset 0 0 0 2px var(--sticker); }
+html[data-skin="anime"] .nav a[aria-current="page"]::after { content: "♡"; margin-left: auto; font-size: 12px; color: var(--brass); }
+html[data-skin="anime"] .side-foot { border-top: 2px dashed var(--line-2); color: var(--ink-3); }
+html[data-skin="anime"] .side-cmd { border-radius: 999px; }
+
+/* ---------- headings: a marker-pen highlight and a sparkle ---------- */
+html[data-skin="anime"] h1 { font-size: 30px; color: var(--primary); letter-spacing: .06em;
+  /* a marker-pen line under the words only (the eye and ? buttons beside the title are left alone) */
+  text-decoration: underline; text-decoration-color: var(--sticker); text-decoration-thickness: .34em; text-underline-offset: -.14em; text-decoration-skip-ink: none; }
+html[data-skin="anime"] h1::after { content: "✧"; display: inline-block; text-decoration: none; margin-left: 6px; font-size: .6em; color: var(--brass); vertical-align: .55em; }
+html[data-skin="anime"] h2 { font-weight: 400; letter-spacing: .08em; }
+html[data-skin="anime"] .section-head h2::before { content: "✿"; margin-right: 6px; color: var(--brass); font-size: .95em; }
+
+/* ---------- sections become rounded cards over the picture ---------- */
+html[data-skin="anime"] .section {
+  background: var(--glass);
+  border: 2px solid var(--line-2); border-radius: 22px; padding: 16px 20px 18px; box-shadow: var(--shadow-soft);
+  margin-top: 22px;
+}
+html[data-skin="anime"] .section-head { border-bottom: 2px dashed var(--sticker); }
+html[data-skin="anime"] .chart-box { border-radius: var(--radius); }
+
+/* 1.78.6: 月曆的「今天」 in the look's own accent (like the chosen menu item), not the bright yellow of 經典 */
+html[data-skin="anime"] .cal-cell.today { background: var(--brass-wash); color: var(--brass-ink); box-shadow: inset 0 0 0 2px var(--brass); }
+html[data-skin="anime"] .cal-cell.today.sel { box-shadow: inset 0 0 0 2px var(--brass), 0 0 0 2.5px var(--primary); }
+html[data-skin="anime"] .cal-cell.today .cal-net.pos, html[data-skin="anime"] .cal-cell.today .cal-nums .cal-net.pos, html[data-skin="anime"] .cal-cell.today .cal-in { color: var(--income); }
+html[data-skin="anime"] .cal-cell.today .cal-net.neg, html[data-skin="anime"] .cal-cell.today .cal-nums .cal-net.neg, html[data-skin="anime"] .cal-cell.today .cal-out { color: var(--expense); }
+html[data-skin="anime"] .cal-cell.today .cal-ev { color: var(--brass-ink); }
+
+/* ---------- buttons, fields, dialogs, toasts ---------- */
+html[data-skin="anime"] .btn { border-radius: 999px; border-width: 1.5px; transition: transform .1s ease, filter .15s, background .15s; }
+html[data-skin="anime"] .btn:active:not([disabled]) { transform: scale(.95); }
+html[data-skin="anime"] .btn.primary { background: linear-gradient(135deg, var(--brass), var(--primary)); border-color: transparent;
+  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--brass) 70%, transparent); }
+html[data-skin="anime"] input, html[data-skin="anime"] select, html[data-skin="anime"] textarea { border-radius: 12px; border-width: 1.5px; }
+html[data-skin="anime"] dialog { border-radius: 26px; border: 2px solid var(--line-2); }
+html[data-skin="anime"] #toasts > * { border-radius: 999px; }
+html[data-skin="anime"] .seg { border-radius: 999px; overflow: hidden; }
+html[data-skin="anime"] .ledger tbody tr:hover td { background: var(--brass-wash); }
+html[data-skin="anime"] .ledger tbody tr:hover td:first-child { border-radius: 12px 0 0 12px; }
+html[data-skin="anime"] .ledger tbody tr:hover td:last-child { border-radius: 0 12px 12px 0; }
+
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  /* 1.81.40 (使用者 2026-12-16 00:46 錄影：下方選單變成一大塊、左邊多了 ‹ ›): the phone's bar has been a floating pill since 1.81.30, four
+     pages at a time since 1.81.33 — but 動漫風 still dressed the bar of 1.78–1.81.16 (a strip across the bottom that slid sideways, with a
+     ‹ / › fade at each end and a pinned 總覽). On the pill those made a tall pale block with two stray arrows. 動漫風 now only colours the
+     pill: light glass, its own ink, the bubble in the sticker colour. (Every bar test ran with 經典; tests/test_stable_18140.py runs both.) */
+  html[data-skin="anime"] .side { margin: 0; height: auto; top: auto; border-radius: 999px; border: 1.5px solid var(--line-2);
+    background: color-mix(in srgb, var(--surface) 96%, transparent); color: var(--ink); }
+  html[data-skin="anime"] .side::before, html[data-skin="anime"] .side::after { content: none; display: none; }
+  html[data-skin="anime"] .nav a { border-radius: 999px; border-top: 0; padding: 0; color: var(--ink-2); }
+  html[data-skin="anime"] .nav a[aria-current="page"] { background: none; box-shadow: none; color: var(--brass-ink); }
+  html[data-skin="anime"] .nav a[aria-current="page"]::after { content: none; }
+  html[data-skin="anime"] .nav .nav-blob { background: var(--brass-wash); box-shadow: inset 0 0 0 2px var(--sticker); }
+  html[data-skin="anime"] .nav.scrubbing .nav-blob { background: radial-gradient(70% 90% at 30% 20%, rgba(255, 255, 255, .55), color-mix(in srgb, var(--brass) 12%, rgba(255, 255, 255, .1)) 65%);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--brass) 55%, #fff), inset 0 -6px 12px rgba(255, 255, 255, .3), 0 6px 16px rgba(0, 0, 0, .12); }      /* (1.81.65 液態玻璃) */
+  html[data-skin="anime"] .side > .nav-dots { color: var(--ink-2); }
+  html[data-skin="anime"] .side > .nav-tip { background: var(--surface); color: var(--ink); border: 1.5px solid var(--line-2); }
+  html[data-skin="anime"] dialog { border-radius: 22px 22px 0 0; border-width: 2px 2px 0; }       /* a sheet on the bottom edge: no round corners or line down there */
+  html[data-skin="anime"] h1 { font-size: 25px; }
+  html[data-skin="anime"] .section { padding: 12px 14px 14px; border-radius: 18px; margin-top: 16px; }
+}
+
+/* ---------- character picture (works with both styles) ---------- */
+#skin-art { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; transform: translateZ(0); }
+/* the page always sits above the picture, in 經典 as in 動漫風 (1.78.1: with 經典 the background covered the text) */
+html[data-art="background"] .app, html[data-art="corner"] .app { position: relative; z-index: 1; }
+#skin-art img { position: absolute; opacity: var(--art-op, .92); user-select: none; -webkit-user-drag: none; }
+#skin-art.flip img { transform: scaleX(-1); }
+/* 角落立牌: standing at the bottom right, outlined like a sticker */
+#skin-art.place-corner img { right: 6px; bottom: 0; height: calc(var(--art-size, 46) * 1vh); width: var(--art-free, 30vw); object-fit: contain; object-position: bottom right;
+  filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 8px 18px rgba(0, 0, 0, .18)); }
+/* 整頁背景: covers the page, softened so the cards stay readable */
+/* 1.78.1: the picture at its chosen size (完整顯示 = contain / 填滿畫面 = cover, then 背景縮放) over a blurred copy that fills the rest */
+#skin-art.place-background img.main-img { inset: 0; width: 100%; height: 100%; object-fit: var(--bg-fit, contain);
+  object-position: calc(var(--art-x, 50) * 1%) calc(var(--art-y, 30) * 1%); transform: scale(var(--bg-zoom, 1));
+  transform-origin: calc(var(--art-x, 50) * 1%) calc(var(--art-y, 30) * 1%); }
+#skin-art.place-background.blurred img.main-img { filter: blur(calc(var(--art-blur, 0) * 1px)); }
+#skin-art.place-background.flip img.main-img { transform: scaleX(-1) scale(var(--bg-zoom, 1)); }
+#skin-art.place-background img.fill { inset: -20px; width: calc(100% + 40px); height: calc(100% + 40px); object-fit: cover;
+  opacity: calc(var(--art-op, .92) * .75); }
+/* 側邊欄: under the menu on the computer */
+.skin-side-art { display: block; margin: 8px auto 0; max-width: 100%; max-height: calc(var(--art-size, 46) * .5vh); object-fit: contain; opacity: var(--art-op, .92);
+  filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff); pointer-events: none; }
+.skin-side-art.flip { transform: scaleX(-1); }
+/* 標題旁頭像: a round picture at the start of every page title — on phones and wherever a standee would cover the page */
+.skin-avatar { --av: 72px; width: var(--av); height: var(--av); border-radius: 50%; object-fit: cover; object-position: 50% calc(var(--art-y, 30) * 1%);
+  border: 2.5px solid var(--surface); box-shadow: 0 0 0 2px var(--brass-wash), var(--shadow-soft); background: var(--brass-wash); align-self: center; flex: none;
+  cursor: zoom-in; transition: transform .15s ease; -webkit-tap-highlight-color: transparent; }
+.skin-avatar.size-s { --av: 54px; } .skin-avatar.size-l { --av: 96px; }
+.skin-avatar:hover { transform: scale(1.04); } .skin-avatar.flip:hover { transform: scaleX(-1) scale(1.04); }
+.skin-avatar:focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
+.skin-avatar.flip { transform: scaleX(-1); }
+.page-head:has(> .skin-avatar) { justify-content: flex-start; align-items: center; }
+.page-head:has(> .skin-avatar) > h1 { margin-right: auto; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .skin-avatar { --av: 64px; } .skin-avatar.size-s { --av: 46px; } .skin-avatar.size-l { --av: 84px; }
+  .skin-side-art { display: none; }
+}
+
+/* ---------- 櫻花飄落 (petals) ---------- */
+#skin-petals { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict; }
+/* 1.78.9: two simple moves instead of one zig-zag: <i> falls straight down at an even speed, <b> sways and turns, easing at each end.
+   Only transform is animated (no CSS variables inside the keyframes), so the compositor runs it without the page being repainted. */
+#skin-petals i { position: absolute; top: -6vh; left: var(--x, 50%); width: calc(12px * var(--s, 1)); height: calc(9px * var(--s, 1));
+  will-change: transform; animation: skin-fall var(--d, 14s) linear var(--delay, 0s) infinite; }
+#skin-petals b { display: block; width: 100%; height: 100%; background: var(--petal); border-radius: 12px 1px 12px 1px; opacity: .75;
+  will-change: transform; animation: skin-sway var(--sway, 3.4s) ease-in-out var(--delay, 0s) infinite alternate; }
+@keyframes skin-fall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 112vh, 0); } }
+@keyframes skin-sway { from { transform: translate3d(-3.5vw, 0, 0) rotate(-40deg); } to { transform: translate3d(3.5vw, 0, 0) rotate(140deg); } }
+@media (prefers-reduced-motion: reduce) { #skin-petals { display: none; } html[data-skin="anime"] .btn { transition: none; } }
+
+/* ---------- Settings → 外觀 → 風格 ---------- */
+.skin-set { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 14px; padding: 14px 16px; border: 1.5px dashed var(--line); border-radius: 16px; background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.skin-gallery { display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start;
+  /* 1.78.3: as many pictures as you like, inside a box that scrolls (the settings page does not grow with them) */
+  max-height: 392px; overflow-y: auto; overscroll-behavior: contain; padding: 6px; margin: -6px; scrollbar-gutter: stable; border-radius: 14px; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .skin-gallery { max-height: 346px; } }
+/* 1.78.6: the box's edge shows, so a half-visible last row does not look like names running into the paragraph below */
+.skin-gallery { margin: 0; padding: 8px; background: color-mix(in srgb, var(--hover) 55%, transparent); border: 1px solid var(--line-2); }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .skin-gallery { gap: 8px; }
+  .skin-gallery { padding: 6px; }
+  .skin-thumb { width: 84px; } .skin-thumb button.pick, .skin-add { width: 84px; height: 84px; }   /* three in a row on a phone, inside the box */
+}
+.skin-thumb { position: relative; width: 104px; display: grid; gap: 4px; justify-items: center; font-size: 12px; color: var(--ink-2); }
+.skin-thumb button.pick { width: 104px; height: 104px; padding: 0; border-radius: 16px; border: 2px solid var(--line-2); background: var(--hover) center / contain no-repeat; cursor: pointer; }
+.skin-thumb button.pick { overflow: hidden; }
+.skin-thumb button.pick img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+.skin-thumb button.pick[aria-pressed="true"] { border-color: var(--brass); box-shadow: 0 0 0 3px var(--sticker, var(--brass-wash)); }
+.skin-thumb .acts { display: flex; gap: 2px; }
+.skin-add { width: 104px; height: 104px; border-radius: 16px; border: 2px dashed var(--line); background: transparent; color: var(--ink-3); cursor: pointer; display: grid; place-items: center; font-size: 13px; }
+.skin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px 18px; }
+.skin-set .field { display: grid; gap: 6px; justify-items: start; }
+.skin-set .seg { display: flex; flex-wrap: wrap; gap: 6px; border: 0; background: none; overflow: visible; }
+.skin-set .seg button { white-space: nowrap; border: 1.5px solid var(--line); border-radius: 999px; padding: 6px 14px; background: var(--surface); }
+.skin-set .seg button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.skin-grid input[type="range"] { width: 100%; padding: 0; }
+.skin-pages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 8px 14px; }
+.skin-pages label { display: grid; gap: 3px; font-size: 13px; color: var(--ink-2); }
+@media (max-width: 720px) { .skin-thumb, .skin-thumb button.pick, .skin-add { width: 88px; } .skin-thumb button.pick, .skin-add { height: 88px; } }
+.skin-set .seg button, .skin-set .seg button:first-child, .skin-set .seg button:last-child { border-radius: 999px; margin: 0; }
+.skin-set .skin-pages, .skin-set .skin-gallery, .skin-set .skin-grid { justify-self: stretch; width: 100%; }
+.skin-set input[type="range"] { accent-color: var(--brass); }
+.skin-thumb .acts { flex-wrap: wrap; justify-content: center; }
+.skin-thumb .acts .btn.sm { padding: 2px 7px; font-size: 12px; }
+html[data-skin] .skin-set .seg, .skin-set .seg { border-radius: 0; overflow: visible; max-width: 100%; }
+
+/* ---------- 背景漸層（兩種顏色）: the interface colour fading into a second colour ---------- */
+html[data-grad] #skin-bg {
+  background:
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 8%, transparent) 1px, transparent 1.6px) 0 0 / 16px 16px,
+    linear-gradient(var(--grad-angle, 155deg), var(--paper) 0%, color-mix(in srgb, var(--paper) 50%, var(--grad2, var(--paper))) 45%, var(--grad2, var(--paper)) 100%); }
+html[data-grad="down"] { --grad-angle: 180deg; }
+html[data-grad="diag"] { --grad-angle: 155deg; }
+html[data-grad="side"] { --grad-angle: 90deg; }
+html[data-skin="anime"][data-grad] body { background: transparent; }
+html[data-skin="anime"][data-grad] { background: var(--paper); }
+/* the cards take a little of the second colour too, so the two colours feel like one theme */
+html[data-skin="anime"][data-grad] { --glass: color-mix(in srgb, color-mix(in srgb, var(--surface) 88%, var(--grad2)) var(--glass-p, 90%), transparent); }
+.skin-nograd { background: repeating-linear-gradient(45deg, var(--surface) 0 4px, var(--line-2) 4px 8px) !important; }
+.skin-gradset { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line); vertical-align: middle; }
+.skin-gradsets { flex-wrap: wrap; gap: 6px; }
+
+/* ---------- 圖片編輯器 (works in both styles) ---------- */
+dialog.ske-dlg { width: min(860px, calc(100vw - 32px)); }
+.ske { display: grid; gap: 10px; min-width: 0; }
+.ske-stage { position: relative; display: flex; justify-content: center; align-items: center; min-height: 180px; padding: 6px; border-radius: 12px; touch-action: none; user-select: none;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--ink) 9%, var(--surface)) 0 25%, var(--surface) 0 50%) 0 0 / 18px 18px; border: 1px solid var(--line); overflow: hidden; }
+.ske-view { display: block; max-width: 100%; }
+.ske-crop { position: absolute; box-sizing: border-box; border: 2px dashed #fff; outline: 1px solid rgba(0, 0, 0, .55); box-shadow: 0 0 0 9999px rgba(20, 16, 40, .45); cursor: move; touch-action: none; }
+.ske-h { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid var(--brass, #9b7fd1); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.ske-h.nw { left: -12px; top: -12px; cursor: nwse-resize; } .ske-h.ne { right: -12px; top: -12px; cursor: nesw-resize; }
+.ske-h.sw { left: -12px; bottom: -12px; cursor: nesw-resize; } .ske-h.se { right: -12px; bottom: -12px; cursor: nwse-resize; }
+.ske-top { gap: 8px; flex-wrap: wrap; align-items: center; }
+.ske-status { margin-left: auto; }
+.ske-tabs { flex-wrap: wrap; }
+.ske-btns { flex-wrap: wrap; gap: 6px; }
+.ske-panel { padding: 0; max-width: none; gap: 8px; }
+.ske-stage canvas.ske-view { cursor: default; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  dialog.ske-dlg { width: 100vw; }
+  .ske-h { width: 28px; height: 28px; }
+  .ske-h.nw { left: -15px; top: -15px; } .ske-h.ne { right: -15px; top: -15px; } .ske-h.sw { left: -15px; bottom: -15px; } .ske-h.se { right: -15px; bottom: -15px; }
+}
+/* thumbnails line up even when a name is long: one line, cut with … (the full name shows on hover and in the editor) */
+.skin-thumb { align-content: start; }
+.skin-thumb > span { width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-skin] .skin-thumb .acts .btn.sm { padding: 2px 6px; font-size: 12px; min-height: 0; }
+}
+
+/* ---------- 1.78.1 標題區背景: behind the top of the page, fading out; scrolls away with the page, never in the way ---------- */
+.main:has(> .skin-banner) { position: relative; isolation: isolate; }
+.skin-banner { position: absolute; left: 0; right: 0; top: 0; height: calc(120px + var(--art-size, 46) * 2.4px); z-index: -1; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent); mask-image: linear-gradient(to bottom, #000 35%, transparent); }
+.skin-banner img { width: 100%; height: 100%; object-fit: cover; object-position: calc(var(--art-x, 50) * 1%) calc(var(--art-y, 30) * 1%);
+  opacity: calc(var(--art-op, .92) * .55); user-select: none; -webkit-user-drag: none; }
+.skin-banner.flip img { transform: scaleX(-1); }
+
+/* ---------- 1.78.1 the picture large (tap the avatar) ---------- */
+dialog.skv-dlg { width: min(760px, calc(100vw - 32px)); }
+.skv { display: grid; gap: 10px; min-width: 0; }
+.skv-stage { position: relative; display: flex; justify-content: center; align-items: center; min-height: 200px; border-radius: 14px; overflow: hidden;
+  background: color-mix(in srgb, var(--ink) 6%, var(--surface)); touch-action: pan-y; }
+.skv-img { display: block; max-width: 100%; max-height: min(640px, calc(100dvh - 300px)); object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.skv-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--ink); font-size: 24px; line-height: 1; cursor: pointer; box-shadow: var(--shadow-soft); }
+.skv-nav.prev { left: 8px; } .skv-nav.next { right: 8px; }
+.skv-nav[hidden] { display: none; }
+.skv-name { text-align: center; color: var(--ink-2, var(--ink)); font-weight: 500; overflow-wrap: anywhere; }
+.skv-acts { justify-content: center; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  dialog.skv-dlg { width: 100vw; }
+  .skv-img { max-height: calc(100dvh - 280px); }
+}
+
+/* 1.78.6: with a picture behind the whole page, the words that sat straight on it (the totals at the top of 總覽, a page's explanation,
+   the report's charts and their legend, 轉帳也算收支) get the same soft card as the sections, so they read over any picture */
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .page-head .sub { display: inline-block; background: var(--glass); border-radius: 12px; padding: 4px 12px; margin-top: 6px; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .worth,
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .inv-note,
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .charts,
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .ov-cols .tiles,
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .empty-rich,
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .chart-box:not(.section .chart-box, .charts .chart-box, dialog .chart-box) {
+  background: var(--glass); border: 2px solid var(--line-2); border-radius: 22px; box-shadow: var(--shadow-soft); padding: 14px 20px 16px; }
+/* 1.78.6: the page title and its small buttons read over a dark or busy photo too (a soft light halo, round light backs for 👁 ⓘ ?) */
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .page-head h1 { text-shadow: 0 0 2px var(--surface), 0 0 8px var(--surface), 0 0 14px color-mix(in srgb, var(--surface) 80%, transparent); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .page-head :is(.eye, .info-btn, .guide-btn) { background: var(--glass); border-radius: 50%; box-shadow: 0 0 0 1px var(--line-2); text-shadow: none; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .page-head > .btn.ghost, html:is([data-skin="anime"], [data-cards])[data-art="background"] .head-btns > .btn.ghost { background: var(--glass); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .bm-bar { display: inline-flex; flex-wrap: wrap; max-width: 100%; box-sizing: border-box; background: var(--glass); border-radius: 16px; padding: 2px 12px; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .controls { background: var(--glass); border-radius: 18px; padding: 10px 14px 12px; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .tr-switch { display: inline-flex; max-width: 100%; box-sizing: border-box; background: var(--glass); border-radius: 16px; padding: 4px 14px; margin-top: 6px; }
+/* 1.81.4: a phone's 更多選項 under the report's controls (轉帳也算收支, ＋ 存成常用報表) reads over a photo as well: one glass pill around
+   the whole fold, and the switch inside it gets no second one */
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .rp-more { width: fit-content; max-width: 100%; box-sizing: border-box; background: var(--glass); border-radius: 16px; padding: 0 12px; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .rp-more .tr-switch { display: flex; background: none; border-radius: 0; padding: 0; margin-top: 0; }
+/* 1.81.5 (asked: 總覽卡片的間距不一致，有的幾乎貼在一起): the numbers and the tiles are cards over a photo but had no space above them, so they
+   touched the card before (the week's summary, 月底預估); every card of the overview now has the same 22 px above it (16 px on a phone) */
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .ov-cols :is(.worth.top, .tiles) { margin-top: 22px; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html:is([data-skin="anime"], [data-cards])[data-art="background"] .ov-cols :is(.worth.top, .tiles) { margin-top: 16px; }
+  html:is([data-skin="anime"], [data-cards])[data-art="background"] .worth,
+  html:is([data-skin="anime"], [data-cards])[data-art="background"] .inv-note,
+  html:is([data-skin="anime"], [data-cards])[data-art="background"] .ov-cols .tiles,
+  html:is([data-skin="anime"], [data-cards])[data-art="background"] .charts { padding: 12px 14px 14px; border-radius: 18px; }
+}
+
+/* 經典 has no glass cards: a paper-coloured veil over the background picture keeps every number readable (1.78.1) */
+html[data-skin="classic"] #skin-art.place-background::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--paper) 68%, transparent); }
+/* 1.78.7 經典風卡片 (an option): every section on a soft paper card, like 動漫風 but in the 經典 look; the veil over a background picture is
+   lighter then, since the cards carry the words */
+html[data-cards] { --glass: color-mix(in srgb, var(--surface) var(--cards-p, 92%), transparent); }      /* 1.78.7: 不透明度 is a setting */
+html[data-cards] .section { background: var(--glass); border: 1px solid var(--line-2); border-radius: var(--r-3); padding: 14px 18px 16px; box-shadow: var(--shadow-soft); margin-top: 22px; }
+html[data-cards] .section-head { border-bottom-color: var(--line-2); }
+html[data-skin="classic"][data-cards] #skin-art.place-background::after { background: color-mix(in srgb, var(--paper) 38%, transparent); }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-cards] .section { padding: 12px 14px 14px; margin-top: 16px; }
+}
+
+/* 1.78.3: 標題旁也放頭像 — the switch and the choice fit a phone */
+.skin-set select { max-width: 100%; min-width: 0; }
+#skin-avatar-too, #skin-avatar-too > label { min-width: 0; }
+#skin-avatar-too .row-inline > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* 1.78.4 輪播清單: two small ticks under each thumbnail */
+.skin-pool { display: flex; gap: 8px; justify-content: center; font-size: 11.5px; color: var(--ink-2); }
+.skin-pool label { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; white-space: nowrap; }
+.skin-pool input { width: 14px; height: 14px; margin: 0; accent-color: var(--brass); }
+@media (max-width: 720px) { .skin-pool { gap: 4px; font-size: 11px; } .skin-pool label { gap: 2px; } .skin-pool input { width: 13px; height: 13px; } }
+
+/* 1.78.5 輪播清單的批次勾選 */
+.skin-poolbar { display: grid; gap: 6px; }
+.skin-pin-note { display: grid; gap: 6px; justify-items: start; padding: 8px 10px; border-left: 3px solid #b26a00; background: rgba(178, 106, 0, .07); border-radius: var(--r-1, 6px); }   /* 1.78.9 */
+.skin-pin-note[hidden] { display: none; }
+.skin-poolrow { flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
+dialog.skin-pickdlg { width: min(820px, calc(100vw - 32px)); }
+.skin-pickbox { display: grid; gap: 10px; min-width: 0; }
+.skin-pickbox > .row-inline { flex-wrap: wrap; gap: 8px; align-items: center; }
+/* 1.79.2: the name box first, the groups already made as buttons; on a phone the pictures box leaves room for the buttons below it */
+.skin-gname { margin: 0; }
+.skin-gquick { display: flex; flex-wrap: wrap; gap: 6px; }
+.skin-gquick .btn { min-height: 32px; padding: 4px 12px; }
+.skin-gname-msg:empty { display: none; }
+/* the pictures box takes what is left of the screen, so the name box, the buttons and any message stay in sight */
+dialog.skin-pickdlg[open] { display: flex; flex-direction: column; }
+dialog.skin-pickdlg[open] > form { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+dialog.skin-pickdlg[open] > form > .dlg-head, dialog.skin-pickdlg[open] > form > .dlg-foot { flex: 0 0 auto; }
+dialog.skin-pickdlg[open] > form > .dlg-body { flex: 1 1 auto; min-height: 0; max-height: none; display: flex; flex-direction: column; }
+dialog.skin-pickdlg .skin-pickbox { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+dialog.skin-pickdlg .skin-pickbox > * { flex: 0 0 auto; }
+dialog.skin-pickdlg .skin-pickbox > .skin-pickgrid { flex: 1 1 auto; min-height: 170px; max-height: none; align-content: start; }
+.skin-pickgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; max-height: min(56vh, 520px); overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
+.skin-pick { position: relative; display: grid; gap: 3px; padding: 4px; border-radius: 12px; border: 2px solid var(--line-2); background: var(--surface); cursor: pointer; font-size: 11.5px; color: var(--ink-2); }
+.skin-pick img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; opacity: .45; filter: grayscale(.6); }
+.skin-pick span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skin-pick[aria-pressed="true"] { border-color: var(--brass); box-shadow: 0 0 0 2px var(--sticker, var(--brass-wash)); }
+.skin-pick[aria-pressed="true"] img { opacity: 1; filter: none; }
+.skin-pick[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--brass); color: #fff; font-size: 13px; line-height: 20px; text-align: center; }
+@media (max-width: 720px) { dialog.skin-pickdlg { width: 100vw; } .skin-pickgrid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); } }
+
+/* 1.78.7 圖片庫: search by name and 分類 chips (in the gallery, 只勾這幾張… and 整理分類…) */
+.skin-filter { display: grid; gap: 8px; min-width: 0; margin: 4px 0 8px; }
+.skin-filter[hidden] { display: none; }
+.skin-q { width: 100%; max-width: 360px; box-sizing: border-box; }
+.skin-groups { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.skin-gchip { border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); padding: 4px 12px; cursor: pointer; font: inherit; font-size: 13px;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skin-gchip small { margin-left: 6px; color: var(--ink-3); font-size: 11px; }
+.skin-gchip[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.skin-gchip[aria-pressed="true"] small { color: inherit; opacity: .8; }
+.skin-gtag { display: block; font-style: normal; font-size: 11px; color: var(--ink-3); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 1.78.7 the large picture: a soft pulse while it comes, a sentence when the phone cannot get it, the name with "第 n 張，共 N 張" under it */
+.skv-wait, .skv-miss { display: none; position: absolute; inset: 0; margin: auto; pointer-events: none; }
+.skv-stage[data-state="loading"] .skv-wait { display: block; width: 46px; height: 46px; border-radius: 50%; background: var(--brass-wash, var(--hover)); animation: skv-pulse 1.1s ease-in-out infinite; }
+.skv-stage[data-state="missing"] .skv-miss { display: grid; place-items: center; padding: 0 56px; text-align: center; font-size: 13px; color: var(--ink-3); }
+.skv-stage[data-state="missing"] .skv-img { visibility: hidden; }
+@keyframes skv-pulse { 0%, 100% { transform: scale(.85); opacity: .55; } 50% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .skv-stage[data-state="loading"] .skv-wait { animation: none; } }
+.skv-name { display: grid; gap: 2px; justify-items: center; }
+.skv-name b { font-weight: 500; }
+.skv-pos { color: var(--ink-3); font-size: 12px; font-weight: 400; }
+.skv-stage[data-state="missing"], .skv-stage[data-state="loading"] { min-height: min(400px, calc(100dvh - 330px)); }
+
+/* 1.78.7 a picture this phone does not keep, while the computer is away */
+.skin-thumb.not-kept button.pick { position: relative; }
+.skin-thumb.not-kept button.pick::before { content: "未存到手機"; position: absolute; left: 4px; right: 4px; bottom: 4px; z-index: 1; padding: 2px 0; border-radius: 8px;
+  font-size: 10.5px; text-align: center; color: var(--ink-2); background: color-mix(in srgb, var(--surface) 85%, transparent); pointer-events: none; }
+
+/* 1.78.7 a computer window that is narrow or zoomed in (e.g. 175 % on a laptop, about 720–960 wide): the menu is a bar across the top, not a
+   card as tall as the window (it covered the whole page in 動漫風) */
+@media (max-width: 960px) and (min-width: 721px) {
+  html[data-skin="anime"] .side { position: static; height: auto; top: auto; margin: 12px 12px 0; border-radius: 22px; padding: 10px 14px; }
+  html[data-skin="anime"] .nav a { padding: 6px 10px; }
+}
+
+/* 1.79.0 圖片庫: tap a picture to edit it; ★ marks the default, 新 the ones just uploaded; the upload bar stays at the bottom of the box */
+.skin-thumb button.pick { position: relative; }
+.skin-thumb.is-default button.pick { border-color: var(--brass); box-shadow: 0 0 0 3px var(--sticker, var(--brass-wash)); }
+.skin-badge { position: absolute; top: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; font-size: 11px; font-weight: 700;
+  line-height: 20px; text-align: center; pointer-events: none; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+.skin-badge.new { left: 4px; background: #d6336c; color: #fff; }
+.skin-badge.default { right: 4px; background: var(--paper, #fff); color: var(--brass, #6a4fb3); }
+.skin-gallery .skin-add { position: sticky; bottom: 0; z-index: 1; flex: 1 0 100%; width: auto; height: 44px; min-height: 44px; border-radius: 12px;
+  background: var(--paper, #fff); color: var(--ink-2); font-size: 14px; font-weight: 600; box-shadow: 0 -6px 12px -6px rgba(0, 0, 0, .18); }
+.ske-acts { flex-wrap: wrap; gap: 8px; }
+.btn.danger-text { color: var(--neg, #b3261e); }
+
+/* ---------- 1.79.0 背景上的字看得清楚 ---------- */
+/* a soft veil of the page colour over the lower part of the photo: the top (where the title and the face usually are) stays clear;
+   how strong it is follows 看得到背景 ←→ 文字清楚 (--veil, worked out per photo with 自動) */
+html[data-skin="anime"] #skin-art.place-background::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to bottom, transparent 0, transparent 16%,
+    color-mix(in srgb, var(--paper) calc(var(--veil, .18) * 100%), transparent) 42%, color-mix(in srgb, var(--paper) calc(var(--veil, .18) * 130%), transparent) 100%); }
+/* the lists and bars that sat straight on the photo get the same soft card as the sections */
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view table.ledger { background: var(--glass); border-radius: 18px; border-collapse: separate; border-spacing: 0; box-shadow: var(--shadow-soft); overflow: hidden; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .filters { background: var(--glass); border-radius: 18px; padding: 12px 14px 14px; margin-top: 14px; box-shadow: var(--shadow-soft); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .fold-btns, html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .cal-top .cal-nav { background: var(--glass); border-radius: 999px; padding: 2px 8px; box-shadow: 0 0 0 1px var(--line-2); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .cal-top .cal-nav { display: inline-flex; align-items: center; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .set-group > summary { background: var(--glass); border-radius: 16px; padding-left: 14px; padding-right: 14px; margin: 8px 0; box-shadow: 0 0 0 1px var(--line-2); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .set-group { border-bottom: 0; }
+/* 1.80.4: the list of settings pages (and a page's ‹ 設定 / title) sit on glass too */
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .set-nav .set-link { background: var(--glass); border-radius: 16px; margin: 3px 0; box-shadow: 0 0 0 1px var(--line-2); border-bottom: 0; padding-left: 14px; padding-right: 14px; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .set-nav .set-link[aria-current="page"] { background: color-mix(in srgb, var(--brass) 14%, var(--glass)); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .set-subhead { background: var(--glass); border-radius: 16px; padding: 6px 12px; box-shadow: 0 0 0 1px var(--line-2); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > p.hint, html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .page-head + p.hint { background: var(--glass); border-radius: 12px; padding: 6px 12px; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .btn, html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .page-head .btn:not(.primary), html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .period-bar > .btn { background: var(--glass); }
+/* the small coloured numbers keep enough contrast on a see-through card */
+/* (the theme sets --income / --expense on the page itself, so the darker shades are given as colours here) */
+html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"] :is(.pos, .cal-in, .cmp-d.pos, .cmp-sub.pos) { color: #0B5A33; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"] :is(.neg, .cal-out, .cmp-d.neg, .cmp-sub.neg) { color: #7E241C; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"].amounts-hidden :is(.pos, .neg), html:is([data-skin="anime"], [data-cards])[data-art="background"] .amounts-hidden :is(.pos, .neg) { color: var(--ink); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"] { --tw-up: #A82820; --tw-down: #146B40; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"][data-updown="intl"] { --tw-up: #146B40; --tw-down: #A82820; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"] .sp-badge.warn { color: #6B4A00; }
+.skin-badge.default { color: #4B3A8C; }
+html[data-skin="anime"] .side-cmd { color: var(--ink-2); }
+html[data-skin="anime"] .side-cmd kbd { opacity: 1; }
+/* the slider row */
+.skin-read-scale { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 12.5px; color: var(--ink-2); }
+.skin-read-scale input { width: 100%; min-width: 0; }
+.skin-read-scale input:disabled { opacity: .45; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"] .cal-in { color: #0B5A33; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .btn.ghost:not(.primary, .danger) { color: var(--ink); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"] .cal-cell.today :is(.cal-in, .cal-out, .cal-net, .cal-nums .cal-net.pos, .cal-nums .cal-net.neg, .cal-net.pos, .cal-net.neg) { color: #1F1800; }
+
+/* ---------- 1.79.1 頭像影片 ---------- */
+video.skin-avatar { display: block; background: var(--surface-2, #eee); cursor: pointer; }
+.skin-badge.kind { left: auto; right: 4px; top: auto; bottom: 4px; background: rgba(20, 20, 40, .72); color: #fff; font-size: 10.5px; }
+.skin-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.skin-kinds[hidden] { display: none; }
+.skin-kind { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-2);
+  background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.skin-kind small { color: var(--ink-3); font-weight: 500; }
+.skin-kind[aria-pressed="true"] { background: var(--brass); border-color: var(--brass); color: var(--on-brass, #fff); }
+.skin-kind[aria-pressed="true"] small { color: inherit; opacity: .85; }
+/* the large view of a video: the picture area, then 播放／暫停, the bar to drag, the time and 🔊 */
+.skv-vid { display: block; max-width: 100%; max-height: min(70vh, 640px); margin: 0 auto; border-radius: 12px; background: #000; }
+.skv-vid[hidden] { display: none; }
+.skv-vbar { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; margin: 10px 0 4px; }
+.skv-vbar[hidden] { display: none; }
+.skv-vbar .btn { min-width: 44px; min-height: 40px; font-size: 16px; }
+.skv-seek { width: 100%; min-width: 0; height: 32px; accent-color: var(--brass); }
+.skv-time { font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .skv-vbar { grid-template-columns: auto 1fr auto; } .skv-time { grid-column: 1 / -1; grid-row: 2; text-align: center; }
+}
+/* the dialog that makes a video small, and a video's own page */
+.ske-motion { display: block; width: min(100%, 320px); aspect-ratio: 1; object-fit: cover; margin: 0 auto; border-radius: 16px; background: #000; }
+/* 1.79.1 裁切位置: the square is the avatar; drag the video inside it (the ring shows the round avatar), zoom with the slider */
+.skv-crop { position: relative; width: min(100%, 300px); aspect-ratio: 1; margin: 0 auto; overflow: hidden; border-radius: 16px; background: #000;
+  touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.skv-crop:active { cursor: grabbing; }
+.skv-crop-vid { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; }
+.skv-crop-ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0, 0, 0, .38); outline: 2px solid rgba(255, 255, 255, .85); outline-offset: -2px; pointer-events: none; }
+.skv-zoom { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; gap: 8px; align-items: center; width: min(100%, 360px); margin: 0 auto; font-size: 13px; color: var(--ink-2); }
+.skv-zoom-step { min-width: 34px; min-height: 34px; padding: 0; justify-content: center; font-size: 16px; }
+.skv-zoom-pct { text-align: right; font-variant-numeric: tabular-nums; }
+.skv-zoom-box { display: inline-flex; align-items: center; gap: 2px; }
+.skv-zoom input.skv-zoom-in { width: 3.6em; min-width: 0; text-align: right; font-variant-numeric: tabular-nums; padding: 6px 6px; }
+.skv-cropkit { display: grid; gap: 10px; }
+.skv-pad { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.skv-arrow { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; font-size: 20px; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.skv-fills { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.skv-fill[aria-pressed=true] { background: var(--accent, #3a3a8a); color: #fff; border-color: transparent; }
+.skv-crop-read { margin: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.skv-zoom-note { margin: 0; text-align: center; }
+.skv-zoom-note[hidden] { display: none; }
+.skv-zoom input { width: 100%; min-width: 0; }
+.skv-prep-warn { color: #8a4b00; font-weight: 600; }
+.skv-prep-prog { font-weight: 600; color: var(--ink); min-height: 1.4em; }
+
+/* 1.79.2 一次轉很多支影片 */
+.skv-batch-list { display: grid; gap: 8px; max-height: min(52vh, 460px); overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.skv-batch-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px; border-radius: 12px; background: var(--surface-2, rgba(0, 0, 0, .04)); }
+.skv-batch-row.is-skip { opacity: .55; }
+.skv-batch-row.is-done .skv-batch-st { color: var(--pos, #0B5A33); font-weight: 600; }
+.skv-batch-sq { position: relative; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; background: #000; }
+.skv-batch-thumb { width: 64px; height: 64px; display: block; }
+.skv-batch-sq .skv-crop-ring { border-radius: 50%; }
+.skv-batch-txt { display: grid; gap: 2px; min-width: 0; }
+.skv-batch-txt b { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skv-batch-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.skv-batch-acts .btn { min-height: 34px; padding: 4px 10px; }
+.skv-batch-work { display: none; width: 88px; height: 88px; object-fit: cover; border-radius: 12px; background: #000; margin: 0 auto; pointer-events: none; }
+.skv-batch.is-running .skv-batch-work { display: block; }   /* (visible while it plays: a phone may stop drawing a video it does not show) */
+@media (max-width: 720px) { .skv-batch-list { max-height: calc(100dvh - 430px); min-height: 150px; } .skv-batch-row { grid-template-columns: 56px minmax(0, 1fr) auto; } .skv-batch-sq, .skv-batch-thumb { width: 56px; height: 56px; } }
+/* 1.79.2: the square being recorded is on the page while it is made (some phones record nothing from a canvas that is not shown) */
+.skv-rec-row { display: flex; gap: 10px; align-items: center; }
+.skv-rec-host:empty { display: none; }
+.skv-rec-out { width: 64px; height: 64px; border-radius: 50%; flex: 0 0 auto; display: block; background: #000; }
+.skv-rec-out.is-floating { position: fixed; right: 12px; bottom: 12px; z-index: 2147483000; pointer-events: none; }
+.skv-batch-now { display: flex; gap: 10px; justify-content: center; align-items: center; }
+.skv-vid-msg { margin: 0; color: #8a4b00; font-weight: 600; text-align: center; }
+/* 1.79.3: today's pictures and videos on the phone */
+.skin-kept { margin: 2px 0 4px; }
+.skin-kept.is-done { color: var(--pos, #0B5A33); font-weight: 600; }
+/* 1.79.4 頭像位置: 右上角 */
+.skin-avatar.pos-right { order: 99; margin-left: auto; }
+.page-head:has(> .skin-avatar.pos-right) > h1 { margin-right: 0; }
+/* 1.79.4 背景位置: dragging the photo on the page */
+.skin-drag-layer { position: fixed; inset: 0; z-index: 2147482000; cursor: grab; touch-action: none; background: rgba(255, 255, 255, .02); }
+.skin-drag-layer:active { cursor: grabbing; }
+.skin-drag-bar { position: fixed; left: 12px; right: 12px; bottom: calc(14px + var(--sab, env(safe-area-inset-bottom, 0px))); z-index: 2147482001; display: flex; flex-wrap: wrap; gap: 8px 12px;
+  align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 16px; background: var(--surface, #fff); color: var(--ink, #222);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .22); font-size: 14px; font-weight: 600; }
+html.skin-dragging .app { pointer-events: none; }
+@media (min-width: 721px) { .skin-drag-bar { left: 50%; right: auto; transform: translateX(-50%); width: min(620px, calc(100vw - 32px)); } }
+/* 1.79.4 免責聲明 */
+.skin-disclaimer { margin: 4px 0 0; font-size: 12px; opacity: .85; }
+/* 1.79.5 頭像裡的位置: the video enlarged and moved inside its own circle (the avatar keeps its size and place) */
+.skin-avatar.cropped, .skin-avatar.cropped:hover { transform: var(--cr-t); clip-path: var(--cr-c); border-color: transparent; object-fit: contain; border-radius: 0;
+  background-color: var(--cr-f, transparent); box-shadow: 0 0 0 400px var(--cr-f, transparent); }   /* 1.81.8: the whole picture inside the square; what is not picture is the fill colour */
+.skv-avc { position: relative; width: min(100%, 260px); aspect-ratio: 1; margin: 0 auto; border-radius: 50%; overflow: hidden; background: var(--cr-f, #000); touch-action: none; cursor: grab;
+  box-shadow: 0 0 0 3px var(--brass-wash, #ddd); }
+.skv-avc:active { cursor: grabbing; }
+.skv-avc-vid { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.skv-avc-vid.cropped { transform: var(--cr-t); clip-path: var(--cr-c); object-fit: contain; background-color: var(--cr-f, transparent); }
+.page-head:has(> .skin-avatar.cropped) { overflow-x: clip; }   /* (the enlarged player never makes the page scroll sideways) */
+/* 1.79.9 到背景繼續: the small box that shows a video being made while the app is used */
+.skin-conv { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + var(--sab, env(safe-area-inset-bottom, 0px))); z-index: 70; display: flex; align-items: center; gap: 10px;
+  width: min(92vw, 420px); padding: 8px 10px; border-radius: 16px; background: var(--paper, #fff); color: var(--ink, #222); box-shadow: 0 6px 22px rgba(0, 0, 0, .22); font-size: 13px; }
+@media (min-width: 721px) { .skin-conv { left: auto; right: 18px; transform: none; bottom: 64px; } }
+.skin-conv-media { display: flex; gap: 6px; flex: 0 0 auto; }
+.skin-conv-media:empty { display: none; }
+.skin-conv-media > * { width: 44px !important; height: 44px !important; flex: 0 0 auto; }
+.skin-conv-media video, .skin-conv-media canvas { position: static !important; transform: none !important; object-fit: cover; border-radius: 10px; display: block; background: #000; }
+.skin-conv-media .skv-rec-host { display: flex; }
+.skin-conv-media .skv-rec-out { width: 44px; height: 44px; }
+.skin-conv-txt { flex: 1 1 auto; min-width: 0; }
+.skin-conv-txt .skv-prep-prog { margin: 0; }
+.skin-conv.is-done { background: var(--primary, #333); color: var(--on-primary, #fff); }
+.skin-conv-stop { flex: 0 0 auto; }
+/* 1.79.9 透明的地方 */
+.skv-gifbg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 14px; }
+.skv-gifbg[hidden] { display: none; }
+.skv-gifbg-opt { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.skv-gifbg-sw { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .25); display: inline-block; }
+.skv-gifbg-sw.is-white { background: #fff; }
+.skv-gifbg-sw.is-black { background: #000; }
+.skv-gifbg-sw.is-theme { background: var(--brass, #C9A8E8); }
+.skin-conv-media .skv-batch-work { display: block; margin: 0; }
+.skin-conv-media video:not([src]) { display: none; }
+/* 1.80.0: on a phone a row is not lit by "hover" (an iPhone keeps it lit after a tap or while scrolling, and in the 動漫 style each cell lit
+   by itself, in patches with gaps, the last one rounded); a press lights the whole row as one piece instead */
+@media (hover: none), (pointer: coarse) {
+  html[data-skin="anime"] .ledger tbody tr:hover td { background: transparent; border-radius: 0; }
+  html[data-skin="anime"] .ledger.tx tbody tr.tx-row:active { background: var(--brass-wash); border-radius: 12px; }
+}
+/* 1.80.1: a video or GIF in a rotation list shows its still picture, marked ▶ */
+.skin-pick { position: relative; }
+.skin-pick-play { position: absolute; left: 8px; bottom: 26px; font-style: normal; font-size: 12px; line-height: 1; padding: 3px 6px; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; pointer-events: none; }
+/* 1.80.1: a long press on the avatar (to open it large) selected the page title next to it on an iPhone: the avatar and the title row are
+   not text to select, and no picture menu comes up on them */
+.page-head, .page-head h1, .skin-avatar, .skv-dlg .skv-stage, .skin-pick, .skin-thumb { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.page-head input, .page-head textarea, .page-head select { -webkit-user-select: auto; user-select: auto; }   /* (a box in the title row still types) */
+/* 1.81.10: a thumbnail that would not load (tried again by itself when it is in sight) */
+/* 1.81.11: a small copy that could not be read (3 tries): the tile says so and waits for 重試 (no more reads by itself) */
+.skin-thumb button.pick:has(img.thumb-bad)::after, .skin-pick:has(img.thumb-bad)::before { content: "沒讀到"; position: absolute; left: 0; right: 0; top: 38%; text-align: center; font-size: 12px; color: var(--ink-2); pointer-events: none; }
+.skin-thumb img.thumb-bad, .skin-pick img.thumb-bad { opacity: .45; }
+.skin-thumb-bad { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.skin-thumb-bad[hidden] { display: none; }
+
+/* 1.81.65 (使用者 2026-12-20/21：所有功能按鈕都要有玻璃泡泡那種質感，範本裡不同風格) — 設定 → 外觀「按鈕質感」(theme.js puts
+   data-gloss on <html> and --gloss-c: the colour chosen, or the background picture's main colour). Only buttons, the switches, the phone's bar
+   and 「＋ 記一筆」 change: drawn with gradients and shadows only (no blur on each button: iPhone scrolling stays smooth). Text stays the ink it was. */
+html[data-gloss] { --g: var(--gloss-c, var(--primary)); --g-ink: color-mix(in srgb, var(--g) 70%, #000); }
+/* 玻璃泡泡: clear glass with the colour inside, a white crescent of light at the top left, a bright rim */
+html[data-gloss="bubble"] .btn, html[data-gloss="bubble"] .seg button[aria-pressed="true"] {
+  border: 1px solid color-mix(in srgb, #fff 75%, var(--g)); border-radius: 999px; color: var(--g-ink);
+  background: radial-gradient(70% 55% at 30% 22%, rgba(255, 255, 255, .95) 0 18%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, color-mix(in srgb, var(--g) 14%, #fff), color-mix(in srgb, var(--g) 34%, #fff));
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 -5px 10px color-mix(in srgb, var(--g) 30%, transparent), 0 3px 8px color-mix(in srgb, var(--g) 28%, transparent); }
+html[data-gloss="bubble"] .btn.primary, html[data-gloss="bubble"] .seg button[aria-pressed="true"], html[data-gloss="bubble"] body > .fab {
+  color: #fff; border-color: color-mix(in srgb, #fff 55%, var(--g));
+  background: radial-gradient(60% 50% at 30% 20%, rgba(255, 255, 255, .85) 0 15%, rgba(255, 255, 255, 0) 55%),
+    radial-gradient(120% 100% at 50% 100%, color-mix(in srgb, var(--g) 70%, #fff), var(--g) 70%);
+  text-shadow: 0 1px 2px color-mix(in srgb, var(--g) 60%, #000); }
+html[data-gloss="bubble"] .seg { border-radius: 999px; border-color: color-mix(in srgb, #fff 60%, var(--g)); background: color-mix(in srgb, var(--g) 8%, var(--surface)); }
+/* 果凍: fuller colour, a thick soft rim, squeezes when pressed */
+html[data-gloss="jelly"] .btn, html[data-gloss="jelly"] .seg button[aria-pressed="true"], html[data-gloss="jelly"] body > .fab {
+  border: 0; border-radius: 16px; color: #fff; text-shadow: 0 1px 1px color-mix(in srgb, var(--g) 50%, #000);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--g) 55%, #fff) 0%, var(--g) 55%, color-mix(in srgb, var(--g) 80%, #000) 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), inset 0 -3px 0 color-mix(in srgb, var(--g) 70%, #000), 0 4px 10px color-mix(in srgb, var(--g) 35%, transparent);
+  transition: transform .12s ease; }
+html[data-gloss="jelly"] .btn:not(.primary) { color: var(--g-ink); text-shadow: none; background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--g) 22%, #fff));
+  box-shadow: inset 0 2px 0 #fff, inset 0 -3px 0 color-mix(in srgb, var(--g) 30%, #fff), 0 3px 8px color-mix(in srgb, var(--g) 22%, transparent); }
+html[data-gloss="jelly"] .btn:active:not([disabled]), html[data-gloss="jelly"] body > .fab:active { transform: scale(.94, .9); }
+html[data-gloss="jelly"] .seg { border-radius: 16px; border-color: color-mix(in srgb, var(--g) 35%, var(--line)); }
+/* 霧面玻璃: quiet, a milky pane with a thin light edge */
+html[data-gloss="frost"] .btn, html[data-gloss="frost"] .seg button[aria-pressed="true"], html[data-gloss="frost"] body > .fab {
+  border: 1px solid rgba(255, 255, 255, .75); border-radius: 12px; color: var(--g-ink);
+  background: linear-gradient(160deg, rgba(255, 255, 255, .82), color-mix(in srgb, var(--g) 16%, rgba(255, 255, 255, .6)));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 2px 10px rgba(0, 0, 0, .08); }
+html[data-gloss="frost"] .btn.primary, html[data-gloss="frost"] .seg button[aria-pressed="true"], html[data-gloss="frost"] body > .fab {
+  color: #fff; background: linear-gradient(160deg, color-mix(in srgb, var(--g) 70%, #fff), color-mix(in srgb, var(--g) 90%, #000)); }
+/* the phone's bar and its lens in the same glass */
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-gloss] .side { background: color-mix(in srgb, var(--g) 18%, var(--side)); border-color: color-mix(in srgb, #fff 45%, var(--g)); }
+  /* 1.81.66 (使用者 2026-12-21 15:26 錄影「文字會看不到」): the anime bar is light with dark icons — mixed into --side (the dark sidebar colour)
+     it turned dark and the icons and names disappeared; it stays light, with a little of the colour */
+  html[data-skin="anime"][data-gloss] .side { background: color-mix(in srgb, var(--g) 12%, var(--surface)); }
+  html[data-gloss] .nav .nav-blob { background: radial-gradient(60% 60% at 30% 25%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 60%), color-mix(in srgb, var(--g) 35%, rgba(255, 255, 255, .25));
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, .8), inset 0 0 0 1px rgba(255, 255, 255, .45), 0 3px 10px color-mix(in srgb, var(--g) 35%, transparent); }
+}
+.gloss-demo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { html[data-gloss="jelly"] .btn, html[data-gloss="jelly"] body > .fab { transition: none; } }
+
+/* 1.81.65 總覽卡片的角色圖 (app-skin.js cardArtPaint): faint, bottom-right, behind the card's text; never takes a tap */
+#view section.section.has-art { position: relative; isolation: isolate; }
+#view .card-art { position: absolute; right: 6px; bottom: 0; z-index: -1; height: min(110px, 85%); max-width: 45%; object-fit: contain; object-position: right bottom;
+  pointer-events: none; user-select: none; opacity: .2; border-radius: 0 0 14px 0; }
+html[data-card-art="mid"] #view .card-art { opacity: .38; }
+html[data-card-art="bold"] #view .card-art { opacity: .62; }
+@media print { #view .card-art { display: none; } }
+/* 1.81.72 動漫風＋深色：標題和品牌字用文字色（重點色在深底上太暗） */
+html[data-skin="anime"][data-dark="1"] h1 { color: var(--ink); }
+html[data-skin="anime"][data-dark="1"] .brand { color: var(--ink); }
+html[data-skin="anime"][data-dark="1"][data-gloss] .side { background: color-mix(in srgb, var(--g) 10%, var(--surface)); }
