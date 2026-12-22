@@ -3482,3 +3482,18 @@ dialog.qa-lean .tpl-bar { display: none; }
    their file::name — one very long word with nowhere to break made the whole page wider than the phone. Such lines may break anywhere. */
 .slow-check, .test-runs, .diag-ver, .diag-list, .diag-row { overflow-wrap: anywhere; }
 .hint { overflow-wrap: break-word; }
+/* 1.81.80: 上次慢 4 倍檢查 — the names of the tests that failed are folded under one line (the whole line is the button) */
+.slow-row { all: unset; display: flex; gap: 4px; align-items: baseline; width: 100%; box-sizing: border-box; cursor: pointer; color: inherit; font: inherit; min-height: 28px; }
+.slow-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.slow-tri { flex: none; } .slow-tri::before { content: '▸'; } .slow-row[aria-expanded="true"] .slow-tri::before { content: '▾'; }
+.slow-names:not([hidden]) { display: grid; gap: 2px; padding: 2px 0 4px 14px; } .slow-name { overflow-wrap: anywhere; min-width: 0; }
+/* 1.81.80: a word longer than the line (a link, a file::test name, a serial number) breaks instead of making the page wider than the screen —
+   inherited by everything; it only acts when a word would not fit, and does not change how wide a column wants to be. */
+body { overflow-wrap: break-word; }
+/* 1.81.80: a phone's 交易 totals are one line; the whole line opens the card under it */
+.tally-line { all: unset; grid-column: 1 / -1; display: flex; align-items: baseline; gap: 4px 12px; width: 100%; box-sizing: border-box; min-height: 32px; cursor: pointer; font: inherit; color: var(--ink-2); font-size: 13.5px; font-variant-numeric: tabular-nums; overflow: hidden; }
+.tally-line:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.tl-part { display: inline-flex; gap: 3px; align-items: baseline; min-width: 0; white-space: nowrap; } .tl-part:first-child { flex: none; }
+.tl-part b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; } .tl-k { color: var(--ink-3); font-size: 12px; }
+.tl-tri { margin-left: auto; flex: none; color: var(--ink-3); } .tl-tri::before { content: '▸'; } .tally-line[aria-expanded="true"] .tl-tri::before { content: '▾'; }
+.tally.tally-slim { padding-top: 4px; padding-bottom: 4px; } .tally.tally-slim > :not(.tally-line) { display: none; }

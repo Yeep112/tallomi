@@ -340,7 +340,19 @@ function diagSection() {
     return r.state === 'clean' ? `${head}，全部通過` : `${head}，${r.count || '有'} 個沒過：${(r.failed || []).map(short).join('、')}${r.count > (r.failed || []).length ? '…' : ''}`;
   };
   const SLOW_KEPT = 'pw_slow_check';
-  const slowShow = (r) => { const t = slowText(r); slow.textContent = t; slow.hidden = !t; slow.classList.toggle('slow-bad', !!(r && r.state === 'failed')); };
+  // 1.81.80 (使用者 2026-12-23 00:19 錄影後): the tests that failed are folded — one short line 「N 個沒過」; tapping anywhere on the line opens
+  // the names (one a line) and tapping it again closes them. (The names, 檔名::測試名, are long words: they made the whole page wide in 1.81.78.)
+  const slowShow = (r) => {
+    const t = slowText(r), bad = !!(r && r.state === 'failed');
+    slow.hidden = !t; slow.classList.toggle('slow-bad', bad); slow.replaceChildren();
+    if (!bad) { slow.textContent = t; return; }
+    const cut = t.indexOf('：', t.indexOf('個沒過')), names = (r.failed || []).map((x) => String(x).split(' - ')[0].replace(/^tests\//, ''));
+    const list = h('span', { class: 'slow-names', hidden: true }, names.map((n) => h('span', { class: 'slow-name' }, n)).concat(r.count > names.length ? [h('span', { class: 'slow-name' }, '…')] : []));
+    const row = h('button', { type: 'button', class: 'slow-row', 'aria-expanded': 'false', title: '點一下列出沒過的測試；再點一下收起',
+      onclick: () => { const open = list.hidden; list.hidden = !open; row.setAttribute('aria-expanded', String(open)); } },
+      h('span', { class: 'slow-tri', 'aria-hidden': 'true' }), cut > 0 ? t.slice(0, cut) : t);
+    slow.append(row, list);
+  };
   try { slowShow(JSON.parse(lsGet(SLOW_KEPT) || 'null')); } catch { /* nothing kept */ }
   const slowLoad = () => { if (window.PW_PHONE) return; api('GET', '/api/slow-check').then((r) => { lsSet(SLOW_KEPT, JSON.stringify(r)); slowShow(r); }).catch(() => {}); };
   // 1.81.52 (使用者 2026-12-17：設定 → 關於顯示最近幾次完整測試花了多久、用了幾個核心): 收更新 and the idle 先測試 keep how long each whole run took

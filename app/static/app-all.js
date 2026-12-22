@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2943],["app-list.js",3014],["app-advance.js",3230],["app-tiles.js",3810],["app-entryhelp.js",4443],["app-refund.js",4831],["app-warranty.js",4881],["app-abroad.js",4940],["app-close.js",5096],["app-calendar.js",5206],["app-events.js",5554],["app-exchange.js",5919],["app-market.js",6358],["app-invest.js",6561],["app-dividend.js",7661],["app-goals.js",7832],["app-phone.js",8219],["app-onphone.js",8298],["app-import.js",8590],["app-onboard.js",8742],["app-lock.js",8860],["app-mode.js",8982],["app-update.js",9273],["app-offline.js",9712],["app-local.js",9985],["app-recurring.js",10755],["app-withdraw.js",11296],["app-rules.js",11522],["app-palette.js",11592],["app-skin.js",11730],["app-listkeys.js",13073],["app-balance.js",13173],["app-bills.js",13294],["app-networth.js",13499],["app-home.js",13638],["app-quick.js",13732],["app-guide.js",14090],["app-ai.js",14471],["app-txaside.js",14737],["app-reports.js",14838],["app-settings.js",15266],["app.js",16049]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2943],["app-list.js",3014],["app-advance.js",3230],["app-tiles.js",3810],["app-entryhelp.js",4443],["app-refund.js",4831],["app-warranty.js",4881],["app-abroad.js",4940],["app-close.js",5096],["app-calendar.js",5206],["app-events.js",5554],["app-exchange.js",5919],["app-market.js",6358],["app-invest.js",6561],["app-dividend.js",7664],["app-goals.js",7835],["app-phone.js",8222],["app-onphone.js",8301],["app-import.js",8593],["app-onboard.js",8745],["app-lock.js",8863],["app-mode.js",8985],["app-update.js",9276],["app-offline.js",9715],["app-local.js",9988],["app-recurring.js",10758],["app-withdraw.js",11299],["app-rules.js",11525],["app-palette.js",11595],["app-skin.js",11733],["app-listkeys.js",13076],["app-balance.js",13176],["app-bills.js",13297],["app-networth.js",13502],["app-home.js",13641],["app-quick.js",13735],["app-guide.js",14093],["app-ai.js",14477],["app-txaside.js",14743],["app-reports.js",14844],["app-settings.js",15272],["app.js",16055]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -6783,7 +6783,10 @@ async function viewInvest(view) {
     else if (r) {
       const t = new Date(r.at).toLocaleTimeString('zh-TW', { hour12: false });
       kids.push(h('span', { class: 'hint' }, `${t} 已更新股價`));
-      (r.failed || []).forEach((x) => kids.push(h('span', { class: 'hint inv-bad' }, `${(board.positions.find((p) => p.symbol === x.symbol) || {}).account || x.symbol}：${x.error}，請在下面直接輸入股價`)));
+      // 1.81.80: one line for each reason, the stocks side by side (four stocks with no price were four red lines saying the same thing)
+      const why = new Map();
+      (r.failed || []).forEach((x) => { const n = (board.positions.find((p) => p.symbol === x.symbol) || {}).account || x.symbol; why.set(x.error, (why.get(x.error) || []).concat(n)); });
+      why.forEach((names, err) => kids.push(h('span', { class: 'hint inv-bad' }, `${names.join('、')}：${err}，請在下面直接輸入股價`)));
     } else kids.push(h('span', { class: 'hint' }, '尚未更新股價'));
     kids.push(h('button', { class: 'btn sm', type: 'button', disabled: !!S.invFetching, onclick: () => invFetch(true) }, S.invFetching ? '更新中…' : '立即更新股價'));
     const a = S.invAuto || {};
@@ -14422,6 +14425,13 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.80", items: [
+    { k: "改善", t: "手機的交易頁，最上面的統計卡片縮成一行（幾筆、收、支、淨額），清單多露出兩三筆；點這一行任何地方展開完整的統計，再點一下收起（會記住）。電腦版不變。" },
+    { k: "改善", t: "設定 → 關於的「上次慢 4 倍檢查」只顯示「幾個沒過」，點這一行才列出是哪些測試，再點一下收起。" },
+    { k: "改善", t: "投資頁更新股價後，沒有拿到股價的股票合成一行（原本一檔一行紅字，四檔就四行）。" },
+    { k: "修正", t: "很長又沒有空格的字（網址、編號、沒有空格的名稱）放不下時會自己換行，不再把整頁撐得比手機寬。" },
+    { k: "內部", t: "真帳本排版檢查找到「重疊」時多記下兩個元素的位置、大小和所在的區塊（只有數字和元素種類，沒有名稱、備註、金額），下次一份報告就找得到是哪裡。" },
+  ] },
   { v: "1.81.79", items: [
     { k: "新功能", t: "記一筆的標題旁邊多一顆「精簡」：按了就把範本那一排（範本、記過、存成範本、清除帶入資料）收起來，金額、日期、帳戶、類別都排在數字鍵盤上面；再按「完整」回來。這台裝置會記住。" },
     { k: "修正", t: "手機的設定 → 關於整頁縮得很小、內容只佔左半邊（12/23 00:19 的錄影）。原因是「上次慢 4 倍檢查」那一行列出沒過的測試名稱，很長又不能換行，把整頁撐寬了；現在會換行。" },
@@ -14436,10 +14446,6 @@ const WHATS_NEW = [
     { k: "改善", t: "經典外觀的按鈕按下去也有縮一下的回饋（動漫風本來就有）。" },
     { k: "改善", t: "類別圖示和收據縮圖改成不擋畫面的方式解碼，收據縮圖捲到才讀，列表捲動比較順。" },
     { k: "新功能", t: "定期交易列表最上面多一句「這一年有幾項固定支出漲價，一年共多付多少」（有漲價的才顯示）。" },
-  ] },
-  { v: "1.81.77", items: [
-    { k: "新功能", t: "定期交易（訂閱、房租…）改過金額後，那一列會寫「12/22 起漲了 60（原本 330，+18%），一年多 720」；降價也會寫。顯示一年，方便看出哪些訂閱變貴了。" },
-    { k: "新功能", t: "總覽的預算卡片多一行「本月收入 X，預算合計 Y：還有 Z 沒有分配」；預算加起來比收入多時也會提醒。這個月有收入才顯示。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -19108,7 +19114,19 @@ function tallyBar(r, filtered, onToggle) {
   const foreign = t.by_currency.filter((x) => x.currency !== base);
   if (foreign.length) side.push(`含 ${foreign.map((x) => x.currency).join('、')}，已依目前匯率換算成 ${base}`);
   if (t.missing_rates.length) side.push(`缺少 ${t.missing_rates.join('、')} 的匯率，這些金額沒有算進去`);
-  return h('div', { class: 'tally', role: 'status', 'aria-label': '符合條件的統計' },
+  // 1.81.80 (實際操作檢視：手機的交易頁，統計卡片佔掉第一屏四分之一): a phone shows the totals as one line — 筆數、收、支、淨 — and the whole line
+  // is the button that opens the card under it (and closes it again); which way it was left is remembered on this device.
+  const line = isPhone() ? (() => {
+    const open = () => lsGet('pw_tally_open') === '1';
+    const part = (k, v, cls) => h('span', { class: 'tl-part' }, k ? h('span', { class: 'tl-k' }, k) : null, h('b', { class: cls || '' }, v));
+    const b = h('button', { type: 'button', class: 'tally-line', 'aria-expanded': String(open()), title: '點一下看完整的統計；再點一下收起',
+      onclick: () => { const now = !open(); lsSet('pw_tally_open', now ? '1' : '0'); b.setAttribute('aria-expanded', String(now)); b.parentElement.classList.toggle('tally-slim', !now); } },
+      part('', `${r.total} 筆`), part('收', num(t.income, base), 'pos'), part('支', num(t.expense, base), 'neg'), part('淨', num(t.net, base, true), t.net >= 0 ? 'pos' : 'neg'),
+      h('span', { class: 'tl-tri', 'aria-hidden': 'true' }));
+    return b;
+  })() : null;
+  return h('div', { class: `tally${line && lsGet('pw_tally_open') !== '1' ? ' tally-slim' : ''}`, role: 'status', 'aria-label': '符合條件的統計' },
+    line,
     h('div', { class: 'tally-cell' }, h('span', { class: 'tally-label' }, filtered ? '符合條件' : '全部交易'), h('b', { class: 'tally-val' }, `${r.total} 筆`)),
     cell('總收入', num(t.income, base), 'pos'),
     cell('總支出', num(t.expense, base), 'neg'),
