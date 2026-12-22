@@ -3463,3 +3463,14 @@ html[data-dense] table.ledger td, html[data-dense] table.ledger th { padding-top
 .bud-free { margin: 6px 0 2px; font-size: 13.5px; color: var(--ink-2); line-height: 1.5; }
 .bud-free.over b { color: var(--neg, #c0392b); }
 .recur-chg { display: block; font-size: 12.5px; line-height: 1.45; }
+/* 1.81.78 定期交易：這一年漲價的合計；預算：分配 */
+.recur-rise { font-size: 13.5px; margin: 4px 0 8px; }
+.bud-assign { margin-left: 8px; }
+/* 1.81.78 高對比（這台裝置）：字更深、線更明顯；按下去的回饋；手機分類頁每列少一點字 */
+html[data-contrast] { --ink-2: #1c1e21 !important; --ink-3: #2e3135 !important; --line: #6f7479 !important; --line-2: #8a8f94 !important; --muted: #2e3135 !important; }      /* (!important: the look writes these on the element itself) */
+html[data-contrast][data-dark="1"] { --ink-2: #f2f3f5 !important; --ink-3: #dfe1e4 !important; --line: #a9aeb4 !important; --line-2: #8f949a !important; --muted: #dfe1e4 !important; }
+html[data-contrast] .hint, html[data-contrast] .muted { color: var(--ink-2); }
+html[data-contrast] .section, html[data-contrast] .ledger td { border-color: var(--line); }
+.btn:active:not([disabled]), .chip:active:not([disabled]) { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .btn:active:not([disabled]), .chip:active:not([disabled]) { transform: none; } }
+@media (max-width: 760px) { .cat-more { display: none; } }
