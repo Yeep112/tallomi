@@ -3459,3 +3459,7 @@ html[data-dense] table.ledger td, html[data-dense] table.ledger th { padding-top
 .look-set-x { border: 0; background: none; color: var(--muted); cursor: pointer; min-width: 28px; min-height: 28px; }
 .upd-bar.ver-hint { white-space: normal; max-width: min(520px, calc(100vw - 24px)); gap: 8px; }
 .ob-more { padding: 10px; border: 1px solid var(--line); border-radius: var(--r-2); }
+/* 1.81.77 預算：還沒分配多少；定期交易：金額變了 */
+.bud-free { margin: 6px 0 2px; font-size: 13.5px; color: var(--ink-2); line-height: 1.5; }
+.bud-free.over b { color: var(--neg, #c0392b); }
+.recur-chg { display: block; font-size: 12.5px; line-height: 1.45; }

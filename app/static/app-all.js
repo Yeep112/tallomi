@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1974],["app-tags.js",2493],["app-compare.js",2646],["app-periods.js",2942],["app-list.js",3013],["app-advance.js",3229],["app-tiles.js",3809],["app-entryhelp.js",4432],["app-refund.js",4820],["app-warranty.js",4870],["app-abroad.js",4929],["app-close.js",5085],["app-calendar.js",5195],["app-events.js",5543],["app-exchange.js",5907],["app-market.js",6346],["app-invest.js",6549],["app-dividend.js",7649],["app-goals.js",7820],["app-phone.js",8207],["app-onphone.js",8286],["app-import.js",8578],["app-onboard.js",8730],["app-lock.js",8848],["app-mode.js",8970],["app-update.js",9261],["app-offline.js",9700],["app-local.js",9973],["app-recurring.js",10743],["app-withdraw.js",11258],["app-rules.js",11484],["app-palette.js",11554],["app-skin.js",11692],["app-listkeys.js",13035],["app-balance.js",13135],["app-bills.js",13256],["app-networth.js",13461],["app-home.js",13600],["app-quick.js",13694],["app-guide.js",14052],["app-ai.js",14434],["app-txaside.js",14700],["app-reports.js",14801],["app-settings.js",15229],["app.js",16009]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1974],["app-tags.js",2493],["app-compare.js",2646],["app-periods.js",2942],["app-list.js",3013],["app-advance.js",3229],["app-tiles.js",3809],["app-entryhelp.js",4432],["app-refund.js",4820],["app-warranty.js",4870],["app-abroad.js",4929],["app-close.js",5085],["app-calendar.js",5195],["app-events.js",5543],["app-exchange.js",5907],["app-market.js",6346],["app-invest.js",6549],["app-dividend.js",7649],["app-goals.js",7820],["app-phone.js",8207],["app-onphone.js",8286],["app-import.js",8578],["app-onboard.js",8730],["app-lock.js",8848],["app-mode.js",8970],["app-update.js",9261],["app-offline.js",9700],["app-local.js",9973],["app-recurring.js",10743],["app-withdraw.js",11270],["app-rules.js",11496],["app-palette.js",11566],["app-skin.js",11704],["app-listkeys.js",13047],["app-balance.js",13147],["app-bills.js",13268],["app-networth.js",13473],["app-home.js",13612],["app-quick.js",13706],["app-guide.js",14064],["app-ai.js",14443],["app-txaside.js",14709],["app-reports.js",14810],["app-settings.js",15238],["app.js",16018]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -10841,6 +10841,7 @@ async function openRecurringManager() {
         h('b', null, r.name, RECUR_STATUS[r.status] ? h('small', { class: r.status === 'error' ? 'neg' : 'muted' }, `　${RECUR_STATUS[r.status]}`) : null),
         h('span', { class: 'hint' }, `${TYPE_LABEL[r.type]}${r.category ? '　' + r.category : ''}　${num(Number(r.amount), r.currency)} ${r.currency}　${r.account}${r.to_account ? ' → ' + r.to_account : ''}`),
         h('span', { class: 'hint' }, `${recurWhen(r)}${r.status === 'active' ? `　下一次 ${r.next_due}` : ''}`),
+        recurChange(r),
         r.last_error ? h('span', { class: 'hint neg' }, `停在 ${r.next_due}：${r.last_error}。改好後按「編輯」儲存就會繼續。`) : null),
       h('span', { class: 'tpl-btns' },
         r.status === 'error' || r.status === 'ended' ? null : h('button', { class: 'btn sm ghost', type: 'button', onclick: async () => {
@@ -11252,6 +11253,17 @@ function recurSuggestList(items, repaint) {
       h('span', { class: 'tpl-btns' },
         h('button', { class: 'btn sm', type: 'button', onclick: () => openRecurringEditor(null, repaint, { type: x.type, name: x.name, category: x.category, amount: String(x.amount), account_id: x.account_id, freq: 'monthly', next_due: x.next_due, note: x.note }) }, '轉成定期交易'),
         h('button', { class: 'btn sm ghost', type: 'button', onclick: async () => { try { await api('POST', '/api/recurring/suggest/dismiss', { account_id: x.account_id, type: x.type, category: x.category, note: x.note }); toast('不再問這一筆'); repaint(); } catch (e) { fail(e); } } }, '不是')))));
+}
+
+// 1.81.77 (借鑑：訂閱漲價): a rule whose amount was changed says by how much against before, and what that makes in a year — for a year
+// after the change. 支出 that went up is the one to notice (red); the others are said quietly.
+function recurChange(r) {
+  const was = Number(String(r.prev_amount || '').replace(/,/g, '')), now = Number(String(r.amount || '').replace(/,/g, ''));
+  if (!r.prev_amount || !(was > 0) || !(now > 0) || was === now || !r.amount_changed) return null;
+  if ((Date.now() - new Date(r.amount_changed + 'T00:00').getTime()) / 864e5 > 366) return null;
+  const d = now - was, times = r.freq === 'weekly' ? 52 : r.freq === 'yearly' ? 1 : 12, up = d > 0;
+  return h('span', { class: 'recur-chg ' + (r.type === 'expense' && up ? 'neg' : 'muted') },
+    `${r.amount_changed.slice(5).replace('-', '/')} 起${up ? '漲' : '降'}了 ${num(Math.abs(d), r.currency)}（原本 ${num(was, r.currency)}，${up ? '+' : '−'}${Math.round(Math.abs(d) / was * 100)}%），一年${up ? '多' : '少'} ${num(Math.abs(d) * times, r.currency)} ${r.currency}`);
 }
 ;
 /* ---- app-withdraw.js ---- */
@@ -14381,6 +14393,10 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.77", items: [
+    { k: "新功能", t: "定期交易（訂閱、房租…）改過金額後，那一列會寫「12/22 起漲了 60（原本 330，+18%），一年多 720」；降價也會寫。顯示一年，方便看出哪些訂閱變貴了。" },
+    { k: "新功能", t: "總覽的預算卡片多一行「本月收入 X，預算合計 Y：還有 Z 沒有分配」；預算加起來比收入多時也會提醒。這個月有收入才顯示。" },
+  ] },
   { v: "1.81.76", items: [
     { k: "新功能", t: "手機月曆縮成一週時，在那一週上往左、往右滑就換到下一週、上一週（選到同一個星期幾），不用先展開整個月。" },
     { k: "新功能", t: "設定 → 外觀多一排「我的主題」：把現在的顏色和外觀設定存成一組（例如白天、晚上），之後點一下就換過去；記在這支裝置，最多 8 組。" },
@@ -14396,13 +14412,6 @@ const WHATS_NEW = [
     { k: "新功能", t: "掃發票後可以按訊息上的「這家店叫…」填店名（記在這支裝置，用發票上的統一編號認店）；下次掃同一家店，備註會自動寫上店名。" },
     { k: "新功能", t: "手機報表在圖表上往左、往右滑，就換到下一個月、上一個月（報表是看單一個月的時候；不會滑到未來的月份）。" },
     { k: "內部", t: "你電腦上的雲端測試有少數幾個沒過時，會自動把它們單獨再跑一次，標出哪些是偶發的、哪些還是沒過（一樣算沒過、不會發佈，只是方便之後一個個改穩）；測試遇到程式錯誤時會記下發生的位置。" },
-  ] },
-  { v: "1.81.74", items: [
-    { k: "新功能", t: "代墊與報帳可以一次收好幾筆：勾選幾筆後按「收款 n 筆」，選還到哪個帳戶，每一筆都收齊剩下的金額（一次收同一種幣別）。" },
-    { k: "新功能", t: "請款訊息下面多一格「每次都加在最後的一句」（例如收款帳號），這支裝置會記住，下次自動帶上。" },
-    { k: "改善", t: "電腦版記一筆的類別格子，這個時段常記的一兩個類別也排在最前面（手機 1.81.73 已經有）。" },
-    { k: "新功能", t: "報表的自選月份比較、年度比較也有一句結論（最新的那一段和基準比，哪個類別多最多、少最多）。" },
-    { k: "改善", t: "App 打開後一會兒、和從背景回到前面時，手機都會再檢查一次下方選單在不在畫面上（手機自動換新版本後就是重新打開）。診斷紀錄「複製」的第二行多寫選單的位置和有沒有顯示。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -18557,6 +18566,16 @@ function todayRow() {
     h('b', null, '今天'), h('span', null, `${t.count} 筆`), t.expense ? h('span', null, '花了 ', h('b', { class: 'num neg' }, num(t.expense, base))) : h('span', { class: 'muted' }, '沒有支出'),
     h('i', { class: 'today-row-go', 'aria-hidden': 'true' }, '›'));
 }
+// 1.81.77 (借鑑 YNAB：「每一塊錢都有工作」): this month's income against what the budgets add up to — how much has no budget yet, or by
+// how much the budgets are more than came in. Only once there is income this month; from what the page already has.
+function budUnassigned(list, base) {
+  const mo = (S.st.summary && S.st.summary.month) || {}, income = Number(mo.income) || 0;
+  if (!(income > 0) || !list.length || isHidden()) return null;
+  const planned = list.reduce((a, b) => a + (Number(b.base_limit != null ? b.base_limit : b.limit) || 0), 0), free = income - planned;
+  return h('div', { class: 'bud-free ' + (free < 0 ? 'over' : 'ok') },
+    `本月收入 ${num(income, base)}，預算合計 ${num(planned, base)}：`,
+    free >= 0 ? h('span', null, '還有 ', h('b', { class: 'num' }, num(free, base)), ' 沒有分配') : h('span', null, '預算比收入多 ', h('b', { class: 'num' }, num(-free, base))));
+}
 function budgetCard() {
   const list = S.st.summary.budgets || [], base = S.st.base;
   if (!list.length) return null;
@@ -18582,6 +18601,7 @@ function budgetCard() {
   return h('section', { class: 'section bud-card' },
     h('div', { class: 'section-head' }, h('h2', null, `${S.st.summary.month.label} 預算`), h('a', { class: 'btn sm ghost', href: '#/categories' }, '調整預算')),
     daily,
+    budUnassigned(list, base),
     h('div', { class: 'rows' }, shown.map(row),
       list.length > 5 ? h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { S.budAll = !S.budAll; renderRoute(); } }, S.budAll ? '只顯示最接近上限的 5 個' : `顯示全部 ${list.length} 個`) : null));
 }
