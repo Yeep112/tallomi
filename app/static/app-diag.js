@@ -386,7 +386,11 @@ function diagSection() {
       h('p', { style: 'margin:4px 0' }, sums.join('；')),
       h('ul', { class: 'boot-list' }, v.slice().reverse().slice(0, 10).map((x) => h('li', null, pwDiag.bootLine(x)))));
   })();
-  const sec = h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '診斷紀錄')), list, lay, navLine, slow, runs, bootBox, chart);
+  // 1.81.81 (使用者 2026-12-23 02:04): what is for whoever develops the program — the layout check, the slow check, the full test runs, the
+  // start times, the cleared temporary files — sits in one fold under the notes, shut until it is opened (remembered on this device)
+  const dev = h('details', { class: 'dev-info', open: lsGet('pw_dev_info') === '1', ontoggle: () => lsSet('pw_dev_info', dev.open ? '1' : '0') },
+    h('summary', null, '開發資訊（排版檢查、慢 4 倍、完整測試、開啟時間、暫存）'), lay, navLine, slow, runs, bootBox, chart);
+  const sec = h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '診斷紀錄')), list, dev);
   sec.onShown = () => { if (chart.load) chart.load(); layLoad(); slowLoad(); runsLoad(); };
   return sec;
 }

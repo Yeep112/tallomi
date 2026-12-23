@@ -3497,3 +3497,9 @@ body { overflow-wrap: break-word; }
 .tl-part b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; } .tl-k { color: var(--ink-3); font-size: 12px; }
 .tl-tri { margin-left: auto; flex: none; color: var(--ink-3); } .tl-tri::before { content: '▸'; } .tally-line[aria-expanded="true"] .tl-tri::before { content: '▾'; }
 .tally.tally-slim { padding-top: 4px; padding-bottom: 4px; } .tally.tally-slim > :not(.tally-line) { display: none; }
+/* 1.81.81: 設定 → 關於 → 診斷紀錄 — the developer's lines in one fold; the whole line of the summary opens and shuts it */
+.dev-info { margin-top: 8px; } .dev-info > summary { display: block; min-height: 40px; padding: 10px 2px; cursor: pointer; font-size: 13px; color: var(--ink-3); list-style: none; }
+.dev-info > summary::-webkit-details-marker { display: none; } .dev-info > summary::before { content: '▸ '; } .dev-info[open] > summary::before { content: '▾ '; }
+.dev-info[open] { display: grid; gap: 6px; }
+/* 1.81.81: 代墊 — a finger gets 40×40 for the tick box of a line (the box itself stays 20) */
+@media (pointer: coarse), (max-width: 760px) { .adv-pick { min-width: 40px; min-height: 40px; height: 40px; align-self: center; } }

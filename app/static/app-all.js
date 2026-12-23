@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2943],["app-list.js",3014],["app-advance.js",3230],["app-tiles.js",3810],["app-entryhelp.js",4443],["app-refund.js",4831],["app-warranty.js",4881],["app-abroad.js",4940],["app-close.js",5096],["app-calendar.js",5206],["app-events.js",5554],["app-exchange.js",5919],["app-market.js",6358],["app-invest.js",6561],["app-dividend.js",7664],["app-goals.js",7835],["app-phone.js",8222],["app-onphone.js",8301],["app-import.js",8593],["app-onboard.js",8745],["app-lock.js",8863],["app-mode.js",8985],["app-update.js",9276],["app-offline.js",9715],["app-local.js",9988],["app-recurring.js",10758],["app-withdraw.js",11299],["app-rules.js",11525],["app-palette.js",11595],["app-skin.js",11733],["app-listkeys.js",13076],["app-balance.js",13176],["app-bills.js",13297],["app-networth.js",13502],["app-home.js",13641],["app-quick.js",13735],["app-guide.js",14093],["app-ai.js",14477],["app-txaside.js",14743],["app-reports.js",14844],["app-settings.js",15272],["app.js",16055]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2943],["app-list.js",3014],["app-advance.js",3230],["app-tiles.js",3810],["app-entryhelp.js",4443],["app-refund.js",4831],["app-warranty.js",4881],["app-abroad.js",4940],["app-close.js",5096],["app-calendar.js",5206],["app-events.js",5554],["app-exchange.js",5919],["app-market.js",6358],["app-invest.js",6561],["app-dividend.js",7665],["app-goals.js",7836],["app-phone.js",8223],["app-onphone.js",8302],["app-import.js",8594],["app-onboard.js",8746],["app-lock.js",8864],["app-mode.js",8986],["app-update.js",9277],["app-offline.js",9716],["app-local.js",9989],["app-recurring.js",10759],["app-withdraw.js",11300],["app-rules.js",11526],["app-palette.js",11596],["app-skin.js",11734],["app-listkeys.js",13079],["app-balance.js",13179],["app-bills.js",13300],["app-networth.js",13505],["app-home.js",13644],["app-quick.js",13738],["app-guide.js",14096],["app-ai.js",14478],["app-txaside.js",14744],["app-reports.js",14845],["app-settings.js",15273],["app.js",16056]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -7625,20 +7625,21 @@ function invGestureHelp() {
   // the row: name on the left, the numbers under it, and (a phone) the fold strip across the bottom
   g.append(el('rect', Object.assign({ x: 8, y: 8, width: phone ? 150 : 170, height: phone ? 98 : 62, rx: 10 }, line)));
   g.append(el('text', { x: 18, y: 28, 'font-size': 12, fill: 'currentColor', 'font-weight': 700 }, '台積電'));
-  g.append(el('text', { x: 18, y: 44, 'font-size': 10, fill: 'currentColor', opacity: '.6' }, '2330　帳戶 證券'));
+  // (1.81.81: the small print of the picture is 12 on a phone, not 10–11)
+  g.append(el('text', { x: 18, y: 44, 'font-size': 12, fill: 'currentColor', opacity: '.6' }, '2330　帳戶 證券'));
   if (phone) {
-    g.append(el('text', { x: 18, y: 64, 'font-size': 11, fill: 'currentColor' }, '120,000 TWD　+20%'));
+    g.append(el('text', { x: 18, y: 64, 'font-size': 12, fill: 'currentColor' }, '120,000 TWD　+20%'));
     g.append(el('rect', Object.assign({ x: 16, y: 76, width: 134, height: 22, rx: 6, 'stroke-dasharray': '3 3' }, line)));
-    g.append(el('text', { x: 83, y: 91, 'font-size': 11, 'text-anchor': 'middle', fill: 'currentColor' }, '詳細 ▾'));
+    g.append(el('text', { x: 83, y: 91, 'font-size': 12, 'text-anchor': 'middle', fill: 'currentColor' }, '詳細 ▾'));
     // the touches: each label points into the row; the swipes are drawn under it
     g.append(el('path', Object.assign({ d: 'M22 124h118m0 0l-8-6m8 6l-8 6' }, line)));
     g.append(el('path', Object.assign({ d: 'M140 148H22m0 0l8-6m-8 6l8 6' }, line)));
-    g.append(el('text', { x: 148, y: 128, 'font-size': 11, fill: 'currentColor' }, '向右滑＝買進'));
-    g.append(el('text', { x: 148, y: 152, 'font-size': 11, fill: 'currentColor' }, '向左滑＝賣出'));
+    g.append(el('text', { x: 148, y: 128, 'font-size': 12, fill: 'currentColor' }, '向右滑＝買進'));
+    g.append(el('text', { x: 148, y: 152, 'font-size': 12, fill: 'currentColor' }, '向左滑＝賣出'));
     const pt = (y) => g.append(el('path', Object.assign({ d: `M168 ${y}h-12m0 0l5-4m-5 4l5 4` }, line)));
-    g.append(el('text', { x: 172, y: 37, 'font-size': 11, fill: 'currentColor' }, '② 點兩下＝走勢'));
-    g.append(el('text', { x: 172, y: 64, 'font-size': 11, fill: 'currentColor' }, '① 點數字＝買進'));
-    g.append(el('text', { x: 172, y: 91, 'font-size': 11, fill: 'currentColor' }, '③ 點這一條＝展開／收起'));
+    g.append(el('text', { x: 172, y: 37, 'font-size': 12, fill: 'currentColor' }, '② 點兩下＝走勢'));
+    g.append(el('text', { x: 172, y: 64, 'font-size': 12, fill: 'currentColor' }, '① 點數字＝買進'));
+    g.append(el('text', { x: 172, y: 91, 'font-size': 12, fill: 'currentColor' }, '③ 點這一條＝展開／收起'));
     pt(33); pt(60); pt(88);
   } else {
     rows.forEach((r, i) => g.append(el('text', { x: 196, y: 28 + i * 24, 'font-size': 11, fill: 'currentColor' }, `${r[0]}＝${r[1]}`)));
@@ -12393,8 +12394,10 @@ function glossMainColor(d) {
   [r, g, b] = hh < 60 ? [C, X, 0] : hh < 120 ? [X, C, 0] : hh < 180 ? [0, C, X] : hh < 240 ? [0, X, C] : hh < 300 ? [X, 0, C] : [C, 0, X];
   return '#' + [r, g, b].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
 }
+// (1.81.81: 「S is not defined」, seen now and then on the runner — the skin is applied by a resize, a picture arriving or the pictures being
+// ready, any of which can come before app.js, the last file, has run: the look is read only once S is there)
 function glossAuto(m) {
-  const look = (S.st && S.st.prefs && S.st.prefs.look) || {};
+  const look = (typeof S !== 'undefined' && S.st && S.st.prefs && S.st.prefs.look) || {};
   if (!m || !m.gloss || look.gloss_c) return;
   try { if (localStorage.getItem('pw_gloss_auto') === m.gloss) return; localStorage.setItem('pw_gloss_auto', m.gloss); } catch { /* no storage: this visit only */ }
   document.documentElement.style.setProperty('--gloss-c', m.gloss);
@@ -13055,12 +13058,12 @@ function ensurePeek() {
 // uploaded sit faintly in the bottom-right corner of each overview card, behind its text (taking turns when more than one is chosen). The small
 // copy kept on this device is used (skinThumbUrl), so it shows offline and on the 用戶版 too; a picture that was deleted is skipped.
 function cardArtIds() {
-  const look = (S.st && S.st.prefs && S.st.prefs.look) || {}, sk = skinNow();
+  const look = (typeof S !== 'undefined' && S.st && S.st.prefs && S.st.prefs.look) || {}, sk = skinNow();
   const have = new Set(((sk && sk.images) || []).map((im) => im.id));
   return (look.card_art || []).filter((id) => have.has(id));
 }
 function cardArtPaint(view) {
-  const ids = cardArtIds(), look = (S.st && S.st.prefs && S.st.prefs.look) || {};
+  const ids = cardArtIds(), look = (typeof S !== 'undefined' && S.st && S.st.prefs && S.st.prefs.look) || {};
   document.documentElement.dataset.cardArt = ids.length ? (look.card_art_k || 'soft') : '';
   if (!ids.length) return;
   const cards = [...view.querySelectorAll('.ov-cols > .ov-col > section.section')];
@@ -14425,6 +14428,14 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.81", items: [
+    { k: "改善", t: "手機交易頁的小提示「往左滑是刪除…」看過三次後自己收掉（按「知道了」一樣馬上收）。" },
+    { k: "改善", t: "設定 → 關於 → 診斷紀錄下面給開發用的幾行（排版檢查、慢 4 倍、完整測試、開啟時間、暫存）收成一個「開發資訊」，預設收起，點整列展開，會記住。" },
+    { k: "改善", t: "手機代墊頁每一筆的勾選框，手指可以點的範圍放大到 40×40。" },
+    { k: "改善", t: "投資頁手勢說明圖裡的小字放大（手機）。" },
+    { k: "修正", t: "畫面剛打開時偶爾出現的程式錯誤「S is not defined」（外觀在主程式載入前先套用時讀不到資料）。" },
+    { k: "修正", t: "診斷紀錄裡「電腦已經是 …・版本」「已換到新版本（…・版本）」寫的是上一版的版本號，現在用電腦當下回答的版本。" },
+  ] },
   { v: "1.81.80", items: [
     { k: "改善", t: "手機的交易頁，最上面的統計卡片縮成一行（幾筆、收、支、淨額），清單多露出兩三筆；點這一行任何地方展開完整的統計，再點一下收起（會記住）。電腦版不變。" },
     { k: "改善", t: "設定 → 關於的「上次慢 4 倍檢查」只顯示「幾個沒過」，點這一行才列出是哪些測試，再點一下收起。" },
@@ -14436,16 +14447,6 @@ const WHATS_NEW = [
     { k: "新功能", t: "記一筆的標題旁邊多一顆「精簡」：按了就把範本那一排（範本、記過、存成範本、清除帶入資料）收起來，金額、日期、帳戶、類別都排在數字鍵盤上面；再按「完整」回來。這台裝置會記住。" },
     { k: "修正", t: "手機的設定 → 關於整頁縮得很小、內容只佔左半邊（12/23 00:19 的錄影）。原因是「上次慢 4 倍檢查」那一行列出沒過的測試名稱，很長又不能換行，把整頁撐寬了；現在會換行。" },
     { k: "修正", t: "投資頁沒有對照指數的資料時，「設定資產配置目標」下面多出一個空白的框。" },
-  ] },
-  { v: "1.81.78", items: [
-    { k: "新功能", t: "預算卡片「還有多少沒有分配」旁邊多一顆「分配」：選一個類別、填要加多少，直接加到那個類別的每月預算（還沒有預算的類別會新設一個）。" },
-    { k: "新功能", t: "設定 → 一般多一個「高對比」：文字更深、線條更明顯，戶外陽光下比較看得清楚（只影響這台裝置）。" },
-    { k: "改善", t: "手機的分類頁每一列只留筆數和本月支出，「約每幾天一次」「平均一筆」留在電腦版（手機上原本擠成三行）。" },
-    { k: "改善", t: "總覽沒有行程時，「接下來的行程」只剩一行，不再佔掉半個畫面。" },
-    { k: "改善", t: "手機第一次用時會提示「下方選單可以左右滑」，後面幾頁還有代墊、換匯、投資、帳戶、分類、設定。" },
-    { k: "改善", t: "經典外觀的按鈕按下去也有縮一下的回饋（動漫風本來就有）。" },
-    { k: "改善", t: "類別圖示和收據縮圖改成不擋畫面的方式解碼，收據縮圖捲到才讀，列表捲動比較順。" },
-    { k: "新功能", t: "定期交易列表最上面多一句「這一年有幾項固定支出漲價，一年共多付多少」（有漲價的才顯示）。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -16196,6 +16197,8 @@ function hintDone(key, lsKey) {
   const list = (typeof S !== 'undefined' && S.st && S.st.prefs && S.st.prefs.hints_done) || [];
   return list.includes(key);
 }
+let PW_NAV_N = 0;                                                          // 1.81.81: how many times the page changed since the app started
+if (typeof window !== 'undefined') window.addEventListener('hashchange', () => { PW_NAV_N += 1; });
 function markHintDone(key, lsKey) {
   lsSet(lsKey || 'pw_hint_' + key, '1');
   if (typeof S === 'undefined' || !S.st || !S.st.prefs) return;
@@ -19575,6 +19578,9 @@ async function viewTransactions(view) {
     // (1.81.37: the 類別 filter, which has no box here, shows in the 已篩選 row over the totals)
     // (1.81.4: shown only while a filter is on — it is there from the start and comes and goes as the filters change, which do not draw the page again)
     (clearBtn = h('button', { class: 'btn ghost tx-clear', hidden: !nFilters, onclick: () => { Object.assign(f, { q: '', type: '', account_id: '', from: '', to: '', tag: '', category: '', limit: TX_PAGE, back: null }); renderRoute(); } }, '清除篩選'))));
+  // 1.81.81 (使用者 2026-12-23 02:04): the tip leaves by itself once it has been shown three times on this device (知道了 still closes it at once)
+  if (phone && onTouch() && !hintDone('swipe', 'pw_swipe_hint')) {      // (counted once for each time the page is come to, not for each repaint of it)
+    const key = String(PW_NAV_N); if (S.swipeSeenAt !== key) { S.swipeSeenAt = key; const seen = (+lsGet('pw_swipe_seen') || 0) + 1; lsSet('pw_swipe_seen', String(seen)); if (seen > 3) markHintDone('swipe', 'pw_swipe_hint'); } }
   if (phone && onTouch() && !hintDone('swipe', 'pw_swipe_hint')) view.append(h('div', { class: 'swipe-hint', role: 'note' }, h('span', null, '小提示：交易往左滑是刪除（可以復原），往右滑是「再記一筆」。'),
     h('button', { class: 'btn sm ghost', type: 'button', onclick: (e) => { markHintDone('swipe', 'pw_swipe_hint'); e.target.closest('.swipe-hint').remove(); } }, '知道了')));
   // (1.81.4: on a phone the tick boxes come with a long press — said here the first few times)
@@ -20147,9 +20153,9 @@ async function revWatch() {
       if (d.build) S.pcBuild = d.build;                                                   // (1.81.68: 診斷紀錄 shows it beside this page's own)
       if (d.build && PW_BUILD && !PW_BUILD.startsWith('__') && !S.buildNoted) {        // 1.81.68: which build this start ran, against the computer's
         S.buildNoted = true;
-        if (window.pwDiag) pwDiag.bootRun({ b: PW_BUILD.slice(0, 6), pcb: d.build.slice(0, 6), ver: (S.st && S.st.version) || '' }, true);
+        if (window.pwDiag) pwDiag.bootRun({ b: PW_BUILD.slice(0, 6), pcb: d.build.slice(0, 6), ver: d.version || (S.st && S.st.version) || '' }, true);      // (1.81.81: the computer's own answer — the kept screen's version is the one before: the notes of 12/23 said 「278e85・1.81.78」 for 1.81.79)
         const was = lsGet('pw_ran_build');
-        if (was && was !== PW_BUILD && d.build === PW_BUILD && window.pwDiag) pwDiag.note('update', `已換到新版本（程式 ${PW_BUILD.slice(0, 6)}${S.st && S.st.version ? `・${S.st.version}` : ''}）`);
+        if (was && was !== PW_BUILD && d.build === PW_BUILD && window.pwDiag) pwDiag.note('update', `已換到新版本（程式 ${PW_BUILD.slice(0, 6)}${d.version || (S.st && S.st.version) ? `・${d.version || S.st.version}` : ''}）`);
         if (d.build === PW_BUILD) lsSet('pw_ran_build', PW_BUILD);
         if (d.build === PW_BUILD) setTimeout(() => { oldFilesCheck().catch(() => {}); }, 800);      // (1.81.70)
       }
