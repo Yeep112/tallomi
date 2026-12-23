@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2943],["app-list.js",3014],["app-advance.js",3230],["app-tiles.js",3810],["app-entryhelp.js",4443],["app-refund.js",4831],["app-warranty.js",4881],["app-abroad.js",4940],["app-close.js",5096],["app-calendar.js",5206],["app-events.js",5554],["app-exchange.js",5919],["app-market.js",6358],["app-invest.js",6561],["app-dividend.js",7668],["app-goals.js",7839],["app-phone.js",8226],["app-onphone.js",8305],["app-import.js",8597],["app-onboard.js",8749],["app-lock.js",8867],["app-mode.js",8989],["app-update.js",9280],["app-offline.js",9719],["app-local.js",9992],["app-recurring.js",10762],["app-withdraw.js",11303],["app-rules.js",11529],["app-palette.js",11599],["app-skin.js",11737],["app-listkeys.js",13100],["app-balance.js",13200],["app-bills.js",13321],["app-networth.js",13526],["app-home.js",13665],["app-quick.js",13759],["app-guide.js",14117],["app-ai.js",14504],["app-txaside.js",14770],["app-reports.js",14871],["app-settings.js",15299],["app.js",16084]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2943],["app-list.js",3014],["app-advance.js",3230],["app-tiles.js",3810],["app-entryhelp.js",4443],["app-refund.js",4831],["app-warranty.js",4881],["app-abroad.js",4940],["app-close.js",5096],["app-calendar.js",5206],["app-events.js",5554],["app-exchange.js",5919],["app-market.js",6358],["app-invest.js",6561],["app-dividend.js",7668],["app-goals.js",7839],["app-phone.js",8226],["app-onphone.js",8305],["app-import.js",8597],["app-onboard.js",8749],["app-lock.js",8867],["app-mode.js",8989],["app-update.js",9280],["app-offline.js",9719],["app-local.js",9992],["app-recurring.js",10762],["app-withdraw.js",11303],["app-rules.js",11529],["app-palette.js",11599],["app-skin.js",11737],["app-listkeys.js",13100],["app-balance.js",13200],["app-bills.js",13321],["app-networth.js",13526],["app-home.js",13665],["app-quick.js",13759],["app-guide.js",14117],["app-ai.js",14502],["app-txaside.js",14768],["app-reports.js",14869],["app-settings.js",15297],["app.js",16082]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -14449,6 +14449,11 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.83", items: [
+    { k: "改善", t: "收更新的時候，如果這台電腦的 runner 正在跑下一版的測試，會先讓那邊暫停（黑色視窗會說它正在測哪一版、大約還要幾分鐘），收完它自己繼續。兩邊不再同時搶電腦。" },
+    { k: "內部", t: "十幾個「固定等零點幾秒」的測試改成等結果真的出現，電腦忙的時候不會隨機倒一個。" },
+    { k: "文件", t: "新增「怎麼運作、資料放在哪、怎麼備份還原」（程式資料夾 docs\\怎麼運作.md）。" },
+  ] },
   { v: "1.81.82", items: [
     { k: "修正", t: "換頁或畫面重畫時，頭像有一下變成空白的白圈（12/23 00:19 的錄影）。頭像是影片時，圈圈裡先墊著它的靜止畫面；頭像是圖片時，直接把原本那張放回去，不再重新讀一次。" },
     { k: "新增", t: "按鈕「果凍回彈」——按下去馬上壓扁，放開會彈回來（稍微彈過頭再回正）。所有按鈕、小標籤和手機的「＋」都有，不分風格和按鈕質感；開了「減少動態」就不動。" },
@@ -14466,13 +14471,6 @@ const WHATS_NEW = [
     { k: "改善", t: "投資頁手勢說明圖裡的小字放大（手機）。" },
     { k: "修正", t: "畫面剛打開時偶爾出現的程式錯誤「S is not defined」（外觀在主程式載入前先套用時讀不到資料）。" },
     { k: "修正", t: "診斷紀錄裡「電腦已經是 …・版本」「已換到新版本（…・版本）」寫的是上一版的版本號，現在用電腦當下回答的版本。" },
-  ] },
-  { v: "1.81.80", items: [
-    { k: "改善", t: "手機的交易頁，最上面的統計卡片縮成一行（幾筆、收、支、淨額），清單多露出兩三筆；點這一行任何地方展開完整的統計，再點一下收起（會記住）。電腦版不變。" },
-    { k: "改善", t: "設定 → 關於的「上次慢 4 倍檢查」只顯示「幾個沒過」，點這一行才列出是哪些測試，再點一下收起。" },
-    { k: "改善", t: "投資頁更新股價後，沒有拿到股價的股票合成一行（原本一檔一行紅字，四檔就四行）。" },
-    { k: "修正", t: "很長又沒有空格的字（網址、編號、沒有空格的名稱）放不下時會自己換行，不再把整頁撐得比手機寬。" },
-    { k: "內部", t: "真帳本排版檢查找到「重疊」時多記下兩個元素的位置、大小和所在的區塊（只有數字和元素種類，沒有名稱、備註、金額），下次一份報告就找得到是哪裡。" },
   ] },
 ];
 // WHATS_NEW:end
