@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2943],["app-list.js",3014],["app-advance.js",3230],["app-tiles.js",3810],["app-entryhelp.js",4443],["app-refund.js",4831],["app-warranty.js",4881],["app-abroad.js",4940],["app-close.js",5096],["app-calendar.js",5206],["app-events.js",5554],["app-exchange.js",5919],["app-market.js",6358],["app-invest.js",6561],["app-dividend.js",7665],["app-goals.js",7836],["app-phone.js",8223],["app-onphone.js",8302],["app-import.js",8594],["app-onboard.js",8746],["app-lock.js",8864],["app-mode.js",8986],["app-update.js",9277],["app-offline.js",9716],["app-local.js",9989],["app-recurring.js",10759],["app-withdraw.js",11300],["app-rules.js",11526],["app-palette.js",11596],["app-skin.js",11734],["app-listkeys.js",13079],["app-balance.js",13179],["app-bills.js",13300],["app-networth.js",13505],["app-home.js",13644],["app-quick.js",13738],["app-guide.js",14096],["app-ai.js",14478],["app-txaside.js",14744],["app-reports.js",14845],["app-settings.js",15273],["app.js",16056]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2943],["app-list.js",3014],["app-advance.js",3230],["app-tiles.js",3810],["app-entryhelp.js",4443],["app-refund.js",4831],["app-warranty.js",4881],["app-abroad.js",4940],["app-close.js",5096],["app-calendar.js",5206],["app-events.js",5554],["app-exchange.js",5919],["app-market.js",6358],["app-invest.js",6561],["app-dividend.js",7668],["app-goals.js",7839],["app-phone.js",8226],["app-onphone.js",8305],["app-import.js",8597],["app-onboard.js",8749],["app-lock.js",8867],["app-mode.js",8989],["app-update.js",9280],["app-offline.js",9719],["app-local.js",9992],["app-recurring.js",10762],["app-withdraw.js",11303],["app-rules.js",11529],["app-palette.js",11599],["app-skin.js",11737],["app-listkeys.js",13100],["app-balance.js",13200],["app-bills.js",13321],["app-networth.js",13526],["app-home.js",13665],["app-quick.js",13759],["app-guide.js",14117],["app-ai.js",14504],["app-txaside.js",14770],["app-reports.js",14871],["app-settings.js",15299],["app.js",16084]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -5329,7 +5329,7 @@ async function viewCalendar(view) {
     const upOut = ups.reduce((a, u) => a + (u.type === 'income' || u.type === 'transfer' || u.base_amount == null ? 0 : u.base_amount), 0);
     const upIn = ups.reduce((a, u) => a + (u.type === 'income' && u.base_amount != null ? u.base_amount : 0), 0);
     const lvl = heat && g && !out && g.expense ? Math.sqrt(g.expense / maxExp) : 0;
-    cells.push(h('button', { type: 'button', class: `cal-cell${out ? ' out' : ''}${key === today ? ' today' : ''}${key === c.sel ? ' sel' : ''}${evs.length ? ' has-ev' : ''}${lvl ? ' hot' : ''}`, 'aria-pressed': String(key === c.sel),
+    cells.push(h('button', { type: 'button', class: `cal-cell${out ? ' out' : ''}${key === today ? ' today' : ''}${key === c.sel ? ' sel' : ''}${evs.length ? ' has-ev' : ''}${lvl ? ' hot' : ''}${day.getDay() % 6 === 0 ? ' wkend' : ''}`, 'aria-pressed': String(key === c.sel),
       style: lvl ? `--heat:${(lvl * 100).toFixed(0)}%` : null,
       'aria-label': `${key}${has ? `，淨額 ${num(net, base, true)}，${g.count} 筆` : '，沒有交易'}${noSpend.has(key) ? '，沒花錢' : ''}${evs.length ? `，${evs.length} 個行程：${evs.map((o) => o.title).join('、')}` : ''}${ups.length ? `，預計：${ups.map((u) => `${u.name} ${calUpText(u, base).amt}`).join('、')}` : ''}`,
       onclick: () => {
@@ -6836,7 +6836,10 @@ async function viewInvest(view) {
     const gain = t.pnl;
     const kids = [];
     kids.push(h('div', { class: 'worth' + (lsGet('pw_inv_top') === '1' ? ' inv-all' : '') },
-      h('div', null, h('div', { class: 'label' }, `庫存市值（${base}，預估）`), h('div', { class: 'big' }, money0(t.value), h('small', null, base))),
+      h('div', null, h('div', { class: 'label' }, `庫存市值（${base}，預估）`), // 1.81.82: shares are held but not one of them has a price yet: not a large 「0」
+        !t.value && held.some((q) => q.shares > 0) && !held.some((q) => q.shares > 0 && q.price > 0)
+          ? h('div', { class: 'big inv-noprice' }, '—', h('small', null, '還沒有股價'))
+          : h('div', { class: 'big' }, money0(t.value), h('small', null, base))),
       h('div', { class: 'month' },
         h('div', { class: 'inv-x' }, h('span', { class: 'label muted' }, '付出成本'), h('b', null, money0(t.cost))),
         h('div', null, h('span', { class: 'label muted' }, '損益試算'), h('b', { class: 'tw' + twTone(gain) }, num(gain, base, true))),
@@ -11903,6 +11906,12 @@ function skinVideoWarm(sk = skinNow()) {
     if (im && im.kind === 'video' && !SKIN_VBAD.has(id)) ids.add(id);
   }
   [...ids].slice(0, 20).forEach((id) => skinVideoUrl(id, true));
+  // 1.81.82 (頭像變白圈): their stills too — shown in the circle until the video has a frame
+  [...ids].slice(0, 20).forEach((id) => { const im = sk.images.find((x) => x.id === id); if (im && im.poster && !SKIN_STILLS.has(im.poster)) { const i = new Image(); i.decoding = 'async'; i.src = skinUrl(im.poster); SKIN_STILLS.set(im.poster, i); } });
+}
+const SKIN_STILLS = new Map();          // still → its Image (kept read)
+function skinAvStill(el, im) {          // the still under a video avatar
+  if (im && im.poster) el.style.setProperty('--av-still', `url("${skinUrl(im.poster)}")`); else el.style.removeProperty('--av-still');
 }
 document.addEventListener('tallomi:refreshed', () => setTimeout(() => skinVideoWarm(), 2000));
 // give <video> its video; bad(why) when it cannot show it (an error, no picture in it, or nothing after 20 s)
@@ -11938,11 +11947,8 @@ function skinVideoSet(vid, id, { play = false, bad = null } = {}) {
   if (typeof got === 'string') put(got); else Promise.resolve(got || skinVideoUrl(id)).then(put);
 }
 
-// Put the round picture beside the page title (pages redraw often: called again whenever #view changes).
-// 1.78.1: three sizes, and a tap opens the picture large (skinViewer), with 編輯 there.
-// 1.79.2 換頁不卡: each page has its own avatar video, and making a new player on every page change (and starting it at once, during the
-// page's own drawing) made switching pages stutter. A player taken off a page is paused and kept (the last 4), so going back reuses it
-// as it was; a new page shows the still picture first and starts its video only once the page is drawn and the screen is left alone.
+// The round picture beside the page title (called again whenever #view changes). 1.78.1: three sizes; a tap opens it large (skinViewer).
+// 1.79.2 換頁不卡: a player taken off a page is paused and kept (the last 4) and reused as it was; a new page shows the still first.
 const SKIN_VPOOL = new Map();
 let SKIN_AV_EL = null;                                         // the avatar last put on a page (a page redraw drops it without telling)
 function skinAvatarOff(el) {
@@ -11955,11 +11961,16 @@ function skinAvatarOff(el) {
       while (SKIN_VPOOL.size > 4) { const [k, v] = SKIN_VPOOL.entries().next().value; SKIN_VPOOL.delete(k); v.removeAttribute('src'); v.load(); }
     }
   }
+  // 1.81.82: a picture is kept too (the last 4) and put back as it is: a new <img> is an empty circle until read again
+  if (el.tagName === 'IMG' && el.dataset.id && el.complete && el.naturalWidth > 0 && !el.classList.contains('skin-broken')) {
+    SKIN_IPOOL.delete(el.dataset.id); SKIN_IPOOL.set(el.dataset.id, el);
+    while (SKIN_IPOOL.size > 4) SKIN_IPOOL.delete(SKIN_IPOOL.keys().next().value);
+  }
   el.remove();
   if (SKIN_AV_EL === el) SKIN_AV_EL = null;
 }
-// 1.79.6 (asked: 切換到該介面的時候影片就自動播放、不延遲): a page's avatar video plays as soon as it is on the page (the next frame), no
-// longer after the page settled and the finger let go; today's videos are read ahead (skinVideoWarm), so they are ready when a page opens
+const SKIN_IPOOL = new Map();
+// 1.79.6 (切換到該介面的時候影片就自動播放、不延遲): plays on the next frame; today's videos are read ahead (skinVideoWarm)
 function skinVidSoon(v) {
   const ticket = v.__soon = (v.__soon || 0) + 1;
   requestAnimationFrame(() => { if (v.__soon === ticket && v.isConnected) skinVidPlay(v); });
@@ -11987,12 +11998,21 @@ function skinAvatar() {
     SKIN_VPOOL.delete(SKIN_AVATAR.id);
     kept.className = cls; kept.style.setProperty('--art-y', SKIN_AVATAR.y);
     skinAvCropApply(kept, skinAvCrop(skinNow(), SKIN_AVATAR.id), SKIN_AVATAR.id);
+    skinAvStill(kept, imNow);
     head.prepend(kept); SKIN_AV_EL = kept;
     skinVidSoon(kept);
     return;
   }
   const im = ((skinNow() || {}).images || []).find((x) => x.id === SKIN_AVATAR.id);
   const id = SKIN_AVATAR.id;
+  const pic = wantTag === 'IMG' ? SKIN_IPOOL.get(id) : null;      // 1.81.82: its <img> as it was
+  if (pic && pic.getAttribute('src') === skinUrl(im && (im.kind === 'video' || (im.kind === 'gif' && skinCalm())) ? im.poster : id)) {
+    SKIN_IPOOL.delete(id);
+    pic.className = cls; pic.style.setProperty('--art-y', SKIN_AVATAR.y);
+    skinAvCropApply(pic, skinAvCrop(skinNow(), id), id);
+    head.prepend(pic); SKIN_AV_EL = pic;
+    return;
+  }
   const attrs = { class: cls, alt: '', draggable: 'false', 'data-id': id, role: 'button', tabindex: '0',
     'aria-label': `放大角色${im && im.kind === 'video' ? '影片' : '圖片'}${im ? `「${im.name}」` : ''}`, title: '點一下放大',
     onclick: () => skinOpenViewer(id, { avatar: !!SKIN_AVATAR?.second }),
@@ -12002,6 +12022,7 @@ function skinAvatar() {
     // 1.79.1: no sound, round and round; the still picture until it plays; only while it is on screen
     img = h('video', { ...attrs, poster: skinUrl(im.poster), muted: '', loop: '', playsinline: '', 'webkit-playsinline': '', preload: 'auto', disablepictureinpicture: '' });
     img.muted = true; img.defaultMuted = true; img.loop = true; img.playsInline = true;
+    skinAvStill(img, im);
     if (SKIN_VID_SEEN) SKIN_VID_SEEN.observe(img);
     img.addEventListener('loadeddata', () => skinVidSoon(img), { once: true });
     const vidEl = img;
@@ -12394,8 +12415,7 @@ function glossMainColor(d) {
   [r, g, b] = hh < 60 ? [C, X, 0] : hh < 120 ? [X, C, 0] : hh < 180 ? [0, C, X] : hh < 240 ? [0, X, C] : hh < 300 ? [X, 0, C] : [C, 0, X];
   return '#' + [r, g, b].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
 }
-// (1.81.81: 「S is not defined」, seen now and then on the runner — the skin is applied by a resize, a picture arriving or the pictures being
-// ready, any of which can come before app.js, the last file, has run: the look is read only once S is there)
+// (1.81.81: the skin can be applied before app.js has run: S may not be there yet)
 function glossAuto(m) {
   const look = (typeof S !== 'undefined' && S.st && S.st.prefs && S.st.prefs.look) || {};
   if (!m || !m.gloss || look.gloss_c) return;
@@ -12852,7 +12872,8 @@ const SKIN_PARTS_KEY = 'pw_skin_parts';
 window.addEventListener('hashchange', () => skinApply());
 document.addEventListener('DOMContentLoaded', () => {
   const view = document.getElementById('view');
-  if (view) new MutationObserver(() => { if (SKIN_AVATAR) requestAnimationFrame(skinAvatar); }).observe(view, { childList: true });
+  // (1.81.82: at once, before the page is painted — on the next frame, a page drawn again was shown for a frame without its avatar)
+  if (view) new MutationObserver(() => { if (SKIN_AVATAR) skinAvatar(); }).observe(view, { childList: true });
 });
 window.addEventListener('tallomi:refreshed', () => { skinApply(); setTimeout(() => skinKeep(), 4000); });
 // 1.78.7: 每天隨機換 turns over at midnight (local time) even when the app stays open, and when the phone comes back to the app on a new day
@@ -14428,6 +14449,16 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.82", items: [
+    { k: "修正", t: "換頁或畫面重畫時，頭像有一下變成空白的白圈（12/23 00:19 的錄影）。頭像是影片時，圈圈裡先墊著它的靜止畫面；頭像是圖片時，直接把原本那張放回去，不再重新讀一次。" },
+    { k: "新增", t: "按鈕「果凍回彈」——按下去馬上壓扁，放開會彈回來（稍微彈過頭再回正）。所有按鈕、小標籤和手機的「＋」都有，不分風格和按鈕質感；開了「減少動態」就不動。" },
+    { k: "新增", t: "手機直立時，「已記下」這類沒有按鈕的提示改從螢幕最上面（iPhone 的動態島下方）長出來再縮回去，不再擋住下方選單；有「復原」「再記一筆」的提示留在下面，拇指按得到。" },
+    { k: "新增", t: "iPhone 的輕震回饋（選單滑過一格、記好一筆時）。需要 iOS 17.4 以上；Android 照舊。" },
+    { k: "改善", t: "總覽「今天還可以花」底部多一條細線，是本月預算已經用掉的比例。" },
+    { k: "改善", t: "設定的每一組前面有圖示；月曆的週六、週日日期顏色淡一點；動漫風的卡片上緣多一條亮線；報表「圖表種類」那排右邊淡出，表示還能往右滑；打開面板時背景圖往後退一點。" },
+    { k: "改善", t: "投資頁有持股但還沒拿到任何股價時，不顯示大大的「0」，改顯示「還沒有股價」。" },
+    { k: "改善", t: "手指按著下方選單滑到最邊邊換下一組時，泡泡跟著滑進來的圖示走，不會先停在空的地方。" },
+  ] },
   { v: "1.81.81", items: [
     { k: "改善", t: "手機交易頁的小提示「往左滑是刪除…」看過三次後自己收掉（按「知道了」一樣馬上收）。" },
     { k: "改善", t: "設定 → 關於 → 診斷紀錄下面給開發用的幾行（排版檢查、慢 4 倍、完整測試、開啟時間、暫存）收成一個「開發資訊」，預設收起，點整列展開，會記住。" },
@@ -14442,11 +14473,6 @@ const WHATS_NEW = [
     { k: "改善", t: "投資頁更新股價後，沒有拿到股價的股票合成一行（原本一檔一行紅字，四檔就四行）。" },
     { k: "修正", t: "很長又沒有空格的字（網址、編號、沒有空格的名稱）放不下時會自己換行，不再把整頁撐得比手機寬。" },
     { k: "內部", t: "真帳本排版檢查找到「重疊」時多記下兩個元素的位置、大小和所在的區塊（只有數字和元素種類，沒有名稱、備註、金額），下次一份報告就找得到是哪裡。" },
-  ] },
-  { v: "1.81.79", items: [
-    { k: "新功能", t: "記一筆的標題旁邊多一顆「精簡」：按了就把範本那一排（範本、記過、存成範本、清除帶入資料）收起來，金額、日期、帳戶、類別都排在數字鍵盤上面；再按「完整」回來。這台裝置會記住。" },
-    { k: "修正", t: "手機的設定 → 關於整頁縮得很小、內容只佔左半邊（12/23 00:19 的錄影）。原因是「上次慢 4 倍檢查」那一行列出沒過的測試名稱，很長又不能換行，把整頁撐寬了；現在會換行。" },
-    { k: "修正", t: "投資頁沒有對照指數的資料時，「設定資產配置目標」下面多出一個空白的框。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -15308,6 +15334,7 @@ const SETTINGS_GROUPS = [
   ['data', '資料', ['匯入資料', '電子發票', '匯出與備份', '備份與匯出', 'PIN 鎖', '暫存資料', '危險區'], '發票 電子發票 載具 財政部 消費明細 匯入 匯出 csv 備份 還原 pin 密碼 鎖 清除 刪除 暫存 清理 空間'],
   ['about', '關於', ['分享給其他人', '這版有哪些新功能', '軟體更新', '發佈新版本', '意見回饋', '程式位置', '診斷紀錄', '關於這個版本', '切換版本'], '程式位置 資料夾 捷徑 路徑 分享 朋友 其他人 下載 用戶版 qr code 網址 版本 更新 回饋 意見 診斷 紀錄 錯誤 閃退 當機 卡頓 記憶體 開機 自動啟動 結束 關閉'],
 ];
+const SET_ICO = { look: '🎨', skin: '🖼', money: '📒', sync: '🔄', quick: '⚡', data: '💾', about: 'ℹ️' };
 const SET_LAST = 'pw_set_last';
 const setKeyOf = (x) => { const g = SETTINGS_GROUPS.find(([k, name]) => k === x || name === x); return g ? g[0] : ''; };
 // the group in the address (#/settings/<key>); on a computer with none named, the one looked at last
@@ -15489,6 +15516,7 @@ function groupSettings(nodes) {
       h('div', { class: 'set-body' }, buckets[i]));
     groups.push(d);
     links.push(h('a', { class: 'set-link', href: `#/settings/${key}`, 'data-key': key },
+      h('span', { class: 'set-ico', 'aria-hidden': 'true' }, SET_ICO[key] || '•'),      // 1.81.82: a picture for each group
       h('b', null, name), h('span', { class: 'set-sub-t' }, (key === 'skin' ? ['風格', '背景與頭像', '影片', '輪播'] : key === 'look' ? ['介面顏色', '隱藏金額', '開啟的頁面', '使用提示'] : titles).slice(0, 4).join('・') || name),
       h('span', { class: 'set-chev', 'aria-hidden': 'true' }, '›')));
   });
@@ -16197,8 +16225,7 @@ function hintDone(key, lsKey) {
   const list = (typeof S !== 'undefined' && S.st && S.st.prefs && S.st.prefs.hints_done) || [];
   return list.includes(key);
 }
-let PW_NAV_N = 0;                                                          // 1.81.81: how many times the page changed since the app started
-if (typeof window !== 'undefined') window.addEventListener('hashchange', () => { PW_NAV_N += 1; });
+let PW_NAV_N = 0;                                                          // 1.81.81: how many times another page was come to since the app started (1.81.82: counted where the page is drawn, renderRoute — a hashchange could come after the drawing)
 function markHintDone(key, lsKey) {
   lsSet(lsKey || 'pw_hint_' + key, '1');
   if (typeof S === 'undefined' || !S.st || !S.st.prefs) return;
@@ -16368,6 +16395,20 @@ document.addEventListener('click', (e) => {
   e.preventDefault(); d.open = !d.open;
 });
 
+// 1.81.82: a light tick under the finger. Android vibrates; an iPhone has no vibrate() — there, a switch (<input type=checkbox switch>, iOS 17.4+)
+// that is flipped ticks by itself, so a hidden one is flipped through its label. Where neither is there, nothing happens.
+let HAPTIC_LB = null;
+function pwHaptic() {
+  try {
+    if (navigator.vibrate) { navigator.vibrate(6); return; }
+    if (!HAPTIC_LB) {
+      const inp = h('input', { type: 'checkbox', switch: '', tabindex: '-1', 'aria-hidden': 'true' });
+      HAPTIC_LB = h('label', { class: 'haptic-lb', 'aria-hidden': 'true' }, inp);
+      document.body.appendChild(HAPTIC_LB);
+    }
+    HAPTIC_LB.click();
+  } catch { /* not allowed */ }
+}
 function toast(msg, err, action) {
   const acts = (Array.isArray(action) ? action : [action]).filter(Boolean);              // (1.81.37: one button or several — 再記一筆同類別 and 復原)
   const t = h('div', { class: 'toast' + (err ? ' err' : '') + (acts.length ? ' has-act' : '') + (acts.length > 1 ? ' acts-2' : '') }, h('span', { class: 'toast-msg' }, msg));
@@ -16375,9 +16416,14 @@ function toast(msg, err, action) {
     t.remove();
     try { await act.run(); } catch (e) { fail(e); }
   } }, act.label))));
-  const box = $('#toasts');
-  box.querySelectorAll('.toast').forEach((o) => { if (err || !o.classList.contains('err')) o.remove(); });     // one message at a time: a newer one replaces the older (a failure is not wiped by a success)
+  // 1.81.82 (使用者 2026-12-23 11:42「能做的都做」：提示從動態島長出來): on an upright phone a message with no button comes out from under the
+  // top of the screen (#toasts-top, made when first needed) and goes back; one with 復原／再記一筆 stays at the bottom, by the thumb
+  const top = !acts.length && isPhone() && window.matchMedia('(orientation: portrait)').matches;
+  let box = $('#toasts');
+  if (top) { box = $('#toasts-top'); if (!box) { box = h('div', { id: 'toasts-top', 'aria-live': 'polite' }); $('#toasts').after(box); } t.classList.add('island'); }
+  document.querySelectorAll('#toasts .toast, #toasts-top .toast').forEach((o) => { if (err || !o.classList.contains('err')) o.remove(); });     // one message at a time: a newer one replaces the older (a failure is not wiped by a success)
   box.appendChild(t);
+  if (!err) pwHaptic();
   setTimeout(() => t.remove(), err ? 7000 : acts.length ? 10000 : 3500);
 }
 const fail = (e) => toast(e.message || String(e), true);
@@ -17083,7 +17129,7 @@ function navEndSpeed(hist, x, t) {
 function navScrub(nav) {
   let id = null, x0 = 0, y0 = 0, t0 = 0, xl = 0, on = false, cur = null, noClick = false, edgeT = 0, edgeAt = 0, hist = [];
   const p = () => navParts();
-  const buzz = () => { if (navigator.vibrate) { try { navigator.vibrate(6); } catch { /* not allowed */ } } };
+  const buzz = () => pwHaptic();                             // (1.81.82: an iPhone too)
   const start = () => {
     if (on) return; on = true; noClick = true;
     nav.classList.add('scrubbing'); p().tip.classList.add('show'); clearTimeout(navTipT);
@@ -17105,6 +17151,9 @@ function navScrub(nav) {
       const g = navGroupNow(nav) + side;
       if (g < 0 || g >= navGroups()) return;
       navGo(g); buzz();
+      // 1.81.82 (使用者 2026-12-23 00:19 錄影：最後一組只有兩顆，換過去的那一下泡泡停在右邊空的地方): the bubble goes with the icons as they
+      // slide in (placed again twice on the way), not only once they have arrived
+      [130, 260].forEach((ms) => setTimeout(() => { if (id != null && on) follow(xl); }, ms));
       setTimeout(() => { if (id == null) return; if (on) follow(xl); edge(xl, true); }, 380);
     }, NAV_EDGE.ms);
   };
@@ -17614,6 +17663,7 @@ async function renderRoute() {
   if (route !== 'reports') S.rpHere = false;                  // 1.77.4: left the report: next time it may take what the other device chose
   if (S.route === 'transactions' && route !== 'transactions') S.txfLeft = JSON.stringify(txfPick());     // 1.77.5: what the filters were when leaving
   Object.entries(VS_PAGES).forEach(([k, page]) => { if (route !== page) S.vsHere[k] = false; });
+  if (prev !== route) PW_NAV_N += 1;
   S.route = route; markHidden();
   if (location.hash === '#/' + route && route !== 'settings') lsSet(LAST_ROUTE, route);          // only real pages count as "last page"
   document.querySelectorAll('.nav a').forEach((a) => {
@@ -18599,7 +18649,9 @@ function todayLeftLine() {
   return h('button', { type: 'button', class: `today-left ${t.tone}`, onclick: go, title: `有預算的 ${t.n} 類合計：預算 ${num(t.limit, base)}，已花 ${num(t.spent, base)}` },
     t.left < 0
       ? [h('span', null, '這個月的預算已經超過 '), h('b', { class: 'num' }, num(-t.left, base)), h('small', null, `還有 ${t.days} 天`)]
-      : [h('span', null, '今天還可以花 '), h('b', { class: 'num' }, num(Math.floor(t.perDay), base)), h('small', null, `本月預算還剩 ${num(t.left, base)}，${t.days} 天`)]);
+      : [h('span', null, '今天還可以花 '), h('b', { class: 'num' }, num(Math.floor(t.perDay), base)), h('small', null, `本月預算還剩 ${num(t.left, base)}，${t.days} 天`)],
+    // 1.81.82: a thin line along the bottom — how much of the month's budgets is used
+    h('i', { class: 'tl-bar', 'aria-hidden': 'true', style: `--p:${Math.max(0, Math.min(100, Math.round(t.limit > 0 ? t.spent / t.limit * 100 : 0)))}%` }));
 }
 // 1.81.68 (改進清單：加「今天」一列：今天記了幾筆、花了多少，點一下就是今天的明細)
 function todayRow() {

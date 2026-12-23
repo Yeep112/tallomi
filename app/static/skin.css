@@ -176,8 +176,8 @@ html[data-skin="anime"] .cal-cell.today .cal-net.neg, html[data-skin="anime"] .c
 html[data-skin="anime"] .cal-cell.today .cal-ev { color: var(--brass-ink); }
 
 /* ---------- buttons, fields, dialogs, toasts ---------- */
-html[data-skin="anime"] .btn { border-radius: 999px; border-width: 1.5px; transition: transform .1s ease, filter .15s, background .15s; }
-html[data-skin="anime"] .btn:active:not([disabled]) { transform: scale(.95); }
+html[data-skin="anime"] .btn { border-radius: 999px; border-width: 1.5px; transition: var(--spring), filter .15s, background .15s; }
+html[data-skin="anime"] .btn:active:not([disabled]) { transform: var(--press); transition: transform .06s ease-out; }
 html[data-skin="anime"] .btn.primary { background: linear-gradient(135deg, var(--brass), var(--primary)); border-color: transparent;
   box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--brass) 70%, transparent); }
 html[data-skin="anime"] input, html[data-skin="anime"] select, html[data-skin="anime"] textarea { border-radius: 12px; border-width: 1.5px; }
@@ -692,10 +692,10 @@ html[data-gloss="jelly"] .btn, html[data-gloss="jelly"] .seg button[aria-pressed
   border: 0; border-radius: 16px; color: #fff; text-shadow: 0 1px 1px color-mix(in srgb, var(--g) 50%, #000);
   background: linear-gradient(180deg, color-mix(in srgb, var(--g) 55%, #fff) 0%, var(--g) 55%, color-mix(in srgb, var(--g) 80%, #000) 100%);
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), inset 0 -3px 0 color-mix(in srgb, var(--g) 70%, #000), 0 4px 10px color-mix(in srgb, var(--g) 35%, transparent);
-  transition: transform .12s ease; }
+  transition: var(--spring); }
 html[data-gloss="jelly"] .btn:not(.primary) { color: var(--g-ink); text-shadow: none; background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--g) 22%, #fff));
   box-shadow: inset 0 2px 0 #fff, inset 0 -3px 0 color-mix(in srgb, var(--g) 30%, #fff), 0 3px 8px color-mix(in srgb, var(--g) 22%, transparent); }
-html[data-gloss="jelly"] .btn:active:not([disabled]), html[data-gloss="jelly"] body > .fab:active { transform: scale(.94, .9); }
+html[data-gloss="jelly"] .btn:active:not([disabled]), html[data-gloss="jelly"] body > .fab:active { transform: var(--press); transition: transform .06s ease-out; }
 html[data-gloss="jelly"] .seg { border-radius: 16px; border-color: color-mix(in srgb, var(--g) 35%, var(--line)); }
 /* 霧面玻璃: quiet, a milky pane with a thin light edge */
 html[data-gloss="frost"] .btn, html[data-gloss="frost"] .seg button[aria-pressed="true"], html[data-gloss="frost"] body > .fab {
@@ -727,3 +727,15 @@ html[data-card-art="bold"] #view .card-art { opacity: .62; }
 html[data-skin="anime"][data-dark="1"] h1 { color: var(--ink); }
 html[data-skin="anime"][data-dark="1"] .brand { color: var(--ink); }
 html[data-skin="anime"][data-dark="1"][data-gloss] .side { background: color-mix(in srgb, var(--g) 10%, var(--surface)); }
+/* 1.81.82 (使用者 2026-12-23 00:19 錄影：換頁時頭像變成白圈): a video avatar has its still picture under it, placed as the video is — an iPhone
+   shows nothing in a player that was just put on a page (or put back on one) until it has a frame */
+video.skin-avatar { background-image: var(--av-still, none); background-position: 50% calc(var(--art-y, 30) * 1%); background-size: cover; background-repeat: no-repeat; }
+video.skin-avatar.cropped { background-position: center; background-size: contain; }
+/* 1.81.82 果凍回彈: 減少動態 stops the squeeze in the 動漫風 and with 果凍 buttons too (their own rules outrank style.css's) */
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin="anime"] .btn, html[data-gloss="jelly"] .btn, html[data-gloss="jelly"] body > .fab { transition: none; }
+  html[data-skin="anime"] .btn:active:not([disabled]), html[data-gloss="jelly"] .btn:active:not([disabled]), html[data-gloss="jelly"] body > .fab:active { transform: none; }
+}
+/* 1.81.82 玻璃感: a thin light line along the top edge of the 動漫風 cards */
+html[data-skin="anime"] .section { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .7), var(--shadow-soft); }
+html[data-skin="anime"][data-dark="1"] .section { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .14), var(--shadow-soft); }

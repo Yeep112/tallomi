@@ -3473,6 +3473,12 @@ html[data-contrast] .hint, html[data-contrast] .muted { color: var(--ink-2); }
 html[data-contrast] .section, html[data-contrast] .ledger td { border-color: var(--line); }
 .btn:active:not([disabled]), .chip:active:not([disabled]) { transform: scale(.97); }
 @media (prefers-reduced-motion: reduce) { .btn:active:not([disabled]), .chip:active:not([disabled]) { transform: none; } }
+/* 1.81.82 果凍回彈 (使用者 2026-12-23 11:12 在三種手感裡選的): a button is pressed flat at once (.06 s) and springs back past its size when it is
+   let go (.32 s, a curve that overshoots) — every style and 按鈕質感, the phone's ＋ too. --press is how flat; --spring the way back. */
+:root { --press: scale(.93, .88); --spring: transform .32s cubic-bezier(.3, 1.7, .5, 1); }
+.btn, .chip, body > .fab { transition: var(--spring); }
+html .btn:active:not([disabled]), html .chip:active:not([disabled]), html body > .fab:active { transform: var(--press); transition: transform .06s ease-out; }
+@media (prefers-reduced-motion: reduce) { .btn, .chip, body > .fab { transition: none; } html .btn:active:not([disabled]), html .chip:active:not([disabled]), html body > .fab:active { transform: none; } }
 @media (max-width: 760px) { .cat-more { display: none; } }
 /* 1.81.79 記一筆「精簡」；投資頁沒有對照資料時不留空白框 */
 dialog.qa-lean .tpl-bar { display: none; }
@@ -3503,3 +3509,29 @@ body { overflow-wrap: break-word; }
 .dev-info[open] { display: grid; gap: 6px; }
 /* 1.81.81: 代墊 — a finger gets 40×40 for the tick box of a line (the box itself stays 20) */
 @media (pointer: coarse), (max-width: 760px) { .adv-pick { min-width: 40px; min-height: 40px; height: 40px; align-self: center; } }
+/* ---- 1.81.82 (使用者 2026-12-23 11:42「能做的都做」) ---- */
+/* a message with no button, on an upright phone: out from under the top of the screen (the Dynamic Island of an iPhone) and back */
+#toasts-top { position: fixed; z-index: 60; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 4px); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+#toasts-top .toast { pointer-events: auto; max-width: 100%; border-radius: 22px; padding: 9px 16px; text-align: center; transform-origin: 50% 0; animation: island .42s cubic-bezier(.3, 1.45, .5, 1); }
+@keyframes island { from { opacity: 0; transform: translateY(-36px) scale(.3, .5); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #toasts-top .toast { animation: pop .16s ease-out; } }
+html.peek-bg #toasts-top { visibility: hidden; }
+.haptic-lb { position: fixed; left: -99px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
+/* 今天還可以花: how much of the month's budgets is used, a thin line along the bottom */
+.today-left { position: relative; overflow: hidden; }
+.tl-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: color-mix(in srgb, var(--ink-3) 16%, transparent); }
+.tl-bar::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--p, 0%); background: var(--income, #2e7d5b); border-radius: 0 2px 2px 0; }
+.today-left.warn .tl-bar::after { background: var(--warn, #b7791f); } .today-left.over .tl-bar::after { background: var(--danger); }
+/* 月曆: Saturdays and Sundays are marked (.wkend) — a lighter number was tried and was too faint over a photo (tests/test_readability_1790:
+   3.95 < 4.5), so they are told apart by a thin line under the number instead */
+.cal-cell.wkend:not(.today):not(.sel) .cal-d { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--brass) 55%, transparent); }
+/* 投資: no price yet */
+.worth .big.inv-noprice { color: var(--ink-3); } .worth .big.inv-noprice small { font-size: 15px; margin-left: 8px; }
+/* 設定: a picture before each group */
+.set-link { grid-template-columns: auto 1fr auto; } .set-link b, .set-link .set-sub-t { grid-column: 2; } .set-link .set-chev { grid-column: 3; }
+.set-ico { grid-column: 1; grid-row: 1 / span 2; width: 34px; height: 34px; display: grid; place-items: center; font-size: 19px; border-radius: 10px; background: color-mix(in srgb, var(--primary) 9%, transparent); margin-right: 4px; }
+/* 報表: the kinds of chart can be slid sideways on a phone — the row fades at its right edge to say so */
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .seg.rp-kinds { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); padding-right: 22px; } }
+/* a sheet is open: the background picture steps back a little */
+#skin-art { transition: scale .28s ease; } html:has(dialog[open]) #skin-art { scale: .975; }
+@media (prefers-reduced-motion: reduce) { #skin-art { transition: none; } html:has(dialog[open]) #skin-art { scale: none; } }
