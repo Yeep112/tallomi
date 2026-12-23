@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2943],["app-list.js",3014],["app-advance.js",3230],["app-tiles.js",3810],["app-entryhelp.js",4443],["app-refund.js",4831],["app-warranty.js",4881],["app-abroad.js",4940],["app-close.js",5096],["app-calendar.js",5206],["app-events.js",5554],["app-exchange.js",5919],["app-market.js",6358],["app-invest.js",6561],["app-dividend.js",7668],["app-goals.js",7839],["app-phone.js",8226],["app-onphone.js",8305],["app-import.js",8597],["app-onboard.js",8749],["app-lock.js",8867],["app-mode.js",8989],["app-update.js",9280],["app-offline.js",9719],["app-local.js",9992],["app-recurring.js",10762],["app-withdraw.js",11303],["app-rules.js",11529],["app-palette.js",11599],["app-skin.js",11737],["app-listkeys.js",13100],["app-balance.js",13200],["app-bills.js",13321],["app-networth.js",13526],["app-home.js",13665],["app-quick.js",13759],["app-guide.js",14117],["app-ai.js",14502],["app-txaside.js",14768],["app-reports.js",14869],["app-settings.js",15297],["app.js",16082]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2943],["app-list.js",3014],["app-advance.js",3230],["app-tiles.js",3810],["app-entryhelp.js",4443],["app-refund.js",4831],["app-warranty.js",4881],["app-abroad.js",4940],["app-close.js",5096],["app-calendar.js",5206],["app-events.js",5554],["app-exchange.js",5919],["app-market.js",6358],["app-invest.js",6561],["app-dividend.js",7668],["app-goals.js",7839],["app-phone.js",8226],["app-onphone.js",8305],["app-import.js",8597],["app-onboard.js",8749],["app-lock.js",8867],["app-mode.js",8989],["app-update.js",9280],["app-offline.js",9719],["app-local.js",9992],["app-recurring.js",10762],["app-withdraw.js",11303],["app-rules.js",11529],["app-palette.js",11599],["app-skin.js",11737],["app-listkeys.js",13100],["app-balance.js",13200],["app-bills.js",13321],["app-networth.js",13526],["app-home.js",13665],["app-quick.js",13759],["app-guide.js",14117],["app-ai.js",14500],["app-txaside.js",14766],["app-reports.js",14867],["app-settings.js",15295],["app.js",16087]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -6839,7 +6839,7 @@ async function viewInvest(view) {
       h('div', null, h('div', { class: 'label' }, `庫存市值（${base}，預估）`), // 1.81.82: shares are held but not one of them has a price yet: not a large 「0」
         !t.value && held.some((q) => q.shares > 0) && !held.some((q) => q.shares > 0 && q.price > 0)
           ? h('div', { class: 'big inv-noprice' }, '—', h('small', null, '還沒有股價'))
-          : h('div', { class: 'big' }, money0(t.value), h('small', null, base))),
+          : h('div', { class: 'big' }, money0(t.value), h('small', { class: 'ccy-small' }, base))),
       h('div', { class: 'month' },
         h('div', { class: 'inv-x' }, h('span', { class: 'label muted' }, '付出成本'), h('b', null, money0(t.cost))),
         h('div', null, h('span', { class: 'label muted' }, '損益試算'), h('b', { class: 'tw' + twTone(gain) }, num(gain, base, true))),
@@ -14449,6 +14449,12 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.84", items: [
+    { k: "新增", t: "金額後面只有外幣才標幣別，本位幣（例如 TWD）的金額只寫數字；帳戶名稱旁的本位幣小標也一樣。要改回來：設定 → 外觀 →「金額後面也標本位幣」。" },
+    { k: "新增", t: "簡單模式（設定 → 外觀）。打開後下方選單只留總覽、交易、報表、設定四頁，記一筆不顯示範本那一排；其他頁面都還在，從設定上面的搜尋找得到，設定第一頁也有「切到完整模式」。用戶版第一次打開時會自動是簡單模式；已經在用的不會被改。" },
+    { k: "修正", t: "畫面剛打開時偶爾出現的程式錯誤「lsGet is not defined」（和上次「S is not defined」同一類：前面的程式比主程式早跑）。" },
+    { k: "說明", t: "「已記下」這則提示有「再記一筆同類別／復原」兩顆按鈕，所以留在下面（拇指按得到）；沒有按鈕的提示才從動態島下方出來。" },
+  ] },
   { v: "1.81.83", items: [
     { k: "改善", t: "收更新的時候，如果這台電腦的 runner 正在跑下一版的測試，會先讓那邊暫停（黑色視窗會說它正在測哪一版、大約還要幾分鐘），收完它自己繼續。兩邊不再同時搶電腦。" },
     { k: "內部", t: "十幾個「固定等零點幾秒」的測試改成等結果真的出現，電腦忙的時候不會隨機倒一個。" },
@@ -14463,14 +14469,6 @@ const WHATS_NEW = [
     { k: "改善", t: "設定的每一組前面有圖示；月曆的週六、週日日期顏色淡一點；動漫風的卡片上緣多一條亮線；報表「圖表種類」那排右邊淡出，表示還能往右滑；打開面板時背景圖往後退一點。" },
     { k: "改善", t: "投資頁有持股但還沒拿到任何股價時，不顯示大大的「0」，改顯示「還沒有股價」。" },
     { k: "改善", t: "手指按著下方選單滑到最邊邊換下一組時，泡泡跟著滑進來的圖示走，不會先停在空的地方。" },
-  ] },
-  { v: "1.81.81", items: [
-    { k: "改善", t: "手機交易頁的小提示「往左滑是刪除…」看過三次後自己收掉（按「知道了」一樣馬上收）。" },
-    { k: "改善", t: "設定 → 關於 → 診斷紀錄下面給開發用的幾行（排版檢查、慢 4 倍、完整測試、開啟時間、暫存）收成一個「開發資訊」，預設收起，點整列展開，會記住。" },
-    { k: "改善", t: "手機代墊頁每一筆的勾選框，手指可以點的範圍放大到 40×40。" },
-    { k: "改善", t: "投資頁手勢說明圖裡的小字放大（手機）。" },
-    { k: "修正", t: "畫面剛打開時偶爾出現的程式錯誤「S is not defined」（外觀在主程式載入前先套用時讀不到資料）。" },
-    { k: "修正", t: "診斷紀錄裡「電腦已經是 …・版本」「已換到新版本（…・版本）」寫的是上一版的版本號，現在用電腦當下回答的版本。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -15531,7 +15529,9 @@ function groupSettings(nodes) {
   const back = h('a', { class: 'btn sm ghost set-back', href: '#/settings' }, '‹ 設定');
   const subTitle = h('h2', { class: 'set-sub-title' });
   const main = h('div', { class: 'set-main' }, h('div', { class: 'set-subhead' }, back, subTitle), ...groups, none);
-  const nav = h('nav', { class: 'set-nav', 'aria-label': '設定的分類' }, ...links, setRecentBox());
+  const simpleNote = simpleOn() ? h('div', { class: 'simple-note' }, h('span', null, '現在是簡單模式：下方只有四頁，其他頁面用上面的搜尋找。'),
+    h('button', { class: 'btn sm', type: 'button', name: 'simple-off', onclick: () => { simpleSet(false); simpleNote.remove(); toast('完整模式：所有頁面都回到下方選單'); } }, '切到完整模式')) : null;
+  const nav = h('nav', { class: 'set-nav', 'aria-label': '設定的分類' }, simpleNote, ...links, setRecentBox());
   const layout = h('div', { class: 'set-layout' }, nav, main);
   main.addEventListener('focusin', (e) => { const el = e.target; if (el && el.matches && el.matches('input, select, textarea')) setSnap.set(el, setValueOf(el)); }, true);
   main.addEventListener('change', (e) => setRecentNote(e.target), true);          // (before the control's own handler, which may draw the page again)
@@ -15785,6 +15785,11 @@ async function settingsBody(view) {
       lookBox,
       h('label', { class: 'row-inline' }, hideAllCb, h('span', null, h('b', null, '隱藏所有金額'), '（所有頁面都顯示成 ***）')),
       h('label', { class: 'row-inline' }, restoreCb, h('span', null, h('b', null, '開啟時回到上次的頁面'), '（只影響這台裝置；關掉就一律從總覽開始）')),
+      // 1.81.84: 簡單模式, 本位幣 (this device only)
+      h('label', { class: 'row-inline' }, h('input', { type: 'checkbox', name: 'simple-mode', checked: simpleOn(), onchange: (e) => { simpleSet(e.target.checked); toast(e.target.checked ? '簡單模式：下方只留總覽、交易、報表、設定' : '完整模式：所有頁面都回到下方選單'); } }),
+        h('span', null, h('b', null, '簡單模式'), '（下方選單只留總覽、交易、報表、設定四頁，記一筆不顯示範本那一排；其他頁面還在，從設定的搜尋找得到；只影響這台裝置）')),
+      h('label', { class: 'row-inline' }, h('input', { type: 'checkbox', name: 'show-base', checked: lsGet(SHOW_BASE) === '1', onchange: (e) => { lsSet(SHOW_BASE, e.target.checked ? '1' : '0'); denseApply(); } }),
+        h('span', null, h('b', null, '金額後面也標本位幣'), `（關著時只有外幣才標幣別，${(S.st && S.st.base) || '本位幣'} 的金額只寫數字；只影響這台裝置）`)),
       // 1.81.78: 高對比 (this device only)
       h('label', { class: 'row-inline' }, h('input', { type: 'checkbox', name: 'high-contrast', checked: lsGet(CONTRAST) === '1', onchange: (e) => { lsSet(CONTRAST, e.target.checked ? '1' : '0'); denseApply(); } }),
         h('span', null, h('b', null, '高對比'), '（文字更深、線條更明顯，戶外陽光下比較看得清楚；只影響這台裝置）')),
@@ -16091,6 +16096,7 @@ const OTHER_COLOR = '#9AA5B1';
 const TX_Q_PH = '備註、類別、帳戶、標籤、金額';
 const TX_Q_HINT = '金額：1280、>500、<100、100-300；多個字用空白隔開（都要符合）；-字 排除';
 
+let PW_BASE = '';                      // 1.81.84: the book's own currency, as soon as the book is read (h() marks the tags that name it)
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   let value;
@@ -16109,6 +16115,9 @@ function h(tag, attrs, ...kids) {
   };
   kids.forEach(add);
   if (value !== undefined) el.value = value;
+  // 1.81.84 (使用者 2026-12-23 16:40「只有外幣才標幣別，設定可改回」): a currency tag (.ccy, or the badge of an account) that names the book's own
+  // currency is marked; style.css takes it out of sight unless 設定 → 外觀 says to show it (html[data-show-base])
+  if (attrs && (attrs.class === 'ccy' || attrs.class === 'badge' || attrs.class === 'ccy-small') && el.childNodes.length === 1 && PW_BASE && el.textContent === PW_BASE) el.classList.add('ccy-base');
   return el;
 }
 // 1.81.2: the page's own replaceChildren/append/prepend/before/after/replaceWith take the same kids as h(): null, undefined and false
@@ -16214,8 +16223,8 @@ const shortTime = (t) => t.replace('T', ' ').slice(0, 16);
 const PHONE_Q = '(max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse)';
 const TX_PAGE = window.matchMedia(PHONE_Q).matches ? 40 : 100;      // a phone draws fewer rows at a time ("載入更多" adds the rest)
 const onTouch = () => window.matchMedia('(pointer: coarse)').matches;      // finger instead of a mouse
-const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } };
+// (1.81.84: lsGet / lsSet live in theme.js, the first file read — the files read before this one use them too, and now and then one of them
+// ran before this file had: 「lsGet is not defined」 on the runner, 2026-12-23)
 // 1.78.6: a tip closed with 「知道了」 stays closed — on this device at once, and in the book so other devices (and a browser that
 // cleared its storage) know too. Works offline: the setting is queued with the other look-and-feel settings.
 function hintDone(key, lsKey) {
@@ -16692,6 +16701,8 @@ async function refreshNow() {
   // (1.81.4: only a whole state ever takes the place of the one in use — see the note on cut-off answers in apiNetGo)
   if (!st || typeof st !== 'object' || !st.version || !Array.isArray(st.accounts)) { const err = new Error('電腦的回答不完整，稍後會再試一次'); err.network = true; throw err; }
   S.st = st;
+  PW_BASE = (st && st.base) || '';
+  simpleFirst();
   // 1.81.59: a look saved here (設定 → 外觀, e.g. the bar's order) while this state was on its way — still going out, or answered after
   // this was asked for — stays as this page has it (an older state would put the old order back for a moment)
   if (S.st.prefs && S.lookLocal && (S.lookBusy || S.lookDoneAt > askedAt)) S.st.prefs.look = S.lookLocal;
@@ -16920,11 +16931,14 @@ function applyNav(look) {
     a.classList.toggle('nav-off', !keep.has(a.dataset.route));
     a.classList.remove('nav-pin');
     a.style.setProperty('--nav-order', keep.has(a.dataset.route) ? chosen.indexOf(a.dataset.route) : 20 + i);
+    const off = simpleOn() && !SIMPLE_NAV.includes(a.dataset.route);              // 1.81.84 簡單模式: the other pages are not in the bar
+    a.classList.toggle('nav-simple-off', off);
+    if (simpleOn() && !off) a.style.setProperty('--nav-order', SIMPLE_NAV.indexOf(a.dataset.route));
   });
   const side = nav.closest('.side'); if (side) side.removeAttribute('data-pin');
   nav.classList.toggle('nav-names', navLabel(look) === 'always');
   // (1.81.33: the last four are filled up with empty room, so every group of four starts at the bar's left end)
-  const shown = [...nav.querySelectorAll('a[data-route]')].filter((x) => !x.hidden).length;
+  const shown = [...nav.querySelectorAll('a[data-route]')].filter((x) => !x.hidden && !x.classList.contains('nav-simple-off')).length;
   nav.style.setProperty('--nav-fill', String((NAV_PER - (shown % NAV_PER)) % NAV_PER));
   // 1.81.30 (使用者 2026-12-15 00:23，傳了 LINE 的影片：把更多刪掉、全部介面都顯示出來): no 更多 any more — every page is in the bar (icons;
   // its name floats up) and the bar is scrubbed with a finger (navScrub below)
@@ -17079,9 +17093,10 @@ function navLensPaint(b, L) {
 let navTipT = 0;
 function navBlob(showName, keepGroup) {          // (keepGroup: the four in sight stay — after a flick, a resize, carrying an icon)
   const p = navParts(); if (!p) return;
-  const a = p.nav.querySelector('a[aria-current="page"]');
+  let a = p.nav.querySelector('a[aria-current="page"]');
+  if (a && a.classList.contains('nav-simple-off')) a = null;                      // (1.81.84 簡單模式: a page that is not in the bar has no bubble)
   p.blob.hidden = !a || !navPhone();
-  if (!a || !navPhone()) { p.tip.classList.remove('show'); p.dots.hidden = true; return; }
+  if (!a || !navPhone()) { p.tip.classList.remove('show'); p.dots.hidden = !navPhone() || navGroups() < 2; return; }
   if (navPaged() && !keepGroup && !p.nav.classList.contains('scrubbing')) {
     const g = navGroupOf(a);
     if (g >= 0 && g !== navGroupNow(p.nav)) navGo(g, !!showName); else navDots(navGroupNow(p.nav));
@@ -17984,10 +17999,25 @@ function updatedBar() {
 const KEEP_POS = 'pw_restore_pos';
 // 1.81.76 (改進清單：列高兩種，緊湊／舒適): this device's choice; the tables' rows get less room above and below
 const DENSE = 'pw_dense', CONTRAST = 'pw_contrast';
+// 1.81.84 (使用者 2026-12-23 16:40「做簡單模式」): this device shows four pages in the bar — 總覽、交易、報表、設定 — and the 記一筆 sheet without its
+// row of templates; every other page is still there (through 設定's search, links, the address). On by itself only for a 用戶版 that is opened
+// for the first time (nothing chosen yet, a book not set up); 設定 → 外觀 turns it on and off.
+const SHOW_BASE = 'pw_show_base', SIMPLE = 'pw_simple', SIMPLE_NAV = ['overview', 'transactions', 'reports', 'settings'];
+function simpleOn() { try { return lsGet(SIMPLE) === '1'; } catch { return false; } }
+function simpleFirst() {                          // decided once, when the book is first read on this device
+  try {
+    if (lsGet(SIMPLE) != null || !S.st) return;
+    lsSet(SIMPLE, window.PW_PHONE && !(S.st.prefs && S.st.prefs.onboarded) ? '1' : '0');
+    if (simpleOn()) { denseApply(); applyNav(); }
+  } catch { /* no storage */ }
+}
+function simpleSet(on) { lsSet(SIMPLE, on ? '1' : '0'); denseApply(); applyNav(); if (typeof navBlob === 'function') navBlob(false); }
 function denseApply() {
   try {
     if (lsGet(DENSE) === '1') document.documentElement.dataset.dense = '1'; else delete document.documentElement.dataset.dense;
     if (lsGet(CONTRAST) === '1') document.documentElement.dataset.contrast = '1'; else delete document.documentElement.dataset.contrast;
+    if (lsGet(SHOW_BASE) === '1') document.documentElement.dataset.showBase = '1'; else delete document.documentElement.dataset.showBase;      // 1.81.84
+    if (simpleOn()) document.documentElement.dataset.simple = '1'; else delete document.documentElement.dataset.simple;                      // 1.81.84 簡單模式
   } catch { /* no storage */ }
 }
 denseApply();
@@ -18786,7 +18816,7 @@ function overviewTop(s, base) {
     h('span', { class: 'w-more-t' }, open ? '收起' : '資產、負債、收入支出'), h('i', { class: 'w-more-arrow', 'aria-hidden': 'true' }, '▾')) : null;
   box.append(
     h('div', { class: 'w-total' },
-      h('div', { class: 'label' }, `總資產（${base}）`), h('div', { class: 'big' }, num(wealthParts().gross, base), h('small', null, base))),
+      h('div', { class: 'label' }, `總資產（${base}）`), h('div', { class: 'big' }, num(wealthParts().gross, base), h('small', { class: 'ccy-small' }, base))),
     wm, parts, mo, foldRow,
     (s.month.excluded || []).length ? h('div', { class: 'w-excl hint', title: '在「報表」上方可以改' }, `不算：${s.month.excluded.join('、')}`) : null);
   return box;
@@ -19806,7 +19836,7 @@ function netWorthCard(accounts, base, trend = null) {
     const on = more.hidden; more.hidden = !on; lsSet('pw_acc_net', on ? '1' : '0'); btn.setAttribute('aria-expanded', String(on)); btn.firstChild.textContent = on ? '收起 ' : '明細 ';
     if (on) window.dispatchEvent(new Event('resize')); } }, open ? '收起 ' : '明細 ', h('i', { 'aria-hidden': 'true' }, '▾'));
   return h('div', { class: 'net-card net-slim' },
-    h('div', { class: 'net-main' }, h('span', { class: 'label muted' }, `總資產（${base}）`, rateMiss(missing)), h('b', { class: 'big num' }, num(w.gross, base), h('small', null, base)),
+    h('div', { class: 'net-main' }, h('span', { class: 'label muted' }, `總資產（${base}）`, rateMiss(missing)), h('b', { class: 'big num' }, num(w.gross, base), h('small', { class: 'ccy-small' }, base)),
       h('span', { class: 'net-net muted' }, '淨資產 ', h('b', { class: 'num' + (w.net < 0 ? ' neg' : '') }, num(w.net, base))), btn),
     more);
 }

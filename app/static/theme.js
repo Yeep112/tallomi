@@ -1,4 +1,8 @@
 'use strict';
+// 1.81.84: what this device keeps (localStorage), read and written without ever throwing — here, in the first file read, because every
+// other file uses them and some run (a resize, a picture arriving, a timer) before app.js, the last file, has.
+function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } }
 /* Tallomi colour theme.
    One Hex colour (the "interface colour") is turned into the whole palette:
    a pale colour becomes the page background itself, a strong colour becomes the accent on a light page,

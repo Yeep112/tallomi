@@ -3535,3 +3535,12 @@ html.peek-bg #toasts-top { visibility: hidden; }
 /* a sheet is open: the background picture steps back a little */
 #skin-art { transition: scale .28s ease; } html:has(dialog[open]) #skin-art { scale: .975; }
 @media (prefers-reduced-motion: reduce) { #skin-art { transition: none; } html:has(dialog[open]) #skin-art { scale: none; } }
+/* ---- 1.81.84 (使用者 2026-12-23 16:40) ---- */
+/* 只有外幣才標幣別: the book's own currency after an amount (and on an account's name) is out of sight — its letters stay in the page (a screen
+   reader still says them, a copied line still has them); 設定 → 外觀「金額後面也標本位幣」 puts them back (html[data-show-base]) */
+html:not([data-show-base]) .ccy-base { font-size: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; min-width: 0 !important; letter-spacing: 0 !important; }
+/* 簡單模式: four pages in the bar, no row of templates in 記一筆 */
+.nav a.nav-simple-off { display: none !important; }
+html[data-simple] dialog .tpl-bar { display: none; } html[data-simple] dialog .qa-lean-btn { display: none; }
+.simple-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--primary) 8%, var(--surface)); border: 1px solid var(--line); font-size: 14px; }
+.simple-note .btn { margin-left: auto; }
