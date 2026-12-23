@@ -3544,3 +3544,24 @@ html:not([data-show-base]) .ccy-base { font-size: 0 !important; margin: 0 !impor
 html[data-simple] dialog .tpl-bar { display: none; } html[data-simple] dialog .qa-lean-btn { display: none; }
 .simple-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--primary) 8%, var(--surface)); border: 1px solid var(--line); font-size: 14px; }
 .simple-note .btn { margin-left: auto; }
+/* ---- 1.81.85 (使用者 2026-12-23 18:07) ---- */
+/* a message with buttons on an upright phone: its words are said at the top; the buttons stay at the bottom as one small bar */
+#toasts .toast.acts-only { align-self: center; padding: 6px 8px; border-radius: 999px; gap: 6px; background: color-mix(in srgb, var(--primary) 92%, transparent); }
+#toasts .toast.acts-only .toast-msg { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#toasts:has(.toast.acts-only) { align-items: center; }      /* (in the middle: ＋ and 🖼 are at the right) */
+/* 簡單模式: the 記一筆 sheet keeps the amount, the day, the category, the account and the note; the row of 今天沒花錢／掃發票／連續記帳 is not shown
+   (the templates and 「精簡」 already are not, 1.81.84; 標籤、收據、時間 are under 更多選項 as before) */
+html[data-simple] dialog .qa-foot-l { display: none; }
+.fx-incl { color: var(--ink-3); font-size: 12px; font-weight: 400; }
+/* 1.81.85 簡單模式: 「還有 N 張卡片」 on a computer too (the same rules as a phone's long overview, above) */
+html[data-simple] .ov-cols:not(.more-open) .ov-more { display: none !important; }
+html[data-simple] .ov-more-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; width: 100%; margin: 12px 0 4px; padding: 12px 14px; min-height: 52px; text-align: left;
+  border: 1px dashed var(--line); border-radius: var(--r-1); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+html[data-simple] .ov-more-n { font-weight: 600; font-size: 16px; }
+html[data-simple] .ov-more-row small { grid-column: 1; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-simple] .ov-more-arrow { grid-row: 1 / span 2; grid-column: 2; font-style: normal; color: var(--ink-3); transition: transform .2s; }
+html[data-simple] .more-open .ov-more-arrow { transform: rotate(180deg); }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  /* 簡單模式 記一筆 on a phone: the account box says what it is itself (代墊 is in 更多選項, so it has the row alone), and 更多選項 stays in sight above the number pad */
+  html[data-simple] .dlg-body .grid2.tx-form > .f-acct:not(.pair) > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

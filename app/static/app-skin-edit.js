@@ -149,14 +149,15 @@ function skinViewer(id, { avatar = false } = {}) {
   const playBtn = h('button', { type: 'button', class: 'btn sm skv-play', 'aria-label': '暫停', onclick: () => { if (vid.paused) vid.play().catch(() => {}); else vid.pause(); } }, '⏸');
   const seek = h('input', { type: 'range', class: 'skv-seek', min: 0, max: 1000, value: 0, step: 1, 'aria-label': '影片位置' });
   const clock = h('span', { class: 'skv-time' }, '0.0 秒');
-  const muteBtn = h('button', { type: 'button', class: 'btn sm skv-mute', onclick: () => { vid.muted = !vid.muted; paintVid(); } }, '🔊');
+  let soundOn = false;
+  const muteBtn = h('button', { type: 'button', class: 'btn sm skv-mute', onclick: () => { vid.muted = !vid.muted; soundOn = !vid.muted; paintVid(); } }, '🔇');
   const vbar = h('div', { class: 'skv-vbar', hidden: true }, playBtn, seek, clock, muteBtn);
   const vidMsg = h('p', { class: 'hint skv-vid-msg', hidden: true, role: 'status' });
   const vlen = () => { const d = Number(cur().dur) || 0, f = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 0; return f && d ? Math.min(f, d + 0.1 < f - 0.5 ? d : f) : (f || d || 10); };      // (1.81.19: the kept length when the file is longer than it)
   let dragging = false;
   const paintVid = () => {
     playBtn.textContent = vid.paused ? '▶' : '⏸'; playBtn.setAttribute('aria-label', vid.paused ? '播放' : '暫停');
-    muteBtn.hidden = !cur().audio; muteBtn.textContent = vid.muted ? '🔇' : '🔊'; muteBtn.setAttribute('aria-label', vid.muted ? '打開聲音' : '關掉聲音');
+    muteBtn.hidden = !cur().audio; muteBtn.textContent = vid.muted ? '🔇 聽聲音' : '🔊'; muteBtn.setAttribute('aria-label', vid.muted ? '打開聲音' : '關掉聲音');
     if (!dragging) seek.value = String(Math.round((vid.currentTime / vlen()) * 1000) || 0);
     clock.textContent = `${vid.currentTime.toFixed(1)}／${vlen().toFixed(1)} 秒`;
   };
@@ -173,7 +174,7 @@ function skinViewer(id, { avatar = false } = {}) {
     vidMsg.hidden = true;
     if (isVid) {
       vid.poster = skinUrl(im.poster);
-      vid.muted = !im.audio;
+      vid.muted = !(soundOn && im.audio);                        // 1.81.85: opens without sound (it stopped the music or video another app was playing); 🔇 turns it on, for the next ones too until this is closed
       if (vid.dataset.vid !== im.id) { vid.removeAttribute('src'); vid.load(); }
       vid.play().catch(() => {});                                // (inside the tap: lets this player have sound once its video is in)
       // 1.79.2: the whole video first (smooth, no stops); one that cannot play shows its still picture and why
@@ -1140,7 +1141,7 @@ function skinMotionEditor(im, { onSaved, actions } = {}) {
   const dlg = openDialog({
     title: im.kind === 'video' ? '頭像影片' : '動圖',
     body: h('div', { class: 'rows ske-motion-box' }, media, badNote,
-      h('p', { class: 'hint' }, im.kind === 'video' ? `${im.dur ? `${im.dur} 秒` : '影片'}${im.audio ? '，有聲音（只在放大看時播）' : '，無聲'}。頭像只用影片和動圖，背景維持照片。` : '動圖。頭像只用影片和動圖，背景維持照片。'),
+      h('p', { class: 'hint' }, im.kind === 'video' ? `${im.dur ? `${im.dur} 秒` : '影片'}${im.audio ? '，有聲音（放大看時按 🔇 才播）' : '，無聲'}。頭像只用影片和動圖，背景維持照片。` : '動圖。頭像只用影片和動圖，背景維持照片。'),
       h('label', { class: 'field' }, h('span', null, '名稱'), name),
       actions ? h('div', { class: 'row-inline ske-acts' }, ...actions(dlgRef)) : null),
     primary: { label: '儲存', run: async () => {

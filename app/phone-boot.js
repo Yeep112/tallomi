@@ -22,15 +22,34 @@
     splash.append(box('b', 'Tallomi'));
     if (msg === 'BUSY') {
       splash.append(box('p', 'Tallomi 已經在另一個視窗（或另一個分頁）開著。一次只能開一個，才不會把帳本互相蓋掉。請回到那個視窗，或把它關掉再重試。'));
+    } else if (msg === 'STUCK') {
+      splash.append(box('p', '啟動太久沒有動靜（已經自動重開過一次）。你的帳本還在這支手機裡，沒有受影響。請按重試；還是一樣的話，把 Tallomi 整個關掉再打開。'));
     } else {
       splash.append(box('p', '這個瀏覽器無法啟動 Tallomi：' + msg + '。請改用較新的 Safari 或 Chrome，並確認沒有開「無痕」模式。'));
     }
     const b = box('button', '重試'); b.onclick = () => location.reload(); splash.append(b);
   };
 
-  worker.addEventListener('error', (e) => { settle.rej(new Error(e.message || 'worker')); fail(e.message || 'worker'); });
+  // 1.81.85: a start that shows no sign of life for 90 seconds (a file that never comes) stayed at the splash for good: opened again by itself once,
+  // then it says so. Counted in ticks, so the time the phone kept the app asleep does not count.
+  const STUCK_KEY = 'pw_stuck_retry', TICK = 5000;
+  let quiet = 0, tickAt = Date.now();
+  const watch = setInterval(() => {
+    const now = Date.now(), slept = now - tickAt > TICK * 2; tickAt = now;
+    if (document.hidden || slept) return;
+    quiet += TICK;
+    if (quiet < (window.PW_STUCK_MS || 90000)) return;
+    clearInterval(watch);
+    let again = true;
+    try { again = !!sessionStorage.getItem(STUCK_KEY); sessionStorage.setItem(STUCK_KEY, '1'); } catch { /* no storage: say so at once */ }
+    if (again) { settle.rej(new Error('啟動太久沒有動靜')); fail('STUCK'); worker.terminate(); } else location.reload();
+  }, TICK);
+  const awake = () => { clearInterval(watch); try { sessionStorage.removeItem(STUCK_KEY); } catch { /* nothing to forget */ } };
+
+  worker.addEventListener('error', (e) => { clearInterval(watch); settle.rej(new Error(e.message || 'worker')); fail(e.message || 'worker'); });
   worker.addEventListener('message', (ev) => {
     const d = ev.data;
+    quiet = 0;
     if (d.type === 'stage') {
       const sp = getSplash(), st = sp && sp.querySelector('.stage'); if (st) st.textContent = d.m;
       // 1.81.4 (asked: 進度條一直是空的): while the program is being downloaded the bar fills with it; before and after it keeps moving by itself
@@ -40,23 +59,23 @@
     }
     else if (d.type === 'timing') window.__pwWorkerTimes = d.t;               // 1.81.55: how long each step of the start took (診斷紀錄 → 開啟時間)
     else if (d.type === 'ready') {
-      settle.res();
+      awake(); settle.res();
       const rm = () => { const sp = getSplash(); if (sp) sp.remove(); };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', rm, { once: true }); else rm();
     }
-    else if (d.type === 'error') { settle.rej(new Error(d.m)); fail(d.m); }
+    else if (d.type === 'error') { clearInterval(watch); settle.rej(new Error(d.m)); fail(d.m); }
     // 1.81.16: a change that did not reach the phone's storage (the page shows 「沒存進手機，請先下載備份」: app-local.js pwSaveFail)
     else if (d.type === 'savefail') { window.__pwSaveFail = d.m || '儲存失敗'; window.dispatchEvent(new CustomEvent('pw-savefail', { detail: window.__pwSaveFail })); }
     else if (d.type === 'saveok') { window.__pwSaveFail = ''; window.dispatchEvent(new Event('pw-saveok')); }
     else if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); }
   });
   // (1.81.4: bootBytes = how much the program weighs, written in by the build: the splash shows the download as a percentage)
-  fetch(BASE + 'wheels.json').then((r) => r.json()).then((wheels) => worker.postMessage({ type: 'init', wheels, bootBytes: Number('16749802') || 0 })).catch((e) => fail(String(e)));
+  fetch(BASE + 'wheels.json').then((r) => r.json()).then((wheels) => worker.postMessage({ type: 'init', wheels, bootBytes: Number('16749675') || 0 })).catch((e) => fail(String(e)));
 
   // ---- last-seen answers. The program takes a few seconds to wake up on a phone; meanwhile the page can already be drawn from the
   // answers it got last time (a thin bar says they are being refreshed). Only reads are ever answered this way, only while the
   // program is still starting, and never for a book with a PIN lock (a locked book must not show its numbers before the PIN).
-  const BUILD = '1.81.84';
+  const BUILD = '1.81.85';
   // SHAPE says which form the kept answers have. They survive an update (the first start after an update is drawn at once too) as long as the shape is the
   // same; it is raised by hand whenever an answer loses or renames a field (tests/test_phone_answers_170.py fails when that happens without it).
   const SHAPE = 1;

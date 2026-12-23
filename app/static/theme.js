@@ -3,6 +3,12 @@
 // other file uses them and some run (a resize, a picture arriving, a timer) before app.js, the last file, has.
 function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } }
+// 1.81.85: has the main program (app.js, read last) run yet? What the files read before it do by themselves — on a resize, a picture arriving,
+// a timer, the page coming back — asks first: until then S, h, toast, api are not there (「S is not defined」, 「lsGet is not defined」 on the runner).
+function pwMain() { return window.PW_MAIN === true; }
+// 1.81.85 (使用者 2026-12-23 23:20：開啟時不要中斷手機其他軟體播放的影片、音樂): any sound here is mixed with what the phone is already playing instead of
+// taking its place (iPhone, Safari 16.4+; elsewhere there is no audioSession). A phone set to silent keeps it silent.
+try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* not settable here */ }
 /* Tallomi colour theme.
    One Hex colour (the "interface colour") is turned into the whole palette:
    a pale colour becomes the page background itself, a strong colour becomes the accent on a light page,

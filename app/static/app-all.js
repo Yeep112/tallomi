@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2943],["app-list.js",3014],["app-advance.js",3230],["app-tiles.js",3810],["app-entryhelp.js",4443],["app-refund.js",4831],["app-warranty.js",4881],["app-abroad.js",4940],["app-close.js",5096],["app-calendar.js",5206],["app-events.js",5554],["app-exchange.js",5919],["app-market.js",6358],["app-invest.js",6561],["app-dividend.js",7668],["app-goals.js",7839],["app-phone.js",8226],["app-onphone.js",8305],["app-import.js",8597],["app-onboard.js",8749],["app-lock.js",8867],["app-mode.js",8989],["app-update.js",9280],["app-offline.js",9719],["app-local.js",9992],["app-recurring.js",10762],["app-withdraw.js",11303],["app-rules.js",11529],["app-palette.js",11599],["app-skin.js",11737],["app-listkeys.js",13100],["app-balance.js",13200],["app-bills.js",13321],["app-networth.js",13526],["app-home.js",13665],["app-quick.js",13759],["app-guide.js",14117],["app-ai.js",14500],["app-txaside.js",14766],["app-reports.js",14867],["app-settings.js",15295],["app.js",16087]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2943],["app-list.js",3014],["app-advance.js",3230],["app-tiles.js",3810],["app-entryhelp.js",4443],["app-refund.js",4831],["app-warranty.js",4881],["app-abroad.js",4940],["app-close.js",5096],["app-calendar.js",5206],["app-events.js",5554],["app-exchange.js",5919],["app-market.js",6358],["app-invest.js",6561],["app-dividend.js",7668],["app-goals.js",7839],["app-phone.js",8226],["app-onphone.js",8305],["app-import.js",8597],["app-onboard.js",8749],["app-lock.js",8867],["app-mode.js",8990],["app-update.js",9281],["app-offline.js",9720],["app-local.js",9993],["app-recurring.js",10798],["app-withdraw.js",11339],["app-rules.js",11565],["app-palette.js",11635],["app-skin.js",11773],["app-listkeys.js",13139],["app-balance.js",13239],["app-bills.js",13360],["app-networth.js",13565],["app-home.js",13704],["app-quick.js",13798],["app-guide.js",14156],["app-ai.js",14542],["app-txaside.js",14808],["app-reports.js",14909],["app-settings.js",15337],["app.js",16129]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -1959,9 +1959,9 @@ async function openCatHistory(name) {
   const vs = d.avg ? (d.this_month - d.avg) / d.avg : null;
   body.replaceChildren(
     h('div', { class: 'cat-hist-top' },
-      h('div', null, h('span', { class: 'muted' }, `平均每月${word}`), h('b', { class: 'num' }, d.avg == null ? '—' : `${num(Math.round(d.avg), base)} ${base}`),
+      h('div', null, h('span', { class: 'muted' }, `平均每月${word}`), h('b', { class: 'num' }, d.avg == null ? '—' : `${num(Math.round(d.avg), base)}${ccyTail(base)}`),
         h('small', { class: 'muted' }, d.avg == null ? '要滿一個月才算得出來' : `（最近 ${d.avg_months} 個完整的月）`)),
-      h('div', null, h('span', { class: 'muted' }, `這個月到今天`), h('b', { class: 'num' }, `${num(d.this_month, base)} ${base}`),
+      h('div', null, h('span', { class: 'muted' }, `這個月到今天`), h('b', { class: 'num' }, `${num(d.this_month, base)}${ccyTail(base)}`),
         vs == null ? null : h('small', { class: (d.kind === 'expense' ? vs > 0 : vs < 0) ? 'neg' : 'pos' }, `平均的 ${Math.round(d.this_month / d.avg * 100)}%`))),
     h('div', { class: 'rd-bars cat-hist-bars', role: 'img', 'aria-label': d.months.map((m) => `${+m.ym.slice(5)}月 ${num(m.total, base)}`).join('，') },
       d.months.map((m) => h('div', { class: 'rd-bar' + (m === d.months[d.months.length - 1] ? ' cur' : '') },
@@ -2234,7 +2234,7 @@ function outboxPaint() {
   pill.textContent = `⟳ 同步中 ${waiting} 筆`;
   if (typeof connPaint === 'function') connPaint();                        // 1.81.38: the mark beside the title
 }
-function outboxRetry() { if (document.visibilityState === 'visible' && navigator.onLine !== false && outboxList().some((e) => !outboxLive.has(e.body.client_id))) outboxFlush().catch(() => {}); }
+function outboxRetry() { if (!pwMain()) return; if (document.visibilityState === 'visible' && navigator.onLine !== false && outboxList().some((e) => !outboxLive.has(e.body.client_id))) outboxFlush().catch(() => {}); }
 window.addEventListener('online', () => setTimeout(outboxRetry, 1500));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(outboxRetry, 2000); });
 setInterval(outboxRetry, 20000);
@@ -2421,7 +2421,7 @@ function rdParts(d, g, ctx, members, opt = null) {
   const peak = Math.max(1, ...series.map((x) => x.total));
   const bars = h('div', { class: 'rd-bars', role: 'group', 'aria-label': `${series[0].key.includes('~') ? '前面幾段同樣長的期間' : series[0].key.length === 7 ? '近 6 個月' : '近 5 年'}：點一條看那段的明細` },
     series.map((x) => { const on = x.key === selKey; return h('button', { type: 'button', class: 'rd-bar' + (on ? ' cur' : ''), 'data-key': x.key, 'aria-pressed': String(on),
-      title: `${x.key.replace('~', '–')}：${num(x.total, base)} ${base}`, 'aria-label': `${kLabel(x.key)} ${num(x.total, base)}，看明細`, onclick: () => { if (!on && opt && opt.pick) opt.pick(x.key); } },
+      title: `${x.key.replace('~', '–')}：${num(x.total, base)}${ccyTail(base)}`, 'aria-label': `${kLabel(x.key)} ${num(x.total, base)}，看明細`, onclick: () => { if (!on && opt && opt.pick) opt.pick(x.key); } },
       h('span', { class: 'rd-bar-v' }, x.total ? num(x.total, base) : ''),
       h('i', { style: `height:${Math.max(2, Math.round(x.total / peak * 64))}px;${on ? `background:${ctx.color || 'var(--primary)'}` : ''}` }),
       h('span', { class: 'rd-bar-k' }, kLabel(x.key))); }));
@@ -2516,7 +2516,7 @@ function pinBar() {
 }
 
 // ------------------------------------------------------------------- the page
-const money0 = (v, base) => `${num(v, base)} ${base}`;
+const money0 = (v, base) => `${num(v, base)}${ccyTail(base)}`;
 const TAG_SEL_KEY = 'pw_tag_sel';
 // 1.80.9: the dates of a tag that never break in the middle: 2026/1/3 – 1/10 (the year once when both are in the same year)
 function tagSpan(first, last) {
@@ -2630,7 +2630,7 @@ function drawTagTrend(box, d) {
   box._trend = mkChart(cv, { data: { labels: d.labels.map(short), datasets: sets },
     options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
       scales: { x: { ticks: { maxTicksLimit: 14 } }, y: yAxis() },
-      plugins: { legend: { display: sets.length > 1 }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}：${num(c.parsed.y, base)} ${base}` } } } } });
+      plugins: { legend: { display: sets.length > 1 }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}：${num(c.parsed.y, base)}${ccyTail(base)}` } } } } });
 }
 function drawTagCharts(box, d) {
   const base = d.base;
@@ -2699,7 +2699,7 @@ async function drawCompare(out, r) {
   const sets = [['cur', per.cur, css('--brass')], ['prev', per.prev, css('--ink-3')], ...(hasYoy ? [['yoy', per.yoy, OTHER_COLOR]] : [])];
   mkChart(cv, { type: 'bar', data: { labels: top.map((x) => x.category), datasets: sets.map(([k, label, color]) => ({ label, data: top.map((x) => x[k]), backgroundColor: color, borderRadius: 3 })) },
     options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: yAxis() },
-      plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}：${num(c.parsed.y, base)} ${base}` } } } } });
+      plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}：${num(c.parsed.y, base)}${ccyTail(base)}` } } } } });
 
   const catCell = (c) => h('td', { class: 'name' }, c === '轉帳' ? typeChip('transfer') : c === '未分類' ? null : catChip(c, 'sm'), c);
   const dcells = (cur, ref) => { const dl = cmpDelta(cur, ref, kind); return [
@@ -2781,7 +2781,7 @@ async function drawCompareCustom(out, r) {
   out.append(h('div', { class: 'chart-box', style: 'margin-top:14px' }, h('h2', null, `各類別${kindWord}（合計最高的 ${top.length} 個）`), h('div', { class: 'chart-wrap tall' }, cv)));
   mkChart(cv, { type: 'bar', data: { labels: top.map((x) => x.category), datasets: keys.map((k, i) => ({ label: label[k], data: top.map((x) => x[k]), backgroundColor: PALETTE[i % PALETTE.length], borderRadius: 3 })) },
     options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: yAxis() },
-      plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}：${num(c.parsed.y, base)} ${base}` } } } } });
+      plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}：${num(c.parsed.y, base)}${ccyTail(base)}` } } } } });
 
   const catCell = (c) => h('td', { class: 'name' }, c === '轉帳' ? typeChip('transfer') : c === '未分類' ? null : catChip(c, 'sm'), c);
   const cell = (x, k) => {
@@ -2822,8 +2822,8 @@ async function drawYearReview(out, r) {
   // each month: income and spending side by side; a tap opens that month's pie by category
   const cv = h('canvas', { role: 'img', 'aria-label': `${d.year} 每月收入與支出長條圖` });
   const lines = [];
-  if (d.top_month) lines.push(h('li', null, '花最多的月份：', h('b', null, `${d.top_month} 月`), `（${num(d.months.expense[d.top_month - 1], base)} ${base}）`));
-  if (d.low_month) lines.push(h('li', null, '最省的月份：', h('b', null, `${d.low_month} 月`), `（${num(d.months.expense[d.low_month - 1], base)} ${base}）`));
+  if (d.top_month) lines.push(h('li', null, '花最多的月份：', h('b', null, `${d.top_month} 月`), `（${num(d.months.expense[d.top_month - 1], base)}${ccyTail(base)}）`));
+  if (d.low_month) lines.push(h('li', null, '最省的月份：', h('b', null, `${d.low_month} 月`), `（${num(d.months.expense[d.low_month - 1], base)}${ccyTail(base)}）`));
   out.append(h('div', { class: 'chart-box yr-months' }, h('h2', null, '每個月'), h('p', { class: 'hint' }, '點一個月，看那個月依類別的圓餅圖'),
     h('div', { class: 'chart-wrap' }, cv), lines.length ? h('ul', { class: 'yr-lines' }, lines) : null));
   mkChart(cv, { type: 'bar', data: { labels: Array.from({ length: 12 }, (_, i) => `${i + 1}月`), datasets: [
@@ -2832,7 +2832,7 @@ async function drawYearReview(out, r) {
     options: { maintainAspectRatio: false, scales: { y: yAxis() },
       onClick: (e, els) => { const el = els && els[0]; if (!el) return; Object.assign(r, { kind: 'pie', group: 'category', span: '', month: el.index + 1 }); renderRoute(); },
       onHover: (e, els) => { const t = e && e.native && e.native.target; if (t) t.style.cursor = els && els.length ? 'pointer' : ''; },
-      plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}：${num(c.parsed.y, base)} ${base}` } } } } });
+      plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}：${num(c.parsed.y, base)}${ccyTail(base)}` } } } } });
   // the categories that took the most
   if (d.top.length) {
     out.append(h('section', { class: 'section yr-top' }, h('div', { class: 'section-head' }, h('h2', null, '花最多的類別')),
@@ -2846,9 +2846,9 @@ async function drawYearReview(out, r) {
   const facts = [];
   if (d.biggest.length) facts.push(h('div', { class: 'chart-box yr-facts' }, h('h2', null, '最大的幾筆支出'), h('ol', { class: 'yr-list' }, d.biggest.map((b) =>
     h('li', null, h('span', { class: 'meta-line' }, h('span', { class: 'meta-part' }, md(b.time)), h('span', { class: 'meta-part' }, b.category), b.note ? h('span', { class: 'meta-part' }, b.note) : null),
-      h('b', { class: 'num' }, `${num(b.amount, base)} ${base}`))))));
+      h('b', { class: 'num' }, `${num(b.amount, base)}${ccyTail(base)}`))))));
   if (d.notes.length) facts.push(h('div', { class: 'chart-box yr-facts' }, h('h2', null, '最常記的'), h('ol', { class: 'yr-list' }, d.notes.map((n) =>
-    h('li', null, h('span', null, h('b', null, n.note), `　${n.count} 次`), h('span', { class: 'num' }, `共 ${num(n.total, base)} ${base}`))))));
+    h('li', null, h('span', null, h('b', null, n.note), `　${n.count} 次`), h('span', { class: 'num' }, `共 ${num(n.total, base)}${ccyTail(base)}`))))));
   if (facts.length) out.append(h('div', { class: 'yr-grid' }, facts));
   out.append(h('p', { class: 'hint' }, `這${d.going ? '段期間' : '一年'}記了 ${d.entries.toLocaleString('zh-TW')} 筆收支。`));
   return d.missing_rates;
@@ -4337,7 +4337,7 @@ async function overviewTiles() {
     const shut = !!o.shut[kind];
     return h('section', { class: 'tile-sec' },
       h('button', { type: 'button', class: 'tile-head', 'aria-expanded': String(!shut), onclick: () => { o.shut[kind] = !shut; renderRoute(); } },
-        h('span', null, `${TYPE_LABEL[kind]} `, h('b', { class: 'num ' + (kind === 'income' ? 'pos' : 'neg') }, num(g.total, base)), h('small', { class: 'muted' }, ` ${base}`)),
+        h('span', null, `${TYPE_LABEL[kind]} `, h('b', { class: 'num ' + (kind === 'income' ? 'pos' : 'neg') }, num(g.total, base)), h('small', { class: 'muted' }, ccyTail(base))),
         h('span', { class: 'tile-chev', 'aria-hidden': 'true' }, shut ? '▸' : '▾')),
       shut ? null : (() => {
         // 1.81.68 (改進清單：只顯示本月有花的類別，金額 0 的收進最後一格「其他 N 個」): with three or more used this month, the ones still at 0 wait
@@ -6700,7 +6700,7 @@ function invAllocBox(stockValue) {
       h('button', { class: 'btn sm ghost', type: 'button', onclick: set }, '調整目標')),
     h('div', { class: 'inv-alloc-bar', role: 'img', 'aria-label': `股票占 ${share.toFixed(0)}%，目標 ${tg.stocks}%` },
       h('i', { style: `width:${Math.min(100, share).toFixed(1)}%` }), h('u', { style: `left:${tg.stocks}%` })),
-    h('span', { class: 'hint' }, off ? `${diff > 0 ? '股票比目標多' : '股票比目標少'} ${Math.abs(diff).toFixed(0)} 個百分點，大約${diff > 0 ? '賣出' : '買進'} ${num(Math.round(move), base)} ${base} 會回到目標。` : '在目標範圍內。'),
+    h('span', { class: 'hint' }, off ? `${diff > 0 ? '股票比目標多' : '股票比目標少'} ${Math.abs(diff).toFixed(0)} 個百分點，大約${diff > 0 ? '賣出' : '買進'} ${num(Math.round(move), base)}${ccyTail(base)} 會回到目標。` : '在目標範圍內。'),
     off ? invRebalance(diff > 0 ? -move : move, base) : null,
     invMonthly(tg, stockValue, all, base));
 }
@@ -6725,7 +6725,7 @@ function invMonthly(tg, stockValue, all, base) {
   const want = tg.stocks / 100 * (all + m), toStocks = Math.max(0, Math.min(m, want - stockValue)), toCash = m - toStocks;
   const after = (stockValue + toStocks) / (all + m) * 100;
   return h('div', { class: 'inv-monthly' },
-    h('div', { class: 'inv-monthly-top' }, h('b', null, '每月投入建議'), h('span', { class: 'muted num' }, `每月 ${num(m, base)} ${base}`),
+    h('div', { class: 'inv-monthly-top' }, h('b', null, '每月投入建議'), h('span', { class: 'muted num' }, `每月 ${num(m, base)}${ccyTail(base)}`),
       h('button', { class: 'btn sm ghost', type: 'button', onclick: ask }, '改金額')),
     h('div', { class: 'inv-monthly-split' },
       h('span', null, h('small', { class: 'muted' }, '這個月買股票'), h('b', { class: 'num' }, `${num(Math.round(toStocks), base)}`)),
@@ -7301,7 +7301,7 @@ async function drawInvestShare(out, r) {
   // 1.77.6: a slice, a bar or a row opens that stock's detail
   const openAt = (list) => (evt, els) => { if (els && els[0] && list[els[0].index]) openHoldingDetail(list[els[0].index], { board, total, by, base }); };
   const pointer = (evt, els) => { const t = evt && evt.native && evt.native.target; if (t) t.style.cursor = els && els.length ? 'pointer' : ''; };
-  const tip = { callbacks: { label: (c) => { const x = rows[c.dataIndex]; return ` ${num(x.amt, base)} ${base}（${pct(x.amt).toFixed(2)}%）`; },
+  const tip = { callbacks: { label: (c) => { const x = rows[c.dataIndex]; return ` ${num(x.amt, base)}${ccyTail(base)}（${pct(x.amt).toFixed(2)}%）`; },
     afterLabel: (c) => { const x = rows[c.dataIndex]; return [`${x.p.symbol}　${isHidden() ? HIDDEN : +x.p.shares.toFixed(4)} 股`]; } } };
   if (r.shareKind === 'pie') {
     const center = { i: 0 };
@@ -7327,7 +7327,7 @@ async function drawInvestShare(out, r) {
     out.append(h('div', { class: 'chart-box', style: 'margin-top:14px' }, h('h2', null, '各股損益試算（預估，賣出後才算實際）'), h('div', { class: 'chart-wrap' }, cv2)));
     const colorOf = (v) => (isHidden() ? css('--ink-3') : v >= 0 ? css('--tw-up') : css('--tw-down'));      // (1.80.7: 漲跌顏色)
     mkChart(cv2, { type: 'bar', data: { labels: known.map((x) => x.label), datasets: [{ data: known.map((x) => x.pnl), backgroundColor: known.map((x) => colorOf(x.pnl)), borderRadius: 3 }] },
-      options: { maintainAspectRatio: false, onClick: openAt(known), onHover: pointer, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => { const x = known[c.dataIndex]; return ` ${num(x.pnl, base, true)} ${base}（${invPct(x.cost ? x.pnl / x.cost : null)}）`; } } } },
+      options: { maintainAspectRatio: false, onClick: openAt(known), onHover: pointer, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => { const x = known[c.dataIndex]; return ` ${num(x.pnl, base, true)}${ccyTail(base)}（${invPct(x.cost ? x.pnl / x.cost : null)}）`; } } } },
         scales: { y: { ticks: { callback: (v) => axisNum(v) } } } } });
   }
   out.append(h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, '明細'), h('span', { class: 'hint' }, '點一列、扇形或長條，看這檔的買賣、每批成本、股利和走勢')),
@@ -7605,8 +7605,8 @@ function invBenchBox(board) {
         h('div', null, h('span', { class: 'label muted' }, `同樣的錢買 ${INV_BENCH}`), h('b', { class: 'num tw' + twTone(bench) }, num(bench, base, true)), h('small', { class: 'tw' + twTone(bench) }, pct(bench))),
         h('div', null, h('span', { class: 'label muted' }, '差距'), h('b', { class: 'num tw' + twTone(diff) }, num(diff, base, true)), h('small', { class: 'muted' }, diff >= 0 ? `比 ${INV_BENCH} 多賺` : `比 ${INV_BENCH} 少賺`))),
       h('p', { class: 'hint', style: 'margin:0' },
-        startsLater ? `從 ${from} 算起：那天你的持股值 ${num(Math.round(v0), base)} ${base}（用那天的收盤價），兩邊都當作那天投入；` : `從 ${from} 第一次買進算起，`,
-        `之後投入 ${num(paid, base)} ${base}${got ? `、賣出拿回 ${num(got, base)}` : ''}。每一筆買賣都假設在同一天改成買賣同樣金額的 ${INV_BENCH}（用當天收盤價），所以兩邊投入的錢一樣。`,
+        startsLater ? `從 ${from} 算起：那天你的持股值 ${num(Math.round(v0), base)}${ccyTail(base)}（用那天的收盤價），兩邊都當作那天投入；` : `從 ${from} 第一次買進算起，`,
+        `之後投入 ${num(paid, base)}${ccyTail(base)}${got ? `、賣出拿回 ${num(got, base)}` : ''}。每一筆買賣都假設在同一天改成買賣同樣金額的 ${INV_BENCH}（用當天收盤價），所以兩邊投入的錢一樣。`,
         adj ? `${INV_BENCH} 用含配息的還原股價（配息再投入）` : `${INV_BENCH} 這邊讀不到含配息的股價，沒算配息`,
         `；你這邊已扣預估的賣出費用和稅${divs ? '，加上這段期間記錄的股利' : ''}。只算用 ${base} 付款的買賣。`));
   })();
@@ -7729,7 +7729,7 @@ function allocSection(board, inv) {
   return h('section', { class: 'section alloc-card' },
     h('div', { class: 'section-head' }, h('h2', null, '資產配置'), seg),
     h('div', { class: 'alloc-body' }, h('div', { class: 'alloc-chart' }, svgEl), h('ul', { class: 'alloc-list' }, rows)),
-    h('p', { class: 'hint' }, `股票用預估市值、其他帳戶用目前餘額，都換算成 ${base}。${a.debt ? `另有負債 ${num(a.debt, base)} ${base}，沒有算進圖裡。` : ''}${board.totals.missing_prices ? '有幾檔還沒有股價，沒有算進去。' : ''}`));
+    h('p', { class: 'hint' }, `股票用預估市值、其他帳戶用目前餘額，都換算成 ${base}。${a.debt ? `另有負債 ${num(a.debt, base)}${ccyTail(base)}，沒有算進圖裡。` : ''}${board.totals.missing_prices ? '有幾檔還沒有股價，沒有算進去。' : ''}`));
 }
 
 // ------------------------------------------------------------------ dividends
@@ -7743,8 +7743,8 @@ function dividendSection(board, inv, repaint) {
   if (!divs.length && !board.positions.some((p) => p.shares > 0)) return null;
   const kids = [head];
   kids.push(h('div', { class: 'dv-stats' },
-    stat('累計股利', `${num(t.dividends, base)} ${base}`, '每一筆記錄下來的實收股利，換算成主要幣別後加總'),
-    stat('近一年股利', `${num(t.dividends_ttm, base)} ${base}`),
+    stat('累計股利', `${num(t.dividends, base)}${ccyTail(base)}`, '每一筆記錄下來的實收股利，換算成主要幣別後加總'),
+    stat('近一年股利', `${num(t.dividends_ttm, base)}${ccyTail(base)}`),
     stat('殖利率（近一年）', dvPct(t.yield), '近一年收到的股利 ÷ 目前持股市值'),
     stat('含股利總報酬', t.total_ret_div == null ? '—' : dvYear(t.total_ret_div), '（損益試算 ＋ 已實現損益 ＋ 股利）÷（持股成本 ＋ 已賣出股數的成本）'),
     stat('年化報酬（XIRR）', dvYear(t.xirr), '把每筆買進、賣出、股利和目前市值當成現金流，算出一年約幾 %。持有不到 30 天算不出來')));
@@ -7784,7 +7784,7 @@ function dividendPlan() {
     if (!items.length) { box.replaceChildren(h('p', { class: 'hint', style: 'margin:0' }, '股利行事曆：記下一年的股利之後，這裡會列出接下來一年預估什麼時候、大約收到多少（月曆上也看得到）。')); return; }
     const base = S.st.base, sum = items.reduce((a, u) => a + (u.base_amount || 0), 0);
     box.replaceChildren(h('div', { class: 'dv-plan-head' }, h('h3', { class: 'dv-sub', style: 'margin:0' }, '股利行事曆（預估）'),
-      sum ? h('span', { class: 'muted num' }, `接下來一年約 ${num(Math.round(sum), base)} ${base}`) : null),
+      sum ? h('span', { class: 'muted num' }, `接下來一年約 ${num(Math.round(sum), base)}${ccyTail(base)}`) : null),
       h('ul', { class: 'dv-plan-list' }, items.slice(0, 12).map((u) => h('li', { title: `照 ${u.from} 那次的股利估的（${u.basis === 'per_share' ? '每股股利 × 現在的股數' : u.basis === 'scaled' ? '依現在的股數換算' : '同樣的金額'}）` },
         h('span', { class: 'dv-plan-date num' }, `${+u.date.slice(5, 7)}/${+u.date.slice(8)}`), h('b', null, u.name), h('small', { class: 'muted' }, u.symbol),
         h('span', { class: 'num pos dv-plan-amt' }, `約 ${num(u.amount, u.currency)} ${u.currency}`)))),
@@ -7970,8 +7970,8 @@ function openChallengeStart() {
     const u = Number(String(unit.value).replace(/,/g, '')), d = Math.round(Number(days.value));
     daysF.hidden = m.kind !== 'daily';
     unitL.textContent = m.kind === '52w' ? '第 1 週存多少（之後每週多存這麼多）' : '每天存多少';
-    prev.textContent = !(u > 0) ? '' : m.kind === '52w' ? `第 1 週 ${num(u, base)}、第 2 週 ${num(u * 2, base)} … 第 52 週 ${num(u * 52, base)}，一年存 ${num(u * 1378, base)} ${base}`
-      : d >= 1 ? `每天 ${num(u, base)}，${d} 天存 ${num(u * d, base)} ${base}` : '';
+    prev.textContent = !(u > 0) ? '' : m.kind === '52w' ? `第 1 週 ${num(u, base)}、第 2 週 ${num(u * 2, base)} … 第 52 週 ${num(u * 52, base)}，一年存 ${num(u * 1378, base)}${ccyTail(base)}`
+      : d >= 1 ? `每天 ${num(u, base)}，${d} 天存 ${num(u * d, base)}${ccyTail(base)}` : '';
   };
   const seg = h('div', { class: 'seg', role: 'group', 'aria-label': '哪一種' }, [['52w', '52 週'], ['daily', '每天固定']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(m.kind === k),
     onclick: (e) => { m.kind = k; seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); if (k === 'daily' && unit.value === '50') unit.value = '100'; if (k === '52w' && unit.value === '100') unit.value = '50'; paint(); } }, l)));
@@ -8002,7 +8002,7 @@ async function challengeBlock() {
     box.replaceChildren(
       h('div', { class: 'section-head' }, h('h2', null, `存錢挑戰・${d.kind === '52w' ? '52 週' : `每天 ${num(d.unit, base)}`}`),
         h('button', { class: 'btn sm ghost', type: 'button', onclick: async () => { if (await confirmBox({ title: '停止存錢挑戰？', confirmLabel: '停止', danger: true, message: h('p', null, '打過的勾會一起清掉（帳戶的錢不受影響）。') })) { try { paint(await api('PUT', '/api/challenge', { on: false })); } catch (e) { fail(e); } } } }, '停止')),
-      h('div', { class: 'ch-top' }, h('b', { class: 'num' }, `${num(d.saved, base)}`), h('span', { class: 'muted num' }, ` / ${num(d.goal, base)} ${base}`),
+      h('div', { class: 'ch-top' }, h('b', { class: 'num' }, `${num(d.saved, base)}`), h('span', { class: 'muted num' }, ` / ${num(d.goal, base)}${ccyTail(base)}`),
         h('span', { class: 'ch-streak' }, d.streak ? `🔥 連續 ${d.streak} ${unitWord}` : ''), d.behind ? h('span', { class: 'ch-behind' }, `還有 ${d.behind} ${unitWord}沒存`) : null),
       h('div', { class: 'ch-bar', role: 'img', 'aria-label': `存了 ${d.pct}%` }, h('i', { style: `width:${Math.min(100, d.pct)}%` })),
       d.finished ? h('p', { class: 'ch-done' }, '🎉 挑戰完成！') : t ? h('div', { class: 'ch-now' + (t.done ? ' done' : '') },
@@ -8206,7 +8206,7 @@ async function reviewImage(r) {
     const max = Math.max(...top.map((t) => t.total), 1);
     top.forEach((t, i) => {
       g.fillStyle = ink; g.font = `600 28px ${font}`; g.fillText(fit(`${i + 1}. ${t.category}`, inner * 0.55), pad, y);
-      const v = `${num(t.total, base)} ${base}　${Math.round(t.share * 100)}%`; g.font = `600 28px ${font}`; g.fillText(v, W - pad - g.measureText(v).width, y);
+      const v = `${num(t.total, base)}${ccyTail(base)}　${Math.round(t.share * 100)}%`; g.font = `600 28px ${font}`; g.fillText(v, W - pad - g.measureText(v).width, y);
       g.fillStyle = line; g.fillRect(pad, y + 44, inner, 16);
       g.fillStyle = accent; g.fillRect(pad, y + 44, Math.max(6, inner * t.total / max), 16);
       y += 96;
@@ -8216,7 +8216,7 @@ async function reviewImage(r) {
     const b = r.biggest;
     g.fillStyle = ink2; g.font = `400 26px ${font}`; g.fillText('最大的一筆', pad, y); y += 40;
     g.fillStyle = ink; g.font = `600 30px ${font}`;
-    const v = `${num(b.amount, base)} ${base}`; g.fillText(fit(`${b.note || b.category}　${b.category}　${String(b.time).slice(5, 10).replace('-', '/')}`, inner - g.measureText(v).width - 24), pad, y);
+    const v = `${num(b.amount, base)}${ccyTail(base)}`; g.fillText(fit(`${b.note || b.category}　${b.category}　${String(b.time).slice(5, 10).replace('-', '/')}`, inner - g.measureText(v).width - 24), pad, y);
     g.fillStyle = neg; g.fillText(v, W - pad - g.measureText(v).width, y);
   }
   return imageOut(await new Promise((ok) => c.toBlob(ok, 'image/png')), `${reviewLabel(r.month)}回顧`);
@@ -8932,6 +8932,7 @@ function showLock() {
 
 // While the book is open and a PIN is set, notice by itself when it has locked (idle time) and cover the screen.
 async function lockCheck() {
+  if (!pwMain()) return;
   if (lockPromise || document.visibilityState !== 'visible' || !(S.st && S.st.lock && S.st.lock.enabled)) return;
   try {
     const j = await (await fetch('/api/lock/status', { cache: 'no-store' })).json();
@@ -10101,19 +10102,50 @@ const LOC_BLOCKED = '電腦沒有開啟時，這項要等電腦連線後再做�
 async function locStart(install) {
   if (LOC.worker) return LOC.ready;
   if (LOC.starting) return LOC.starting;                                          // started a moment ago by the warm-up: one copy only (two would fight over the book)
-  LOC.starting = locStart1(install).finally(() => { LOC.starting = null; });
-  return LOC.starting;
+  const p = locStart2(install).finally(() => { if (LOC.starting === p) LOC.starting = null; });
+  LOC.starting = p;
+  return p;
 }
-async function locStart1(install) {
+// 1.81.85: a start that got no further is ended and tried once more — a file that never came kept 「正在改用手機上的帳本…」 on the screen for good
+const LOC_STUCK = [30000, 90000];                    // ms without a sign from the worker: the first try, the second
+async function locStart2(install) {
+  try { return await locStart1(install, LOC_STUCK[0]); }
+  catch (e) { if (!e || !e.stuck) throw e; return locStart1(install, LOC_STUCK[1]); }
+}
+// The runtime files are kept on the phone, but it is the service worker that answers the worker's requests with them: a worker started before it has
+// taken over the page (the very first opening, a forced reload) asks the network instead — and with the computer away there is none.
+async function locShellReady(ms = 10000) {
+  const sw = navigator.serviceWorker;
+  if (!sw || sw.controller) return;
+  try { if (!(await sw.getRegistration())) return; } catch { return; }
+  if (sw.controller) return;
+  await new Promise((ok) => { const t = setTimeout(ok, ms); sw.addEventListener('controllerchange', () => { clearTimeout(t); ok(); }, { once: true }); });
+}
+async function locStart1(install, stuckMs) {
+  const gen = LOC.gen;
   const cfg = await kvGet('cfg'), engine = await kvGet('engine');
   if (!cfg || !engine) throw new Error('手機上還沒有準備好帳本副本（要在連上電腦時先備妥）');
+  await locShellReady();
+  if (LOC.gen !== gen) throw new Error('已停止');      // (stopped meanwhile: no worker nobody knows of)
   const w = new Worker('static/local-worker.js?v=' + PW_BUILD, { type: 'module' });             // the build in the address: the service worker answers it from the phone at once
   LOC.worker = w;
-  LOC.ready = new Promise((resolve, reject) => {
+  let sign = 0;
+  LOC.ready = new Promise((resolve0, reject0) => {
+    const resolve = () => { clearTimeout(sign); resolve0(); }, reject = (e) => { clearTimeout(sign); reject0(e); };
+    LOC.endStart = reject;                                                         // locStop(): whoever waits for this start is told
+    const alive = () => {
+      clearTimeout(sign);
+      sign = setTimeout(() => {
+        try { w.terminate(); } catch { /* gone */ }
+        if (LOC.worker === w) LOC.worker = null;
+        reject(Object.assign(new Error('手機上的程式啟動太久沒有回應，請再試一次'), { stuck: true }));
+      }, stuckMs);
+    };
+    alive();
     w.addEventListener('error', (e) => { LOC.worker = null; reject(new Error(e.message || '手機上的程式無法啟動')); });
     w.addEventListener('message', (ev) => {
       const d = ev.data;
-      if (d.type === 'stage') { if (LOC.mode === 'entering') setLocVeil(d.m); }
+      if (d.type === 'stage') { alive(); if (LOC.mode === 'entering') setLocVeil(d.m); }
       else if (d.type === 'timing') LOC.times = d.t;                           // 1.81.55: how long each step of the start took (診斷紀錄 → 開啟時間)
       else if (d.type === 'ready') resolve();
       else if (d.type === 'error') { LOC.worker = null; reject(new Error(d.m === 'BUSY' ? 'Tallomi 已經在另一個視窗開著，請先關掉那個視窗' : d.m)); }
@@ -10128,10 +10160,14 @@ async function locStart1(install) {
 }
 function locStop() {
   if (LOC.worker) { try { LOC.worker.terminate(); } catch { /* gone */ } }
+  LOC.gen = (LOC.gen || 0) + 1;
+  if (LOC.endStart) { LOC.endStart(new Error('已停止')); LOC.endStart = null; }
   LOC.worker = null; LOC.ready = null; LOC.starting = null; LOC.waiting.clear();
 }
 async function locAsk(method, path, headers, body) {
+  if (LOC.mode === 'entering' && LOC.entering) await LOC.entering;                 // 1.81.85: until it really runs (the start may wait for the service worker, or be tried twice)
   await LOC.ready;
+  if (!LOC.worker) throw new TypeError('Failed to fetch');                         // it did not start: the same as a computer that cannot be reached
   const id = ++LOC.n;
   const reply = new Promise((res) => LOC.waiting.set(id, res));
   LOC.worker.postMessage({ id, method, path, headers, body });
@@ -11899,6 +11935,7 @@ function skinVideoUrl(id, quiet = false) {
 }
 // 1.79.6: today's avatar videos (every page's) are read into memory ahead, quietly, one at a time, so changing pages shows each at once
 function skinVideoWarm(sk = skinNow()) {
+  if (!pwMain()) return;                  // (1.81.85: not before the main program has run — here and below)
   if (!sk || !sk.images || skinCalm() || !(sk.avatar_too || sk.place === 'avatar')) return;
   const now = new Date(), ids = new Set();
   for (const r of Object.keys(SKIN_PAGE_NAMES)) {
@@ -12330,6 +12367,7 @@ function skinKeepOff() {
   return true;
 }
 async function skinKeep(sk = skinNow()) {
+  if (!pwMain()) return;
   if (skinKeepOff()) return;
   if (skinKeeping || !sk || !sk.images || !sk.images.length || !window.caches || !skinPhone() || skinAway()) return;
   if (navigator.onLine === false) return;
@@ -12439,14 +12477,13 @@ function skinReadLevel(sk = skinNow(), root = document.documentElement) {
   if (note) note.textContent = skinReadNow.auto ? `自動：這張照片用 ${skinReadNow.p}%${skinReadNow.measured ? '' : '（照片讀完後會再調整）'}` : `固定 ${skinReadNow.p}%`;
 }
 
-// 1.81.29: while only the background is being flipped through (欣賞背景), the avatar on screen stays (it is not picked again for the new
-// background: the rotation's pick depends on the background and the time of day, so at some hours 上一張 did not bring the first background
-// back — the avatar had moved onto it; tests/test_peek_1811 and test_whatsnew_1819 failed at 01:30)
+// 1.81.29: while only the background is flipped through (欣賞背景) the avatar on screen stays (its pick depends on the background and the hour)
 function peekKeepAv(sk, bgId) {
   const av = SKIN_SHOWN.av;
   return SKIN_PEEK.on && SKIN_PEEK.bg && av && av !== bgId && sk.images && sk.images.some((im) => im.id === av) ? av : null;
 }
 function skinApply(sk = skinNow(), route = typeof currentRoute === 'function' ? currentRoute() : 'overview') {
+  if (!pwMain()) return;
   const root = document.documentElement;
   if (sk && skinAway() && sk.images) { const kept = new Set(skinKeptIds()); sk = { ...sk, images: sk.images.filter((im) => kept.has(im.id)) }; }
   if (sk && sk.images && SKIN_IMGBAD.size) sk = { ...sk, images: sk.images.filter((im) => !SKIN_IMGBAD.has(im.id)) };      // (1.80.7: not one this device cannot show)
@@ -12872,7 +12909,7 @@ const SKIN_PARTS_KEY = 'pw_skin_parts';
 window.addEventListener('hashchange', () => skinApply());
 document.addEventListener('DOMContentLoaded', () => {
   const view = document.getElementById('view');
-  // (1.81.82: at once, before the page is painted — on the next frame, a page drawn again was shown for a frame without its avatar)
+  // (1.81.82: at once, before the page is painted)
   if (view) new MutationObserver(() => { if (SKIN_AVATAR) skinAvatar(); }).observe(view, { childList: true });
 });
 window.addEventListener('tallomi:refreshed', () => { skinApply(); setTimeout(() => skinKeep(), 4000); });
@@ -12884,6 +12921,7 @@ function skinAtMidnight() {
   skinMidnight = setTimeout(() => { skinNewDay(); skinAtMidnight(); }, Math.min(next - now, 6 * 3600e3));   // re-checked at least every 6 h (sleeping computers drift)
 }
 function skinNewDay() {
+  if (!pwMain()) return;
   const d = new Date().toDateString();
   if (d === skinDayShown) return;
   skinDayShown = d;
@@ -13016,6 +13054,7 @@ function peekAvatar(on) {
   try { localStorage.setItem(PEEK_AV, on ? '1' : '0'); } catch { /* not kept */ }
 }
 function peekBg(on) {
+  if (!pwMain()) return;
   const root = document.documentElement;
   const want = on == null ? !root.classList.contains('peek-bg') : !!on;
   if (want === root.classList.contains('peek-bg')) return want;
@@ -13575,7 +13614,7 @@ function nwDraw(d, { compact, parts }) {
   const cur = h('i', { class: 'nw-cur', 'aria-hidden': 'true' }), dot = h('i', { class: 'nw-dot', 'aria-hidden': 'true' });
   const hiddenNow = isHidden();
   const chart = h('div', { class: 'nw-chart no-page-swipe' + (compact ? ' compact' : ''), tabindex: '0', role: 'img',
-    'aria-label': hiddenNow ? '淨資產走勢圖（金額已隱藏）' : `淨資產走勢圖：${first} 到 ${last}，從 ${num(d.net[0], base)} 到 ${num(d.net[n - 1], base)} ${base}。可用左右方向鍵逐日查看。` }, sv, cur, dot);
+    'aria-label': hiddenNow ? '淨資產走勢圖（金額已隱藏）' : `淨資產走勢圖：${first} 到 ${last}，從 ${num(d.net[0], base)} 到 ${num(d.net[n - 1], base)}${ccyTail(base)}。可用左右方向鍵逐日查看。` }, sv, cur, dot);
   // what the line above the chart says: the latest day, or the day under the finger, and how far it moved since the start of the range
   const show = (i, scrub) => {
     const v = d.net[i], diff = Math.round((v - d.net[0]) * 100) / 100, pct = nwPct(d.net[0], v);
@@ -14449,6 +14488,19 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.85", items: [
+    { k: "改善", t: "簡單模式的總覽只先放「今天還可以花、今天、總資產、最近的紀錄」，其他卡片收在「還有 N 張卡片」那一列（點整列展開，再點收起；電腦和手機都一樣）。" },
+    { k: "改善", t: "簡單模式的記一筆只留金額、日期、類別、帳戶、備註；「自己的支出／代墊」和標籤、收據照片、時間一起放在「更多選項」，下面那排「今天沒花錢／掃發票／連續記帳」不顯示。" },
+    { k: "新增", t: "用戶版第一次打開時會說一句「現在是簡單模式：設定 → 外觀可以打開全部功能」。" },
+    { k: "改善", t: "手機直立時，「已記下…」的文字改從螢幕最上面（動態島下方）出來；「再記一筆同類別」「復原」兩顆按鈕留在下面，縮成中間一條小的，不擋住「＋」。電腦和橫放照舊。" },
+    { k: "改善", t: "有外幣帳戶（而且有匯率）時，總覽「總資產」旁邊註明「含外幣換算」。" },
+    { k: "改善", t: "句子裡的本位幣收掉約 50 處——「已記下支出 118」、總覽、信用卡、報表、類別、年度比較、目標與存錢挑戰、股利、投資。外幣照樣標；設定 → 外觀「金額後面也標本位幣」打開就全部標回來。" },
+    { k: "修正", t: "設定 → 關於 → 開發資訊的「排版檢查」把還沒捲到的區塊當成疊在一起（例如 overview 1100 的 chip-btn × tile.add）：那是量的方法有誤，畫面本身沒有疊；現在先把整頁排好再量。" },
+    { k: "修正", t: "同一類「主程式還沒跑就被叫到」的錯誤（S／lsGet is not defined）：比主程式早讀的幾個檔（外觀、待送出、上鎖）現在會等主程式跑完才動作。" },
+    { k: "修正", t: "用 Tallomi 時不再中斷手機正在播的音樂或影片——放大看頭像影片時先不出聲，要聽再按 🔇（同一次看圖期間，下一支也會有聲音）；iPhone 上 Tallomi 的聲音改成和其他 App 一起播，不搶走。手機切到靜音模式時，影片也不會有聲音。" },
+    { k: "修正", t: "電腦沒開時，手機偶爾會一直停在「正在改用手機上的帳本…」（剛開啟這個功能，或程式檔一直沒有回應時）。現在會先等手機準備好，卡住會自動再試一次，還是不行就說明原因。用戶版的啟動畫面也一樣：太久沒動靜會自動重開一次，再不行就顯示「重試」。" },
+    { k: "內部", t: "再把 21 個「固定等零點幾秒」的測試改成等結果真的出現。" },
+  ] },
   { v: "1.81.84", items: [
     { k: "新增", t: "金額後面只有外幣才標幣別，本位幣（例如 TWD）的金額只寫數字；帳戶名稱旁的本位幣小標也一樣。要改回來：設定 → 外觀 →「金額後面也標本位幣」。" },
     { k: "新增", t: "簡單模式（設定 → 外觀）。打開後下方選單只留總覽、交易、報表、設定四頁，記一筆不顯示範本那一排；其他頁面都還在，從設定上面的搜尋找得到，設定第一頁也有「切到完整模式」。用戶版第一次打開時會自動是簡單模式；已經在用的不會被改。" },
@@ -14459,16 +14511,6 @@ const WHATS_NEW = [
     { k: "改善", t: "收更新的時候，如果這台電腦的 runner 正在跑下一版的測試，會先讓那邊暫停（黑色視窗會說它正在測哪一版、大約還要幾分鐘），收完它自己繼續。兩邊不再同時搶電腦。" },
     { k: "內部", t: "十幾個「固定等零點幾秒」的測試改成等結果真的出現，電腦忙的時候不會隨機倒一個。" },
     { k: "文件", t: "新增「怎麼運作、資料放在哪、怎麼備份還原」（程式資料夾 docs\\怎麼運作.md）。" },
-  ] },
-  { v: "1.81.82", items: [
-    { k: "修正", t: "換頁或畫面重畫時，頭像有一下變成空白的白圈（12/23 00:19 的錄影）。頭像是影片時，圈圈裡先墊著它的靜止畫面；頭像是圖片時，直接把原本那張放回去，不再重新讀一次。" },
-    { k: "新增", t: "按鈕「果凍回彈」——按下去馬上壓扁，放開會彈回來（稍微彈過頭再回正）。所有按鈕、小標籤和手機的「＋」都有，不分風格和按鈕質感；開了「減少動態」就不動。" },
-    { k: "新增", t: "手機直立時，「已記下」這類沒有按鈕的提示改從螢幕最上面（iPhone 的動態島下方）長出來再縮回去，不再擋住下方選單；有「復原」「再記一筆」的提示留在下面，拇指按得到。" },
-    { k: "新增", t: "iPhone 的輕震回饋（選單滑過一格、記好一筆時）。需要 iOS 17.4 以上；Android 照舊。" },
-    { k: "改善", t: "總覽「今天還可以花」底部多一條細線，是本月預算已經用掉的比例。" },
-    { k: "改善", t: "設定的每一組前面有圖示；月曆的週六、週日日期顏色淡一點；動漫風的卡片上緣多一條亮線；報表「圖表種類」那排右邊淡出，表示還能往右滑；打開面板時背景圖往後退一點。" },
-    { k: "改善", t: "投資頁有持股但還沒拿到任何股價時，不顯示大大的「0」，改顯示「還沒有股價」。" },
-    { k: "改善", t: "手指按著下方選單滑到最邊邊換下一組時，泡泡跟著滑進來的圖示走，不會先停在空的地方。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -14893,7 +14935,7 @@ function mkChart(canvas, cfg) { chartDefaults(); const c = new Chart(canvas, cfg
 function groupTooltip(groups, base, total) {
   return {
     callbacks: {
-      label: (ctx) => { const v = ctx.parsed.y ?? ctx.parsed, t = typeof total === 'function' ? total() : total; return ` ${num(v, base)} ${base}（${t ? (v / t * 100).toFixed(1) : 0}%）`; },
+      label: (ctx) => { const v = ctx.parsed.y ?? ctx.parsed, t = typeof total === 'function' ? total() : total; return ` ${num(v, base)}${ccyTail(base)}（${t ? (v / t * 100).toFixed(1) : 0}%）`; },
       afterLabel: (ctx) => { const g = groups[ctx.dataIndex]; return [`筆數：${g.count}`, g.accounts.length ? `帳戶：${g.accounts.join('、')}` : '', g.notes.length ? `備註：${g.notes.join('、')}` : ''].filter(Boolean); },
     },
   };
@@ -14993,9 +15035,9 @@ function drawBreakdown(box, data, kind, byCategory = true, opts = {}) {
       const off = shown.filter((x) => !x).length;
       totalEl.replaceChildren(num(left, base), h('span', { class: 'ccy' }, base));
       if (mid) mid.querySelector('b').textContent = num(left, base);
-      totalEl.title = off ? `全部 ${num(part.total, base)} ${base}` : '';
+      totalEl.title = off ? `全部 ${num(part.total, base)}${ccyTail(base)}` : '';
       note.hidden = !off;
-      note.textContent = off ? `已扣除隱藏的 ${off} 項（${num(part.total - left, base)}）・全部 ${num(part.total, base)} ${base}` : '';
+      note.textContent = off ? `已扣除隱藏的 ${off} 項（${num(part.total - left, base)}）・全部 ${num(part.total, base)}${ccyTail(base)}` : '';
     };
     // 1.80.9: one item only: a whole ring (or one bar) says nothing — one line with the item and 100% instead
     const one = part.groups.length === 1;
@@ -15041,7 +15083,7 @@ async function keyFigures(d, r) {
   const cell = (label, value, sub, cls) => h('div', { class: 'kpi' }, h('span', { class: 'kpi-label' }, label), h('b', { class: 'kpi-val num ' + (cls || '') }, value), h('small', { class: 'kpi-sub' }, sub));
   const cmp = h('div', { class: 'kpi' }, h('span', { class: 'kpi-label' }, sp ? '比前一段' : r.month ? '比上月' : '比去年'), h('b', { class: 'kpi-val num' }, '…'), h('small', { class: 'kpi-sub' }, ' '));
   const box = h('div', { class: 'kpis', role: 'group', 'aria-label': '重點數字' },
-    cell('總支出', [num(spent, base), h('span', { class: 'ccy' }, base)], `收入 ${num(d.income.total, base)} ${base}`, 'neg'),
+    cell('總支出', [num(spent, base), h('span', { class: 'ccy' }, base)], `收入 ${num(d.income.total, base)}${ccyTail(base)}`, 'neg'),
     cell('日均支出', days ? num(spent / days >= 100 ? Math.round(spent / days) : roundTo(spent / days, digits(base)), base) : '—', days ? `${days} 天` : '還沒到這段期間'),
     cell(topName, top && top.total ? top.label : '—', top && top.total && spent ? `${num(top.total, base)} · 占 ${Math.round(top.total / spent * 100)}%` : ' '),
     cmp);
@@ -15086,7 +15128,7 @@ function rpSummary(d, r, kf) {
   const p = h('p', { class: 'rp-sum' });
   const paint = (c) => {
     if (!kf.spent) { p.textContent = kf.days ? `${when}還沒有支出` : `${when}還沒開始`; return; }
-    p.replaceChildren(`${when}花了 `, h('b', { class: 'num' }, `${num(kf.spent, base)} ${base}`),
+    p.replaceChildren(`${when}花了 `, h('b', { class: 'num' }, `${num(kf.spent, base)}${ccyTail(base)}`),
       c && c.r1 != null ? h('span', null, `，比${c.vs}${c.pct > 0 ? '多' : c.pct < 0 ? '少' : '一樣'}`, c.pct ? h('b', { class: c.pct > 0 ? 'neg' : 'pos' }, ` ${c.r1}%`) : null) : null,
       top && top.total && d.group_by === 'category' ? `，最多花在「${top.label}」` : top && top.total ? `，最多的是「${top.label}」` : null);
   };
@@ -15163,7 +15205,7 @@ async function viewReports(view) {
             // 1.77.7: a day (or a month) opens what came in and went out then
             onClick: (e, els, chart) => { const at = chart.getElementsAtEventForMode(e, 'index', { intersect: false }, false); if (at.length) openTrendPoint(d, at[0].index); },
             onHover: (e, els) => { const t = e && e.native && e.native.target; if (t) t.style.cursor = els && els.length ? 'pointer' : ''; },
-            plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}：${num(c.parsed.y, d.base)} ${d.base}` } } } } });
+            plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}：${num(c.parsed.y, d.base)}${ccyTail(d.base)}` } } } } });
         notice(d.missing_rates);
       } else {
         await drawBalanceChart(out, r, notice);
@@ -16425,11 +16467,22 @@ function toast(msg, err, action) {
   } }, act.label))));
   // 1.81.82 (使用者 2026-12-23 11:42「能做的都做」：提示從動態島長出來): on an upright phone a message with no button comes out from under the
   // top of the screen (#toasts-top, made when first needed) and goes back; one with 復原／再記一筆 stays at the bottom, by the thumb
-  const top = !acts.length && isPhone() && window.matchMedia('(orientation: portrait)').matches;
+  const upright = isPhone() && window.matchMedia('(orientation: portrait)').matches, top = !acts.length && upright;
   let box = $('#toasts');
-  if (top) { box = $('#toasts-top'); if (!box) { box = h('div', { id: 'toasts-top', 'aria-live': 'polite' }); $('#toasts').after(box); } t.classList.add('island'); }
+  const topBox = () => { let b = $('#toasts-top'); if (!b) { b = h('div', { id: 'toasts-top', 'aria-live': 'polite' }); $('#toasts').after(b); } return b; };
+  if (top) { box = topBox(); t.classList.add('island'); }
   document.querySelectorAll('#toasts .toast, #toasts-top .toast').forEach((o) => { if (err || !o.classList.contains('err')) o.remove(); });     // one message at a time: a newer one replaces the older (a failure is not wiped by a success)
   box.appendChild(t);
+  // 1.81.85 (使用者 2026-12-23 18:07「已記下那則：文字改從動態島出來，兩顆按鈕留在下面變成一條小的」): on an upright phone a message with buttons
+  // says its words at the top like the others, and only its buttons stay at the bottom, by the thumb, as one small bar (the words are still
+  // in that bar for a screen reader, out of sight). The two go together: a button pressed or the bar gone takes the words with it.
+  if (acts.length && upright) {
+    t.classList.add('acts-only');
+    const said = h('div', { class: 'toast island of-acts' + (err ? ' err' : ''), 'aria-hidden': 'true' }, h('span', { class: 'toast-msg' }, msg));
+    topBox().appendChild(said);
+    setTimeout(() => said.remove(), 3500);
+    new MutationObserver((_, ob) => { if (!t.isConnected) { said.remove(); ob.disconnect(); } }).observe(box, { childList: true });
+  }
   if (!err) pwHaptic();
   setTimeout(() => t.remove(), err ? 7000 : acts.length ? 10000 : 3500);
 }
@@ -18008,9 +18061,15 @@ function simpleFirst() {                          // decided once, when the book
   try {
     if (lsGet(SIMPLE) != null || !S.st) return;
     lsSet(SIMPLE, window.PW_PHONE && !(S.st.prefs && S.st.prefs.onboarded) ? '1' : '0');
-    if (simpleOn()) { denseApply(); applyNav(); }
+    if (simpleOn()) {
+      denseApply(); applyNav();
+      setTimeout(() => { try { toast('現在是簡單模式：設定 → 外觀可以打開全部功能'); } catch { /* not ready */ } }, 1500);      // 1.81.85: said once, the first time
+    }
   } catch { /* no storage */ }
 }
+// 1.81.85 (幣別，分批收掉句子裡的本位幣): the currency said after an amount inside a sentence — nothing for the book's own
+// (設定 → 外觀 「金額後面都標幣別」 brings it back), the code for any other
+function ccyTail(c) { return c && (c !== PW_BASE || lsGet(SHOW_BASE) === '1') ? ` ${c}` : ''; }
 function simpleSet(on) { lsSet(SIMPLE, on ? '1' : '0'); denseApply(); applyNav(); if (typeof navBlob === 'function') navBlob(false); }
 function denseApply() {
   try {
@@ -18192,18 +18251,21 @@ function txFields(m, redraw, { editing = false } = {}) {
     typeof noteSuggest === 'function' && !repay ? noteSuggest(noteIn, m, redraw, editing) : null));
   if (!editing && typeof entryHintsLoad === 'function') entryHintsLoad();
   const adv = editing && m.settle_of ? null : advanceField(m, redraw);
-  if (adv) out.push(adv);
+  // 1.81.85 簡單模式: 記一筆 keeps 金額、類別、帳戶、備註 (and the day); 「自己的支出／代墊」 waits in 更多選項 with the other rarely changed ones
+  const lean = simpleOn() && !editing;
+  if (adv && !lean) out.push(adv);
   // Rarely changed fields (tags, receipt photos, time) sit under one fold so the form is short on a phone. It starts open when any of them
   // already holds something (an edit, a tag, a photo, a chosen date), and stays as the person left it while the form redraws.
   const more = [];
+  if (adv && lean) more.push(adv);
   if (m.type !== 'adjust') { more.push(tagField(m, editing ? null : redraw)); more.push(photoField(m)); }
   if (!editing && !repay && typeof entrySplitButton === 'function') { const sb = entrySplitButton(m, redraw); if (sb) more.push(sb); }
   if (!repay && typeof warrantyField === 'function') { const wf = warrantyField(m); if (wf) more.push(wf); }           // 1.81.53 保固到期提醒
   more.push(h('label', { class: 'field' }, h('span', null, '時間'),
     h('input', { type: 'datetime-local', name: 'time', step: editing ? '1' : '60', value: (m.time || nowLocal()).slice(0, editing ? 19 : 16), 'aria-label': '時間', oninput: (e) => { m.time = e.target.value; if (m.dayPaint) m.dayPaint(); } })));
-  if (m.moreOpen == null) m.moreOpen = !!(editing || m.time || m.warranty || String(m.tags || '').trim() || (m.photos && m.photos.length) || (m.receipts && m.receipts.length));
+  if (m.moreOpen == null) m.moreOpen = !!(editing || (lean && m.advance) || m.time || m.warranty || String(m.tags || '').trim() || (m.photos && m.photos.length) || (m.receipts && m.receipts.length));
   const fold = h('details', { class: 'more-fields', ontoggle: () => { m.moreOpen = fold.open; } },
-    h('summary', null, m.type === 'adjust' ? '更多選項（時間）' : '更多選項（標籤、收據照片、時間）'), h('div', { class: 'more-body' }, more));
+    h('summary', null, m.type === 'adjust' ? '更多選項（時間）' : adv && lean ? '更多選項（代墊、標籤、收據照片、時間）' : '更多選項（標籤、收據照片、時間）'), h('div', { class: 'more-body' }, more));
   fold.open = !!m.moreOpen;
   summaryTap(fold);
   out.push(fold);
@@ -18605,7 +18667,7 @@ async function recordDone(m, a, made) {
   else if (m.repeat) toast('離線時沒辦法設定定期交易；電腦連上後再到「設定 → 帳務 → 定期交易」新增', true);
   // 1.81.4 (asked: 刪除有「復原」，記下一筆的提示沒有): the message that says it was recorded takes it back in one tap (for about ten seconds)
   const undo = made.id == null ? null : { label: '復原', run: async () => { await api('DELETE', `/api/transactions/${made.id}`); await afterChange('已收回剛剛記的那一筆'); } };
-  if (!made.queued) toast(`已記下${m.advance ? ADV_LABEL[m.advance] + '的' : ''}${TYPE_LABEL[m.type]}　${num(Number(String(m.amount).replace(/,/g, '')), a ? a.currency : 'TWD')} ${a ? a.currency : ''}　${a ? a.name : ''}${tplMsg}${repMsg}${budgetAfter(m, a)}`, false, [againSame(m), undo]);
+  if (!made.queued) toast(`已記下${m.advance ? ADV_LABEL[m.advance] + '的' : ''}${TYPE_LABEL[m.type]}　${num(Number(String(m.amount).replace(/,/g, '')), a ? a.currency : 'TWD')}${a ? ccyTail(a.currency) : ''}　${a ? a.name : ''}${tplMsg}${repMsg}${budgetAfter(m, a)}`, false, [againSame(m), undo]);
   if (lost) toast(`有 ${lost} 張照片沒存成功，交易本身已記下；可以到編輯再加一次`, true);
   if (!made.queued && typeof tipCheck === 'function') tipCheck('saved', { type: m.type, category: m.category, note: m.note, amount: m.amount, save_tpl: !!m.save_tpl, repeat: !!m.repeat, advance: m.advance, account_id: m.account_id, to_account_id: m.to_account_id });
   Object.assign(m, { amount: '', to_amount: '', note: '', category: '', tags: pinnedTags(), time: '', advance: '', counterparty: '', due: '', auto_settle: '', no_budget: false, no_stats: false, save_tpl: false, tpl_ask: false, repeat: false });
@@ -18816,7 +18878,11 @@ function overviewTop(s, base) {
     h('span', { class: 'w-more-t' }, open ? '收起' : '資產、負債、收入支出'), h('i', { class: 'w-more-arrow', 'aria-hidden': 'true' }, '▾')) : null;
   box.append(
     h('div', { class: 'w-total' },
-      h('div', { class: 'label' }, `總資產（${base}）`), h('div', { class: 'big' }, num(wealthParts().gross, base), h('small', { class: 'ccy-small' }, base))),
+      h('div', { class: 'label' }, `總資產（${base}）`,
+        // 1.81.85: with an account in another currency, a small note that the figure holds those too, turned into the book's own
+        // (not for a currency with no rate yet: the banner above says that one is not counted)
+        (S.st.accounts || []).some((a) => !a.archived && a.currency && a.currency !== base && !(s.missing_rates || []).includes(a.currency)) ? h('small', { class: 'fx-incl', title: '其他幣別的帳戶用目前的匯率換算後一起算進來' }, '・含外幣換算') : null),
+      h('div', { class: 'big' }, num(wealthParts().gross, base), h('small', { class: 'ccy-small' }, base))),
     wm, parts, mo, foldRow,
     (s.month.excluded || []).length ? h('div', { class: 'w-excl hint', title: '在「報表」上方可以改' }, `不算：${s.month.excluded.join('、')}`) : null);
   return box;
@@ -18880,7 +18946,11 @@ async function noSpendBlock() {
 // Blocks that are hidden are not even asked for their data. Warnings about the numbers themselves stay on top whatever the layout is.
 async function viewOverview(view) {
   const s = S.st.summary, base = S.st.base;
-  const lay = homeLayout(), shown = lay.order.filter((id) => !lay.hidden.has(id));
+  const lay = homeLayout(), simple = simpleOn();
+  // 1.81.85 簡單模式 (使用者 2026-12-23 18:07): the numbers (總資產、這個月) and 最近幾筆 come first and show; every other card waits under
+  // 「還有 N 張卡片」 (the row that a phone's long overview already has), on a computer too
+  const first = ['summary', 'recent'];
+  const shown = simple ? first.concat(lay.order.filter((id) => !lay.hidden.has(id) && !first.includes(id))) : lay.order.filter((id) => !lay.hidden.has(id));
   const ov = S.ov || (S.ov = { y: new Date().getFullYear(), m: new Date().getMonth() + 1, edit: false, shut: {} });
   view.append(h('div', { class: 'page-head' }, h('h1', null, '總覽', eyeButton('overview')),
     h('div', { class: 'head-btns' }, h('button', { class: 'btn sm ghost home-edit-btn', type: 'button', title: '選擇總覽要顯示哪些區塊、先後順序', onclick: () => openHomeLayoutDialog() }, '自訂首頁'))));
@@ -18920,7 +18990,7 @@ async function viewOverview(view) {
   const left = h('div', { class: 'ov-col ov-left' }), right = h('div', { class: 'ov-col ov-right' }), side = typeof homeSide === 'function' ? homeSide() : HOME_SIDE_BLOCKS;
   // 1.81.60 (使用者 2026-12-18「全部都做」: 手機總覽太長): on a phone the first few blocks that have something to show (設定 → 外觀 or 自訂首頁, 5 at
   // first) are shown and the rest wait under 「還有 N 張卡片」 (a tap anywhere on that row opens them, again closes; remembered on this device)
-  const phoneFold = isPhone(), firstN = homeFirstN(), more = [];
+  const phoneFold = isPhone() || simple, firstN = simple ? first.length : homeFirstN(), more = [];
   let seen = 0;
   shown.forEach((id, i) => {
     const nodes = [].concat(built[i]).filter((n) => n instanceof Node);        // a block gives one element, a few of them, or nothing
@@ -18975,7 +19045,7 @@ async function weekCard(base) {
   const card = h('section', { class: 'section week-card', role: 'status' },
     h('div', { class: 'section-head' }, h('h2', null, `上週摘要（${md(w.start)}–${md(w.end)}）`),
       h('button', { class: 'btn sm ghost', type: 'button', onclick: () => close(false) }, '知道了')),
-    h('p', { class: 'week-line' }, '上週花了 ', h('b', { class: 'num' }, `${num(w.total, base)} ${base}`),
+    h('p', { class: 'week-line' }, '上週花了 ', h('b', { class: 'num' }, `${num(w.total, base)}${ccyTail(base)}`),
       pct == null ? '' : pct === 0 ? '，和平常差不多' : [`，比平常一週（${num(Math.round(w.usual), base)}）`, h('b', { class: pct > 0 ? 'neg' : 'pos' }, `${pct > 0 ? '多' : '少'} ${Math.abs(pct)}%`)],
       `；${w.spend_days} 天有花錢、記了 ${w.count} 筆。`),
     w.more.length ? h('p', { class: 'week-more' }, '多在：', w.more.map((m, i) => [i ? '、' : '', h('b', null, m.category), m.new ? `（平常沒有，這週 ${num(m.total, base)}）` : `（多 ${num(m.more, base)}）`])) : null,
@@ -18995,7 +19065,7 @@ async function monthEndCard(base) {
   return h('section', { class: 'section me-card' },
     h('div', { class: 'section-head' }, h('h2', null, '月底預估')),
     h('p', { class: 'me-line' }, '現金與銀行現在 ', h('b', { class: 'num' }, num(cash, base)), `，到 ${md(f.until)} 還要扣 `, h('b', { class: 'num neg' }, num(f.out, base)),
-      f.in ? [`、會進帳 `, h('b', { class: 'num pos' }, num(f.in, base))] : null, '，大約剩 ', h('b', { class: 'num me-left ' + (left < 0 ? 'neg' : '') }, `${num(left, base)} ${base}`)),
+      f.in ? [`、會進帳 `, h('b', { class: 'num pos' }, num(f.in, base))] : null, '，大約剩 ', h('b', { class: 'num me-left ' + (left < 0 ? 'neg' : '') }, `${num(left, base)}${ccyTail(base)}`)),
     h('ul', { class: 'me-items' }, shown.map((u) => h('li', null, h('span', { class: 'muted' }, md(u.date)), h('span', { class: 'me-name' }, u.kind === 'card' ? `${u.name}（繳卡費）` : u.name),
       h('b', { class: 'num ' + (u.type === 'income' ? 'pos' : 'neg') }, `${u.type === 'income' ? '+' : '−'}${num(u.base_amount, base)}`))),
       f.items.length > shown.length ? h('li', { class: 'muted' }, `還有 ${f.items.length - shown.length} 筆`) : null),
@@ -19863,9 +19933,9 @@ async function cardsBanner() {
   const closing = (r.items || []).filter((c) => c.close_in === 1);                               // 1.81.71: 明天結帳 (what is spent today still goes on this statement)
   if (!soon.length && !full.length && !closing.length) return null;
   return h('div', { class: 'banner card-due' + (soon.some((c) => c.days_left <= 1) || full.some((c) => c.used_pct >= 100) ? ' late' : '') },
-    h('span', null, [...soon.map((c) => `${c.name} 還要繳 ${num(c.left, c.currency)} ${c.currency}，${c.due_date.slice(5).replace('-', '/')} 到期（${c.days_left === 0 ? '今天' : c.days_left === 1 ? '明天' : `還有 ${c.days_left} 天`}）`),
+    h('span', null, [...soon.map((c) => `${c.name} 還要繳 ${num(c.left, c.currency)}${ccyTail(c.currency)}，${c.due_date.slice(5).replace('-', '/')} 到期（${c.days_left === 0 ? '今天' : c.days_left === 1 ? '明天' : `還有 ${c.days_left} 天`}）`),
       ...full.map((c) => `${c.name} 額度已用 ${c.used_pct}%${c.used_pct >= 100 ? '（滿了）' : '，快用滿了'}`),
-      ...closing.map((c) => `${c.name} 明天結帳，這期已刷 ${num(c.since, c.currency)} ${c.currency}`)].join('；')),
+      ...closing.map((c) => `${c.name} 明天結帳，這期已刷 ${num(c.since, c.currency)}${ccyTail(c.currency)}`)].join('；')),
     h('a', { class: 'btn sm', href: '#/accounts' }, '查看'));
 }
 function cardsSection(active) {
@@ -19911,12 +19981,12 @@ function cardsSection(active) {
       const state = c.left <= 0 ? (c.owed > 0 ? '這期已繳清' : '這期沒有要繳的') : c.days_left < 0 ? `已過繳款日 ${-c.days_left} 天` : c.days_left === 0 ? '今天到期' : `還有 ${c.days_left} 天`;
       return h('div', { class: 'card-row' + (c.left > 0 && c.days_left <= 3 ? ' soon' : '') },
         h('b', null, a.name),
-        h('span', null, `${md(c.last_close)} 結帳：要繳 `, h('b', { class: 'num' }, `${num(c.owed, c.currency)} ${c.currency}`),
+        h('span', null, `${md(c.last_close)} 結帳：要繳 `, h('b', { class: 'num' }, `${num(c.owed, c.currency)}${ccyTail(c.currency)}`),
           c.paid > 0 ? `，已繳 ${num(c.paid, c.currency)}` : '', c.left > 0 ? `，還差 ${num(c.left, c.currency)}` : ''),
         h('span', { class: 'card-due-at' }, `${md(c.due_date)} 繳款　${state}`),
         h('span', { class: 'hint' }, `那一期刷了 ${num(c.spent, c.currency)}；結帳後又刷了 ${num(c.since, c.currency)}（下一期）`),
         // 1.81.71 (改進清單：信用卡本期已刷／額度 % 的條): 本期已刷 first, then the limit and how much of it is used
-        h('span', { class: 'card-cycle num' }, '本期已刷 ', h('b', null, `${num(c.since, c.currency)} ${c.currency}`), c.close_in != null ? `・${c.close_in === 0 ? '今天' : c.close_in === 1 ? '明天' : `${c.close_in} 天後`}結帳（${md(c.next_close)}）` : ''),
+        h('span', { class: 'card-cycle num' }, '本期已刷 ', h('b', null, `${num(c.since, c.currency)}${ccyTail(c.currency)}`), c.close_in != null ? `・${c.close_in === 0 ? '今天' : c.close_in === 1 ? '明天' : `${c.close_in} 天後`}結帳（${md(c.next_close)}）` : ''),
         c.limit ? h('span', { class: `card-lim tile-bud ${c.used_pct >= 100 ? 'over' : c.used_pct >= 80 ? 'warn' : 'ok'}` },        // 1.81.1 額度
           h('span', { class: 'tile-bar-track', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, c.used_pct)}%` })),
           h('small', { class: 'num' }, `額度 ${num(c.limit, c.currency)}・已用 ${c.used_pct}%${c.installments_left ? `（含還沒入帳的分期 ${num(c.installments_left, c.currency)}）` : ''}`,
@@ -20889,4 +20959,5 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     setTimeout(() => toast('畫面沒有填滿螢幕，已改成「安全範圍」（設定 → 外觀 → iPhone 畫面範圍 可以改回）', false, { label: '改回滿版', run: () => { lsSet('pw_ios_fit', 'cover'); location.reload(); } }), 1500);
   }
 })();
+window.PW_MAIN = true;                                       // 1.81.85: the last file has run (theme.js pwMain(): what is read before it waits for this)
 ;

@@ -25,7 +25,7 @@ async function insightsCard(base) {
   const fold = h('details', { class: 'ins-ahead' },
     h('summary', null, '未來 3 個月的月底，現金與銀行大約剩'),
     h('ul', { class: 'ins-ahead-list' }, ahead.map((m) => h('li', { class: m.short ? 'short' : null },
-      h('span', null, `${insMonth(m.ym)}底`), h('b', { class: 'num ' + (m.short ? 'neg' : '') }, `${num(m.end, base)} ${base}`),
+      h('span', null, `${insMonth(m.ym)}底`), h('b', { class: 'num ' + (m.short ? 'neg' : '') }, `${num(m.end, base)}${ccyTail(base)}`),
       h('small', { class: 'muted' }, [m.income ? `定期進帳 +${num(m.income, base)}` : '', m.recurring ? `定期支出 −${num(m.recurring, base)}` : '', m.usual ? `平常花 −${num(m.usual, base)}` : ''].filter(Boolean).join('　'))))),
     h('p', { class: 'hint' }, `從現金與銀行 ${num(d.ahead.cash, base)}`, d.ahead.cards ? `，先扣信用卡現在欠的 ${num(d.ahead.cards, base)}` : '',
       `，再加減定期交易，和不是定期的平常花費（過去 6 個月的中位數扣掉定期支出，一個月約 ${num(d.ahead.variable, base)}）。只是估計。`));
@@ -42,9 +42,9 @@ async function insightsCard(base) {
         h('small', { class: 'muted' }, goal != null ? `目標 ${goal}%` : '收入存下的比例'))),
     insBars(months, goal),
     h('p', { class: 'ins-em' }, em.months == null ? '還沒有足夠的支出紀錄，算不出預備金夠用幾個月。'
-      : ['預備金：現金與銀行夠付 ', h('b', { class: 'num ' + (em.months < 3 ? 'neg' : em.months >= 6 ? 'pos' : '') }, `${em.months} 個月`), `的平常支出（平常一個月約 ${num(em.usual, base)} ${base}）。`,
+      : ['預備金：現金與銀行夠付 ', h('b', { class: 'num ' + (em.months < 3 ? 'neg' : em.months >= 6 ? 'pos' : '') }, `${em.months} 個月`), `的平常支出（平常一個月約 ${num(em.usual, base)}${ccyTail(base)}）。`,
         em.months < 3 ? h('span', { class: 'muted' }, '一般建議至少 3～6 個月。') : null]),
-    short ? h('p', { class: 'ins-warn', role: 'note' }, `照現在的定期交易和平常花費，${insMonth(short.ym)}底現金與銀行可能會不夠（約 ${num(short.end, base)} ${base}）。`) : null,
+    short ? h('p', { class: 'ins-warn', role: 'note' }, `照現在的定期交易和平常花費，${insMonth(short.ym)}底現金與銀行可能會不夠（約 ${num(short.end, base)}${ccyTail(base)}）。`) : null,
     fold,
     d.missing_rates.length ? h('p', { class: 'hint' }, `缺 ${d.missing_rates.join('、')} 的匯率，那些帳戶沒有算進去。`) : null);
 }
@@ -88,7 +88,7 @@ function drawFlow(out, d, onPick) {
   if (tin > tout) right.push({ label: '存下來', v: tin - tout, kind: 'saved' });
   else if (tout > tin) left.push({ label: '動用存款', v: tout - tin, kind: 'draw' });
   const total = Math.max(tin, tout);
-  const box = h('div', { class: 'chart-box flow-box' }, h('h2', null, '錢從哪裡來、到哪裡去', h('span', { class: 'total' }, `收入 ${num(tin, base)}　支出 ${num(tout, base)} ${base}`)));
+  const box = h('div', { class: 'chart-box flow-box' }, h('h2', null, '錢從哪裡來、到哪裡去', h('span', { class: 'total' }, `收入 ${num(tin, base)}　支出 ${num(tout, base)}${ccyTail(base)}`)));
   if (!total) { box.append(h('div', { class: 'empty' }, '這段期間沒有收入或支出。')); out.append(box); return; }
   const phone = typeof isPhone === 'function' && isPhone();
   const W = phone ? 360 : 720, rows = Math.max(left.length, right.length), H = Math.max(220, rows * (phone ? 34 : 30) + 20);
@@ -116,6 +116,6 @@ function drawFlow(out, d, onPick) {
   };
   L.forEach((n) => node(n, 'L')); R.forEach((n) => node(n, 'R'));
   box.append(h('div', { class: 'flow-wrap' }, svg),
-    h('p', { class: 'hint' }, tin >= tout ? `收入的 ${Math.round((tin - tout) / tin * 100)}% 存下來。` : `支出比收入多 ${num(tout - tin, base)} ${base}，從存款補上。`, onPick ? '點一個類別看那些交易。' : ''));
+    h('p', { class: 'hint' }, tin >= tout ? `收入的 ${Math.round((tin - tout) / tin * 100)}% 存下來。` : `支出比收入多 ${num(tout - tin, base)}${ccyTail(base)}，從存款補上。`, onPick ? '點一個類別看那些交易。' : ''));
   out.append(box);
 }
