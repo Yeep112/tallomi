@@ -3565,3 +3565,4 @@ html[data-simple] .more-open .ov-more-arrow { transform: rotate(180deg); }
   /* 簡單模式 記一筆 on a phone: the account box says what it is itself (代墊 is in 更多選項, so it has the row alone), and 更多選項 stays in sight above the number pad */
   html[data-simple] .dlg-body .grid2.tx-form > .f-acct:not(.pair) > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+.day-pick.day-lone > :not([data-day=today]) { display: none; }

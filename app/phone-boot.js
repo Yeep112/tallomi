@@ -44,7 +44,7 @@
     try { again = !!sessionStorage.getItem(STUCK_KEY); sessionStorage.setItem(STUCK_KEY, '1'); } catch { /* no storage: say so at once */ }
     if (again) { settle.rej(new Error('啟動太久沒有動靜')); fail('STUCK'); worker.terminate(); } else location.reload();
   }, TICK);
-  const awake = () => { clearInterval(watch); try { sessionStorage.removeItem(STUCK_KEY); } catch { /* nothing to forget */ } };
+  const awake = () => { clearInterval(watch); try { if (sessionStorage.getItem(STUCK_KEY) && window.pwDiag) window.pwDiag.note('copy-start', '啟動沒有動靜，自動重開一次後成功'); sessionStorage.removeItem(STUCK_KEY); } catch { /* nothing to forget */ } };
 
   worker.addEventListener('error', (e) => { clearInterval(watch); settle.rej(new Error(e.message || 'worker')); fail(e.message || 'worker'); });
   worker.addEventListener('message', (ev) => {
@@ -70,12 +70,12 @@
     else if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); }
   });
   // (1.81.4: bootBytes = how much the program weighs, written in by the build: the splash shows the download as a percentage)
-  fetch(BASE + 'wheels.json').then((r) => r.json()).then((wheels) => worker.postMessage({ type: 'init', wheels, bootBytes: Number('16749675') || 0 })).catch((e) => fail(String(e)));
+  fetch(BASE + 'wheels.json').then((r) => r.json()).then((wheels) => worker.postMessage({ type: 'init', wheels, bootBytes: Number('16749642') || 0 })).catch((e) => fail(String(e)));
 
   // ---- last-seen answers. The program takes a few seconds to wake up on a phone; meanwhile the page can already be drawn from the
   // answers it got last time (a thin bar says they are being refreshed). Only reads are ever answered this way, only while the
   // program is still starting, and never for a book with a PIN lock (a locked book must not show its numbers before the PIN).
-  const BUILD = '1.81.85';
+  const BUILD = '1.81.86';
   // SHAPE says which form the kept answers have. They survive an update (the first start after an update is drawn at once too) as long as the shape is the
   // same; it is raised by hand whenever an answer loses or renames a field (tests/test_phone_answers_170.py fails when that happens without it).
   const SHAPE = 1;

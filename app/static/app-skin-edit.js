@@ -149,7 +149,7 @@ function skinViewer(id, { avatar = false } = {}) {
   const playBtn = h('button', { type: 'button', class: 'btn sm skv-play', 'aria-label': '暫停', onclick: () => { if (vid.paused) vid.play().catch(() => {}); else vid.pause(); } }, '⏸');
   const seek = h('input', { type: 'range', class: 'skv-seek', min: 0, max: 1000, value: 0, step: 1, 'aria-label': '影片位置' });
   const clock = h('span', { class: 'skv-time' }, '0.0 秒');
-  let soundOn = false;
+  let soundOn = lsGet('pw_vid_sound') === '1';                        // 1.81.86: 圖庫 → 「放大看影片時直接播聲音」 (off at first)
   const muteBtn = h('button', { type: 'button', class: 'btn sm skv-mute', onclick: () => { vid.muted = !vid.muted; soundOn = !vid.muted; paintVid(); } }, '🔇');
   const vbar = h('div', { class: 'skv-vbar', hidden: true }, playBtn, seek, clock, muteBtn);
   const vidMsg = h('p', { class: 'hint skv-vid-msg', hidden: true, role: 'status' });
@@ -1529,7 +1529,7 @@ function skinSettings({ chooseColor } = {}) {
         title: away ? '未存到手機：電腦連線後才看得到' : null },
         h('button', { type: 'button', class: 'pick', 'data-id': im.id, 'aria-label': `編輯「${im.name}」`, title: skinMotion(im) ? `點一下看「${im.name}」（名稱、設為頭像、配色、刪除）` : `點一下編輯「${im.name}」（裁切、去背、調色；設為預設、配色、刪除）`,
           onclick: () => openEdit((sk.images || []).find((x) => x.id === im.id) || im) }, skinThumbImg(skinStill(im), im.id),     // (a kept tile: the picture as it is now)
-          skinMotion(im) ? h('span', { class: 'skin-badge kind', title: im.kind === 'video' ? '影片' : '動圖' }, im.kind === 'video' ? `▶ ${im.dur ? `${Math.round(im.dur)}″` : ''}` : 'GIF') : null,
+          skinMotion(im) ? h('span', { class: 'skin-badge kind', title: im.kind === 'video' ? (im.audio ? '影片（有聲音）' : '影片（沒有聲音）') : '動圖' }, im.kind === 'video' ? `▶ ${im.dur ? `${Math.round(im.dur)}″` : ''}${im.audio ? ' 🔊' : ''}` : 'GIF') : null,
           fresh ? h('span', { class: 'skin-badge new' }, '新') : null,
           sk.image === im.id ? h('span', { class: 'skin-badge default', title: '預設' }, '★') : null),
         h('span', { title: im.name }, im.name),
@@ -1619,6 +1619,8 @@ function skinSettings({ chooseColor } = {}) {
       try { localStorage.setItem('pw_skin_calm', e.target.checked ? '1' : '0'); } catch { /* not kept */ }
       skinApply(); toast(e.target.checked ? '這台裝置改用靜止畫面，不播影片和櫻花' : '這台裝置恢復播放頭像影片和櫻花');
     } }), h('span', null, '省電：這台裝置不播頭像影片和櫻花，只用靜止畫面（手機開「低耗電模式」時也會自動這樣）')),
+    h('label', { class: 'row-inline' }, h('input', { type: 'checkbox', name: 'vid-sound', checked: lsGet('pw_vid_sound') === '1', onchange: (e) => { lsSet('pw_vid_sound', e.target.checked ? '1' : '0'); } }),
+      h('span', null, '放大看影片時直接播聲音（這台裝置；沒勾：先靜音，按 🔇 才有聲音）')),
     skinPhone() && !window.PW_PHONE ? skinKeptRow() : '',              // (1.80.4: '' — box.append shows null as the word "null"; 1.81.21: the 用戶版 has them all on the phone)
     check('經典風也用卡片：每一區放在淡色卡片上，照片當背景時字更清楚（只在經典風）', 'classic_cards'),
     readRow()];
