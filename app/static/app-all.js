@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2943],["app-list.js",3014],["app-advance.js",3230],["app-tiles.js",3810],["app-entryhelp.js",4443],["app-refund.js",4831],["app-warranty.js",4881],["app-abroad.js",4940],["app-close.js",5096],["app-calendar.js",5206],["app-events.js",5554],["app-exchange.js",5919],["app-market.js",6358],["app-invest.js",6561],["app-dividend.js",7668],["app-goals.js",7839],["app-phone.js",8226],["app-onphone.js",8305],["app-import.js",8597],["app-onboard.js",8749],["app-lock.js",8867],["app-mode.js",8990],["app-update.js",9281],["app-offline.js",9720],["app-local.js",9993],["app-recurring.js",10811],["app-withdraw.js",11352],["app-rules.js",11578],["app-palette.js",11648],["app-skin.js",11786],["app-listkeys.js",13152],["app-balance.js",13252],["app-bills.js",13373],["app-networth.js",13578],["app-home.js",13717],["app-quick.js",13816],["app-guide.js",14174],["app-ai.js",14563],["app-txaside.js",14829],["app-reports.js",14930],["app-settings.js",15358],["app.js",16150]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2943],["app-list.js",3014],["app-advance.js",3230],["app-tiles.js",3810],["app-entryhelp.js",4443],["app-refund.js",4831],["app-warranty.js",4881],["app-abroad.js",4940],["app-close.js",5096],["app-calendar.js",5206],["app-events.js",5554],["app-exchange.js",5919],["app-market.js",6358],["app-invest.js",6561],["app-dividend.js",7668],["app-goals.js",7839],["app-phone.js",8226],["app-onphone.js",8305],["app-import.js",8597],["app-onboard.js",8749],["app-lock.js",8871],["app-mode.js",8994],["app-update.js",9285],["app-offline.js",9724],["app-local.js",9997],["app-recurring.js",10844],["app-withdraw.js",11385],["app-rules.js",11611],["app-palette.js",11681],["app-skin.js",11819],["app-listkeys.js",13185],["app-balance.js",13285],["app-bills.js",13406],["app-networth.js",13611],["app-home.js",13771],["app-quick.js",13872],["app-guide.js",14230],["app-ai.js",14630],["app-txaside.js",14896],["app-reports.js",14997],["app-settings.js",15425],["app.js",16217]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -8752,7 +8752,7 @@ function importWizard(files) {
 function onboardingWizard() {
   const st = () => S.st;
   const steps = ['currency', 'accounts', 'more'];          // 1.81.76 (改進清單：引導縮成 3 步): 匯入 and PIN, both optional, share the last one
-  let i = 0, finished = false;
+  let i = 0;
   const body = h('div', { class: 'rows', style: 'padding:0;max-width:none' });
   const errBox = h('div', { class: 'neg', role: 'alert', style: 'min-height:1.2em' });
   let base = st().base;
@@ -8763,17 +8763,18 @@ function onboardingWizard() {
     const sel = h('select', { 'aria-label': '幣別' }, st().currencies.map((c) => h('option', { value: c }, c)));
     sel.value = value; return sel;
   };
-  const finish = async () => {
-    if (finished) return; finished = true;
+  let ending = null;
+  const finish = () => { if (!ending) ending = finish1(); return ending; };                 // (the button waits for it, and closing the sheet asks for it too)
+  const finish1 = async () => {
     try { await api('PUT', '/api/settings', { onboarded: true }); } catch { /* shown again next time; harmless */ }
     await refresh().catch(() => {});
     if (S.st && S.st.phone && typeof phoneInstallHint === 'function') phoneInstallHint();       // (1.81.4: now that the setup is out of the way)
   };
-  const nav = (primaryLabel, onNext, { back = true } = {}) => h('div', { class: 'row-inline', style: 'justify-content:space-between;margin-top:8px' },
+  const nav = (primaryLabel, onNext, { back = true, quiet = false } = {}) => h('div', { class: 'row-inline', style: 'justify-content:space-between;margin-top:8px' },
     h('span', null, back && i > 0 ? h('button', { class: 'btn', type: 'button', onclick: () => { errBox.textContent = ''; i -= 1; draw(); } }, '上一步') : null),
     h('span', { class: 'row-inline' },
       i < steps.length - 1 ? h('button', { class: 'btn ghost', type: 'button', onclick: () => { errBox.textContent = ''; i += 1; draw(); } }, '略過') : null,
-      h('button', { class: 'btn primary', type: 'button', onclick: async (e) => {
+      h('button', { class: 'btn' + (quiet ? '' : ' primary'), type: 'button', onclick: async (e) => {
         e.target.disabled = true; errBox.textContent = '';
         try { await onNext(); } catch (er) { errBox.textContent = er.message || String(er); } finally { e.target.disabled = false; }
       } }, primaryLabel)));
@@ -8853,7 +8854,10 @@ function onboardingWizard() {
         on ? h('p', { style: 'margin:0' }, h('b', null, 'PIN 鎖已開啟。')) : h('div', { class: 'row-inline' }, h('button', { class: 'btn', type: 'button', onclick: () => pinDialog({ title: '設定 PIN', next: true, label: '開啟 PIN 鎖',
           run: async (v) => { S.st.lock = await api('PUT', '/api/lock', { pin: v.pin }); toast('PIN 鎖已開啟'); stepMore(); } }) }, '設定 PIN'))),
       st().phone ? h('p', { class: 'hint', style: 'margin:0' }, '提醒：手機版的帳本只存在這支手機的瀏覽器裡。請到「設定 → 資料 → 備份與匯出」定期下載備份檔；換手機或清除瀏覽資料前一定要先備份。') : null,
-      nav('完成', async () => { dlg.close(); }));
+      // 1.81.87: the setup ends at the first entry (or straight at the overview)
+      h('div', { class: 'ob-end' }, h('p', { class: 'hint' }, '都好了。記一筆今天的花費試試看，記完就會看到總覽的數字跟著動。'),
+        h('button', { class: 'btn primary ob-first', type: 'button', onclick: async (e) => { e.target.disabled = true; dlg.close(); await finish(); location.hash = '#/overview'; openQuickAdd({}); } }, '記第一筆')),
+      nav('先看總覽', async () => { dlg.close(); }, { quiet: true }));
   };
   const draw = () => { ({ currency: stepCurrency, accounts: stepAccounts, more: stepMore })[steps[i]](); };
   // 1.81.4 (asked: 新手設定裡同時有「略過」和底部的大「關閉」鍵): no row of buttons at the bottom — every step has its own; 之後再說 sits small beside the title
@@ -10107,6 +10111,7 @@ async function locStart(install) {
   return p;
 }
 // 1.81.85: a start that got no further is ended and tried once more — a file that never came kept 「正在改用手機上的帳本…」 on the screen for good
+const LOC_AGAIN_MS = [8000];
 const LOC_STUCK = [30000, 90000];                    // ms without a sign from the worker: the first try, the second
 async function locStart2(install) {
   const say = (t) => { if (window.pwDiag) pwDiag.note('copy-start', t); };       // 1.81.86: 診斷紀錄 says at which step, and whether the second try did it
@@ -10141,15 +10146,17 @@ async function locStart1(install, stuckMs) {
   LOC.worker = w;
   let sign = 0;
   LOC.ready = new Promise((resolve0, reject0) => {
-    const resolve = () => { clearTimeout(sign); resolve0(); }, reject = (e) => { clearTimeout(sign); reject0(e); };
+    const resolve = () => { clearTimeout(sign); LOC.again = null; resolve0(); }, reject = (e) => { clearTimeout(sign); LOC.again = null; reject0(e); };
     LOC.endStart = reject;                                                         // locStop(): whoever waits for this start is told
     const alive = () => {
       clearTimeout(sign);
-      sign = setTimeout(() => {
+      const end = () => {
+        LOC.again = null;
         try { w.terminate(); } catch { /* gone */ }
         if (LOC.worker === w) LOC.worker = null;
         reject(Object.assign(new Error('手機上的程式啟動太久沒有回應，請再試一次'), { stuck: true }));
-      }, stuckMs);
+      };
+      LOC.again = end; sign = setTimeout(end, stuckMs);
     };
     alive();
     w.addEventListener('error', (e) => { LOC.worker = null; reject(new Error(e.message || '手機上的程式無法啟動')); });
@@ -10305,7 +10312,7 @@ async function locGuard(method, path, body, isForm) {
   const computerAnswered = () => {                                                  // it is there: the note that it was away is out of date, and a warmed-up copy is not needed
     LOC.pcOk = true;
     if (LOC.down) { LOC.down = 0; locHintSet(false); }
-    if (LOC.warmOnly && !LOC.entering) { locStop(); LOC.warmOnly = false; }
+    if (LOC.warmOnly && !LOC.entering && !LOC.trying) { locStop(); LOC.warmOnly = false; }
   };
   try { const r = await apiNet(method, path, body, isForm); computerAnswered(); return r; }
   catch (e) {
@@ -10545,10 +10552,14 @@ function locAsk1() {
 function setLocVeil(msg) {
   let v = document.getElementById('locveil');
   if (!msg) { if (v) v.remove(); return; }
-  if (!v) { v = h('div', { id: 'locveil', class: 'locveil', role: 'status' }, h('div', { class: 'locveil-box' }, h('b', null, 'Tallomi'), h('p', { class: 'locveil-why hint' }, ''), h('p', { class: 'locveil-msg' }, ''))); document.body.appendChild(v); }
+  if (!v) { v = h('div', { id: 'locveil', class: 'locveil', role: 'status' }, h('div', { class: 'locveil-box' }, h('b', null, 'Tallomi'), h('p', { class: 'locveil-why hint' }, ''), h('p', { class: 'locveil-msg' }, ''),
+    h('button', { class: 'btn sm locveil-again', type: 'button', hidden: true, onclick: (e) => { e.currentTarget.hidden = true; if (LOC.again) LOC.again(); } }, '重試'))); document.body.appendChild(v); }
   // 1.81.86: why it waits stays above, the step it is at (and which one of how many) below
   const step = ['載入程式', '讀取手機上的帳本', '啟動中'].findIndex((x) => String(msg).startsWith(x));
   v.querySelector('.locveil-why').textContent = LOC.mode === 'entering' && !/^電腦/.test(msg) ? '電腦沒有開啟，改用手機上的帳本' : '';
+  // 1.81.87: no new step for 8 seconds: a button that starts it again at once, instead of waiting for the time limit
+  const again = v.querySelector('.locveil-again'); again.hidden = true; clearTimeout(LOC.againTimer);
+  if (LOC.mode === 'entering') LOC.againTimer = setTimeout(() => { if (LOC.mode === 'entering' && LOC.again && again.isConnected) again.hidden = false; }, LOC_AGAIN_MS[0]);
   v.querySelector('.locveil-msg').textContent = step >= 0 ? `${msg}（${step + 1}／3）` : msg;
 }
 function updateLocBar() {
@@ -10632,6 +10643,23 @@ function updateLocStatus() {
     locStatusBox.textContent = parts.join('');
   }).catch(() => {});
 }
+// 1.81.87: try the copy at home, before it is needed: started like in earnest, asked for its book, then put away again. Nothing is changed and
+// nothing is sent; the page goes on talking to the computer meanwhile.
+async function locTry() {
+  if (LOC.mode !== 'pc') throw new Error('現在就在用手機上的帳本');
+  const journal = await locJournal(), snap = await kvGet('snap');
+  if (!journal.length && !snap) throw new Error('手機上還沒有帳本副本，請先按「立即更新副本」');
+  const t0 = Date.now(), had = !!LOC.worker;
+  LOC.trying = true;
+  try {
+    await locStart(journal.length ? null : snap.bytes);
+    const a = await locAsk('GET', '/api/state', { 'X-Pennyworth': '1' }, null);
+    if (!a || a.status >= 500) throw new Error('帳本打不開');
+    let d = null; try { d = JSON.parse(typeof a.body === 'string' ? a.body : new TextDecoder().decode(a.body)); } catch { d = null; }
+    const secs = ((Date.now() - t0) / 1000).toFixed(1), n = d && Array.isArray(d.accounts) ? d.accounts.filter((x) => !x.archived).length : null;
+    return `可以用：手機上的帳本打得開${n == null ? '' : `（${n} 個帳戶）`}，花了 ${secs} 秒。電腦沒開時會自動改用它。`;
+  } finally { LOC.trying = false; if (!had && LOC.mode === 'pc' && !LOC.entering) locStop(); }
+}
 function locSection() {
   const on = locOn();
   const box = h('input', { type: 'checkbox', checked: on, 'aria-label': '電腦沒開也能用', onchange: async (e) => {
@@ -10664,7 +10692,12 @@ function locSection() {
       } }), h('span', null, '手機上的副本用 Face ID／指紋解鎖（PIN 仍然可以用）')) : null,
       on ? h('div', { class: 'row-inline' },
         h('button', { class: 'btn', type: 'button', onclick: async (e) => { e.target.disabled = true; LOC.lastTry = 0; try { await locSyncCopy(true); } finally { e.target.disabled = false; } } }, '立即更新副本'),
-        (LOC.pending || LOC.problems) ? h('button', { class: 'btn', type: 'button', onclick: locJournalDialog }, `查看手機上的變更（${LOC.pending + LOC.problems}）`) : null) : null));
+        LOC.mode === 'pc' ? h('button', { class: 'btn loc-try', type: 'button', onclick: async (e) => {
+          const b = e.currentTarget, out = b.closest('.rows').querySelector('.loc-try-msg'); b.disabled = true; out.hidden = false; out.classList.remove('neg'); out.textContent = '正在打開手機上的帳本…（約幾秒，不影響現在的畫面）';
+          try { out.textContent = await locTry(); } catch (er) { out.classList.add('neg'); out.textContent = `現在打不開：${er.message || er}`; } finally { b.disabled = false; }
+        } }, '試一次能不能打開') : null,
+        (LOC.pending || LOC.problems) ? h('button', { class: 'btn', type: 'button', onclick: locJournalDialog }, `查看手機上的變更（${LOC.pending + LOC.problems}）`) : null) : null,
+      on ? h('p', { class: 'hint loc-try-msg', role: 'status', hidden: true, style: 'margin:0' }, '') : null));
   if (on) updateLocStatus();
   return sec;
 }
@@ -13587,12 +13620,30 @@ function nwDays() {
   if (NW.days == null) { const raw = lsGet('pw_nw_days'), v = Number(raw); NW.days = raw != null && NW_RANGES.some((r) => r[1] === v) ? v : 90; }
   return NW.days;
 }
-const nwKey = (days) => `${S.rev}|${days}|${new Date().toDateString()}`;              // new data (any change bumps the revision) or a new day: ask again
+// 1.81.87: only some accounts (this device; an account that is gone or archived no longer counts, and all of them is the same as none chosen)
+function nwOnly() {
+  let v = null; try { v = JSON.parse(lsGet('pw_nw_accts') || 'null'); } catch { v = null; }
+  const live = S.st.accounts.filter((a) => !a.archived).map((a) => a.id), ids = Array.isArray(v) ? live.filter((id) => v.includes(id)) : [];
+  return ids.length && ids.length < live.length ? ids : [];
+}
+function nwPick(done) {
+  const live = S.st.accounts.filter((a) => !a.archived), cur = nwOnly(), on = new Set(cur.length ? cur : live.map((a) => a.id));
+  const list = h('div', { class: 'rows nw-pick' }, live.map((a) => h('label', { class: 'row-inline' },
+    h('input', { type: 'checkbox', checked: on.has(a.id), 'data-id': a.id, onchange: (e) => { if (e.target.checked) on.add(a.id); else on.delete(a.id); } }), h('span', null, a.name), a.currency === S.st.base ? null : h('small', { class: 'muted' }, a.currency))));
+  const all = (v) => () => { on.clear(); if (v) live.forEach((a) => on.add(a.id)); list.querySelectorAll('input').forEach((b) => { b.checked = v; }); };
+  openDialog({ title: '走勢要算哪些帳戶', body: h('div', null, h('p', { class: 'hint' }, '只影響這台裝置上的走勢圖，總資產照樣算全部。'), list),
+    extraFoot: h('span', { class: 'row-inline' }, h('button', { class: 'btn ghost sm', type: 'button', onclick: all(true) }, '全選'), h('button', { class: 'btn ghost sm', type: 'button', onclick: all(false) }, '全不選')),
+    primary: { label: '完成', run: async () => {
+      if (!on.size) throw new Error('至少選一個帳戶');
+      lsSet('pw_nw_accts', on.size === live.length ? '' : JSON.stringify([...on])); done();
+    } } });
+}
+const nwKey = (days) => `${S.rev}|${days}|${nwOnly().join()}|${new Date().toDateString()}`;              // new data (any change bumps the revision) or a new day: ask again
 const nwCached = (days) => { const hit = NW.cache.get(days); return hit && hit.key === nwKey(days) ? hit.data : null; };
 async function nwLoad(days) {
   const hit = nwCached(days);
   if (hit) return hit;
-  const data = await api('GET', `/api/networth?days=${days}`);
+  const data = await api('GET', `/api/networth?days=${days}${nwOnly().length ? `&accounts=${nwOnly().join(',')}` : ''}`);
   NW.cache.set(days, { key: nwKey(days), data });
   return data;
 }
@@ -13689,14 +13740,17 @@ function netWorthTrend({ compact = false } = {}) {
   const ranges = h('div', { class: 'seg', role: 'group', 'aria-label': '走勢的範圍' });
   const partsBtn = h('button', { class: 'chip nw-parts', type: 'button', 'aria-pressed': String(NW.parts), title: '另外畫出總資產與總負債兩條線',
     onclick: () => { NW.parts = !NW.parts; partsBtn.setAttribute('aria-pressed', String(NW.parts)); paint(); } }, '畫出資產與負債');
+  const pickBtn = h('button', { class: 'chip nw-accts', type: 'button', title: '選走勢圖要算哪些帳戶', onclick: () => nwPick(() => paint()) }, '');
+  const pickText = () => { const n = nwOnly().length; pickBtn.textContent = n ? `只看 ${n} 個帳戶 ▾` : '全部帳戶 ▾'; pickBtn.classList.toggle('on', !!n); };
   const sec = h('section', { class: 'section nw-trend' + (compact ? ' compact' : '') },
     h('div', { class: 'section-head' }, h('h2', null, '淨資產走勢'), ranges),
-    body, h('div', { class: 'nw-tools' }, partsBtn));
+    body, h('div', { class: 'nw-tools' }, S.st.accounts.filter((a) => !a.archived).length > 1 ? pickBtn : null, partsBtn));
   let seq = 0;
   const mark = () => ranges.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(NW_RANGES[i][1] === nwDays())));
   NW_RANGES.forEach(([label, days]) => ranges.append(h('button', { type: 'button', 'aria-pressed': String(days === nwDays()),
     onclick: () => { NW.days = days; lsSet('pw_nw_days', String(days)); mark(); paint(); } }, label)));
   async function paint() {
+    pickText();
     const days = nwDays(), my = ++seq, opts = { compact, parts: NW.parts };
     const hit = nwCached(days);
     if (hit) { body.classList.remove('busy'); body.replaceChildren(...nwDraw(hit, opts).filter(Boolean)); return; }
@@ -13771,7 +13825,9 @@ function openHomeLayoutDialog() {
       return h('li', { class: 'hb-row' + (off ? ' off' : ''), 'data-id': id },
         h('label', { class: 'hb-main' },
           h('input', { type: 'checkbox', checked: !off, 'aria-label': `顯示「${b.name}」`, onchange: (e) => { if (e.target.checked) draft.hidden.delete(id); else draft.hidden.add(id); paint(`[data-id="${id}"] input`); } }),
-          h('span', { class: 'hb-text' }, h('b', null, b.name), h('small', { class: 'muted' }, b.hint))),
+          h('span', { class: 'hb-text' }, h('b', null, b.name),
+            // 1.81.87: one line; a tap on it shows the rest (and puts it away again), without ticking the row
+            h('small', { class: 'muted hb-hint', title: b.hint, onclick: (e) => { e.preventDefault(); e.currentTarget.classList.toggle('full'); } }, b.hint))),
         // 1.78.7: on a wide computer screen the overview has two columns: which one this block goes in
         simple ? h('button', { class: 'btn sm ghost hb-pin', type: 'button', 'aria-pressed': String(pins.has(id)), title: '簡單模式一打開就看得到，或收在「還有 N 張卡片」',
           'aria-label': `「${b.name}」在簡單模式${pins.has(id) ? '固定顯示' : '收起來'}`,
@@ -14506,6 +14562,18 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.87", items: [
+    { k: "新增", t: "收完更新後，電腦版會自動在背景執行更新後的 Tallomi（右下角的圖示，不跳視窗）。原本沒開的會幫你打開；開著的約 1 分鐘內自己換成新版，沒換成的也會接手換掉。" },
+    { k: "新增", t: "淨資產走勢可以只看某幾個帳戶（圖下面的「全部帳戶 ▾」）。只影響這台裝置的走勢圖，總資產照樣算全部。" },
+    { k: "新增", t: "設定 → 同步 →「電腦沒開也能用」多一顆「試一次能不能打開」：在家先確認手機上的帳本打得開、要幾秒，不會改到任何資料。" },
+    { k: "修正", t: "原本就在用的用戶版，更新後會被自動切成簡單模式（1.81.84 起）。現在只有全新的帳本才會從簡單模式開始；已經被切過去的，到設定 → 外觀關掉「簡單模式」就好。" },
+    { k: "改善", t: "電腦沒開、改用手機上的帳本時，超過 8 秒沒有進展會出現「重試」，不用一直等。" },
+    { k: "改善", t: "新手設定最後一步可以直接按「記第一筆」。" },
+    { k: "改善", t: "「自訂首頁」每張卡片的說明縮成一行，點說明才展開。" },
+    { k: "改善", t: "放大看影片時，沒有聲音的影片會寫「沒有聲音」。" },
+    { k: "改善", t: "「這版有哪些新功能」把內部的改動收起來，只先列你會看到的。" },
+    { k: "內部", t: "效能檢查的帳本加進 170 個圖片和影片，之後變慢會被測試擋下。" },
+  ] },
   { v: "1.81.86", items: [
     { k: "新增", t: "簡單模式的總覽可以自己選哪幾張卡片固定顯示：「自訂首頁」裡每張卡片有「📌 固定／收起」，收起的放在「還有 N 張卡片」。只影響這台裝置。" },
     { k: "改善", t: "簡單模式的記一筆，日期只留「今天 ▾」一顆，點一下才展開「昨天」「選日期」，再點收起。選了別天會一直顯示是哪一天。" },
@@ -14526,12 +14594,6 @@ const WHATS_NEW = [
     { k: "修正", t: "用 Tallomi 時不再中斷手機正在播的音樂或影片——放大看頭像影片時先不出聲，要聽再按 🔇（同一次看圖期間，下一支也會有聲音）；iPhone 上 Tallomi 的聲音改成和其他 App 一起播，不搶走。手機切到靜音模式時，影片也不會有聲音。" },
     { k: "修正", t: "電腦沒開時，手機偶爾會一直停在「正在改用手機上的帳本…」（剛開啟這個功能，或程式檔一直沒有回應時）。現在會先等手機準備好，卡住會自動再試一次，還是不行就說明原因。用戶版的啟動畫面也一樣：太久沒動靜會自動重開一次，再不行就顯示「重試」。" },
     { k: "內部", t: "再把 21 個「固定等零點幾秒」的測試改成等結果真的出現。" },
-  ] },
-  { v: "1.81.84", items: [
-    { k: "新增", t: "金額後面只有外幣才標幣別，本位幣（例如 TWD）的金額只寫數字；帳戶名稱旁的本位幣小標也一樣。要改回來：設定 → 外觀 →「金額後面也標本位幣」。" },
-    { k: "新增", t: "簡單模式（設定 → 外觀）。打開後下方選單只留總覽、交易、報表、設定四頁，記一筆不顯示範本那一排；其他頁面都還在，從設定上面的搜尋找得到，設定第一頁也有「切到完整模式」。用戶版第一次打開時會自動是簡單模式；已經在用的不會被改。" },
-    { k: "修正", t: "畫面剛打開時偶爾出現的程式錯誤「lsGet is not defined」（和上次「S is not defined」同一類：前面的程式比主程式早跑）。" },
-    { k: "說明", t: "「已記下」這則提示有「再記一筆同類別／復原」兩顆按鈕，所以留在下面（拇指按得到）；沒有按鈕的提示才從動態島下方出來。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -14554,9 +14616,14 @@ function whatsNewSection() {
   return h('section', { class: 'section whats-new' }, h('div', { class: 'section-head' }, h('h2', null, '這版有哪些新功能')),
     h('div', { class: 'rows' }, ...list.map((w, i) => h('details', { class: 'whats-new-v', open: i === 0 },
       h('summary', null, h('b', null, `Tallomi ${w.v}`), i === 0 ? h('span', { class: 'muted' }, '　目前的版本') : null),
-      h('ul', { class: 'whats-new-list' }, ...w.items.map((it) => { const go = whatsNewGo(it.t);
+      wnItems(w.items.filter((it) => it.k !== '內部')),
+      // 1.81.87: what only concerns the making of the app is folded away
+      w.items.some((it) => it.k === '內部') ? h('details', { class: 'wn-in' }, h('summary', { class: 'muted' }, '內部的改動（不影響使用）'), wnItems(w.items.filter((it) => it.k === '內部').map((it) => ({ k: '', t: it.t })))) : null))));
+}
+function wnItems(items) {
+  return h('ul', { class: 'whats-new-list' }, ...items.map((it) => { const go = whatsNewGo(it.t);
         return h('li', null, h('span', null, it.k ? h('b', { class: 'wn-k' }, it.k + '　') : null, it.t),
-          go ? h('button', { class: 'btn sm ghost', type: 'button', onclick: () => guideGo(go.route, go.at, go.label) }, '帶我去看') : null); }))))));
+          go ? h('button', { class: 'btn sm ghost', type: 'button', onclick: () => guideGo(go.route, go.at, go.label) }, '帶我去看') : null); }));
 }
 ;
 /* ---- app-ai.js ---- */
@@ -18089,7 +18156,7 @@ function simpleOn() { try { return lsGet(SIMPLE) === '1'; } catch { return false
 function simpleFirst() {                          // decided once, when the book is first read on this device
   try {
     if (lsGet(SIMPLE) != null || !S.st) return;
-    lsSet(SIMPLE, window.PW_PHONE && !(S.st.prefs && S.st.prefs.onboarded) ? '1' : '0');
+    lsSet(SIMPLE, window.PW_PHONE && S.st.onboarding ? '1' : '0');        // (1.81.87: a new book only; it looked at a setting that is not in the answer, so every 用戶版 became simple)
     if (simpleOn()) {
       denseApply(); applyNav();
       setTimeout(() => { try { toast('現在是簡單模式：設定 → 外觀可以打開全部功能'); } catch { /* not ready */ } }, 1500);      // 1.81.85: said once, the first time

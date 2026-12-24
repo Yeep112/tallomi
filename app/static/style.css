@@ -3566,3 +3566,9 @@ html[data-simple] .more-open .ov-more-arrow { transform: rotate(180deg); }
   html[data-simple] .dlg-body .grid2.tx-form > .f-acct:not(.pair) > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 .day-pick.day-lone > :not([data-day=today]) { display: none; }
+.hb-hint { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-hint.full { white-space: normal; }
+.locveil-again { margin-top: 12px; }
+.ob-end { border-top: 1px solid var(--line-2); padding-top: 10px; }
+.wn-in { margin: 4px 0 8px; } .wn-in > summary { cursor: pointer; font-size: 13px; padding: 6px 0; }
+.nw-pick label { min-height: 40px; }

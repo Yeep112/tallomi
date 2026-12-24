@@ -151,13 +151,13 @@ function skinViewer(id, { avatar = false } = {}) {
   const clock = h('span', { class: 'skv-time' }, '0.0 秒');
   let soundOn = lsGet('pw_vid_sound') === '1';                        // 1.81.86: 圖庫 → 「放大看影片時直接播聲音」 (off at first)
   const muteBtn = h('button', { type: 'button', class: 'btn sm skv-mute', onclick: () => { vid.muted = !vid.muted; soundOn = !vid.muted; paintVid(); } }, '🔇');
-  const vbar = h('div', { class: 'skv-vbar', hidden: true }, playBtn, seek, clock, muteBtn);
+  const noSound = h('small', { class: 'muted skv-nosound' }, '沒有聲音'), vbar = h('div', { class: 'skv-vbar', hidden: true }, playBtn, seek, clock, muteBtn, noSound);
   const vidMsg = h('p', { class: 'hint skv-vid-msg', hidden: true, role: 'status' });
   const vlen = () => { const d = Number(cur().dur) || 0, f = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 0; return f && d ? Math.min(f, d + 0.1 < f - 0.5 ? d : f) : (f || d || 10); };      // (1.81.19: the kept length when the file is longer than it)
   let dragging = false;
   const paintVid = () => {
     playBtn.textContent = vid.paused ? '▶' : '⏸'; playBtn.setAttribute('aria-label', vid.paused ? '播放' : '暫停');
-    muteBtn.hidden = !cur().audio; muteBtn.textContent = vid.muted ? '🔇 聽聲音' : '🔊'; muteBtn.setAttribute('aria-label', vid.muted ? '打開聲音' : '關掉聲音');
+    muteBtn.hidden = !cur().audio; noSound.hidden = !!cur().audio; muteBtn.textContent = vid.muted ? '🔇 聽聲音' : '🔊'; muteBtn.setAttribute('aria-label', vid.muted ? '打開聲音' : '關掉聲音');
     if (!dragging) seek.value = String(Math.round((vid.currentTime / vlen()) * 1000) || 0);
     clock.textContent = `${vid.currentTime.toFixed(1)}／${vlen().toFixed(1)} 秒`;
   };
