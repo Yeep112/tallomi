@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2946],["app-list.js",3017],["app-advance.js",3233],["app-tiles.js",3813],["app-entryhelp.js",4451],["app-refund.js",4839],["app-warranty.js",4889],["app-abroad.js",4948],["app-close.js",5104],["app-calendar.js",5214],["app-events.js",5562],["app-exchange.js",5927],["app-market.js",6366],["app-invest.js",6569],["app-dividend.js",7681],["app-goals.js",7855],["app-phone.js",8242],["app-onphone.js",8321],["app-import.js",8615],["app-onboard.js",8767],["app-lock.js",8955],["app-mode.js",9078],["app-update.js",9369],["app-offline.js",9808],["app-local.js",10081],["app-recurring.js",10928],["app-withdraw.js",11469],["app-rules.js",11713],["app-palette.js",11783],["app-skin.js",11921],["app-listkeys.js",13288],["app-balance.js",13388],["app-bills.js",13509],["app-networth.js",13714],["app-home.js",13874],["app-quick.js",13975],["app-guide.js",14366],["app-ai.js",14759],["app-txaside.js",15025],["app-reports.js",15126],["app-settings.js",15603],["app.js",16396]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2948],["app-list.js",3019],["app-advance.js",3235],["app-tiles.js",3815],["app-entryhelp.js",4453],["app-refund.js",4841],["app-warranty.js",4891],["app-abroad.js",4950],["app-close.js",5106],["app-calendar.js",5216],["app-events.js",5564],["app-exchange.js",5929],["app-market.js",6368],["app-invest.js",6571],["app-dividend.js",7688],["app-goals.js",7862],["app-phone.js",8249],["app-onphone.js",8328],["app-import.js",8622],["app-onboard.js",8774],["app-lock.js",8962],["app-mode.js",9085],["app-update.js",9376],["app-offline.js",9815],["app-local.js",10088],["app-recurring.js",10935],["app-withdraw.js",11476],["app-rules.js",11720],["app-palette.js",11790],["app-skin.js",11928],["app-listkeys.js",13295],["app-balance.js",13395],["app-bills.js",13516],["app-networth.js",13721],["app-home.js",13881],["app-quick.js",13982],["app-guide.js",14373],["app-ai.js",14768],["app-txaside.js",15034],["app-reports.js",15135],["app-settings.js",15612],["app.js",16405]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -2810,13 +2810,13 @@ async function drawYearReview(out, r) {
   const md = (iso) => `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}`;
   const when = d.going ? `${d.year} 年 ${d.since ? md(d.since) : '1/1'} 到 ${md(d.until)}` : d.since ? `${d.year} 年 ${md(d.since)} 到 12/31` : `${d.year} 全年`;
   const vsPrev = (pct, upIsGood) => {
-    if (pct == null || !d.has_prev) return d.has_prev ? '去年同期沒有' : '去年沒有紀錄可比';
+    if (pct == null || !d.has_prev) return d.has_prev ? '去年同期沒有' : '';
     const v = Math.round(Math.abs(pct) * 1000) / 10;
     return `${pct > 0 ? '▲' : pct < 0 ? '▼' : ''} ${v}%（去年同期）`;
   };
   const tone = (pct, upIsGood) => (pct == null || !d.has_prev || !pct ? '' : (pct > 0) === upIsGood ? 'pos' : 'neg');
-  const cell = (label, value, sub, cls, subCls) => h('div', { class: 'kpi' }, h('span', { class: 'kpi-label' }, label), h('b', { class: 'kpi-val num ' + (cls || '') }, value), h('small', { class: 'kpi-sub ' + (subCls || '') }, sub));
-  out.append(h('p', { class: 'hint yr-when' }, `${when}・轉帳和代墊不算${d.going ? '・和去年同一段日子比' : ''}`));
+  const cell = (label, value, sub, cls, subCls) => h('div', { class: 'kpi' }, h('span', { class: 'kpi-label' }, label), h('b', { class: 'kpi-val num ' + (cls || '') }, value), sub ? h('small', { class: 'kpi-sub ' + (subCls || '') }, sub) : null);
+  out.append(h('p', { class: 'hint yr-when' }, `${when}・轉帳和代墊不算${!d.has_prev ? '・去年沒有紀錄可比' : d.going ? '・和去年同一段日子比' : ''}`));
   out.append(h('div', { class: 'kpis', role: 'group', 'aria-label': '這一年的重點數字' },
     cell('收入', num(d.income, base), vsPrev(d.pct.income), 'pos', tone(d.pct.income, true)),
     cell('支出', num(d.expense, base), vsPrev(d.pct.expense), 'neg', tone(d.pct.expense, false)),
@@ -2829,13 +2829,15 @@ async function drawYearReview(out, r) {
   if (d.low_month) lines.push(h('li', null, '最省的月份：', h('b', null, `${d.low_month} 月`), `（${num(d.months.expense[d.low_month - 1], base)}${ccyTail(base)}）`));
   out.append(h('div', { class: 'chart-box yr-months' }, h('h2', null, '每個月'), h('p', { class: 'hint' }, '點一個月，看那個月依類別的圓餅圖'),
     h('div', { class: 'chart-wrap' }, cv), lines.length ? h('ul', { class: 'yr-lines' }, lines) : null));
-  mkChart(cv, { type: 'bar', data: { labels: Array.from({ length: 12 }, (_, i) => `${i + 1}月`), datasets: [
-    { label: '收入', data: d.months.income, backgroundColor: css('--income'), borderRadius: 3 },
-    { label: '支出', data: d.months.expense, backgroundColor: css('--expense'), borderRadius: 3 }] },
-    options: { maintainAspectRatio: false, scales: { y: yAxis() },
-      onClick: (e, els) => { const el = els && els[0]; if (!el) return; Object.assign(r, { kind: 'pie', group: 'category', span: '', month: el.index + 1 }); renderRoute(); },
+  // 1.81.93 (改進清單：年度回顧的圖從開始記帳那個月畫起): a book begun this year has no bars before that month, nor after the month still going
+  const m0 = d.since ? +d.since.slice(5, 7) - 1 : 0, m1 = d.since && d.going ? +d.until.slice(5, 7) : 12, cut = (v) => v.slice(m0, m1);
+  mkChart(cv, { type: 'bar', data: { labels: Array.from({ length: m1 - m0 }, (_, i) => `${m0 + i + 1}${isPhone() && m1 - m0 > 6 ? '' : '月'}`), datasets: [
+    { label: '收入', data: cut(d.months.income), maxBarThickness: 40, backgroundColor: css('--income'), borderRadius: 3 },
+    { label: '支出', data: cut(d.months.expense), maxBarThickness: 40, backgroundColor: css('--expense'), borderRadius: 3 }] },
+    options: { maintainAspectRatio: false, scales: { y: yAxis(), x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: false } } },
+      onClick: (e, els) => { const el = els && els[0]; if (!el) return; Object.assign(r, { kind: 'pie', group: 'category', span: '', month: m0 + el.index + 1 }); renderRoute(); },
       onHover: (e, els) => { const t = e && e.native && e.native.target; if (t) t.style.cursor = els && els.length ? 'pointer' : ''; },
-      plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}：${num(c.parsed.y, base)}${ccyTail(base)}` } } } } });
+      plugins: { tooltip: { callbacks: { title: (c) => (c.length ? `${m0 + c[0].dataIndex + 1} 月` : ''), label: (c) => ` ${c.dataset.label}：${num(c.parsed.y, base)}${ccyTail(base)}` } } } } });
   // the categories that took the most
   if (d.top.length) {
     out.append(h('section', { class: 'section yr-top' }, h('div', { class: 'section-head' }, h('h2', null, '花最多的類別')),
@@ -6804,7 +6806,9 @@ async function viewInvest(view) {
       : a.state === 'error' ? '自動更新沒有成功，會稍後再試。'
       : (a.symbols || []).length ? '這個時段還沒自動更新（每天上午、台股收盤後各一次）。' : '';
     // 1.81.92 (改進清單：手機投資頁先看到持股): when it updates by itself, and the switch for it, wait behind one word
-    const auto = h('details', { class: 'inv-auto', open: S.invAutoOpen || null, ontoggle: (e) => { S.invAutoOpen = e.target.open; } }, h('summary', null, a.enabled ? '自動更新：開' : '自動更新：關'),
+    const auto = h('details', { class: 'inv-auto', open: S.invAutoOpen || null },
+      // (remembered at the click, not at the toggle event a moment later: prices arriving in between drew this line again, shut)
+      h('summary', { onclick: (e) => { S.invAutoOpen = !e.currentTarget.parentElement.open; } }, a.enabled ? '自動更新：開' : '自動更新：關'),
       h('span', { class: 'hint' }, [a.last_ok ? `上次自動更新 ${a.last_ok.slice(5, 16).replace('T', ' ')}` : '', note].filter(Boolean).join('　')),
       h('label', { class: 'row-inline hint' }, h('input', { type: 'checkbox', checked: !!a.enabled, onchange: async (e) => {
         try { S.invAuto = await api('PUT', '/api/invest/auto', { enabled: e.target.checked }); } catch (err) { fail(err); e.target.checked = !e.target.checked; }
@@ -6893,10 +6897,10 @@ async function viewInvest(view) {
       const wide = !!(inv.wide || (inv.wide = invWideRead()))[p.account_id];
       const tr = h('tr', { class: (p.shares > 0 ? '' : 'archived') + ' tap2' + (p.shares > 0 ? ' inv-pos' : '') + (wide ? ' inv-wide' : ''), title: '點一下買進或賣出；點兩下看走勢；手機向右滑買進、向左滑賣出', ...rowTapDouble(() => pick('buy', nowPos(p)), () => trend(nowPos(p))) },
         h('td', { class: 'name' }, h('div', { class: 'inv-name-line' }, p.name || p.symbol, p.shares > 0 ? invSpark(p.symbol) : null), h('div', { class: 'hint' }, `${p.symbol}　帳戶 ${p.account}${p.currency !== p.quote_currency ? `（${p.currency}，股價 ${p.quote_currency}）` : ''}`),
-          // 1.81.8: the numbers are only numbers (a tap there buys, like the rest of the row); folding is a strip of its own right under them, the whole width
+          // 1.81.8: the numbers are only numbers (a tap there buys, like the rest of the row); 1.81.93: folding is the ▾ in a column of its own at the right (it was a strip under every holding)
           p.shares > 0 ? h('div', { class: 'inv-oneline' }, h('span', { class: 'num' }, p.value == null ? '—' : `${num(p.value, p.currency)}${ccyTail(p.currency)}`),
             p.ret != null ? h('span', { class: 'num tw' + twTone(p.pnl) }, invPct(p.ret)) : null, invSpark(p.symbol)) : null,
-          p.shares > 0 ? h('button', { class: 'inv-more', type: 'button', 'aria-expanded': String(wide), onclick: (e) => { e.stopPropagation(); inv.wide[p.account_id] = !wide; invWideKeep(inv.wide); paintTop(); } }, wide ? '收起 ▴' : '詳細 ▾') : null),
+          p.shares > 0 ? h('button', { class: 'inv-more', type: 'button', 'aria-expanded': String(wide), 'aria-label': `${wide ? '收起' : '展開'}「${p.name || p.symbol}」的詳細`, onclick: (e) => { e.stopPropagation(); inv.wide[p.account_id] = !wide; invWideKeep(inv.wide); paintTop(); } }, wide ? '▴' : '▾') : null),
         h('td', { class: 'r' }, invCount(p.shares), p.shares >= 1000 && p.market === 'TW' ? h('div', { class: 'hint' }, isHidden() ? '' : `${+(p.shares / 1000).toFixed(3)} 張`) : null),
         h('td', { class: 'r' }, p.shares > 0 ? money(p.cost, p.currency, { tag: false }) : '—', p.avg_cost ? h('div', { class: 'hint' }, isHidden() ? '' : `均價 ${invPrice(p.avg_cost)}`) : null),
         h('td', { class: 'r' }, priceCell(p)),
@@ -7581,10 +7585,14 @@ function invBenchBox(board) {
   if (from < first) from = first;                                    // nothing held before the first buy
   const startsLater = from > first;
   const rngFor = (iso) => ((Date.now() - new Date(`${iso}T00:00:00`).getTime()) / 86400000 <= 360 ? '1y' : '5y');
-  const say = (t) => body.replaceChildren(h('p', { class: 'hint' }, t));
+  const say = (t, again) => body.replaceChildren(h('p', { class: 'hint' }, t), again ? h('button', { class: 'btn sm inv-again', type: 'button', onclick: () => box.replaceWith(invBenchBox(board)) }, '再試一次') : '');
   (async () => {
     let bh;
-    try { bh = await invHist(INV_BENCH, rngFor(from)); } catch (e) { say(`讀不到 ${INV_BENCH} 的走勢（${e.message}），連上網路後再看。`); return; }
+    try { bh = await invHist(INV_BENCH, rngFor(from)); } catch (e) {      // 1.81.93: plain words and a button; why it failed goes to the 診斷紀錄
+      say(e.network ? e.message : /不開放給網頁/.test(e.message) ? '證交所不讓手機的瀏覽器直接讀走勢，這張卡片要在電腦版看。' : '現在連不上證交所，連上網路後再按一次。', !/不開放給網頁/.test(e.message));
+      if (window.pwDiag && S.benchNoted !== e.message && (S.benchNoted = e.message)) window.pwDiag.note('web', `讀不到 ${INV_BENCH} 的走勢：${e.message}${e.detail ? `〔${e.detail}〕` : ''}`);
+      return;
+    }
     const adj = bh && bh.adj && bh.adj.length >= 2, bpts = adj ? bh.adj : (bh && bh.points) || [];
     if (bpts.length < 2) { say(`${INV_BENCH} 的走勢資料不夠，暫時不能比。`); return; }
     if (invPriceAt(bpts, from) == null) { say(`${from} 早於讀得到的 ${INV_BENCH} 走勢，換一個比較短的期間看看。`); return; }
@@ -7633,20 +7641,19 @@ function invGestureHelp() {
   const NS = 'http://www.w3.org/2000/svg';
   const el = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v); if (text != null) n.textContent = text; return n; };
   const rows = phone
-    ? [['點一下', '買進（開買進視窗）'], ['點兩下', '看走勢'], ['向右滑', '買進'], ['向左滑', '賣出'], ['點「詳細 ▾」那一條', '展開／收起這檔']]
+    ? [['點一下', '買進（開買進視窗）'], ['點兩下', '看走勢'], ['向右滑', '買進'], ['向左滑', '賣出'], ['點右邊的 ▾', '展開／收起這檔']]
     : [['點一下這一列', '買進或賣出'], ['點兩下這一列', '看走勢'], ['＋ ／ －', '買進／賣出'], ['▾ 明細', '看每一筆買進']];
   const W = 340, H = phone ? 168 : 104;
   const g = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'inv-gesture', role: 'img', 'aria-label': `手勢說明：${rows.map((r) => `${r[0]}＝${r[1]}`).join('；')}`, width: '100%', focusable: 'false' });
   const line = { fill: 'none', stroke: 'currentColor', 'stroke-width': '1.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: '.75' };
-  // the row: name on the left, the numbers under it, and (a phone) the fold strip across the bottom
+  // the row: name on the left, the numbers under it, and (a phone) the ▾ on the right
   g.append(el('rect', Object.assign({ x: 8, y: 8, width: phone ? 150 : 170, height: phone ? 98 : 62, rx: 10 }, line)));
   g.append(el('text', { x: 18, y: 28, 'font-size': 12, fill: 'currentColor', 'font-weight': 700 }, '台積電'));
   // (1.81.81: the small print of the picture is 12 on a phone, not 10–11)
   g.append(el('text', { x: 18, y: 44, 'font-size': 12, fill: 'currentColor', opacity: '.6' }, '2330　帳戶 證券'));
   if (phone) {
     g.append(el('text', { x: 18, y: 64, 'font-size': 12, fill: 'currentColor' }, '120,000 TWD　+20%'));
-    g.append(el('rect', Object.assign({ x: 16, y: 76, width: 134, height: 22, rx: 6, 'stroke-dasharray': '3 3' }, line)));
-    g.append(el('text', { x: 83, y: 91, 'font-size': 12, 'text-anchor': 'middle', fill: 'currentColor' }, '詳細 ▾'));
+    g.append(el('text', { x: 144, y: 91, 'font-size': 14, 'text-anchor': 'middle', fill: 'currentColor' }, '▾'));
     // the touches: each label points into the row; the swipes are drawn under it
     g.append(el('path', Object.assign({ d: 'M22 124h118m0 0l-8-6m8 6l-8 6' }, line)));
     g.append(el('path', Object.assign({ d: 'M140 148H22m0 0l8-6m-8 6l8 6' }, line)));
@@ -7655,7 +7662,7 @@ function invGestureHelp() {
     const pt = (y) => g.append(el('path', Object.assign({ d: `M168 ${y}h-12m0 0l5-4m-5 4l5 4` }, line)));
     g.append(el('text', { x: 172, y: 37, 'font-size': 12, fill: 'currentColor' }, '② 點兩下＝走勢'));
     g.append(el('text', { x: 172, y: 64, 'font-size': 12, fill: 'currentColor' }, '① 點數字＝買進'));
-    g.append(el('text', { x: 172, y: 91, 'font-size': 12, fill: 'currentColor' }, '③ 點這一條＝展開／收起'));
+    g.append(el('text', { x: 172, y: 91, 'font-size': 12, fill: 'currentColor' }, '③ 點 ▾＝展開／收起'));
     pt(33); pt(60); pt(88);
   } else {
     rows.forEach((r, i) => g.append(el('text', { x: 196, y: 28 + i * 24, 'font-size': 11, fill: 'currentColor' }, `${r[0]}＝${r[1]}`)));
@@ -7669,7 +7676,7 @@ function invGestureHelp() {
 // and says the gestures once the first time (the card is closed with 知道了, in the book, so it stays closed on every device)
 function invAllBar(inv, board, repaint) {
   const held = board.positions.filter((p) => p.shares > 0);
-  const tour = typeof tourCard === 'function' ? tourCard('inv-gestures', '每一檔的手勢：點數字＝買進、點兩下＝走勢、向右滑＝買進、向左滑＝賣出；「詳細」那一條展開或收起。詳細的圖在上面的「ⓘ 這些數字怎麼算」裡。') : null;
+  const tour = typeof tourCard === 'function' ? tourCard('inv-gestures', '每一檔的手勢：點數字＝買進、點兩下＝走勢、向右滑＝買進、向左滑＝賣出；右邊的 ▾ 展開或收起。詳細的圖在上面的「ⓘ 這些數字怎麼算」裡。') : null;
   if (held.length < 2 && !tour) return null;
   const wide = inv.wide || (inv.wide = invWideRead());
   const allOpen = held.length > 0 && held.every((p) => wide[p.account_id]);
@@ -14433,7 +14440,7 @@ const GUIDE = {
     { t: '其他股票・ETF', d: '列出全部上市櫃股票，先看走勢再決定要不要建立帳戶。', s: ['按上方的「其他股票・ETF」'], at: { sel: 'button', text: '其他股票' } },
     { t: '資產配置', d: '看錢分在哪些標的、哪些幣別。', s: ['往下看「資產配置」，選「依標的」或「依幣別」'], at: { sel: '#view h2', text: '資產配置' } },
     { t: '管理股票', d: '新增或修改要追蹤的股票。', s: ['按「管理股票」'], at: { sel: 'button', text: '管理股票' } },
-    { t: '每一檔的手勢', d: '點數字＝買進，點兩下＝走勢，向右滑＝買進，向左滑＝賣出，「詳細」那一條展開或收起。', s: ['按「ⓘ 這些數字怎麼算」，裡面有手勢圖'], only: 'phone', at: { sel: '.inv-note-fold' } },
+    { t: '每一檔的手勢', d: '點數字＝買進，點兩下＝走勢，向右滑＝買進，向左滑＝賣出，右邊的 ▾ 展開或收起。', s: ['按「ⓘ 這些數字怎麼算」，裡面有手勢圖'], only: 'phone', at: { sel: '.inv-note-fold' } },
   ],
   accounts: [
     { t: '新增帳戶', d: '銀行、現金、信用卡、股票各自一個帳戶，可以用不同幣別。', s: ['按「新增帳戶」', '填名稱、幣別、期初餘額'], at: { sel: 'button', text: '新增帳戶' } },
@@ -14698,6 +14705,14 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.93", items: [
+    { k: "改善", t: "報表「兩段比較」，去年這時候還沒開始記帳的話，對照自動改成「上個月同期」；自己選過的照你選的。" },
+    { k: "改善", t: "報表「年度回顧」的長條圖從開始記帳那個月畫起，手機的月份字不再歪著；去年沒有紀錄只說一次。" },
+    { k: "改善", t: "手機投資頁，每檔底下那一條「詳細」改成右邊的 ▾，一檔矮了三分之一，一個畫面看得到更多檔；點數字買進、點兩下看走勢、左右滑都不變。" },
+    { k: "改善", t: "投資「跟大盤比」連不上網站時，只說「現在連不上證交所」，加一顆「再試一次」；技術細節記在診斷紀錄。" },
+    { k: "修正", t: "「兩段比較」剛改完一個選項馬上再改「比較／對照」時，第二個選擇有時候沒有存起來。" },
+    { k: "改善", t: "給 Yeep Hub 的狀態只剩「上次備份」，不再寫本月結餘、待確認筆數和最近一筆的時間。" },
+  ] },
   { v: "1.81.92", items: [
     { k: "改善", t: "交易頁的「收入、支出」預設不再把轉帳（提款、繳卡費）算進去，和總覽、報表一致；旁邊寫轉帳有幾筆、多少錢。要照以前的方式，勾「轉帳也算進收支」。只看一個帳戶時照舊算進去。" },
     { k: "修正", t: "報表「年度回顧」，年中才開始記帳的那一年，每天平均和「幾天沒花錢」從開始記帳那天算；「最省的月份」不再選到只記了幾天的月份。" },
@@ -14717,12 +14732,6 @@ const WHATS_NEW = [
     { k: "改善", t: "所有圖表統一外觀——圖例改成小圓點、拿掉直的格線、提示框跟著介面顏色。" },
     { k: "改善", t: "電腦版每頁標題下的長說明只顯示一行，點一下看全部；收起來的卡片不再多一條虛線；總覽「這個月的錢」不再疊兩層標題。" },
     { k: "改善", t: "投資的資產配置圖，台幣現金和外幣現金分成不同顏色。" },
-  ] },
-  { v: "1.81.90", items: [
-    { k: "改善", t: "手機完整模式的「記一筆」，備註不用往下捲就看得到（高度約 840 以上的手機）。「範本」和記過的交易合成一排；「存成範本、每月自動記」「清除帶入資料」移到表單最下面、「更多選項」旁邊；「今天沒花錢」移到「今天／昨天／選日期」同一排，按鈕不再擠成兩排。" },
-    { k: "修正", t: "手機月曆每一格裡多了一個白色方框（1.81.68 起），把格子撐得很高、也蓋住熱度的顏色。現在整個月加收支合計一個畫面就看得完。" },
-    { k: "修正", t: "報表「現金流」圖，金額小的類別文字疊在一起看不清楚；現在一個一個分開，用細線指到對應的那條。標題的收入和支出也不再斷行。" },
-    { k: "改善", t: "手機月曆點開某一天，每筆只寫幾點幾分（日期上面已經有了）。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -16674,7 +16683,7 @@ async function apiNetGo(method, path, body, isForm, again) {
   if (r.status === 401 && data && data.pair) { location.replace('/pair' + (typeof isQuickHash === 'function' && isQuickHash(location.hash) ? location.hash : '')); throw new Error('這支手機需要重新配對'); }      // a quick-entry link survives the pairing page
   if ((r.status === 404 || r.status === 405) && path.startsWith('/api/') && (!data || data.error === '找不到' || !data.error))
     { const err = new Error('目前執行的 Tallomi 程式是舊版，缺少這個功能。請把 Tallomi 完全結束（設定 → 關於 → 結束 Tallomi），再重新開啟。'); err.status = r.status; throw err; }
-  if (!r.ok) { const err = new Error((data && data.error) || `請求失敗（${r.status}）`); err.status = r.status; throw err; }
+  if (!r.ok) { const err = new Error((data && data.error) || `請求失敗（${r.status}）`); err.status = r.status; if (data && data.detail) err.detail = data.detail; throw err; }
   // 1.81.4 (the owner's phone, 2026-12-11 14:30: 「null is not an object (evaluating 'S.st.cat_icons')」): an answer that says OK but did not arrive
   // whole was passed on as "nothing" — as the state it emptied the book behind the page on screen, and every scroll and tap failed until the app
   // was opened again. It is a connection that failed: a question (and an entry, which the computer never records twice) is simply asked
@@ -20996,7 +21005,8 @@ const RP_KEEP = ['kind', 'group', 'span', 'from', 'to', 'cmpKind', 'cmpMode', 'c
 // 1.77.4: kept in the book too, so the computer and the phone open the report the same way (this device's copy is used when the book has none)
 function rpSnap() {
   const r = S.rp, now = new Date(), o = {};
-  RP_KEEP.forEach((k) => { if (r[k] !== undefined) o[k] = r[k]; });
+  // (1.81.93: a copy — vsA / vsB were the page's own objects, so a side picked soon after another change looked saved already and never was)
+  RP_KEEP.forEach((k) => { if (r[k] !== undefined) o[k] = r[k] && typeof r[k] === 'object' ? JSON.parse(JSON.stringify(r[k])) : r[k]; });
   o.when = r.year === now.getFullYear() ? (r.month === now.getMonth() + 1 ? 'month' : !r.month ? 'year' : 'fixed') : 'fixed';
   if (o.when === 'fixed') { o.year = r.year; o.month = r.month; }
   return o;
@@ -21027,7 +21037,7 @@ function rpLoad() {
 function rpApply(o) {
   if (!o || typeof o !== 'object') return;
   const r = S.rp, now = new Date();
-  RP_KEEP.forEach((k) => { if (o[k] !== undefined && typeof o[k] === typeof (r[k] === undefined ? o[k] : r[k])) r[k] = o[k]; });
+  RP_KEEP.forEach((k) => { if (o[k] !== undefined && typeof o[k] === typeof (r[k] === undefined ? o[k] : r[k])) r[k] = o[k] && typeof o[k] === 'object' ? JSON.parse(JSON.stringify(o[k])) : o[k]; });
   if (o.when === 'year') { r.year = now.getFullYear(); r.month = 0; }
   else if (o.when === 'fixed' && Number.isInteger(o.year)) { r.year = o.year; r.month = Number.isInteger(o.month) ? o.month : 0; }
   if (r.span && !R_SPANS.some(([k]) => k === r.span)) r.span = '';
@@ -21135,7 +21145,17 @@ function vsYears(extra) {
   const ys = new Set([...(S.st.years || []), new Date().getFullYear(), new Date().getFullYear() - 1, ...extra.filter(Boolean)]);
   return [...ys].sort((a, b) => b - a);
 }
+// 1.81.93 (改進清單：去年沒有紀錄時改跟上個月同期比): a book younger than a year has nothing in 去年同期, so the side to compare with starts at 上個月同期.
+// Only while nobody chose that side (own); once the book reaches back that far it is 去年同期 again. From the book's first day, so offline too.
+function vsAuto(r) {
+  const b = r.vsB || {}, first = S.st && S.st.summary && S.st.summary.today && S.st.summary.today.first;
+  if (b.own || !first || (r.vsA || {}).span !== 'mtd') return;
+  const none = first > vsRange({ span: 'ly' }).to;
+  if (b.span === 'ly' && none) r.vsB = { span: 'lmtd', auto: '1' };
+  else if (b.span === 'lmtd' && b.auto && !none) r.vsB = { span: 'ly' };
+}
 function vsControls(r) {
+  vsAuto(r);
   const one = (key, title) => {
     const sd = r[key] || (r[key] = { span: key === 'vsA' ? 'mtd' : 'ly' });
     const rg = vsRange(sd);
@@ -21158,7 +21178,7 @@ function vsControls(r) {
     }
     return h('div', { class: 'vs-side' },
       h('label', { class: 'field' }, h('span', null, title), h('select', { name: `${key}-span`, onchange: (e) => {
-        sd.span = e.target.value;
+        sd.span = e.target.value; if (key === 'vsB') { sd.own = '1'; delete sd.auto; }
         if (sd.span === 'custom' && !(sd.from && sd.to)) Object.assign(sd, vsRange({ span: key === 'vsA' ? 'mtd' : 'ly' }));
         if (sd.span === 'month' && !vsYm(sd)) Object.assign(sd, vsDefault(r, key, 'month'));
         if (sd.span === 'year' && !vsY(sd)) Object.assign(sd, vsDefault(r, key, 'year'));

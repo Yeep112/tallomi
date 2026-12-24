@@ -266,10 +266,10 @@
 
 // The settings section. (Only functions here: the page builders live in app.js, which loads after this file.)
 function diagSection() {
-  const KIND = { 'copy-start': '離線啟動', error: '錯誤', 'cut-off': '被中斷', freeze: '停住', 'slow-start': '慢啟動', 'remote-late': '更新慢', jank: '卡頓', 'slow-tap': '點了沒反應', 'slow-nav': '換頁慢', layout: '排版', 'cut-answer': '回答不完整', 'script-missing': '程式沒載到', update: '換版' };
+  const KIND = { 'copy-start': '離線啟動', error: '錯誤', 'cut-off': '被中斷', freeze: '停住', 'slow-start': '慢啟動', 'remote-late': '更新慢', jank: '卡頓', 'slow-tap': '點了沒反應', 'slow-nav': '換頁慢', layout: '排版', 'cut-answer': '回答不完整', 'script-missing': '程式沒載到', update: '換版', web: '連不上網站' };
   // 1.81.48 (使用者 2026-12-17：診斷紀錄加一個只看某一類的篩選): 全部／排版／錯誤／同步／慢 (pw_diag_kind, this device); 複製 copies what is shown
   const GROUPS = [['', '全部'], ['layout', '排版'], ['error', '錯誤'], ['sync', '同步'], ['slow', '慢']];
-  const GROUP_OF = { layout: 'layout', 'copy-start': 'sync', error: 'error', 'cut-off': 'error', 'script-missing': 'error', 'remote-late': 'sync', 'cut-answer': 'sync', update: 'sync',
+  const GROUP_OF = { layout: 'layout', 'copy-start': 'sync', error: 'error', 'cut-off': 'error', 'script-missing': 'error', web: 'error', 'remote-late': 'sync', 'cut-answer': 'sync', update: 'sync',
     freeze: 'slow', jank: 'slow', 'slow-start': 'slow', 'slow-tap': 'slow', 'slow-nav': 'slow' };
   const DIAG_KIND = 'pw_diag_kind';
   const kind = () => { const k = lsGet(DIAG_KIND) || ''; return GROUPS.some(([g]) => g === k) ? k : ''; };
