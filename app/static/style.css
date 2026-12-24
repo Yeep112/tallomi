@@ -3646,3 +3646,26 @@ dialog.qa-lean .tpl-foot, html[data-simple] dialog .tpl-foot { display: none; }
 }
 .day-pick > .qa-nospend { margin-left: auto; margin-right: 0 !important; padding: 0 10px; min-height: 36px; font-size: 13.5px; }
 html[data-simple] .day-pick > .qa-nospend { display: none; }
+/* 1.81.91 ------------------------------------------------------------------------------------------------------------------------------ */
+.cmp-span { margin-top: 14px; }
+.chart-wrap.days { height: 260px; }
+.days-in { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; font-size: 13.5px; }
+.tx-spans { display: flex; flex-wrap: wrap; gap: 6px; }
+.filters .tx-spans { margin-top: 6px; gap: 4px; } .filters .tx-spans .rp-chip { min-height: 28px; padding: 2px 10px; font-size: 12.5px; }
+.tx-when { display: grid; gap: 8px; } .tx-when .field-name { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.tx-when-days { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .tx-when-days .field, .tx-when-days input { min-width: 0; width: 100%; }
+.section.folded > .section-head.fold-head { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; min-height: 40px; }
+.remind-sec .badge { margin-left: 8px; vertical-align: 2px; }
+@media (min-width: 721px) and (min-height: 501px), (min-width: 721px) and (pointer: fine) {
+  .controls.rp-pc { align-items: center; gap: 10px 14px; padding-top: 14px; } .controls.rp-pc > .rp-kinds { flex: 0 1 auto; max-width: 100%; }
+  .controls.rp-pc .rp-when { display: flex; gap: 10px; align-items: center; } .controls.rp-pc .rp-f { flex-direction: row; align-items: center; gap: 6px; }
+  .controls.rp-pc > .rp-tail { display: flex; align-items: center; gap: 6px 14px; margin-left: auto; } .controls.rp-pc .tr-switch { margin: 0; }
+  .page-head p.sub:not(.intro-note) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; cursor: pointer; }
+  .page-head p.sub:not(.intro-note).open { display: block; overflow: visible; }
+}
+.filters { align-items: flex-start; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .controls > .rp-more { flex: 0 1 auto; margin: 0; } .controls > .rp-more[open] { flex: 1 1 100%; }
+}
+/* 這個月的錢: one title — the card's own; the name inside is a small line with its link */
+.ms-track > .ms-slide > .section-head { border-bottom: 0; padding-bottom: 0; } .ms-track > .ms-slide > .section-head h2 { font-size: 13px; font-weight: 500; color: var(--ink-2); } .ms-track > .ms-slide > .section-head h2::before { content: none !important; }
