@@ -3633,3 +3633,16 @@ html[data-simple] .more-open .ov-more-arrow { transform: rotate(180deg); }
 html .page-head .head-tools-pop > :is(.eye, .info-btn, .guide-btn):is(button) { background: none; border-radius: 12px; box-shadow: none; }
 .head-tools-pop > :is(.info-btn, .guide-btn) > .ht-t { margin-left: 12px; }
 .head-tools:not([open]) > .head-tools-pop { display: none; }
+/* 1.81.90: 記一筆 on a phone — 「範本（8）」 and its chips are one line */
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  dialog .tpl-bar:not(.folded) { flex-wrap: nowrap; } dialog .tpl-bar > .tpl-chips { flex: 1 1 0; min-width: 0; }
+}
+.tpl-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+dialog.qa-lean .tpl-foot, html[data-simple] dialog .tpl-foot { display: none; }
+.flow-lead { stroke: var(--ink-3); stroke-width: 1; fill: none; opacity: .7; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .flow-box h2 { flex-wrap: wrap; } .flow-box h2 .total { flex: 1 1 100%; font-size: 16px; }
+  .cal-day .when :is(.yr, .md) { display: none; }                       /* the day is in the card's title already */
+}
+.day-pick > .qa-nospend { margin-left: auto; margin-right: 0 !important; padding: 0 10px; min-height: 36px; font-size: 13.5px; }
+html[data-simple] .day-pick > .qa-nospend { display: none; }

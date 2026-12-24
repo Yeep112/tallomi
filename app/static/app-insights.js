@@ -91,11 +91,18 @@ function drawFlow(out, d, onPick) {
   const box = h('div', { class: 'chart-box flow-box' }, h('h2', null, '錢從哪裡來、到哪裡去', h('span', { class: 'total' }, `收入 ${num(tin, base)}　支出 ${num(tout, base)}${ccyTail(base)}`)));
   if (!total) { box.append(h('div', { class: 'empty' }, '這段期間沒有收入或支出。')); out.append(box); return; }
   const phone = typeof isPhone === 'function' && isPhone();
-  const W = phone ? 360 : 720, rows = Math.max(left.length, right.length), H = Math.max(220, rows * (phone ? 34 : 30) + 20);
+  const W = phone ? 360 : 720, rows = Math.max(left.length, right.length), H = Math.max(220, rows * (phone ? 36 : 34) + 20);
   const gap = 6, colW = phone ? 10 : 14, lx = phone ? 96 : 170, rx = W - (phone ? 96 : 170) - colW, mx = (lx + rx) / 2 - colW / 2;
   const scale = (H - 20 - gap * (rows - 1)) / total;
   const place = (list, x) => { let y = 10; return list.map((n) => { const hgt = Math.max(2, n.v * scale); const o = { ...n, x, y, h: hgt }; y += hgt + gap; return o; }); };
   const L = place(left, lx), R = place(right, rx);
+  // 1.81.90: thin bands next to each other wrote their names over one another; the words keep two lines apart, a hair line goes to a moved one
+  const words = (list) => {
+    const step = 28, top = 14, bottom = H - 14;
+    list.forEach((n, i) => { n.ty = Math.max(top, n.y + n.h / 2, i ? list[i - 1].ty + step : 0); });
+    for (let i = list.length - 1, lim = bottom; i >= 0; i--, lim = list[i + 1].ty - step) list[i].ty = Math.min(list[i].ty, lim);
+  };
+  words(L); words(R);
   const mH = total * scale, mY = (H - mH) / 2;
   const svg = insEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'flow-svg', role: 'img',
     'aria-label': `收入 ${left.map((n) => `${n.label} ${num(n.v, base)}`).join('、')}；支出 ${right.map((n) => `${n.label} ${num(n.v, base)}`).join('、')}` });
@@ -108,7 +115,9 @@ function drawFlow(out, d, onPick) {
   const node = (n, side) => {
     const g = insEl('g', { class: 'flow-node ' + n.kind + (n.g && onPick ? ' tap' : ''), tabindex: n.g && onPick ? 0 : null, role: n.g && onPick ? 'button' : null });
     g.append(insEl('rect', { x: n.x, y: n.y, width: colW, height: n.h, rx: 3 }));
-    const ty = n.y + n.h / 2, tx = side === 'L' ? n.x - 6 : n.x + colW + 6, anchor = side === 'L' ? 'end' : 'start';
+    const mid = n.y + n.h / 2, ty = n.ty, off = Math.abs(ty - mid) > 5, d = off ? 14 : 6, tx = side === 'L' ? n.x - d : n.x + colW + d;
+    if (off) g.append(insEl('path', { class: 'flow-lead', d: side === 'L' ? `M${n.x},${mid} L${n.x - 11},${ty}` : `M${n.x + colW},${mid} L${n.x + colW + 11},${ty}` }));
+    const anchor = side === 'L' ? 'end' : 'start';
     g.append(insEl('text', { x: tx, y: ty - 1, 'text-anchor': anchor, class: 'flow-name' }, n.label));
     g.append(insEl('text', { x: tx, y: ty + 12, 'text-anchor': anchor, class: 'flow-val' }, `${num(n.v, base)}・${Math.round(n.v / total * 100)}%`));
     if (n.g && onPick) { const go = () => onPick(n.g, n.kind); g.addEventListener('click', go); g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); }

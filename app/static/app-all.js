@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2943],["app-list.js",3014],["app-advance.js",3230],["app-tiles.js",3810],["app-entryhelp.js",4443],["app-refund.js",4831],["app-warranty.js",4881],["app-abroad.js",4940],["app-close.js",5096],["app-calendar.js",5206],["app-events.js",5554],["app-exchange.js",5919],["app-market.js",6358],["app-invest.js",6561],["app-dividend.js",7668],["app-goals.js",7839],["app-phone.js",8226],["app-onphone.js",8305],["app-import.js",8599],["app-onboard.js",8751],["app-lock.js",8939],["app-mode.js",9062],["app-update.js",9353],["app-offline.js",9792],["app-local.js",10065],["app-recurring.js",10912],["app-withdraw.js",11453],["app-rules.js",11697],["app-palette.js",11767],["app-skin.js",11905],["app-listkeys.js",13272],["app-balance.js",13372],["app-bills.js",13493],["app-networth.js",13698],["app-home.js",13858],["app-quick.js",13959],["app-guide.js",14317],["app-ai.js",14725],["app-txaside.js",14991],["app-reports.js",15092],["app-settings.js",15530],["app.js",16323]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2943],["app-list.js",3014],["app-advance.js",3230],["app-tiles.js",3810],["app-entryhelp.js",4448],["app-refund.js",4836],["app-warranty.js",4886],["app-abroad.js",4945],["app-close.js",5101],["app-calendar.js",5211],["app-events.js",5559],["app-exchange.js",5924],["app-market.js",6363],["app-invest.js",6566],["app-dividend.js",7673],["app-goals.js",7844],["app-phone.js",8231],["app-onphone.js",8310],["app-import.js",8604],["app-onboard.js",8756],["app-lock.js",8944],["app-mode.js",9067],["app-update.js",9358],["app-offline.js",9797],["app-local.js",10070],["app-recurring.js",10917],["app-withdraw.js",11458],["app-rules.js",11702],["app-palette.js",11772],["app-skin.js",11910],["app-listkeys.js",13277],["app-balance.js",13377],["app-bills.js",13498],["app-networth.js",13703],["app-home.js",13863],["app-quick.js",13964],["app-guide.js",14322],["app-ai.js",14724],["app-txaside.js",14990],["app-reports.js",15091],["app-settings.js",15529],["app.js",16322]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -3838,13 +3838,19 @@ function openQuickAdd({ type = 'expense', category = '', date = '', seed = null,
   if (type === 'transfer' && (!m.to_account_id || m.to_account_id == m.account_id)) { const o = activeAccounts().find((a) => a.id != m.account_id); m.to_account_id = o ? o.id : null; }
   const holder = h('div', { class: 'rows', style: 'padding:0;max-width:none' });
   const draw = (focus) => keepWhere(holder, () => drawNow(focus), { refocus: !focus });
+  const ns = h('button', { class: 'btn ghost qa-nospend', type: 'button', hidden: true, style: 'margin-right:auto' });      // (今天沒花錢, below)
   const drawNow = (focus) => {
     if (typeof m.onRedraw === 'function') setTimeout(m.onRedraw, 0);      // (1.81.67: 今天／昨天／支出↔收入 change what 「這天沒花錢」 says)
     const form = h('div', { class: 'grid2 tx-form' }, txFields(m, draw).map((f) => (f.classList && f.classList.contains('ccy-tag')) ? null : f).filter(Boolean));
     txFormPairs(form);
     const quick = catQuickRow(m, draw);                                // 1.81.4: the most used categories, one tap each (a phone)
     if (quick) { const cf = form.querySelector('.cat-field'); if (cf) cf.before(quick); }
-    holder.replaceChildren(templateBar(m, draw), form);
+    const bar = templateBar(m, draw);
+    holder.replaceChildren(bar, form);
+    // 1.81.90: 「今天沒花錢」 is about the day: beside 今天／昨天 on a phone (under the keys it made a second row of buttons, over the note)
+    if (isPhone()) { const days = form.querySelector('.day-pick'); if (days) days.append(ns); }
+    // 1.81.90 (使用者 2026-12-24 15:19): on a phone 存成範本、每月自動記 and 清除帶入資料 stand under the form, beside 更多選項: the note is in sight without scrolling
+    if (isPhone()) { const foot = h('div', { class: 'tpl-foot' }); foot.append(...[...bar.children].filter((x) => !x.matches('.tpl-label, .tpl-chips'))); if (foot.childElementCount) form.after(foot); }
     const a = holder.querySelector('input[name=amount]'); if (a && (focus || m.amount === '')) a.focus();
     amountPad(holder, m, { open: m.padOpen == null ? true : m.padOpen });      // 1.81.4: the built-in number pad (a touch screen)
     if (m.afterTpl) { m.afterTpl = false; setTimeout(() => nextToFill(holder, m), 450); }      // (after the number pad's own fit(), at 80 and 400 ms)
@@ -3852,7 +3858,6 @@ function openQuickAdd({ type = 'expense', category = '', date = '', seed = null,
   // 1.81.67 (使用者 2026-12-21 17:02：「今天沒花錢」也放在記一筆，方便確認): an expense being recorded on a day with no spending yet can instead be
   // marked 「沒花錢」 for that day — one tap, the sheet closes. The button follows the day chosen in the form (今天／昨天／a date) and is not
   // there for a day that already has an expense, a day ahead, or an entry being repeated. 電腦沒開也能用 and the 用戶版 answer it too.
-  const ns = h('button', { class: 'btn ghost qa-nospend', type: 'button', hidden: true, style: 'margin-right:auto' });
   let nsDay = '', nsAsk = 0;
   const nsPaint = async () => {
     const day = (m.time || nowLocal()).slice(0, 10), today = nowLocal().slice(0, 10);
@@ -3865,7 +3870,7 @@ function openQuickAdd({ type = 'expense', category = '', date = '', seed = null,
     const label = day === today ? '今天沒花錢' : `${day.slice(5).replace('-', '/')} 沒花錢`;
     if (st.day_spent) { ns.hidden = true; return; }
     ns.hidden = false; ns.disabled = !!st.day_on;
-    ns.textContent = st.day_on ? `✓ ${label}（已記下）` : `🌱 ${label}`;
+    ns.textContent = st.day_on ? (isPhone() ? `✓ ${label}` : `✓ ${label}（已記下）`) : `🌱 ${label}`;
     ns.title = st.day_on ? '這天已經記成沒花錢' : '不記帳，把這天記成「沒花錢的一天」（不影響任何金額）';
   };
   ns.addEventListener('click', async () => {
@@ -3891,7 +3896,7 @@ function openQuickAdd({ type = 'expense', category = '', date = '', seed = null,
   const scan = seed || onSaved ? null : h('button', { class: 'btn ghost qa-scan', type: 'button', title: '拍紙本電子發票左邊的 QR code，自動填金額、日期和品項（在這支手機上讀，不用網路）',
     onclick: () => scanInvoice(m, draw) }, '📷 掃發票');
   ns.style.marginRight = '';
-  openDialog({ title, wide: true, body: holder, headAct: qaLeanBtn(), extraFoot: h('div', { class: 'qa-foot-l' }, ns, scan, more),
+  openDialog({ title, wide: true, body: holder, headAct: qaLeanBtn(), extraFoot: h('div', { class: 'qa-foot-l' }, isPhone() ? null : ns, scan, more),
     primary: { label: '記下', run: async () => { const amt = holder.querySelector('input[name=amount]'); if (amt && typeof amountExprApply === 'function') amountExprApply(amt);       // (the pad sends no "change": a sum typed on it is worked out here)
       const acctId = m.account_id; const made = await recordEntry(m, { bg: !onSaved }); S.entry.account_id = acctId; if (made.pending) return; if (onSaved) { try { await onSaved(m, made); } catch (e) { fail(e); } }
       if (more && lsGet('pw_qa_more') === '1') {
@@ -5342,7 +5347,7 @@ async function viewCalendar(view) {
       onpointerdown: (e) => holdDay(e, key, day), oncontextmenu: (e) => { e.preventDefault(); if (Date.now() - (S.calHold || 0) > 800) dayMenu(key); } },
       h('span', { class: 'cal-d' }, String(day.getDate())),
       // 1.81.68 (改進清單：每一格都是紅色負數，看起來很吵): a phone shows what was spent, without the minus; income is a green dot
-      has && phone ? h('span', { class: 'cal-nums ph' },
+      has && phone ? h('span', { class: 'cal-nums on-phone' },
         g.expense ? h('span', { class: 'cal-out' }, calAmount(g.expense)) : null,
         g.income ? h('span', { class: 'cal-in-dot', title: `收入 ${num(g.income, base)}` }) : null,
         !g.income && !g.expense ? h('span', { class: 'cal-net' }, '0') : null) :
@@ -14649,6 +14654,12 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.90", items: [
+    { k: "改善", t: "手機完整模式的「記一筆」，備註不用往下捲就看得到（高度約 840 以上的手機）。「範本」和記過的交易合成一排；「存成範本、每月自動記」「清除帶入資料」移到表單最下面、「更多選項」旁邊；「今天沒花錢」移到「今天／昨天／選日期」同一排，按鈕不再擠成兩排。" },
+    { k: "修正", t: "手機月曆每一格裡多了一個白色方框（1.81.68 起），把格子撐得很高、也蓋住熱度的顏色。現在整個月加收支合計一個畫面就看得完。" },
+    { k: "修正", t: "報表「現金流」圖，金額小的類別文字疊在一起看不清楚；現在一個一個分開，用細線指到對應的那條。標題的收入和支出也不再斷行。" },
+    { k: "改善", t: "手機月曆點開某一天，每筆只寫幾點幾分（日期上面已經有了）。" },
+  ] },
   { v: "1.81.89", items: [
     { k: "新增", t: "總覽「今天」那一行會顯示連續記帳幾天；簡單模式再加上最近 7 天的小格子，今天還沒記時寫「今天還沒記，點一下記一筆」。漏一天只是空一格，不會說你斷了。" },
     { k: "新增", t: "連續記帳 7、30、100、200、365 天…時恭喜一次（手機設定「減少動態效果」時不撒彩紙）。按「今天沒花錢」的日子也算。" },
@@ -14677,18 +14688,6 @@ const WHATS_NEW = [
     { k: "改善", t: "報表某一邊沒有紀錄（例如這個月沒有收入）時縮成一行，有資料的圖排在前面。" },
     { k: "改善", t: "總覽「未來 3 個月的月底…」加上 ▾，看得出來可以點開；類別磚塊的「超支」不再斷成兩行；類別的平均金額不再有零碎小數。" },
     { k: "改善", t: "剛開始用（不到 10 筆）的帳本，設定不再說「備份有地方要留意」；用戶版還沒放圖片時不顯示 🖼。" },
-  ] },
-  { v: "1.81.87", items: [
-    { k: "新增", t: "收完更新後，電腦版會自動在背景執行更新後的 Tallomi（右下角的圖示，不跳視窗）。原本沒開的會幫你打開；開著的約 1 分鐘內自己換成新版，沒換成的也會接手換掉。" },
-    { k: "新增", t: "淨資產走勢可以只看某幾個帳戶（圖下面的「全部帳戶 ▾」）。只影響這台裝置的走勢圖，總資產照樣算全部。" },
-    { k: "新增", t: "設定 → 同步 →「電腦沒開也能用」多一顆「試一次能不能打開」：在家先確認手機上的帳本打得開、要幾秒，不會改到任何資料。" },
-    { k: "修正", t: "原本就在用的用戶版，更新後會被自動切成簡單模式（1.81.84 起）。現在只有全新的帳本才會從簡單模式開始；已經被切過去的，到設定 → 外觀關掉「簡單模式」就好。" },
-    { k: "改善", t: "電腦沒開、改用手機上的帳本時，超過 8 秒沒有進展會出現「重試」，不用一直等。" },
-    { k: "改善", t: "新手設定最後一步可以直接按「記第一筆」。" },
-    { k: "改善", t: "「自訂首頁」每張卡片的說明縮成一行，點說明才展開。" },
-    { k: "改善", t: "放大看影片時，沒有聲音的影片會寫「沒有聲音」。" },
-    { k: "改善", t: "「這版有哪些新功能」把內部的改動收起來，只先列你會看到的。" },
-    { k: "內部", t: "效能檢查的帳本加進 170 個圖片和影片，之後變慢會被測試擋下。" },
   ] },
 ];
 // WHATS_NEW:end
