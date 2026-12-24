@@ -8,7 +8,10 @@ function lsSet(k, v) { try { localStorage.setItem(k, v); } catch { /* storage un
 function pwMain() { return window.PW_MAIN === true; }
 // 1.81.85 (使用者 2026-12-23 23:20：開啟時不要中斷手機其他軟體播放的影片、音樂): any sound here is mixed with what the phone is already playing instead of
 // taking its place (iPhone, Safari 16.4+; elsewhere there is no audioSession). A phone set to silent keeps it silent.
-try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* not settable here */ }
+// 1.81.94 (使用者 2026-12-25 00:13): a video whose 聽聲音 was pressed is heard in silent mode too and the other apps pause ('playback'); 'ambient'
+// (mixed, obeys the silent switch) again once it is muted or closed. A page cannot have both, and cannot see the volume keys.
+function pwSound(loud) { try { if (navigator.audioSession) navigator.audioSession.type = loud ? 'playback' : 'ambient'; } catch { /* not settable here */ } }
+pwSound(false);
 /* Tallomi colour theme.
    One Hex colour (the "interface colour") is turned into the whole palette:
    a pale colour becomes the page background itself, a strong colour becomes the accent on a light page,

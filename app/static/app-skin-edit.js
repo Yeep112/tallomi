@@ -150,7 +150,7 @@ function skinViewer(id, { avatar = false } = {}) {
   const seek = h('input', { type: 'range', class: 'skv-seek', min: 0, max: 1000, value: 0, step: 1, 'aria-label': '影片位置' });
   const clock = h('span', { class: 'skv-time' }, '0.0 秒');
   let soundOn = lsGet('pw_vid_sound') === '1';                        // 1.81.86: 圖庫 → 「放大看影片時直接播聲音」 (off at first)
-  const muteBtn = h('button', { type: 'button', class: 'btn sm skv-mute', onclick: () => { vid.muted = !vid.muted; soundOn = !vid.muted; paintVid(); } }, '🔇');
+  const muteBtn = h('button', { type: 'button', class: 'btn sm skv-mute', onclick: () => { pwSound(vid.muted); vid.muted = !vid.muted; soundOn = !vid.muted; if (soundOn && !vid.paused) vid.play().catch(() => {}); paintVid(); } }, '🔇');
   const noSound = h('small', { class: 'muted skv-nosound' }, '沒有聲音'), vbar = h('div', { class: 'skv-vbar', hidden: true }, playBtn, seek, clock, muteBtn, noSound);
   const vidMsg = h('p', { class: 'hint skv-vid-msg', hidden: true, role: 'status' });
   const vlen = () => { const d = Number(cur().dur) || 0, f = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 0; return f && d ? Math.min(f, d + 0.1 < f - 0.5 ? d : f) : (f || d || 10); };      // (1.81.19: the kept length when the file is longer than it)
@@ -174,6 +174,7 @@ function skinViewer(id, { avatar = false } = {}) {
     vidMsg.hidden = true;
     if (isVid) {
       vid.poster = skinUrl(im.poster);
+      pwSound(soundOn && im.audio);                              // 1.81.94: with sound: heard in silent mode, the other apps pause (theme.js)
       vid.muted = !(soundOn && im.audio);                        // 1.81.85: opens without sound (it stopped the music or video another app was playing); 🔇 turns it on, for the next ones too until this is closed
       if (vid.dataset.vid !== im.id) { vid.removeAttribute('src'); vid.load(); }
       vid.play().catch(() => {});                                // (inside the tap: lets this player have sound once its video is in)
@@ -218,7 +219,7 @@ function skinViewer(id, { avatar = false } = {}) {
   dlg.classList.add('skv-dlg');
   // 1.79.2: one video playing at a time (the avatar waits while the large view is open: two at once made a phone stutter)
   document.querySelectorAll('video.skin-avatar').forEach((v) => v.pause());
-  dlg.addEventListener('close', () => { vid.pause(); vid.dataset.vid = ''; vid.removeAttribute('src'); vid.load(); document.querySelectorAll('video.skin-avatar').forEach(skinVidPlay); });
+  dlg.addEventListener('close', () => { vid.pause(); pwSound(false); vid.dataset.vid = ''; vid.removeAttribute('src'); vid.load(); document.querySelectorAll('video.skin-avatar').forEach(skinVidPlay); });
   dlg.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); });
   return dlg;
 }
@@ -1620,7 +1621,7 @@ function skinSettings({ chooseColor } = {}) {
       skinApply(); toast(e.target.checked ? '這台裝置改用靜止畫面，不播影片和櫻花' : '這台裝置恢復播放頭像影片和櫻花');
     } }), h('span', null, '省電：這台裝置不播頭像影片和櫻花，只用靜止畫面（手機開「低耗電模式」時也會自動這樣）')),
     h('label', { class: 'row-inline' }, h('input', { type: 'checkbox', name: 'vid-sound', checked: lsGet('pw_vid_sound') === '1', onchange: (e) => { lsSet('pw_vid_sound', e.target.checked ? '1' : '0'); } }),
-      h('span', null, '放大看影片時直接播聲音（這台裝置；沒勾：先靜音，按 🔇 才有聲音）')),
+      h('span', null, '放大看影片時直接播聲音（這台裝置；別的 App 的音樂會先暫停。沒勾：先靜音，按 🔇 才有聲音）')),
     skinPhone() && !window.PW_PHONE ? skinKeptRow() : '',              // (1.80.4: '' — box.append shows null as the word "null"; 1.81.21: the 用戶版 has them all on the phone)
     check('經典風也用卡片：每一區放在淡色卡片上，照片當背景時字更清楚（只在經典風）', 'classic_cards'),
     readRow()];

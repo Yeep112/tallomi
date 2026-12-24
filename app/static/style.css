@@ -3699,3 +3699,15 @@ html[data-simple] .day-pick > .qa-nospend { display: none; }
   .ledger.stack.period td.pbar { display: block; grid-area: 3 / 1 / 4 / 4; min-width: 0; padding-top: 5px; } .ledger.stack.period td.pbar span { height: 5px; }
   .ledger.stack.period tr.click > td.act { display: none; }
 }
+/* 1.81.94 ------------------------------------------------------------------------------------------------------------------------------ */
+.net-slim .net-main { cursor: pointer; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .net-card.net-slim { padding: 8px 6px 10px 14px; }
+  .net-slim .net-main { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 10px; }
+  .net-slim .net-main > .big { white-space: nowrap; } .net-slim .net-net { grid-column: 1 / -1; grid-row: 2; } .net-slim .net-toggle { min-height: 40px; }
+  /* 往下捲：🖼 整顆收起來（以前縮小變淡，還是壓著右邊的金額）；往上捲或到最上面再出現 */
+  html.fab-away body > .peek-btn { opacity: 0; pointer-events: none; }
+  /* 交易的備註從類別名稱的位置開始：圖示自己占左邊一欄 */
+  .ledger.tx:not(.compact) tr.tx-row:has(.c-cat > .chip-btn) .note { padding-left: 44px; }
+  .ledger.tx.hold-sel:not(.selecting):not(.compact) tr.tx-row { grid-template-columns: auto minmax(8.5em, 1fr) auto minmax(0, auto); }
+}

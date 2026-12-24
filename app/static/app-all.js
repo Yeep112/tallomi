@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2948],["app-list.js",3019],["app-advance.js",3235],["app-tiles.js",3815],["app-entryhelp.js",4453],["app-refund.js",4841],["app-warranty.js",4891],["app-abroad.js",4950],["app-close.js",5106],["app-calendar.js",5216],["app-events.js",5564],["app-exchange.js",5929],["app-market.js",6368],["app-invest.js",6571],["app-dividend.js",7688],["app-goals.js",7862],["app-phone.js",8249],["app-onphone.js",8328],["app-import.js",8622],["app-onboard.js",8774],["app-lock.js",8962],["app-mode.js",9085],["app-update.js",9376],["app-offline.js",9815],["app-local.js",10088],["app-recurring.js",10935],["app-withdraw.js",11476],["app-rules.js",11720],["app-palette.js",11790],["app-skin.js",11928],["app-listkeys.js",13295],["app-balance.js",13395],["app-bills.js",13516],["app-networth.js",13721],["app-home.js",13881],["app-quick.js",13982],["app-guide.js",14373],["app-ai.js",14768],["app-txaside.js",15034],["app-reports.js",15135],["app-settings.js",15612],["app.js",16405]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",1975],["app-tags.js",2494],["app-compare.js",2647],["app-periods.js",2948],["app-list.js",3019],["app-advance.js",3235],["app-tiles.js",3815],["app-entryhelp.js",4453],["app-refund.js",4841],["app-warranty.js",4891],["app-abroad.js",4950],["app-close.js",5106],["app-calendar.js",5216],["app-events.js",5564],["app-exchange.js",5929],["app-market.js",6368],["app-invest.js",6571],["app-dividend.js",7688],["app-goals.js",7862],["app-phone.js",8249],["app-onphone.js",8328],["app-import.js",8622],["app-onboard.js",8774],["app-lock.js",8962],["app-mode.js",9085],["app-update.js",9376],["app-offline.js",9815],["app-local.js",10088],["app-recurring.js",10935],["app-withdraw.js",11476],["app-rules.js",11720],["app-palette.js",11790],["app-skin.js",11928],["app-listkeys.js",13295],["app-balance.js",13395],["app-bills.js",13516],["app-networth.js",13721],["app-home.js",13881],["app-quick.js",13982],["app-guide.js",14373],["app-ai.js",14765],["app-txaside.js",15031],["app-reports.js",15132],["app-settings.js",15609],["app.js",16402]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -14705,6 +14705,13 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.94", items: [
+    { k: "修正", t: "iPhone 放大看影片按「聽聲音」，靜音模式也聽得到，別的 App 正在播的音樂會先暫停。打開時照舊先不出聲、不打斷別的 App。" },
+    { k: "新增", t: "帳戶頁的信用卡打開後有「記繳款」：轉帳表單先填好還差多少、這張卡、上次扣款的帳戶和備註，確認後按「記下」。只是記帳，不會真的付款。" },
+    { k: "改善", t: "手機交易列表，備註對齊類別名稱，不再縮在圖示下面。" },
+    { k: "改善", t: "手機往下捲時，右下角的 🖼 整顆收起來，不壓住右邊的金額；往上捲或回到最上面再出現。" },
+    { k: "改善", t: "手機帳戶頁最上面那張卡少一行，「明細 ▾」放到總資產右邊；點卡片上面任何地方都能打開。" },
+  ] },
   { v: "1.81.93", items: [
     { k: "改善", t: "報表「兩段比較」，去年這時候還沒開始記帳的話，對照自動改成「上個月同期」；自己選過的照你選的。" },
     { k: "改善", t: "報表「年度回顧」的長條圖從開始記帳那個月畫起，手機的月份字不再歪著；去年沒有紀錄只說一次。" },
@@ -14722,16 +14729,6 @@ const WHATS_NEW = [
     { k: "改善", t: "手機帳戶頁的信用卡，先看到要繳多少、哪天前、這期已刷和額度條；點整列打開看其他（改日期、分期、對帳）。打開過的會記住。" },
     { k: "改善", t: "電腦版總覽，「帳戶」預設放左欄，兩欄差不多長。在「自訂首頁」自己選過左右欄的不變。" },
     { k: "改善", t: "手機報表「兩段比較」，那顆沒有作用的「2026 年 12 月 ▾」換成「依類別 ▾」。" },
-  ] },
-  { v: "1.81.91", items: [
-    { k: "修正", t: "報表「月比月」在這個月還沒過完時，改成和上個月、去年的同樣天數比（以前拿半個月和整個月比，會和圓餅圖說的相反）。旁邊可以切成「整個月」。看整年也一樣。" },
-    { k: "新增", t: "「收支趨勢」看單月時改成每天支出的長條圖，加一條日均虛線，超過日均的顏色比較深；哪天進帳列在圖下面，點了看明細。看整年照舊是兩條線。" },
-    { k: "新增", t: "交易篩選可以一點就選「本月、上月、近 7 天、近 30 天、今年」，再點一次取消。電腦和手機都有。" },
-    { k: "新增", t: "設定 → 快速記帳 →「每天提醒記帳」：選好時間，在手機行事曆放一個每天的提醒。免費、沒有網路也會響；不要時在行事曆刪掉。" },
-    { k: "改善", t: "電腦版報表上面的選項從四排收成兩排，圖表往上移；手機的「更多選項」放到「12 月 ▾」旁邊，「存成圖片」和「↺ 本月」放到標題同一排。" },
-    { k: "改善", t: "所有圖表統一外觀——圖例改成小圓點、拿掉直的格線、提示框跟著介面顏色。" },
-    { k: "改善", t: "電腦版每頁標題下的長說明只顯示一行，點一下看全部；收起來的卡片不再多一條虛線；總覽「這個月的錢」不再疊兩層標題。" },
-    { k: "改善", t: "投資的資產配置圖，台幣現金和外幣現金分成不同顏色。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -20271,7 +20268,8 @@ function netWorthCard(accounts, base, trend = null) {
     const on = more.hidden; more.hidden = !on; lsSet('pw_acc_net', on ? '1' : '0'); btn.setAttribute('aria-expanded', String(on)); btn.firstChild.textContent = on ? '收起 ' : '明細 ';
     if (on) window.dispatchEvent(new Event('resize')); } }, open ? '收起 ' : '明細 ', h('i', { 'aria-hidden': 'true' }, '▾'));
   return h('div', { class: 'net-card net-slim' },
-    h('div', { class: 'net-main' }, h('span', { class: 'label muted' }, `總資產（${base}）`, rateMiss(missing)), h('b', { class: 'big num' }, num(w.gross, base), h('small', { class: 'ccy-small' }, base)),
+    // (1.81.94: the whole head opens it, not only the word)
+    h('div', { class: 'net-main', onclick: (e) => { if (!e.target.closest('button')) btn.click(); } }, h('span', { class: 'label muted' }, `總資產（${base}）`, rateMiss(missing)), h('b', { class: 'big num' }, num(w.gross, base), h('small', { class: 'ccy-small' }, base)),
       h('span', { class: 'net-net muted' }, '淨資產 ', h('b', { class: 'num' + (w.net < 0 ? ' neg' : '') }, num(w.net, base))), btn),
     more);
 }
@@ -20320,6 +20318,16 @@ function cardSlim(row, a, c, md, state) {
   row.replaceChildren(head, c.limit ? h('span', { class: `card-thin ${c.used_pct >= 100 ? 'over' : c.used_pct >= 80 ? 'warn' : 'ok'}`, 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, c.used_pct)}%` })) : '', more);
   row.classList.add('slim');
   return row;
+}
+// 1.81.94 (改進清單：信用卡可以直接記繳款): the transfer form with this card, what is still to be paid and the account the last payment came from filled in.
+// Only a record: nothing is paid. The account used for ordinary entries stays what it was.
+function openCardPay(a, c) {
+  const from = activeAccounts().filter((x) => x.id !== a.id && !x.stock), same = from.filter((x) => x.currency === c.currency), cfg = (S.st.prefs && S.st.prefs.card_cycles) || {};
+  const src = same.find((x) => x.id === c.pay_from) || same.find((x) => !cfg[String(x.id)] && Number(x.balance) >= c.left) || same.find((x) => !cfg[String(x.id)]);
+  const keep = S.entry.account_id, sum = String(c.left);
+  if (!from.length) { toast('還沒有可以扣款的帳戶，先到帳戶頁新增一個', true); return; }
+  openQuickAdd({ type: 'transfer', title: `${a.name}：記繳款`, seed: { type: 'transfer', account_id: (src || from[0]).id, to_account_id: a.id, amount: src ? sum : '', to_amount: src ? '' : sum, note: `${a.name} ${c.last_close.slice(5).replace('-', '/')} 帳單`, padOpen: false },
+    onSaved: () => { S.entry.account_id = keep; toast(`已記下 ${a.name} 的繳款`); } });
 }
 function cardsSection(active) {
   const cfg = (S.st.prefs && S.st.prefs.card_cycles) || {};
@@ -20375,7 +20383,8 @@ function cardsSection(active) {
           h('small', { class: 'num' }, `額度 ${num(c.limit, c.currency)}・已用 ${c.used_pct}%${c.installments_left ? `（含還沒入帳的分期 ${num(c.installments_left, c.currency)}）` : ''}`,
             h('em', null, ` · 還能刷 ${num(Math.max(0, c.limit - c.owed_now - (c.installments_left || 0)), c.currency)}`))) : null,
         instLine,
-        h('span', { class: 'row-inline' }, h('button', { class: 'btn sm ghost', type: 'button', onclick: () => edit(a) }, '改日期'), instBtn, reconBtn));
+        h('span', { class: 'row-inline' }, c.left > 0 ? h('button', { class: 'btn sm card-pay', type: 'button', title: '記一筆從銀行轉到這張卡的轉帳（只是記帳，不會真的付款）', onclick: () => openCardPay(a, c) }, '記繳款') : null,
+          h('button', { class: 'btn sm ghost', type: 'button', onclick: () => edit(a) }, '改日期'), instBtn, reconBtn));
       return isPhone() ? cardSlim(row, a, c, md, state) : row;
     }));
   };
