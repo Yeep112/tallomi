@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2000],["app-tags.js",2519],["app-compare.js",2672],["app-periods.js",2973],["app-list.js",3044],["app-advance.js",3260],["app-tiles.js",3840],["app-entryhelp.js",4478],["app-refund.js",4866],["app-warranty.js",4916],["app-abroad.js",4975],["app-close.js",5131],["app-calendar.js",5241],["app-events.js",5588],["app-exchange.js",5953],["app-market.js",6396],["app-invest.js",6599],["app-dividend.js",7716],["app-goals.js",7890],["app-phone.js",8277],["app-onphone.js",8356],["app-import.js",8650],["app-onboard.js",8802],["app-lock.js",8990],["app-mode.js",9113],["app-update.js",9404],["app-offline.js",9843],["app-local.js",10116],["app-recurring.js",10963],["app-withdraw.js",11504],["app-rules.js",11748],["app-palette.js",11818],["app-skin.js",11956],["app-listkeys.js",13318],["app-balance.js",13418],["app-bills.js",13539],["app-networth.js",13744],["app-home.js",13904],["app-quick.js",14005],["app-guide.js",14396],["app-ai.js",14789],["app-txaside.js",15055],["app-reports.js",15156],["app-settings.js",15655],["app.js",16448]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2000],["app-tags.js",2519],["app-compare.js",2672],["app-periods.js",2973],["app-list.js",3044],["app-advance.js",3260],["app-tiles.js",3840],["app-entryhelp.js",4504],["app-refund.js",4957],["app-warranty.js",5007],["app-abroad.js",5066],["app-close.js",5222],["app-calendar.js",5332],["app-events.js",5679],["app-exchange.js",6044],["app-market.js",6487],["app-invest.js",6690],["app-dividend.js",7807],["app-goals.js",7981],["app-phone.js",8368],["app-onphone.js",8447],["app-import.js",8741],["app-onboard.js",8893],["app-lock.js",9081],["app-mode.js",9204],["app-update.js",9495],["app-offline.js",9934],["app-local.js",10207],["app-recurring.js",11054],["app-withdraw.js",11595],["app-rules.js",11839],["app-palette.js",11909],["app-skin.js",12052],["app-listkeys.js",13414],["app-balance.js",13514],["app-bills.js",13635],["app-networth.js",13840],["app-home.js",14000],["app-quick.js",14101],["app-guide.js",14492],["app-ai.js",14888],["app-txaside.js",15154],["app-reports.js",15255],["app-settings.js",15754],["app.js",16547]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -3853,9 +3853,9 @@ function qaLeanBtn() {
   paint(); requestAnimationFrame(paint);                                          // (again once it is in the dialog)
   return b;
 }
-function openQuickAdd({ type = 'expense', category = '', date = '', seed = null, title: given = '', onSaved = null } = {}) {
+function openQuickAdd({ type = 'expense', category = '', date = '', seed = null, fill = null, title: given = '', onSaved = null } = {}) {
   if (!S.st) {                                                       // 1.72.1: tapped while the book is still loading: open once it is there (several taps open one form)
-    if (!S.qaWaiting) { S.qaWaiting = true; toast('帳本還在載入，好了就會打開'); whenState().then(() => { S.qaWaiting = false; openQuickAdd({ type, category, date, seed, title: given, onSaved }); }); }
+    if (!S.qaWaiting) { S.qaWaiting = true; toast('帳本還在載入，好了就會打開'); whenState().then(() => { S.qaWaiting = false; openQuickAdd({ type, category, date, seed, fill, title: given, onSaved }); }); }
     return;
   }
   const first = activeAccounts()[0];
@@ -3863,6 +3863,7 @@ function openQuickAdd({ type = 'expense', category = '', date = '', seed = null,
     advance: '', counterparty: '', due: '', no_budget: false, no_stats: false };
   if (seed) Object.assign(m, seed, { time: '' });                    // "record it again": same fields, the time is now
   else if (typeof abroadEntry === 'function') abroadEntry(m);         // 1.81.54 出國模式: the trip's tag and account
+  if (fill && !seed) Object.assign(m, fill);                         // 1.81.96 一句話記帳: the note and the amount of 「午餐 120」 (a new entry in every other way: today, 出國模式, 今天沒花錢)
   if (date) m.time = date === nowLocal().slice(0, 10) ? nowLocal().slice(0, 16) : `${date}T${nowLocal().slice(11, 16)}`;
   // a transfer starts on the first other account, unless the entry being repeated (or a quick-entry link) already names where it goes
   if (type === 'transfer' && (!m.to_account_id || m.to_account_id == m.account_id)) { const o = activeAccounts().find((a) => a.id != m.account_id); m.to_account_id = o ? o.id : null; }
@@ -3874,7 +3875,7 @@ function openQuickAdd({ type = 'expense', category = '', date = '', seed = null,
     const form = h('div', { class: 'grid2 tx-form' }, txFields(m, draw).map((f) => (f.classList && f.classList.contains('ccy-tag')) ? null : f).filter(Boolean));
     txFormPairs(form);
     const quick = catQuickRow(m, draw);                                // 1.81.4: the most used categories, one tap each (a phone)
-    if (quick) { const cf = form.querySelector('.cat-field'); if (cf) cf.before(quick); }
+    if (quick) { const cf = form.querySelector('.cat-field'); if (cf) { cf.before(quick); form.classList.add('cat-one'); } }      // (1.81.96 cat-one: the 類別 box shows only while the whole grid is open)
     const bar = templateBar(m, draw);
     holder.replaceChildren(bar, form);
     // 1.81.90: 「今天沒花錢」 is about the day: beside 今天／昨天 on a phone (under the keys it made a second row of buttons, over the note)
@@ -4050,7 +4051,7 @@ function keepWhere(root, fn, { refocus = true } = {}) {
 // category when it is empty, else the 記下 button.
 function nextToFill(holder, m) {
   const pick = (!String(m.amount || '').trim() && holder.querySelector('input[name=amount]'))
-    || ((m.type === 'expense' || m.type === 'income') && !String(m.category || '').trim() && holder.querySelector('input[name=category]'))
+    || ((m.type === 'expense' || m.type === 'income') && !String(m.category || '').trim() && (holder.querySelector('.tx-form.cat-one > .cat-quick') || holder.querySelector('input[name=category]')))      // (1.81.96: a phone's 記一筆 chooses the category on its buttons)
     || (holder.closest('dialog') && holder.closest('dialog').querySelector('.dlg-foot .btn.primary, footer .btn.primary, button.primary'));
   if (!pick) return;
   const sc = holder.closest('.dlg-body');
@@ -4079,22 +4080,43 @@ function catsOfThisHour(byHour, names, time) {
   const all = Object.values(byHour).reduce((a, v) => a + (v[part] || 0), 0);
   return here.filter(([, n]) => n >= all / 4).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c]) => c);
 }
-// The most used categories of this kind as one row of buttons (the order of the overview's tiles): amount, one tap, 記下.
+// The most used categories of this kind as buttons (the order of the overview's tiles): amount, one tap, 記下.
+// 1.81.96 (使用者 2026-12-25「記一筆的類別只留一種選法」): the phone had this row AND the 類別 box under it — two controls for one thing. Now
+// the buttons are the control: two rows of four, the last one 「更多」 (not 「其他」: that is a category of its own in most books) opens the whole grid (with ⌨ 打字找 and ＋ 新增類別, as before); the 類別
+// box is on the form only while that grid is open. A category that is not one of the seven stands on the 「更多」 button itself.
 function catQuickRow(m, redraw) {
   if (!(typeof isPhone === 'function' && isPhone()) || (m.type !== 'expense' && m.type !== 'income') || !S.st || !S.st.cat_info) return null;
   const info = S.st.cat_info, names = (info[m.type] || []).filter((c) => c !== '未分類');
   if (!names.length) return null;
   let list = tileOrder(names, info.usage || {}, m.type, (S.st.prefs.tile_order || {})[m.type] || []).slice(0, 12);
   const now = m.type === 'expense' ? catsOfThisHour(info.by_hour, names, m.time) : [];
-  if (now.length) list = [...now, ...list.filter((c) => !now.includes(c))].slice(0, 12);
-  return h('div', { class: 'cat-quick', role: 'group', 'aria-label': '常用類別' }, list.map((c) => h('button', { type: 'button', class: 'cq-chip' + (m.category === c ? ' on' : '') + (now.includes(c) ? ' now' : ''),
-    ...(now.includes(c) ? { title: '這個時間常記的' } : {}), 'aria-pressed': String(m.category === c),
+  if (now.length) list = [...now, ...list.filter((c) => !now.includes(c))];
+  // a short screen (an iPhone SE, a phone on its side) has no room for two rows: one row that slides (the recent amounts stand at its start,
+  // 1.81.71), 「更多」 stays at its right end
+  const short = window.innerHeight <= 720;
+  list = list.slice(0, short ? 12 : 7);
+  const field = (el) => { const f = el.closest('.tx-form'); return f ? f.querySelector('.cat-field') : null; };
+  const chips = list.map((c) => h('button', { type: 'button', class: 'cq-chip' + (now.includes(c) ? ' now' : ''), 'data-v': c,
+    ...(now.includes(c) ? { title: '這個時間常記的' } : {}),
     onclick: (e) => {
       m.category = m.category === c ? '' : c;
-      const box = e.currentTarget.closest('.tx-form').querySelector('input[name=category]'); if (box) box.value = m.category;
-      e.currentTarget.parentNode.querySelectorAll('.cq-chip').forEach((b) => { const on = b === e.currentTarget && !!m.category; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+      const f = field(e.currentTarget), box = f && f.querySelector('input[name=category]'); if (box) box.value = m.category;
+      if (f && f.pwShut) f.pwShut();                                  // (the whole grid, if it was open: the choice is made)
+      row.pwSync();
       const holder = e.currentTarget.closest('.rows'); if (holder && holder.pwRecent) holder.pwRecent();      // (1.81.37: that category's recent amounts)
-    } }, catChip(c, 'sm'), h('span', null, c))));
+    } }, catChip(c, 'sm'), h('span', { class: 'cq-name' }, c)));
+  const more = h('button', { type: 'button', class: 'cq-chip cq-more', 'aria-haspopup': 'listbox', onclick: (e) => { const f = field(e.currentTarget); if (f && f.pwToggle) f.pwToggle(); } });
+  const row = h('div', { class: 'cat-quick ' + (short ? 'cq-pin' : 'cq-grid'), role: 'group', 'aria-label': '類別' }, chips, more);
+  // what is chosen, on the buttons: one of the seven, or (any other category, a name just typed) on 「更多」
+  row.pwSync = () => {
+    chips.forEach((b) => { const on = !!m.category && b.dataset.v === m.category; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    const cur = String(m.category || '').trim(), other = !!cur && cur !== '未分類' && !list.includes(cur);
+    more.replaceChildren(other ? catChip(cur, 'sm') : h('span', { class: 'cq-dots', 'aria-hidden': 'true' }, '⋯'), h('span', { class: 'cq-name' }, other ? cur : '更多'));
+    more.classList.toggle('on', other); more.setAttribute('aria-label', other ? `類別：${cur}（點一下換別的）` : '更多類別');
+    if (other) more.dataset.v = cur; else delete more.dataset.v;
+  };
+  row.pwSync();
+  return row;
 }
 // The built-in number pad: on a touch screen the amount box of the add / edit form does not call the phone's keyboard (inputmode none);
 // a pad of big keys sits at the bottom of the form instead — digits, a dot, ⌫, + and − (a small sum is worked out by ＝ or when the entry
@@ -4133,7 +4155,7 @@ function amountPad(holder, m, { open = true } = {}) {
   const recent = h('div', { class: 'amt-recent', role: 'group', 'aria-label': '這個類別最近用過的金額' });
   // 1.81.71 (改進清單：小手機把最近金額和類別快選合成一排): on a short screen (an iPhone SE) the amounts go at the start of the one-tap
   // categories' row, which slides sideways, instead of taking a row of the pad
-  const cq = window.innerHeight <= 720 && holder.querySelector('.cat-quick');
+  const cq = window.innerHeight <= 720 && holder.querySelector('.cat-quick:not(.cq-grid)');       // (1.81.96: the categories are a grid of buttons now — the amounts are on the pad again)
   if (cq) { recent.classList.add('inline'); cq.prepend(recent); } else pad.prepend(recent);
   const paintRecent = () => amtRecentPaint(recent, holder, m);
   holder.pwRecent = paintRecent;
@@ -4308,10 +4330,14 @@ function tileBudget(name, kind, spent, base) {
   const used = Math.max(0, Number(spent) || 0), pct = Math.round(used / cap * 100), left = cap - used;
   const tone = used > cap ? 'over' : pct >= 80 ? 'warn' : 'ok';
   const text = used > cap ? `超支 ${num(used - cap, base)}` : `剩 ${num(left, base)}`;
-  return { tone, label: `預算 ${num(cap, base)}，已用 ${pct}%，${text}`,
+  // 1.81.96 (使用者 2026-12-25「預算超支只說一次」): with the budget card on the page (this month) the tile keeps the bar and one short line
+  // 「預算 159%」 — the amounts (預算 9,000 · 超支 5,310) are in the card, one tap on the line 「這個月的預算已經超過…」 away. Both lines are
+  // in the tile; style.css shows one of them (#view:has(.bud-card)): the card can be taken off the page in 自訂首頁, then the tile says it all.
+  return { tone, here, label: `預算 ${num(cap, base)}，已用 ${pct}%，${text}`,
     el: h('span', { class: `tile-bud ${tone}` },
       h('span', { class: 'tile-bar-track', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, pct)}%` })),
-      h('small', { class: 'num' }, `預算 ${num(cap, base)} `, h('em', null, `· ${text}`))) };
+      h('small', { class: 'num tb-full' }, `預算 ${num(cap, base)} `, h('em', null, `· ${text}`)),
+      h('small', { class: 'num tb-brief' }, '預算 ', h('em', null, `${pct}%`))) };
 }
 // A tile without a budget shows its share of the month's total instead: a thin bar and "占 23%".
 function tileShare(amount, total, kind) {
@@ -4325,7 +4351,7 @@ function categoryTile(name, amount, kind, editing, base, spent, total) {
   const l = catLook(name), pic = isPicture(l.icon), bud = tileBudget(name, kind, spent, base) || tileShare(amount, total, kind);
   // 1.81.5 (asked: 新帳本的預設類別磚塊大多是 0：沒用過的淡化或縮小，用過才變實色): this month nothing and no budget → a smaller, paler tile
   const unused = !(Number(amount) > 0) && !bud;
-  return h('button', { type: 'button', class: 'tile' + (editing ? ' editing' : '') + (unused ? ' unused' : '') + (bud && bud.tone ? ' has-bud ' + bud.tone : bud ? ' has-share' : ''), style: pic ? '' : `--tile:${l.color}`, 'data-name': name,
+  return h('button', { type: 'button', class: 'tile' + (editing ? ' editing' : '') + (unused ? ' unused' : '') + (bud && bud.tone ? ' has-bud ' + bud.tone + (bud.here ? ' bud-here' : '') : bud ? ' has-share' : ''), style: pic ? '' : `--tile:${l.color}`, 'data-name': name,
     'aria-label': editing ? `編輯類別「${name}」` : `${TYPE_LABEL[kind]}・${name}，本月 ${num(amount, base)}${bud ? '，' + bud.label : ''}，點一下記一筆`,
     onclick: () => {
       if (Date.now() - (S.tileDragAt || 0) < 400) return;                    // the click that ends a drag
@@ -4577,11 +4603,76 @@ function noteSuggest(input, m, redraw, editing) {
       h('span', null, e.note), e.category && e.category !== m.category ? h('small', null, e.category) : null)));
     box.hidden = !got.length;
   };
-  input.addEventListener('input', () => { paint(); paintAgain(); });
+  // 1.81.96 一句話記帳: 「午餐 120」 typed here with no amount yet → one button puts 120 in the amount and leaves 午餐 as the note (and takes
+  // the category the book knows for that note, when none is chosen). Offered, never done by itself: 「iPhone 15」 is a note too.
+  const line = h('div', { class: 'note-line', hidden: true });
+  const paintLine = () => {
+    const ent = !editing && !String(m.amount || '').trim() ? parseEntryLine(input.value) : null;
+    line.hidden = !ent;
+    if (!ent) { line.replaceChildren(); return; }
+    const free = (m.type === 'expense' || m.type === 'income') && !String(m.category || '').trim(), g = free ? entryGuess(ent.note, m.type) : {};
+    const cat = g.category && (!g.type || g.type === m.type) ? g.category : '';
+    line.replaceChildren(h('button', { type: 'button', class: 'btn sm ghost one-fill', onpointerdown: (ev) => ev.preventDefault(),
+      onclick: () => { m.note = ent.note; m.amount = ent.amount; if (cat) m.category = cat; redraw(); } },
+      `金額填 ${ent.amount}，備註留「${ent.note}」${cat ? `，類別 ${cat}` : ''}`));
+  };
+  input.addEventListener('input', () => { paint(); paintAgain(); paintLine(); });
   input.addEventListener('focus', () => { paint(); entryHintsLoad().then(() => { if (document.activeElement === input) paint(); paintAgain(); }); });
   input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) box.hidden = true; }, 150));
-  paintAgain();
-  return h('div', { class: 'note-help' }, box, again);
+  paintAgain(); paintLine();
+  return h('div', { class: 'note-help' }, box, line, again);
+}
+
+// ---- 1.81.96 一句話記帳 (使用者 2026-12-25「1～8都做」的第 8 項): 「午餐 120」「120 午餐」「計程車 1.2k」 → the note and the amount, read the
+// same way as a message sent to the Telegram bot (app/connect.py parse_entry; tests/test_pages_18196.py holds the two to the same answers).
+// Used by the command palette (Ctrl+K: 「記一筆：午餐 120」 opens the form filled in) and by the note box of 記一筆 (one tap moves the number
+// to the amount). Nothing is recorded by it: the form is filled, 記下 is the person's. No connection needed, the 用戶版 too.
+const ENTRY_AMT = '(\\d[\\d,]*(?:\\.\\d+)?(?:[kK千萬万wW])?)';
+const ENTRY_RES = [new RegExp(`^\\s*([^\\d\\s][^\\n]{0,40}?)\\s*\\$?${ENTRY_AMT}\\s*(?:元|塊)?\\s*$`), new RegExp(`^\\s*\\$?${ENTRY_AMT}\\s*(?:元|塊)?\\s+([^\\n]{1,40}?)\\s*$`)];
+function shorthandAmount(raw) {                        // '2.7k' / '2k7' → '2700'; '1.5萬' → '15000'; '3千' → '3000' (Book.shorthand_amount)
+  const t = String(raw == null ? '' : raw).replace(/[,，\s]/g, '');
+  const tidy = (v) => String(+v.toFixed(6));
+  let m = /^(\d+(?:\.\d+)?)(k|K|千|萬|万|w|W)$/.exec(t);
+  if (m) return tidy(Number(m[1]) * (/[kK千]/.test(m[2]) ? 1000 : 10000));
+  m = /^(\d+)[kK](\d+)$/.exec(t);
+  if (m) return tidy(Number(`${m[1]}.${m[2]}`) * 1000);
+  return t;
+}
+function parseEntryLine(text) {
+  let t = String(text || '');
+  try { t = t.normalize('NFKC'); } catch { /* as typed */ }          // (１２０ and ＄ typed full width, a full-width space)
+  t = t.trim();
+  if (!t || t.startsWith('/') || t.includes('\n')) return null;
+  for (let i = 0; i < ENTRY_RES.length; i++) {
+    const m = ENTRY_RES[i].exec(t);
+    if (!m) continue;
+    const what = (i === 0 ? m[1] : m[2]).replace(/^[\s：:,，]+|[\s：:,，]+$/g, ''), amount = shorthandAmount(i === 0 ? m[2] : m[1]), v = Number(amount);
+    if (!(v > 0 && v < 1e10)) return null;
+    return what ? { note: what.slice(0, 80), amount } : null;
+  }
+  return null;
+}
+// what the book already knows about a note: a 分類規則 that fits it, the last entry written with this note, a category of that very name
+function entryGuess(note, type) {
+  const n = String(note || '').trim(), low = n.toLowerCase(), st = S.st || {}, info = st.cat_info || {};
+  const kindOf = (c) => ((info.expense || []).includes(c) ? 'expense' : (info.income || []).includes(c) ? 'income' : '');
+  for (const r of st.cat_rules || []) {
+    if (r.on === false || !r.category || !String(r.text || '').trim() || !low.includes(String(r.text).trim().toLowerCase())) continue;
+    if (r.kind && r.kind !== 'any' && type && r.kind !== type) continue;
+    return { category: r.category, type: r.kind && r.kind !== 'any' ? r.kind : '' };
+  }
+  const e = (((entryHints() || {}).notes) || []).find((x) => x.note === n && x.category && (x.type === 'expense' || x.type === 'income'));
+  if (e) return { category: e.category, type: e.type, account_id: e.account_id };
+  const c = (st.categories || []).find((x) => x.toLowerCase() === low);
+  if (c && c !== '未分類' && kindOf(c)) return { category: c, type: kindOf(c) };
+  return {};
+}
+// the form of 記一筆, opened with one line's note and amount in it (the palette)
+function quickAddLine(text) {
+  const ent = parseEntryLine(text); if (!ent) return false;
+  const g = entryGuess(ent.note, ''), a = g.account_id != null ? acct(g.account_id) : null;
+  openQuickAdd({ type: g.type || 'expense', category: g.category || '', fill: { note: ent.note, amount: ent.amount, ...(a && !a.archived ? { account_id: a.id } : {}) } });
+  return true;
 }
 
 // ---- 第 2 項 一張收據拆成幾個類別, before it is recorded: 記一筆 → 更多選項 → 拆成幾個類別; the last part fills itself with what is left
@@ -11896,12 +11987,15 @@ function openPalette() {
   const items = paletteItems();
   let shown = [], sel = 0;
   const list = h('div', { class: 'pal-list', role: 'listbox', id: 'pal-list' });
-  const input = h('input', { class: 'pal-input', type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: '想做什麼？例如：報表、星巴克、記一筆', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'pal-list', 'aria-label': '指令面板' });
+  const input = h('input', { class: 'pal-input', type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: '想做什麼？例如：報表、星巴克、午餐 120', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'pal-list', 'aria-label': '指令面板' });
   const dlg = h('dialog', { class: 'pal', 'aria-label': '指令面板' }, h('div', { class: 'pal-box' }, input, list, h('div', { class: 'pal-foot hint' }, '↑ ↓ 選擇　Enter 執行　Esc 關閉')));
   const run = (fn) => { dlg.close(); setTimeout(fn, 0); };
   const paint = () => {
     const q = input.value.trim();
     shown = paletteFilter(items, q);
+    // 1.81.96 一句話記帳: 「午餐 120」 (a name and a number) is an entry to record — first in the list, Enter opens 記一筆 with it filled in
+    const ent = q && typeof parseEntryLine === 'function' ? parseEntryLine(q) : null;
+    if (ent) { const g = entryGuess(ent.note, ''); shown.unshift(['記帳', `記一筆：${ent.note} ${ent.amount}${g.category ? `（${g.category}）` : ''}`, '', () => quickAddLine(q)]); }
     if (q) shown.push(['搜尋', `搜尋交易：${q}`, '', () => goTransactions({ q })]);
     sel = Math.min(sel, Math.max(0, shown.length - 1));
     list.replaceChildren(...(shown.length ? shown : [[null, '沒有符合的項目', '']]).flatMap((it, i) => {
@@ -11924,6 +12018,8 @@ function openPalette() {
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   dlg.addEventListener('close', () => { dlg.remove(); paletteOpen = false; unlockScroll(); });
   document.body.appendChild(dlg); lockScroll(); paint(); dlg.showModal(); input.focus();
+  // (一句話記帳 names the category of the last entry with that note: the notes are read once, from what is kept on this device when there is no connection)
+  if (typeof entryHintsLoad === 'function') entryHintsLoad().then(() => { if (dlg.isConnected && input.value.trim()) paint(); });
 }
 
 function openKeyHelp() {
@@ -14728,6 +14824,17 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.96", items: [
+    { k: "修正", t: "頁面上展開的區塊，畫面重畫後自己收起來（待處理、手機帳戶頁的每個帳戶、ⓘ 說明、合併備註、開啟時間、設定裡的幾段說明…十幾種）。現在每一頁的展開區塊都用同一套記法，你怎麼留它就怎麼留；離開那一頁才回到原本的樣子。" },
+    { k: "新增", t: "一句話記帳。電腦按 Ctrl+K 打「午餐 120」，第一項就是「記一筆：午餐 120」，按 Enter 打開已經填好金額、備註和類別的記一筆，確認後才記下。記一筆的備註框打「計程車 1.2k」而金額還空著，下面會出現一顆「金額填 1200，備註留『計程車』」。沒有網路、用戶版都能用。" },
+    { k: "改善", t: "手機記一筆，類別只留一種選法：兩排圖示按鈕（最常用的七個和「更多」），按「更多」才出現全部類別和打字找；選了其他類別會直接顯示在那一顆上。小螢幕維持一排可以滑，「更多」固定在最右邊。" },
+    { k: "改善", t: "手機記一筆的「這筆是（自己的支出／代墊…）」收進「更多選項」，帳戶自己佔一列；代墊的那一筆打開時「更多選項」會自己展開。電腦版不變。" },
+    { k: "改善", t: "總覽的類別磚塊，有預算卡片在頁面上時只留比例條和「預算 159%」一行，超支多少看預算卡片（以前橫幅、磚塊、卡片各講一次）。把預算卡片從首頁拿掉，或看別的月份時，磚塊照舊寫完整。" },
+    { k: "改善", t: "文字按鈕看得出能點了：標題旁邊的「編輯類別」「調整預算」「全部收合」這一類有淡淡的底色，會換頁的後面多一個 ›；每一列尾巴的「編輯」這一類只換成主題色。" },
+    { k: "改善", t: "手機總覽和月曆換月的 ‹ ›，外觀一樣，點得到的範圍放大到 44×44。" },
+    { k: "改善", t: "手機交易列表，點類別圖示和點那一列一樣是打開那筆（以前會跳出「更換圖示」）；換圖示在分類頁。電腦版不變。" },
+    { k: "改善", t: "iPhone 放大看影片，關掉聲音或關掉影片時，先停聲音、再把聲音交還給原本在播音樂的 App（Apple Music、Podcast 會自己接著播；有些 App 要自己按一下播放，這由那個 App 決定）。" },
+  ] },
   { v: "1.81.95", items: [
     { k: "新增", t: "手機報表的種類改成橫向滾輪：左右滑，停在正中間的就是選到的；點任何一個也會滑到中間。順序固定，停下來才換圖。" },
     { k: "新增", t: "動漫風配色和背景漸層多了「霧灰」「銀灰」，還有一鍵搭配「晨霧（霧灰 → 銀灰）」。「自己選第二色」的顏色格在 iPhone 上看得到了。" },
@@ -14745,14 +14852,6 @@ const WHATS_NEW = [
     { k: "改善", t: "手機交易列表，備註對齊類別名稱，不再縮在圖示下面。" },
     { k: "改善", t: "手機往下捲時，右下角的 🖼 整顆收起來，不壓住右邊的金額；往上捲或回到最上面再出現。" },
     { k: "改善", t: "手機帳戶頁最上面那張卡少一行，「明細 ▾」放到總資產右邊；點卡片上面任何地方都能打開。" },
-  ] },
-  { v: "1.81.93", items: [
-    { k: "改善", t: "報表「兩段比較」，去年這時候還沒開始記帳的話，對照自動改成「上個月同期」；自己選過的照你選的。" },
-    { k: "改善", t: "報表「年度回顧」的長條圖從開始記帳那個月畫起，手機的月份字不再歪著；去年沒有紀錄只說一次。" },
-    { k: "改善", t: "手機投資頁，每檔底下那一條「詳細」改成右邊的 ▾，一檔矮了三分之一，一個畫面看得到更多檔；點數字買進、點兩下看走勢、左右滑都不變。" },
-    { k: "改善", t: "投資「跟大盤比」連不上網站時，只說「現在連不上證交所」，加一顆「再試一次」；技術細節記在診斷紀錄。" },
-    { k: "修正", t: "「兩段比較」剛改完一個選項馬上再改「比較／對照」時，第二個選擇有時候沒有存起來。" },
-    { k: "改善", t: "給 Yeep Hub 的狀態只剩「上次備份」，不再寫本月結餘、待確認筆數和最近一筆的時間。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -16763,6 +16862,55 @@ document.addEventListener('click', (e) => {
   e.preventDefault(); d.open = !d.open;
 });
 
+// 1.81.96 (使用者 2026-12-25「剛打開的東西自己收起來」，這次全站一起): a fold on a page (<details> in #view) stays as the person left it while
+// the page is drawn again. A redraw builds new elements, so each kind of fold had to remember its own state — ten did not (待處理, the
+// accounts on a phone, ⓘ 說明, 合併備註…): opened, and shut again at the next redraw (a price arriving, a sync, coming back to the window).
+// One memory for all of them, present and future: a tap on a fold's heading is noted (which fold of this page, open or shut), and a fold
+// drawn after that is put back that way before it is seen. The memory is for the visit — leaving the page forgets it; folds that keep
+// their state for good (pw_cat_idle and the like) still do that themselves. tests/test_folds_18196.py opens every fold of every page,
+// draws the page again and looks.
+const FOLDS = { at: '', mem: new Map(), put: new Map() };
+const foldPage = () => (location.hash || '#/').split('?')[0];
+function foldId(d) {
+  if (d.dataset.foldKey) return d.dataset.foldKey;
+  const su = d.querySelector(':scope > summary');
+  // (its first class and its heading's words; numbers and the ▾ that turns are left out — 「待處理 3 件」 is the same fold with 2)
+  return (d.classList[0] || '') + '|' + (su ? su.textContent.replace(/[\d,.%\s▾▴▸▼▲›‹]+/g, '').slice(0, 24) : '');
+}
+function foldList() {
+  const seen = new Map(), out = [];
+  for (const d of document.querySelectorAll('#view details')) {
+    if (d.classList.contains('head-tools')) continue;               // (the ⋯ menu beside a page's title shuts itself on a tap elsewhere)
+    const id = foldId(d), n = seen.get(id) || 0;
+    seen.set(id, n + 1);
+    out.push([d, `${id}#${n}`]);                                     // (the same heading twice on a page: first, second…)
+  }
+  return out;
+}
+function foldSame() { if (FOLDS.at === foldPage()) return true; FOLDS.at = foldPage(); FOLDS.mem.clear(); FOLDS.put.clear(); return false; }
+function foldApply() {
+  if (!foldSame() || !FOLDS.mem.size) return;
+  for (const [d, k] of foldList()) {
+    const want = FOLDS.mem.get(k);
+    if (want == null || d.open === want) continue;
+    // (a fold whose opening draws the page again would go round for ever: put back more than 8 times in 3 s, it is let be)
+    const p = FOLDS.put.get(k) || { n: 0, t: 0 }, now = Date.now();
+    if (now - p.t > 3000) { p.n = 0; p.t = now; }
+    if (++p.n > 8) { FOLDS.mem.delete(k); continue; }
+    FOLDS.put.set(k, p);
+    d.open = want;
+  }
+}
+document.addEventListener('click', (e) => {
+  const t = e.target, su = t && t.closest ? t.closest('summary') : null;
+  const d = su ? su.parentElement : (t && t.tagName === 'DETAILS' ? t : null);          // (the heading, or the padding beside it — the listener above)
+  if (!d || d.tagName !== 'DETAILS' || !d.closest('#view')) return;
+  foldSame();
+  const hit = foldList().find((x) => x[0] === d);
+  if (hit) setTimeout(() => { if (foldPage() === FOLDS.at) FOLDS.mem.set(hit[1], d.open); }, 0);      // (read once the browser has opened or shut it)
+}, true);
+window.addEventListener('load', () => { const v = document.getElementById('view'); if (v) new MutationObserver(foldApply).observe(v, { childList: true, subtree: true }); });
+
 // 1.81.82: a light tick under the finger. Android vibrates; an iPhone has no vibrate() — there, a switch (<input type=checkbox switch>, iOS 17.4+)
 // that is flipped ticks by itself, so a hidden one is flipped through its label. Where neither is there, nothing happens.
 let HAPTIC_LB = null;
@@ -17674,7 +17822,7 @@ function scrollHints() {
   for (const root of roots) {
     let list; try { list = root.querySelectorAll(sel); } catch { SX_SEL = '[style*="overflow"]'; list = root.querySelectorAll(SX_SEL); }
     for (const el of list) {
-      if (el.closest('svg') || el.classList.contains('ms-track') || el.classList.contains('rp-wheel')) continue;          // (1.81.88: 「這個月的錢」 shows whole cards; its fade hid the amounts at the edge)
+      if (el.closest('svg') || el.classList.contains('ms-track') || el.classList.contains('rp-wheel') || el.classList.contains('cq-pin')) continue;          // (1.81.88: 「這個月的錢」 shows whole cards; its fade hid the amounts at the edge)
       const cs = getComputedStyle(el), ox = cs.overflowX;
       if (ox === 'auto' || ox === 'scroll') { el.classList.toggle('sx-flex', /flex/.test(cs.display)); scrollHintOne(el); }
       else if (el.classList.contains('sx-l') || el.classList.contains('sx-r')) el.classList.remove('sx-l', 'sx-r', 'sx-flex');
@@ -17694,7 +17842,7 @@ function scrollHints() {
       if (window.requestIdleCallback) requestIdleCallback(() => scrollHints(), { timeout: 400 }); else scrollHints();
     }, wait);
   };
-  document.addEventListener('scroll', (e) => { const el = e.target; if (el && el.nodeType === 1 && !el.classList.contains('ms-track') && !el.classList.contains('rp-wheel') && el.scrollWidth > el.clientWidth + 2) scrollHintOne(el); }, { capture: true, passive: true });
+  document.addEventListener('scroll', (e) => { const el = e.target; if (el && el.nodeType === 1 && !el.classList.contains('ms-track') && !el.classList.contains('rp-wheel') && !el.classList.contains('cq-pin') && el.scrollWidth > el.clientWidth + 2) scrollHintOne(el); }, { capture: true, passive: true });
   window.addEventListener('resize', later);
   window.addEventListener('load', () => { const v = document.getElementById('view'); if (v) new MutationObserver(later).observe(v, { childList: true, subtree: true }); new MutationObserver(later).observe(document.body, { childList: true }); later(); });
   // a tap on the ‹ / › of a row slides it by most of its width (the arrow is drawn by the row itself, so the tap lands on the row)
@@ -18609,8 +18757,11 @@ function txFields(m, redraw, { editing = false } = {}) {
   if (!editing && typeof entryHintsLoad === 'function') entryHintsLoad();
   const adv = editing && m.settle_of ? null : advanceField(m, redraw);
   // 1.81.85 簡單模式: 記一筆 keeps 金額、類別、帳戶、備註 (and the day); 「自己的支出／代墊」 waits in 更多選項 with the other rarely changed ones
-  const lean = simpleOn() && !editing;
-  const tuck = lean || (simpleOn() && editing && !m.advance);                          // 1.81.89: the same when an entry is opened again
+  // 1.81.96 (使用者 2026-12-25): a phone does the same in any mode — 「這筆是」 (自己的支出／代墊…) is changed once in dozens of entries and
+  // took half a row of every one; an entry that is an advance still shows it (更多選項 opens by itself)
+  const tight = simpleOn() || isPhone();
+  const lean = tight && !editing;
+  const tuck = lean || (tight && editing && !m.advance);                               // 1.81.89: the same when an entry is opened again
   if (adv && !tuck) out.push(adv);
   // Rarely changed fields (tags, receipt photos, time) sit under one fold so the form is short on a phone. It starts open when any of them
   // already holds something (an edit, a tag, a photo, a chosen date), and stays as the person left it while the form redraws.
@@ -18721,7 +18872,7 @@ function catGroups(list) {
 }
 function catField(m) {
   const initial = m.category;                                   // an old transaction's own category stays in the list
-  let open = false, hi = -1, shown = [], typing = false;
+  let open = false, hi = -1, shown = [], typing = false, field = null;
   const touch = typeof onTouch === 'function' && onTouch();
   const input = h('input', { name: 'category', role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', autocomplete: 'off', autocapitalize: 'off',
     enterkeyhint: 'done', maxlength: 60, value: m.category, placeholder: isPhone() ? '類別（不選就是未分類）' : '未分類', 'aria-label': '類別', 'aria-controls': 'cat-grid' });
@@ -18759,13 +18910,15 @@ function catField(m) {
     if (hi >= 0) mark();
     open = true;
     menu.hidden = false; input.setAttribute('aria-expanded', 'true'); toggle.setAttribute('aria-expanded', 'true'); toggle.textContent = '▴';
+    if (field) field.classList.add('cat-open');
   };
   const mark = () => menu.querySelectorAll('.cg-tile[data-v]').forEach((t, i) => t.classList.toggle('on', i === hi));
-  const close = () => { open = false; hi = -1; menu.hidden = true; input.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-expanded', 'false'); toggle.textContent = '▾'; };
+  // (1.81.96: on a phone's 記一筆 the buttons above are the control — this box is there while the grid is open; shut, the buttons say what is chosen)
+  const quickSync = () => { const row = input.closest('.tx-form') && input.closest('.tx-form').querySelector('.cat-quick'); if (row && row.pwSync) row.pwSync(); };
+  const close = () => { open = false; hi = -1; menu.hidden = true; input.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-expanded', 'false'); toggle.textContent = '▾';
+    if (field) field.classList.remove('cat-open'); quickSync(); };
   const pick = (v) => {
     input.value = v; m.category = v; close();
-    const row = input.closest('.tx-form') && input.closest('.tx-form').querySelector('.cat-quick');      // the quick row shows it too
-    if (row) row.querySelectorAll('.cq-chip').forEach((b) => { const on = b.textContent.trim() === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     const hd = input.closest('.rows'); if (hd && hd.pwRecent) hd.pwRecent();                     // (1.81.37: that category's recent amounts on the pad)
   };
   const inSight = () => requestAnimationFrame(() => {
@@ -18897,7 +19050,10 @@ function catField(m) {
     const d = e.detail || {}; if (d.from && m.category === d.from) { m.category = d.to; input.value = d.to; } again(); };
   const fresh = () => { if (!input.isConnected) { window.removeEventListener('tallomi:refreshed', fresh); return; } again(); };
   window.addEventListener('tallomi:cat-renamed', renamed); window.addEventListener('tallomi:refreshed', fresh);
-  return h('label', { class: 'field grow half cat-field' }, h('span', null, '類別'), h('div', { class: 'cat-row' }, input, toggle), menu);
+  field = h('label', { class: 'field grow half cat-field' }, h('span', null, '類別'), h('div', { class: 'cat-row' }, input, toggle), menu);
+  field.pwToggle = () => { if (open) { close(); return; } field.classList.add('cat-open'); openAll(); };      // 「更多」 of the buttons above (app-tiles.js catQuickRow)
+  field.pwShut = () => { if (open) close(); };
+  return field;
 }
 // 1.81.24: 「＋ 新增類別」 — a name, for 支出 / 收入 / 兩者, and its icon (the automatic one, or chosen); the new category is picked at once.
 // Works on the phone's own copy too (the change waits there for the computer, as every other change).
@@ -19522,7 +19678,7 @@ function balanceCell(t, viewer) {
 }
 // A tap or click anywhere on a transaction row opens its editor. Things inside the row that do their own job (tick box, category icon,
 // tags, receipt marks, the 編輯 button) keep doing it, and so does selecting text with the mouse.
-const ROW_OWN = 'button, a, input, select, textarea, label, summary, [role=button], .chip-btn, .tag-chip, .receipt-mark, .inv-pricebox';
+const ROW_OWN = 'button, a, input, select, textarea, label, summary, [role=button], .tag-chip, .receipt-mark, .inv-pricebox';      // (1.81.96: .chip-btn is a button where it does something of its own — on a phone's list it is the line's icon, part of the line)
 function rowOpen(t) { return rowTap(() => openTxDialog(t)); }
 // 1.81.4 (asked: 手機每筆都有勾選框，太佔位子；改成長按才出現): on a phone the tick boxes stay away until a line is pressed and held. While lines
 // are being chosen a tap ticks or unticks (it does not open the entry); the bar above the list (已勾選 N 筆 … 取消勾選) ends it.
@@ -19609,6 +19765,7 @@ function txRowEl(t, withBalance, viewer, sel, days) {
     h('td', { class: 'when', title: shortTime(t.time) }, h('span', { class: 'yr' }, t.time.slice(0, 5)), h('span', { class: 'md' }, shortTime(t.time).slice(5, 11)), h('span', { class: 'hm' }, shortTime(t.time).slice(11))),
     h('td', { class: 'c-kind' }, t.settle_of && t.no_stats ? h('span', { class: 'kind transfer', title: '公司還你的報帳款：視為轉帳，不是收入，也不算進收支統計' }, '轉帳') : t.refund_of ? h('span', { class: 'kind refund', title: '退款：原本那筆支出少花的錢' }, '退款') : h('span', { class: `kind ${t.type}`, title: t.settle_of ? '朋友還你的錢：算成收入' : '' }, TYPE_LABEL[t.type])),
     h('td', { class: 'c-cat' }, t.type === 'transfer' || t.type === 'adjust' || (t.settle_of && t.no_stats) ? typeChip(t.settle_of ? 'transfer' : t.type)
+      : isPhone() ? h('span', { class: 'chip-btn' }, catChip(t.category || '未分類'))      // 1.81.96: on a phone the icon is part of the line — a tap on it opens the entry, as a tap anywhere else on the line (it opened 「更換圖示」, a different thing 8 px from the name; that stays on the 分類 page)
       : h('button', { class: 'chip-btn', type: 'button', title: `更換「${t.category || '未分類'}」的圖示`, 'aria-label': `更換「${t.category || '未分類'}」的圖示`, onclick: () => editCategoryIcon(t.category || '未分類') }, catChip(t.category || '未分類')),
       h('span', { class: 'cat-name' + (t.category || route ? '' : ' muted'), title: route || null }, route || t.category || (t.type === 'expense' || t.type === 'income' ? '未分類' : ''))),      // (1.81.68: an empty name let the note column shrink to one character)
     h('td', { class: 'note', title: t.note }, t.note, advBadge(t), typeof refundBadge === 'function' ? refundBadge(t) : null, typeof warrantyMark === 'function' ? warrantyMark(t) : null, receiptMark(t), tagChips(t), eventMark(t)),

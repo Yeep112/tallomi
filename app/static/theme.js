@@ -10,7 +10,21 @@ function pwMain() { return window.PW_MAIN === true; }
 // taking its place (iPhone, Safari 16.4+; elsewhere there is no audioSession). A phone set to silent keeps it silent.
 // 1.81.94 (使用者 2026-12-25 00:13): a video whose 聽聲音 was pressed is heard in silent mode too and the other apps pause ('playback'); 'ambient'
 // (mixed, obeys the silent switch) again once it is muted or closed. A page cannot have both, and cannot see the volume keys.
-function pwSound(loud) { try { if (navigator.audioSession) navigator.audioSession.type = loud ? 'playback' : 'ambient'; } catch { /* not settable here */ } }
+// 1.81.96 (使用者 2026-12-25「關掉的時候希望可以自動播放其他 app 的音樂」): another app's music comes back only when iOS is told that this
+// page's sound has ended, and WebKit tells it when a 'playback' session has nothing left that can sound (webkit.org/b/193188). 1.81.94 went
+// back to 'ambient' in the same instant the sound was turned off, so the session was never ended and nothing was told. Now the caller
+// stops the sound first (mutes or unloads the video), the type stays 'playback' for a moment for iOS to end the session, then goes back to
+// 'ambient' (so the muted pictures of the page never interrupt anyone). Whether the other app then plays on is that app's own choice:
+// Apple's Music and Podcasts do; some others wait for a tap.
+let pwSoundT = 0;
+function pwSound(loud) {
+  clearTimeout(pwSoundT);
+  const s = navigator.audioSession;
+  const set = (t) => { try { if (s && s.type !== t) s.type = t; } catch { /* not settable here */ } };
+  if (loud) { set('playback'); return; }
+  let was = ''; try { was = s ? s.type : ''; } catch { /* unreadable */ }
+  if (was === 'playback') pwSoundT = setTimeout(() => set('ambient'), 2500); else set('ambient');
+}
 pwSound(false);
 /* Tallomi colour theme.
    One Hex colour (the "interface colour") is turned into the whole palette:

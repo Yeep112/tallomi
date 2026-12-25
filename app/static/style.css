@@ -578,7 +578,7 @@ input.devname { width: 100%; max-width: 240px; }
 .em .emo.pic { width: 28px; height: 28px; }
 .cico .emo.txt { width: auto; height: auto; font-size: calc(var(--chip) * .56); line-height: 1; }
 .chip-btn { border: 0; background: transparent; padding: 0; margin: 0; cursor: pointer; border-radius: 50%; line-height: 0; }
-.chip-btn:hover .cico, .chip-btn:focus-visible .cico { box-shadow: 0 0 0 2px var(--accent, var(--ink-2)); }
+button.chip-btn:hover .cico, button.chip-btn:focus-visible .cico { box-shadow: 0 0 0 2px var(--accent, var(--ink-2)); }
 td.c-cat { white-space: nowrap; }
 td.c-cat .chip-btn, td.c-cat > .cico { margin-right: 8px; }
 td.c-cat .cat-name { vertical-align: middle; }
@@ -786,7 +786,7 @@ tr.day-row { cursor: pointer; }                                   /* 1.81.2: the
 .tile-bar-track i { display: block; height: 100%; border-radius: 4px; background: var(--bud); }
 .tile-bud small { font-size: 12.5px; color: var(--ink-2, var(--ink)); line-height: 1.25; }
 .tile-bud em { font-style: normal; color: var(--bud); font-weight: 600; }
-.tile.has-bud.over { box-shadow: 0 0 0 2px color-mix(in srgb, var(--expense) 55%, transparent), 0 8px 18px -12px color-mix(in srgb, var(--tile) 70%, #000); }
+.tile.has-bud.over:not(.bud-here), :where(#view):not(:has(.bud-card)) .tile.has-bud.over { box-shadow: 0 0 0 2px color-mix(in srgb, var(--expense) 55%, transparent), 0 8px 18px -12px color-mix(in srgb, var(--tile) 70%, #000); }
 .tpl-chip i.ask { font-style: normal; font-size: 11px; opacity: .8; }
 .tile-amt { font-size: 22px; font-weight: 700; letter-spacing: .2px; }
 .tile .cico.xl { --chip: 56px; }
@@ -3741,3 +3741,44 @@ html[data-simple] .day-pick > .qa-nospend { display: none; }
 /* 「自己選第二色」: an iPhone drew the colour box as a thin empty pill */
 #skin-grad input[type="color"] { -webkit-appearance: none; appearance: none; flex: none; width: 64px; height: 40px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; }
 #skin-grad input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; } #skin-grad input[type="color"]::-webkit-color-swatch { border: 1px solid var(--line); border-radius: 8px; }
+
+/* ---------- 1.81.96 ---------- */
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  /* ‹ ›（總覽、月曆換月）: they look as before (33×36) and take a tap on 46×44 — the smallest a thumb hits without aiming */
+  .month-nav > .btn[aria-label$="個月"] { position: relative; }
+  .month-nav > .btn[aria-label$="個月"]::after { content: ''; position: absolute; inset: -5px -7px; }      /* (from the padding box: 34 + 10 = 44 high) */
+  .ledger.tx .c-cat span.chip-btn { cursor: inherit; }
+}
+/* 總覽的磚塊: with the budget card on the page a tile with a budget says 「預算 159%」 under its bar; the amounts and 超支 are in the card
+   (they were on the banner, on every tile and in the card). Without the card (taken off in 自訂首頁, another month) the tile says it all, as before. */
+.tile-bud .tb-brief { display: none; }
+#view:has(.bud-card) .tile.bud-here .tile-bud .tb-full { display: none; }
+#view:has(.bud-card) .tile.bud-here .tile-bud .tb-brief { display: block; }
+/* 記一筆 on a phone: the category is chosen on two rows of buttons (seven most used + 「更多」); the 類別 box is on the form only while the
+   whole grid is open (.cat-open). */
+.cat-quick.cq-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow: visible; padding: 0; margin-bottom: -4px; }
+.cat-quick.cq-grid .cq-chip { flex-direction: column; justify-content: center; gap: 0; min-width: 0; min-height: 44px; padding: 1px 4px; border-radius: 14px; white-space: normal; position: relative; }
+.cat-quick.cq-grid .cq-chip .cico { --chip: 24px; }
+.cat-quick.cq-grid .cq-name { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; line-height: 1.25; }
+.cat-quick.cq-grid .cq-dots { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--hover); color: var(--ink-2); font-size: 16px; line-height: 1; letter-spacing: 1px; }
+.cat-quick.cq-grid .cq-chip.now::before { position: absolute; top: 3px; right: 5px; margin: 0; font-size: 10px; }
+.tx-form.cat-one > .cat-field:not(.cat-open) { display: none; }
+/* (the account box has its row alone — 「這筆是」 is in 更多選項 — and says what it is itself: no label over it, as in 簡單模式) */
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .dlg-body .grid2.tx-form.cat-one > .f-acct:not(.pair) > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* a short screen: the row slides as before (the recent amounts at its start); 「更多」 stays at its right end, over what slides under it */
+.cat-quick.cq-pin .cq-more { position: sticky; right: 0; z-index: 1; margin-left: auto; padding-left: 8px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; box-shadow: -8px 0 8px -4px color-mix(in srgb, var(--ink) 22%, transparent); }
+.cat-quick.cq-pin .cq-dots { font-size: 16px; line-height: 1; letter-spacing: 1px; color: var(--ink-2); }
+/* 三種按鈕: 主要 = .btn.primary（實心）、次要 = .btn（外框）、文字 = .btn.ghost. A text button was grey words with nothing that said it can
+   be tapped (編輯類別、調整預算、管理帳戶、全部收合…). It keeps its size and its place; its words take the theme's own colour, and in a
+   heading (a page's, a section's) it stands on a faint pill of that colour. A link that goes to another page ends with ›.
+   (‹ › of the month stay as they were; with a picture behind the page skin.css keeps the words in the text colour — the pill is there too.) */
+/* (設定 → 外觀「按鈕質感」— 玻璃泡泡／果凍／霧面 — draws every button itself, text buttons too: those are left as that look has them) */
+html:not([data-gloss]) .btn.ghost:not(.danger, .primary) { color: var(--primary); }
+html:not([data-gloss]) :is(.page-head, .section-head, .tile-bar, .fold-btns, .inv-allbar) .btn.ghost:not(.danger, .primary, [aria-label$="個月"]) { background: color-mix(in srgb, currentColor 9%, transparent); }
+html:not([data-gloss]) :is(.page-head, .section-head, .tile-bar, .fold-btns, .inv-allbar) .btn.ghost:not(.danger, .primary, [aria-label$="個月"]):hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+:is(.section-head, .tile-bar) a.btn.ghost[href^="#/"]::after { content: "›"; margin-left: 5px; opacity: .75; }
+/* 一句話記帳 in the note box: 「金額填 120，備註留「午餐」」 */
+.note-line { margin-top: 6px; } .note-line[hidden] { display: none; }
+.note-line .one-fill { white-space: normal; text-align: left; height: auto; }
