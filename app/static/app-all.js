@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2000],["app-tags.js",2519],["app-compare.js",2672],["app-periods.js",2973],["app-list.js",3044],["app-advance.js",3260],["app-tiles.js",3840],["app-entryhelp.js",4504],["app-refund.js",4957],["app-warranty.js",5007],["app-abroad.js",5066],["app-close.js",5222],["app-calendar.js",5332],["app-events.js",5679],["app-exchange.js",6044],["app-market.js",6487],["app-invest.js",6690],["app-dividend.js",7807],["app-goals.js",7981],["app-phone.js",8368],["app-onphone.js",8447],["app-import.js",8741],["app-onboard.js",8893],["app-lock.js",9081],["app-mode.js",9204],["app-update.js",9495],["app-offline.js",9934],["app-local.js",10207],["app-recurring.js",11054],["app-withdraw.js",11595],["app-rules.js",11839],["app-palette.js",11909],["app-skin.js",12052],["app-listkeys.js",13416],["app-balance.js",13516],["app-bills.js",13637],["app-networth.js",13842],["app-home.js",14002],["app-quick.js",14103],["app-guide.js",14494],["app-ai.js",14888],["app-txaside.js",15154],["app-reports.js",15255],["app-settings.js",15754],["app.js",16547]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2000],["app-tags.js",2519],["app-compare.js",2672],["app-periods.js",2973],["app-list.js",3044],["app-advance.js",3260],["app-tiles.js",3840],["app-entryhelp.js",4504],["app-refund.js",4957],["app-warranty.js",5007],["app-abroad.js",5066],["app-close.js",5222],["app-calendar.js",5332],["app-events.js",5679],["app-exchange.js",6044],["app-market.js",6487],["app-invest.js",6690],["app-dividend.js",7807],["app-goals.js",7981],["app-phone.js",8368],["app-onphone.js",8447],["app-import.js",8741],["app-onboard.js",8893],["app-lock.js",9081],["app-mode.js",9204],["app-update.js",9495],["app-offline.js",9934],["app-local.js",10207],["app-recurring.js",11054],["app-withdraw.js",11595],["app-rules.js",11839],["app-palette.js",11909],["app-skin.js",12052],["app-listkeys.js",13416],["app-balance.js",13516],["app-bills.js",13637],["app-networth.js",13842],["app-home.js",14002],["app-quick.js",14103],["app-guide.js",14494],["app-ai.js",14881],["app-txaside.js",15147],["app-reports.js",15248],["app-settings.js",15747],["app.js",16545]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -14826,6 +14826,10 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.98", items: [
+    { k: "新增", t: "設定 → 外觀 →「卡片樣式」可以選「液態玻璃（試用）」：總覽的每一塊都是同一種玻璃面板（同一個圓角、亮邊和陰影），總資產和類別磚塊不再直接壓在背景圖上；小標題變小變淡，選單也是同一種玻璃。先套總覽，其他頁之後一頁一頁換；選「原本」就回到現在的樣子。" },
+    { k: "說明", t: "電腦上大面板會把後面的背景模糊；手機不模糊（背景是圖片或影片時捲動才不會掉格），改用比較實的玻璃。" },
+  ] },
   { v: "1.81.97", items: [
     { k: "修正", t: "點的那一下有時會被「重畫」吃掉。頁面剛打開、股價剛回來時，按下和放開之間按鈕被換成新的，點了沒反應。現在同一個位置上換來的是同一顆按鈕時會補上那一下；不一樣的、會刪除的、手指移開的都不補。" },
     { k: "新增", t: "手機記一筆的備註框右邊多一顆「⋯」，按了打開「更多選項」並滑到數字鍵盤上方，代墊、標籤、收據照片一下就到。" },
@@ -14841,17 +14845,6 @@ const WHATS_NEW = [
     { k: "改善", t: "手機總覽和月曆換月的 ‹ ›，外觀一樣，點得到的範圍放大到 44×44。" },
     { k: "改善", t: "手機交易列表，點類別圖示和點那一列一樣是打開那筆（以前會跳出「更換圖示」）；換圖示在分類頁。電腦版不變。" },
     { k: "改善", t: "iPhone 放大看影片，關掉聲音或關掉影片時，先停聲音、再把聲音交還給原本在播音樂的 App（Apple Music、Podcast 會自己接著播；有些 App 要自己按一下播放，這由那個 App 決定）。" },
-  ] },
-  { v: "1.81.95", items: [
-    { k: "新增", t: "手機報表的種類改成橫向滾輪：左右滑，停在正中間的就是選到的；點任何一個也會滑到中間。順序固定，停下來才換圖。" },
-    { k: "新增", t: "動漫風配色和背景漸層多了「霧灰」「銀灰」，還有一鍵搭配「晨霧（霧灰 → 銀灰）」。「自己選第二色」的顏色格在 iPhone 上看得到了。" },
-    { k: "修正", t: "手機上可以左右滑的橫排（報表種類、總覽「這個月的錢」、代墊的頭像、太寬的表格）用手指滑不動。" },
-    { k: "修正", t: "手機滑動下方選單時，剛碰過的那一項（例如「交易」）後面會一直留著一塊灰色，和玻璃疊在一起。滑到最右邊時，上面的名稱會停在 ＋ 左邊，不再被擋住。" },
-    { k: "改善", t: "分類頁照「這個月花多少」排，花最多的在最上面；這個月沒用到的收在下面一組，點標題可以收起。按「⇅ 照本月金額」可以改回照名稱排（這台裝置記住）。" },
-    { k: "改善", t: "手機交易列表的轉帳直接寫「玉山銀行 → 信用卡」，不用點開就知道是領錢還是繳卡費。" },
-    { k: "改善", t: "記轉帳時兩個帳戶標出「從」和「到」，中間的箭頭按一下可以對調（不同幣別時金額也一起對調）。" },
-    { k: "改善", t: "換匯的帳戶先選這家銀行的、或上次換匯用的；都沒有就選餘額最多的，不再預設選到沒錢的帳戶。" },
-    { k: "改善", t: "月曆拿掉每格右上角的小圓點，只留行程和定期交易的點。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -16197,6 +16190,11 @@ async function settingsBody(view) {
         h('div', { class: 'row-inline' }, h('span', null, '頁名'),
           segBtns('下方選單的頁名', [['switch', '只在換頁時浮出來'], ['always', '一直顯示目前那頁']], navLabel(lk), (v) => saveLook({ nav_label: v }))),
         h('div', null, h('button', { class: 'btn sm ghost', type: 'button', onclick: () => saveLook({ nav: NAV_DEFAULT }) }, '恢復原本的順序'))),
+      // 1.81.98 (使用者 2026-12-25 的參考影片，20:17「目前看起來可以 試看看」): 卡片樣式 — 液態玻璃: every block of the overview is the same
+      // pane of glass (one corner, one bright rim, one shadow), small quiet headings and heavy numbers. The overview first; other pages follow.
+      h('div', { class: 'field liquid-pick' }, h('span', { style: 'font-weight:500' }, '卡片樣式'),
+        segBtns('卡片樣式', [['', '原本'], ['1', '液態玻璃（試用）']], lk.liquid || '', (v) => saveLook({ liquid: v })),
+        h('p', { class: 'hint' }, '液態玻璃目前先套在總覽（和選單）；其他頁之後一頁一頁換。有背景圖時最明顯。')),
       // 1.81.65 (使用者 2026-12-20/21：所有功能按鈕都要有玻璃泡泡那種質感；範本裡不同風格): 按鈕質感 and its colour
       h('div', { class: 'field gloss-pick' }, h('span', { style: 'font-weight:500' }, '按鈕質感'),
         segBtns('按鈕質感', [['', '經典'], ['bubble', '玻璃泡泡'], ['jelly', '果凍'], ['frost', '霧面玻璃']], lk.gloss || '', (v) => saveLook({ gloss: v })),
