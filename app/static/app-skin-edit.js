@@ -3,6 +3,11 @@
    making avatar videos and GIFs, the media list. Split out of app-skin.js (which keeps what every page needs: drawing the look, the avatar, the
    background, 欣賞背景, the viewer) and loaded only when 設定 → 角色圖片 is opened (needScript in app.js): ~135 KB less to read at every start.
    Uses app-skin.js and app.js at run time (one global scope). */
+// 背景漸層: the page fades from the interface colour into a second colour (light ones only, so text stays readable)
+const SKIN_GRADS = [['#DCEEFB', '淺藍'], ['#E6E6FA', '淺紫'], ['#FBE3EC', '櫻花'], ['#DDF3EA', '薄荷'], ['#FFF3D6', '檸檬'], ['#FFE3D3', '蜜桃'], ['#ECEEF0', '霧灰'], ['#D6DAE0', '銀灰']];
+const SKIN_GRAD_DIRS = [['diag', '斜向'], ['down', '由上到下'], ['side', '由左到右']];
+// one tap: interface colour + second colour together
+const SKIN_GRAD_SETS = [['#E6E6FA', '#DCEEFB', '黃昏天空（淺紫 → 淺藍）'], ['#FBE3EC', '#ECE6FB', '櫻花夢（粉 → 紫）'], ['#DDF3EA', '#DCEEFB', '海風（薄荷 → 淺藍）'], ['#ECEEF0', '#D6DAE0', '晨霧（霧灰 → 銀灰）']];
 function skinCropStore(c) {
   return [Math.round(skinCropClamp(c.u, SKIN_CROP_UV[0], SKIN_CROP_UV[1]) * 1000), Math.round(skinCropClamp(c.v, SKIN_CROP_UV[0], SKIN_CROP_UV[1]) * 1000),
     Math.round(skinCropClamp(c.z, SKIN_CROP_ZMIN, SKIN_CROP_ZMAX) * 100), c.fill | 0, 2];
