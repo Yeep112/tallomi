@@ -335,6 +335,18 @@ pwSound(false);
   function onBlack(rgb) { return 21 / onWhite(rgb); }                     // (black's contrast: (L + 0.05) / 0.05)
   function topColour() {
     var cs = getComputedStyle(root), names = ['--paper', '--brass', '--primary', '--brass-ink'], first = null;
+    // 1.81.97 (使用者 2026-12-25 18:50 截圖「外框為何是紫色，可以根據當天選擇的照片做色彩延伸嗎」): with a picture behind the page the bar
+    // takes that picture's main colour (app-skin.js keeps it in pw_art_c; the same colour the buttons' gloss follows), made darker until the
+    // white clock reads on it — or lighter for 黑字. No picture: the palette, as before.
+    var art = ''; try { art = localStorage.getItem('pw_art_c') || ''; } catch (e) { art = ''; }
+    var a0 = /^#[0-9a-f]{6}$/i.test(art) ? [1, 3, 5].map(function (i) { return parseInt(art.substr(i, 2), 16); }) : null;
+    if (a0) {
+      var dark = root.getAttribute('data-ios-bar') === 'dark', n = 0;
+      if (dark) { for (; n < 24 && onBlack(a0) < 4.5; n += 1) a0 = a0.map(function (v) { return v + (255 - v) * 0.15; }); }
+      else { for (; n < 24 && onWhite(a0) < 4.5; n += 1) a0 = a0.map(function (v) { return v * 0.9; }); }
+      window.pwTopBar = { colour: hex(a0), from: '背景圖的主色', words: dark ? '黑字' : '白字' };
+      return hex(a0);
+    }
     // 1.81.49: black words (狀態列文字 黑字): the page's own colour when black reads on it, else the lightest of the palette
     if (root.getAttribute('data-ios-bar') === 'dark') {
       var best = null, bestC = 0;
@@ -360,6 +372,7 @@ pwSound(false);
     return hex(first);
   }
   window.pwTopColour = topColour;
+  window.pwMeasure = function () { measure(); };
 
   // 1.81.44: nothing is moved by the gap any more (style.css: the screen's bottom part is not the page's to draw on). Instead iOS is asked to
   // measure the page again, the known way round this: the viewport meta set to something else for a frame and back (at most 3 times a

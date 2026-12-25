@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2000],["app-tags.js",2519],["app-compare.js",2672],["app-periods.js",2973],["app-list.js",3044],["app-advance.js",3260],["app-tiles.js",3840],["app-entryhelp.js",4504],["app-refund.js",4957],["app-warranty.js",5007],["app-abroad.js",5066],["app-close.js",5222],["app-calendar.js",5332],["app-events.js",5679],["app-exchange.js",6044],["app-market.js",6487],["app-invest.js",6690],["app-dividend.js",7807],["app-goals.js",7981],["app-phone.js",8368],["app-onphone.js",8447],["app-import.js",8741],["app-onboard.js",8893],["app-lock.js",9081],["app-mode.js",9204],["app-update.js",9495],["app-offline.js",9934],["app-local.js",10207],["app-recurring.js",11054],["app-withdraw.js",11595],["app-rules.js",11839],["app-palette.js",11909],["app-skin.js",12052],["app-listkeys.js",13414],["app-balance.js",13514],["app-bills.js",13635],["app-networth.js",13840],["app-home.js",14000],["app-quick.js",14101],["app-guide.js",14492],["app-ai.js",14888],["app-txaside.js",15154],["app-reports.js",15255],["app-settings.js",15754],["app.js",16547]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2000],["app-tags.js",2519],["app-compare.js",2672],["app-periods.js",2973],["app-list.js",3044],["app-advance.js",3260],["app-tiles.js",3840],["app-entryhelp.js",4504],["app-refund.js",4957],["app-warranty.js",5007],["app-abroad.js",5066],["app-close.js",5222],["app-calendar.js",5332],["app-events.js",5679],["app-exchange.js",6044],["app-market.js",6487],["app-invest.js",6690],["app-dividend.js",7807],["app-goals.js",7981],["app-phone.js",8368],["app-onphone.js",8447],["app-import.js",8741],["app-onboard.js",8893],["app-lock.js",9081],["app-mode.js",9204],["app-update.js",9495],["app-offline.js",9934],["app-local.js",10207],["app-recurring.js",11054],["app-withdraw.js",11595],["app-rules.js",11839],["app-palette.js",11909],["app-skin.js",12052],["app-listkeys.js",13416],["app-balance.js",13516],["app-bills.js",13637],["app-networth.js",13842],["app-home.js",14002],["app-quick.js",14103],["app-guide.js",14494],["app-ai.js",14888],["app-txaside.js",15154],["app-reports.js",15255],["app-settings.js",15754],["app.js",16547]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -12744,6 +12744,8 @@ function skinReadLevel(sk = skinNow(), root = document.documentElement) {
     skinReadNow = { ...(m && m.v === 2 ? skinReadOf(m) : { p: 94, veil: 0.3 }), auto: true, measured: !!(m && m.v === 2) };
   }
   glossAuto(m);
+  // 1.81.97: the phone's status bar takes the picture's main colour (theme.js topColour)
+  try { const c = id && m && m.gloss || ''; if ((localStorage.getItem('pw_art_c') || '') !== c) { if (c) localStorage.setItem('pw_art_c', c); else localStorage.removeItem('pw_art_c'); if (window.pwMeasure) pwMeasure(); } } catch { /* no storage */ }
   root.style.setProperty('--glass-p', `${skinReadNow.p}%`);
   root.style.setProperty('--cards-p', `${skinReadNow.p}%`);
   root.style.setProperty('--veil', String(skinReadNow.veil));
@@ -14824,6 +14826,11 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.97", items: [
+    { k: "修正", t: "點的那一下有時會被「重畫」吃掉。頁面剛打開、股價剛回來時，按下和放開之間按鈕被換成新的，點了沒反應。現在同一個位置上換來的是同一顆按鈕時會補上那一下；不一樣的、會刪除的、手指移開的都不補。" },
+    { k: "新增", t: "手機記一筆的備註框右邊多一顆「⋯」，按了打開「更多選項」並滑到數字鍵盤上方，代墊、標籤、收據照片一下就到。" },
+    { k: "改善", t: "iPhone 最上面那一條（時鐘、電量後面）在有背景圖時改用那張圖的主色，自動調深到白字看得清楚（選黑字就調淺）；換圖跟著換，沒有背景圖時照舊用配色。" },
+  ] },
   { v: "1.81.96", items: [
     { k: "修正", t: "頁面上展開的區塊，畫面重畫後自己收起來（待處理、手機帳戶頁的每個帳戶、ⓘ 說明、合併備註、開啟時間、設定裡的幾段說明…十幾種）。現在每一頁的展開區塊都用同一套記法，你怎麼留它就怎麼留；離開那一頁才回到原本的樣子。" },
     { k: "新增", t: "一句話記帳。電腦按 Ctrl+K 打「午餐 120」，第一項就是「記一筆：午餐 120」，按 Enter 打開已經填好金額、備註和類別的記一筆，確認後才記下。記一筆的備註框打「計程車 1.2k」而金額還空著，下面會出現一顆「金額填 1200，備註留『計程車』」。沒有網路、用戶版都能用。" },
@@ -14845,13 +14852,6 @@ const WHATS_NEW = [
     { k: "改善", t: "記轉帳時兩個帳戶標出「從」和「到」，中間的箭頭按一下可以對調（不同幣別時金額也一起對調）。" },
     { k: "改善", t: "換匯的帳戶先選這家銀行的、或上次換匯用的；都沒有就選餘額最多的，不再預設選到沒錢的帳戶。" },
     { k: "改善", t: "月曆拿掉每格右上角的小圓點，只留行程和定期交易的點。" },
-  ] },
-  { v: "1.81.94", items: [
-    { k: "修正", t: "iPhone 放大看影片按「聽聲音」，靜音模式也聽得到，別的 App 正在播的音樂會先暫停。打開時照舊先不出聲、不打斷別的 App。" },
-    { k: "新增", t: "帳戶頁的信用卡打開後有「記繳款」：轉帳表單先填好還差多少、這張卡、上次扣款的帳戶和備註，確認後按「記下」。只是記帳，不會真的付款。" },
-    { k: "改善", t: "手機交易列表，備註對齊類別名稱，不再縮在圖示下面。" },
-    { k: "改善", t: "手機往下捲時，右下角的 🖼 整顆收起來，不壓住右邊的金額；往上捲或回到最上面再出現。" },
-    { k: "改善", t: "手機帳戶頁最上面那張卡少一行，「明細 ▾」放到總資產右邊；點卡片上面任何地方都能打開。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -16911,6 +16911,30 @@ document.addEventListener('click', (e) => {
 }, true);
 window.addEventListener('load', () => { const v = document.getElementById('view'); if (v) new MutationObserver(foldApply).observe(v, { childList: true, subtree: true }); });
 
+// 1.81.97 (使用者 2026-12-25 18:51 貼回「點的那一下有時會被重畫吃掉」): a tap is a press and a release on the SAME element. When the page
+// is drawn again between the two (the list arriving just after a page opens, prices coming back) the button under the finger is a new
+// element, and the browser sends no click — the tap did nothing (three different tests fell on it on the owner's busy computer in one
+// day; a person meets it in the same half second). Here: the pressed button is noted; if at the release it is no longer on the page, the
+// pointer has not moved, and the element now at that spot is the same button drawn again (same kind, same classes, same words, same name)
+// — and no click came by itself — it is clicked once. Only buttons, links and fold headings; never one that deletes (.danger) or submits
+// a form; anything that does not match exactly is left alone: a tap that did nothing is better than a tap on something else.
+const TAPFIX = { down: null };
+const tapKind = (t) => (t && t.closest ? t.closest('button, summary, a[href], [role=button]') : null);
+const tapSig = (el) => [el.tagName, el.className, (el.textContent || '').trim().slice(0, 60), el.getAttribute('name') || '', el.getAttribute('aria-label') || '', el.getAttribute('href') || '', el.dataset.v || ''].join('\u0001');
+document.addEventListener('pointerdown', (e) => {
+  const el = e.isPrimary !== false && !e.button ? tapKind(e.target) : null;
+  TAPFIX.down = el ? { el, sig: tapSig(el), x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId } : null;
+}, true);
+document.addEventListener('click', () => { if (TAPFIX.down) TAPFIX.down.clicked = true; }, true);
+document.addEventListener('pointerup', (e) => {
+  const d = TAPFIX.down;
+  if (!d || e.pointerId !== d.id) return;
+  if (d.el.isConnected || Date.now() - d.t > 1500 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) return;
+  const now = tapKind(document.elementFromPoint(e.clientX, e.clientY));
+  if (!now || now.disabled || now.classList.contains('danger') || now.type === 'submit' || tapSig(now) !== d.sig) return;
+  setTimeout(() => { if (TAPFIX.down === d && !d.clicked && now.isConnected) { d.clicked = true; S.tapFixed = (S.tapFixed || 0) + 1; now.click(); } }, 0);
+}, true);
+
 // 1.81.82: a light tick under the finger. Android vibrates; an iPhone has no vibrate() — there, a switch (<input type=checkbox switch>, iOS 17.4+)
 // that is flipped ticks by itself, so a hidden one is flipped through its label. Where neither is there, nothing happens.
 let HAPTIC_LB = null;
@@ -18752,7 +18776,19 @@ function txFields(m, redraw, { editing = false } = {}) {
   }
   // 1.81.50 備註自動完成 (app-entryhelp.js): the notes written before, offered while typing
   const noteIn = h('input', { name: 'note', autocomplete: 'off', value: m.note, maxlength: 500, placeholder: isPhone() ? '備註（可以不填）' : null, oninput: (e) => { m.note = e.target.value; } });
-  out.push(h('label', { class: 'field grow f-note' }, h('span', null, '備註'), noteIn,
+  // 1.81.97 (使用者 2026-12-25 18:51): on a phone 更多選項 stands under the number pad (and 「這筆是」 is in it since 1.81.96) — a small ⋯ at the
+  // end of the note box opens it and slides it into sight above the pad. The pad stays where it is (1.81.41: it does not come and go).
+  const moreBtn = isPhone() && !editing && !repay ? h('button', { type: 'button', class: 'note-more', 'aria-label': '更多選項（代墊、標籤、收據照片、時間）', title: '更多選項',
+    onclick: (e) => {
+      e.preventDefault();
+      const box = e.currentTarget.closest('.rows, .dlg-body, form'), fold = box && box.querySelector('details.more-fields');
+      if (!fold) return;
+      m.moreOpen = true; fold.open = true;
+      requestAnimationFrame(() => { const sc = fold.closest('.dlg-body'), pad = box.querySelector('.amt-pad:not([hidden])');
+        if (!sc) { fold.scrollIntoView({ block: 'nearest' }); return; }
+        const top = sc.getBoundingClientRect().top + 8; sc.scrollTop += fold.getBoundingClientRect().top - top; void pad; });
+    } }, '⋯') : null;
+  out.push(h('label', { class: 'field grow f-note' + (moreBtn ? ' has-more' : '') }, h('span', null, '備註'), noteIn, moreBtn,
     typeof noteSuggest === 'function' && !repay ? noteSuggest(noteIn, m, redraw, editing) : null));
   if (!editing && typeof entryHintsLoad === 'function') entryHintsLoad();
   const adv = editing && m.settle_of ? null : advanceField(m, redraw);
