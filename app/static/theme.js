@@ -123,11 +123,29 @@ pwSound(false);
     return v;
   }
 
+  // 1.81.99 (使用者 2026-12-25 的參考影片；23:10「深淺色切換的圓形動畫」): when a tap turns the page from light to dark or back (a colour
+  // in 設定 → 外觀), the new page opens in a circle from where the finger was — the browser's own view transition (it draws the two
+  // pictures; nothing is laid out again). Only for a tap of the last second: the first paint, the system going dark, a browser without
+  // view transitions or one asked for less motion all change at once, as before.
+  let tapAt = null;
+  try { document.addEventListener('pointerdown', (e) => { tapAt = [e.clientX, e.clientY, Date.now()]; }, { capture: true, passive: true }); } catch (e) { /* no document */ }
   function apply(input) {
     if (typeof document === 'undefined') return;
-    const el = document.documentElement;
-    Object.entries(vars(input)).forEach(([k, val]) => el.style.setProperty(k, val));
-    el.dataset.dark = rgbToHsl(toRgb(isHex(input) ? normalize(input) : DEFAULT_COLOR))[2] < 0.25 ? '1' : '0';
+    const el = document.documentElement, dark = rgbToHsl(toRgb(isHex(input) ? normalize(input) : DEFAULT_COLOR))[2] < 0.25 ? '1' : '0';
+    const set = () => { Object.entries(vars(input)).forEach(([k, val]) => el.style.setProperty(k, val)); el.dataset.dark = dark; };
+    let calm = true;
+    try { calm = !tapAt || Date.now() - tapAt[2] > 1200 || el.dataset.dark === undefined || el.dataset.dark === dark || el.dataset.flip === '1' || document.hidden
+      || typeof document.startViewTransition !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { calm = true; }
+    if (calm) return set();
+    const x = tapAt[0], y = tapAt[1], r = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)));
+    let vt = null, done = false;
+    const once = () => { if (!done) { done = true; set(); } };
+    el.dataset.flip = '1';
+    try { vt = document.startViewTransition(once); } catch (e) { vt = null; }
+    if (!vt) { delete el.dataset.flip; return once(); }
+    Promise.resolve(vt.ready).then(() => el.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+      { duration: 480, easing: 'cubic-bezier(.4, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+    Promise.resolve(vt.finished).catch(() => {}).then(() => { once(); delete el.dataset.flip; if (typeof window.pwMeasure === 'function') window.pwMeasure(); });
   }
 
   // 1.80.7 外觀 extras kept with the book (look): follow the device's dark mode (auto_dark, with the dark colour `dark`), which way prices

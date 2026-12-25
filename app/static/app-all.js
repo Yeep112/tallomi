@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2000],["app-tags.js",2519],["app-compare.js",2672],["app-periods.js",2973],["app-list.js",3044],["app-advance.js",3260],["app-tiles.js",3840],["app-entryhelp.js",4504],["app-refund.js",4957],["app-warranty.js",5007],["app-abroad.js",5066],["app-close.js",5222],["app-calendar.js",5332],["app-events.js",5679],["app-exchange.js",6044],["app-market.js",6487],["app-invest.js",6690],["app-dividend.js",7807],["app-goals.js",7981],["app-phone.js",8368],["app-onphone.js",8447],["app-import.js",8741],["app-onboard.js",8893],["app-lock.js",9081],["app-mode.js",9204],["app-update.js",9495],["app-offline.js",9934],["app-local.js",10207],["app-recurring.js",11054],["app-withdraw.js",11595],["app-rules.js",11839],["app-palette.js",11909],["app-skin.js",12052],["app-listkeys.js",13416],["app-balance.js",13516],["app-bills.js",13637],["app-networth.js",13842],["app-home.js",14002],["app-quick.js",14103],["app-guide.js",14494],["app-ai.js",14881],["app-txaside.js",15147],["app-reports.js",15248],["app-settings.js",15747],["app.js",16545]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2000],["app-tags.js",2519],["app-compare.js",2672],["app-periods.js",2973],["app-list.js",3044],["app-advance.js",3260],["app-tiles.js",3840],["app-entryhelp.js",4504],["app-refund.js",4957],["app-warranty.js",5007],["app-abroad.js",5066],["app-close.js",5222],["app-calendar.js",5332],["app-events.js",5679],["app-exchange.js",6044],["app-market.js",6487],["app-invest.js",6690],["app-dividend.js",7807],["app-goals.js",7981],["app-phone.js",8368],["app-onphone.js",8447],["app-import.js",8741],["app-onboard.js",8893],["app-lock.js",9081],["app-mode.js",9204],["app-update.js",9495],["app-offline.js",9934],["app-local.js",10207],["app-recurring.js",11054],["app-withdraw.js",11595],["app-rules.js",11839],["app-palette.js",11909],["app-skin.js",12052],["app-listkeys.js",13416],["app-balance.js",13516],["app-bills.js",13637],["app-networth.js",13842],["app-home.js",14002],["app-quick.js",14103],["app-guide.js",14494],["app-ai.js",14876],["app-txaside.js",15142],["app-reports.js",15243],["app-settings.js",15742],["app.js",16540]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -14826,6 +14826,12 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.99", items: [
+    { k: "新增", t: "液態玻璃套到每一頁（設定 → 外觀 →「卡片樣式」）：月曆、交易、報表、帳戶、投資、代墊、換匯、分類、設定的每個區塊都是同一種玻璃面板，同一個圓角、亮邊和陰影；選「原本」就回到以前的樣子。" },
+    { k: "新增", t: "總覽的收入、支出旁邊多一顆「比上月同期」的小膠囊（▲ 31% 這樣；收入變多、支出變少是綠的，反過來是紅的），支出旁邊一條這個月每天累積花費的小走勢線。手機把收入支出收起來時，膠囊和走勢線放在結餘右邊。沒有網路、用戶版都看得到。" },
+    { k: "新增", t: "在設定 → 外觀點顏色，頁面從淺色變深色（或變回來）時，新的畫面從你點的地方圓形展開。瀏覽器不支援或系統開了「減少動態效果」時照舊直接換。" },
+    { k: "說明", t: "電腦上大面板會把後面的背景模糊，長的列表（交易、月曆）不模糊；手機都不模糊，改用比較實的玻璃，捲動才順。" },
+  ] },
   { v: "1.81.98", items: [
     { k: "新增", t: "設定 → 外觀 →「卡片樣式」可以選「液態玻璃（試用）」：總覽的每一塊都是同一種玻璃面板（同一個圓角、亮邊和陰影），總資產和類別磚塊不再直接壓在背景圖上；小標題變小變淡，選單也是同一種玻璃。先套總覽，其他頁之後一頁一頁換；選「原本」就回到現在的樣子。" },
     { k: "說明", t: "電腦上大面板會把後面的背景模糊；手機不模糊（背景是圖片或影片時捲動才不會掉格），改用比較實的玻璃。" },
@@ -14834,17 +14840,6 @@ const WHATS_NEW = [
     { k: "修正", t: "點的那一下有時會被「重畫」吃掉。頁面剛打開、股價剛回來時，按下和放開之間按鈕被換成新的，點了沒反應。現在同一個位置上換來的是同一顆按鈕時會補上那一下；不一樣的、會刪除的、手指移開的都不補。" },
     { k: "新增", t: "手機記一筆的備註框右邊多一顆「⋯」，按了打開「更多選項」並滑到數字鍵盤上方，代墊、標籤、收據照片一下就到。" },
     { k: "改善", t: "iPhone 最上面那一條（時鐘、電量後面）在有背景圖時改用那張圖的主色，自動調深到白字看得清楚（選黑字就調淺）；換圖跟著換，沒有背景圖時照舊用配色。" },
-  ] },
-  { v: "1.81.96", items: [
-    { k: "修正", t: "頁面上展開的區塊，畫面重畫後自己收起來（待處理、手機帳戶頁的每個帳戶、ⓘ 說明、合併備註、開啟時間、設定裡的幾段說明…十幾種）。現在每一頁的展開區塊都用同一套記法，你怎麼留它就怎麼留；離開那一頁才回到原本的樣子。" },
-    { k: "新增", t: "一句話記帳。電腦按 Ctrl+K 打「午餐 120」，第一項就是「記一筆：午餐 120」，按 Enter 打開已經填好金額、備註和類別的記一筆，確認後才記下。記一筆的備註框打「計程車 1.2k」而金額還空著，下面會出現一顆「金額填 1200，備註留『計程車』」。沒有網路、用戶版都能用。" },
-    { k: "改善", t: "手機記一筆，類別只留一種選法：兩排圖示按鈕（最常用的七個和「更多」），按「更多」才出現全部類別和打字找；選了其他類別會直接顯示在那一顆上。小螢幕維持一排可以滑，「更多」固定在最右邊。" },
-    { k: "改善", t: "手機記一筆的「這筆是（自己的支出／代墊…）」收進「更多選項」，帳戶自己佔一列；代墊的那一筆打開時「更多選項」會自己展開。電腦版不變。" },
-    { k: "改善", t: "總覽的類別磚塊，有預算卡片在頁面上時只留比例條和「預算 159%」一行，超支多少看預算卡片（以前橫幅、磚塊、卡片各講一次）。把預算卡片從首頁拿掉，或看別的月份時，磚塊照舊寫完整。" },
-    { k: "改善", t: "文字按鈕看得出能點了：標題旁邊的「編輯類別」「調整預算」「全部收合」這一類有淡淡的底色，會換頁的後面多一個 ›；每一列尾巴的「編輯」這一類只換成主題色。" },
-    { k: "改善", t: "手機總覽和月曆換月的 ‹ ›，外觀一樣，點得到的範圍放大到 44×44。" },
-    { k: "改善", t: "手機交易列表，點類別圖示和點那一列一樣是打開那筆（以前會跳出「更換圖示」）；換圖示在分類頁。電腦版不變。" },
-    { k: "改善", t: "iPhone 放大看影片，關掉聲音或關掉影片時，先停聲音、再把聲音交還給原本在播音樂的 App（Apple Music、Podcast 會自己接著播；有些 App 要自己按一下播放，這由那個 App 決定）。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -16193,8 +16188,8 @@ async function settingsBody(view) {
       // 1.81.98 (使用者 2026-12-25 的參考影片，20:17「目前看起來可以 試看看」): 卡片樣式 — 液態玻璃: every block of the overview is the same
       // pane of glass (one corner, one bright rim, one shadow), small quiet headings and heavy numbers. The overview first; other pages follow.
       h('div', { class: 'field liquid-pick' }, h('span', { style: 'font-weight:500' }, '卡片樣式'),
-        segBtns('卡片樣式', [['', '原本'], ['1', '液態玻璃（試用）']], lk.liquid || '', (v) => saveLook({ liquid: v })),
-        h('p', { class: 'hint' }, '液態玻璃目前先套在總覽（和選單）；其他頁之後一頁一頁換。有背景圖時最明顯。')),
+        segBtns('卡片樣式', [['', '原本'], ['1', '液態玻璃']], lk.liquid || '', (v) => saveLook({ liquid: v })),
+        h('p', { class: 'hint' }, '每一頁的區塊都換成同一種玻璃面板（同一個圓角、亮邊和陰影）。有背景圖時最明顯；電腦上大面板會把背景模糊，手機不模糊（捲動才順）。')),
       // 1.81.65 (使用者 2026-12-20/21：所有功能按鈕都要有玻璃泡泡那種質感；範本裡不同風格): 按鈕質感 and its colour
       h('div', { class: 'field gloss-pick' }, h('span', { style: 'font-weight:500' }, '按鈕質感'),
         segBtns('按鈕質感', [['', '經典'], ['bubble', '玻璃泡泡'], ['jelly', '果凍'], ['frost', '霧面玻璃']], lk.gloss || '', (v) => saveLook({ gloss: v })),
@@ -19440,6 +19435,26 @@ function overviewTop(s, base) {
   const parts = wealthRow(wealthParts(), base);
   // 1.78.6: on a phone the four parts are always a 2 × 2 grid (the old sideways-sliding line cut 淨資產 off and few people found the tap to open it)
   // 1.78.6: 結餘 / 收入 / 支出 switch between 本月 and 今年 with one tap (remembered on this device) instead of taking another row
+  // 1.81.99 (使用者 2026-12-25 的參考影片；23:10「數字旁『比上月 ▲％』的小膠囊和小走勢線」): beside this month's 收入 and 支出 a small pill
+  // says how they stand against the same days of last month (▲ 12%: green when that is good news — more income, less spending), and under
+  // 支出 a small line draws the month's spending day by day (summary.month.spark, the book's own numbers: offline and the 用戶版 too).
+  const pill = (now, was, upGood) => {
+    if (!p || !(was > 0)) return null;
+    const pc = Math.round(((now - was) / was) * 100);
+    if (!Number.isFinite(pc)) return null;
+    const tone = pc === 0 ? '' : ((pc > 0) === upGood ? ' pos' : ' neg');
+    return h('span', { class: 'w-pill num' + tone, title: `上月 1–${p.day} 日：${num(was, base)}` }, pc === 0 ? '＝ 0%' : `${pc > 0 ? '▲' : '▼'} ${Math.abs(pc) > 999 ? '999+' : Math.abs(pc)}%`);
+  };
+  const sparkLine = (days) => {
+    if (!Array.isArray(days) || !days.length || !(days[days.length - 1] > 0)) return null;
+    const pts = [0].concat(days);                                             // (the month starts at nothing spent: a line on the 1st too)
+    const W = 72, H = 22, top = pts[pts.length - 1], x = (i) => (i / (pts.length - 1)) * (W - 2) + 1, y = (v) => H - 2 - (v / top) * (H - 4);
+    const d = pts.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'w-spark'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = `<path class="w-spark-fill" d="${d} L${W - 1} ${H - 1} L1 ${H - 1} Z"/><path class="w-spark-line" d="${d}"/><circle class="w-spark-dot" cx="${x(pts.length - 1).toFixed(1)}" cy="${y(top).toFixed(1)}" r="2"/>`;
+    return svg;
+  };
   const spanBits = (yr) => {
     const m = yr ? s.year : s.month, n = m.income - m.expense, out = !yr && only;
     const flip = () => {
@@ -19451,15 +19466,18 @@ function overviewTop(s, base) {
     const tip = yr ? '點一下看本月' : '點一下看今年';
     return [h('div', { class: 'w-month w-span', role: 'button', tabindex: '0', title: tip, 'aria-label': `${yr ? `${m.label} 年` : `${Number(m.label.slice(5))} 月`}${out ? `花了 ${num(m.expense, base)}` : `結餘 ${num(n, base, true)}`}，${tip}`, onclick: flip, onkeydown: key },
         h('span', { class: 'label muted' }, yr ? `${m.label} 年結餘` : `${Number(m.label.slice(5))} 月${out ? '花了' : '結餘'}`, h('span', { class: 'w-swap', 'aria-hidden': 'true' }, yr ? '今年' : '本月', ' ⇄')),
-        out ? h('b', { class: 'w-net' }, num(m.expense, base)) : h('b', { class: 'w-net ' + (n >= 0 ? 'pos' : 'neg') }, num(n, base, true)), yr ? null : delta),
+        out ? h('b', { class: 'w-net' }, num(m.expense, base)) : h('b', { class: 'w-net ' + (n >= 0 ? 'pos' : 'neg') }, num(n, base, true)), yr ? null : delta,
+        // (a phone folds 收入／支出 away: the spending pill and line stand at the right of 結餘 while they are folded)
+        yr || !phoneFold ? null : h('span', { class: 'w-brief' }, h('span', { class: 'w-brief-t' }, h('span', { class: 'label muted' }, '支出'), pill(m.expense, p && p.expense_so_far, false)), sparkLine(m.spark))),
       h('div', { class: 'month w-span', title: tip, onclick: flip },
-        h('div', null, h('span', { class: 'label muted' }, yr ? '今年收入' : '收入'), h('b', { class: 'pos' }, num(m.income, base))),
-        h('div', null, h('span', { class: 'label muted' }, yr ? '今年支出' : '支出'), h('b', { class: 'neg' }, num(m.expense, base))))];
+        h('div', null, h('span', { class: 'label muted' }, yr ? '今年收入' : '收入'), h('b', { class: 'pos' }, num(m.income, base)), yr ? null : pill(m.income, p && p.income_so_far, true)),
+        h('div', null, h('span', { class: 'label muted' }, yr ? '今年支出' : '支出'), h('b', { class: 'neg' }, num(m.expense, base)),
+          yr ? null : h('span', { class: 'w-trend' }, pill(m.expense, p && p.expense_so_far, false), sparkLine(m.spark))))];
   };
-  let [wm, mo] = spanBits(lsGet('pw_ov_span') === 'year' && !!s.year);
   // 1.81.68 (改進清單：總資產那塊數字太密): on a phone only 總資產 and the month's 結餘 show; the parts, 收入 and 支出 open with one tap on the
   // row under them (the whole row; remembered on this device)
   const phoneFold = isPhone(), open = lsGet('pw_ov_parts') === '1';
+  let [wm, mo] = spanBits(lsGet('pw_ov_span') === 'year' && !!s.year);
   const box = h('div', { class: 'worth top' + (phoneFold && !open ? ' w-fold' : '') });
   const foldRow = phoneFold ? h('button', { type: 'button', class: 'w-more', 'aria-expanded': String(open), onclick: () => {
     const now = box.classList.toggle('w-fold'); lsSet('pw_ov_parts', now ? '0' : '1'); foldRow.setAttribute('aria-expanded', String(!now));

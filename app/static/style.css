@@ -3789,3 +3789,25 @@ html:not([data-gloss]) :is(.page-head, .section-head, .tile-bar, .fold-btns, .in
 .f-note.has-more > input[name=note] { padding-right: 46px; }
 .f-note .note-more { position: absolute; right: 2px; top: 0; width: 44px; height: 44px; border: 0; background: none; color: var(--ink-2); font-size: 20px; line-height: 1; letter-spacing: 1px; border-radius: 12px; cursor: pointer; }
 .f-note .note-more:active { background: var(--hover); }
+
+/* ---------- 1.81.99 ---------- */
+/* 總覽：「比上月同期」的小膠囊和本月支出的小走勢線 */
+.w-pill { display: inline-flex; align-items: center; width: fit-content; margin-top: 4px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.5; white-space: nowrap;
+  color: var(--ink-2); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.w-pill.pos { color: var(--income); background: color-mix(in srgb, var(--income) 14%, transparent); }
+.w-pill.neg { color: var(--expense); background: color-mix(in srgb, var(--expense) 13%, transparent); }
+.w-trend { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.w-spark { display: block; margin-top: 4px; overflow: visible; }
+.w-spark-line { fill: none; stroke: var(--expense); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.w-spark-fill { fill: color-mix(in srgb, var(--expense) 12%, transparent); stroke: none; }
+.w-spark-dot { fill: var(--expense); }
+.w-brief { display: none; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .worth.top.w-fold .w-month { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; }
+  .worth.top.w-fold .w-month > :not(.w-brief) { grid-column: 1; }
+  .worth.top.w-fold .w-brief { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; grid-column: 2; grid-row: 1 / span 3; align-self: end; }
+  .w-brief-t { display: inline-flex; align-items: center; gap: 6px; } .w-brief .w-pill { margin-top: 0; }
+}
+/* 深淺色切換：新的畫面從點的地方圓形展開 (theme.js apply)；兩張畫面不淡入淡出，只有新的那張用圓形剪出來 */
+html[data-flip]::view-transition-old(root), html[data-flip]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html[data-flip]::view-transition-new(root) { z-index: 1; }

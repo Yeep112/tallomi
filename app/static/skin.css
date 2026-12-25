@@ -742,32 +742,53 @@ video.skin-avatar.cropped { background-position: center; background-size: contai
 html[data-skin="anime"] .section { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .7), var(--shadow-soft); }
 html[data-skin="anime"][data-dark="1"] .section { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .14), var(--shadow-soft); }
 
-/* ---------- 1.81.98 卡片樣式「液態玻璃」(設定 → 外觀; theme.js puts data-liquid on <html>) ----------
-   使用者 2026-12-25 的參考影片: every block is the same pane — one corner, a bright rim, a light from the top edge, a soft shadow — small
-   quiet headings over heavy numbers. The overview first (#view with .ov-cols) and the menus. Only the big panes blur what is behind them,
-   and only where there is a mouse (a computer): a phone gets a fuller pane instead — blurring six panes over a picture or a video while
-   the page scrolls costs frames there (the same reason 按鈕質感 draws no blur). */
-html[data-liquid] { --lq-r: 22px; --lq-rim: rgba(255, 255, 255, .78);
+/* ---------- 卡片樣式「液態玻璃」(設定 → 外觀; theme.js puts data-liquid on <html>) ----------
+   使用者 2026-12-25 的參考影片 (1.81.98: the overview; 1.81.99, 23:08「各個介面都做吧」: every page). Every block is the same pane — one
+   corner, a bright rim, a light from the top edge, a soft shadow — small quiet headings over heavy numbers. This is also where the sizes
+   and corners of the app are brought to one set (the first item of the 12-25 list): a pane is --lq-r, what stands in a pane --lq-r2,
+   a pill 999px. Only the big panes blur what is behind them, and only where there is a mouse (a computer): a phone gets a fuller pane
+   instead — blurring six panes over a picture or a video while the page scrolls costs frames there (the reason 按鈕質感 draws no blur).
+   The colours all come from --surface, so a dark page gives dark glass. */
+html[data-liquid] { --lq-r: 22px; --lq-r2: 16px; --lq-rim: rgba(255, 255, 255, .78);
   --lq-fill: linear-gradient(145deg, color-mix(in srgb, var(--surface) 80%, transparent), color-mix(in srgb, var(--surface) 56%, transparent) 60%, color-mix(in srgb, var(--surface) 64%, transparent));
-  --lq-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .9), inset 0 -1px 0 rgba(255, 255, 255, .3), 0 14px 34px rgba(24, 40, 72, .16), 0 2px 6px rgba(24, 40, 72, .08); }
+  --lq-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .9), inset 0 -1px 0 rgba(255, 255, 255, .3), 0 14px 34px rgba(24, 40, 72, .16), 0 2px 6px rgba(24, 40, 72, .08);
+  --lq-shadow-s: inset 0 1px 0 rgba(255, 255, 255, .85), 0 4px 12px rgba(24, 40, 72, .10);
+  --lq-fill-s: linear-gradient(145deg, color-mix(in srgb, var(--surface) 84%, transparent), color-mix(in srgb, var(--surface) 68%, transparent)); }
+html[data-liquid][data-dark="1"] { --lq-rim: rgba(255, 255, 255, .22); --lq-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 14px 34px rgba(0, 0, 0, .4); --lq-shadow-s: inset 0 1px 0 rgba(255, 255, 255, .18), 0 4px 12px rgba(0, 0, 0, .3); }
+/* the big panes of every page */
+html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .worth, .ov-left > .tiles, .todo-box, .today-left, .today-row, .filters, .controls, form.entry, .charts, .kpis, .net-card, .cal, form.ex-card, .empty-rich, .tally, table.ledger:not(.section table.ledger)) {
+  background: var(--lq-fill); border: 1px solid var(--lq-rim); border-radius: var(--lq-r); box-shadow: var(--lq-shadow); }
+/* the small ones: a line, a pill, a link — the same glass, their own shape */
+html[data-liquid] #view :is(.banner, .tr-switch, .month-nav.cal-nav, .fold-btns, .rp-sum, .swipe-hint, .set-link, .set-subhead, .seg.inv-tabs, .seg.class-switch):not(:is(.section, .tally) .tr-switch) {
+  background: var(--lq-fill-s); border: 1px solid var(--lq-rim); box-shadow: var(--lq-shadow-s); }
+html[data-liquid] #view :is(.banner, .rp-sum, .swipe-hint, .set-link, .set-subhead, .tr-switch):not(:is(.section, .tally) .tr-switch) { border-radius: var(--lq-r2); }
+html[data-liquid] #view :is(.month-nav.cal-nav, .fold-btns) { border-radius: 999px; }
+html[data-liquid] #view > p.hint, html[data-liquid] #view p.sub { background: var(--lq-fill-s); border: 1px solid var(--lq-rim); border-radius: 12px; }
 @media (hover: hover) and (min-width: 721px) {
   html[data-liquid] { --lq-fill: linear-gradient(145deg, color-mix(in srgb, var(--surface) 66%, transparent), color-mix(in srgb, var(--surface) 36%, transparent) 60%, color-mix(in srgb, var(--surface) 46%, transparent)); }
-  html[data-liquid] #view:has(> .ov-cols) :is(.ov-col > .section, .worth.top, .ov-left > .tiles, .today-left, .today-row, .todo-box), html[data-liquid] .side { -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
+  html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .worth, .ov-left > .tiles, .todo-box, .filters, .controls, form.entry, .charts, .kpis, .net-card, form.ex-card, .today-left, .today-row), html[data-liquid] .side {
+    -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
+  /* (a long list is not blurred behind: hundreds of lines scroll over it) */
+  html[data-liquid] #view :is(table.ledger:not(.section table.ledger), .cal, .tally, .empty-rich) { background: var(--lq-fill-s); }
 }
-html[data-liquid][data-dark="1"] { --lq-rim: rgba(255, 255, 255, .22); --lq-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 14px 34px rgba(0, 0, 0, .4); }
-html[data-liquid] #view:has(> .ov-cols) :is(.ov-col > .section, .worth.top, .ov-left > .tiles, .today-left, .today-row, .todo-box) {
-  background: var(--lq-fill); border: 1px solid var(--lq-rim); border-radius: var(--lq-r); box-shadow: var(--lq-shadow); }
-html[data-liquid] #view:has(> .ov-cols) .ov-col > .section { padding: 16px 16px 18px; margin-top: 16px; }
-html[data-liquid] #view:has(> .ov-cols) .worth.top { padding: 18px 20px 16px; }
-html[data-liquid] #view:has(> .ov-cols) .ov-left > .tiles { padding: 14px 16px 18px; margin-top: 16px; }
-html[data-liquid] #view:has(> .ov-cols) :is(.today-left, .today-row) { margin: 0 0 12px; }
-html[data-liquid] #view:has(> .ov-cols) .todo-box { margin-top: 16px; }
-html[data-liquid] #view:has(> .ov-cols) .tile { border-radius: 18px; border: 1px solid color-mix(in srgb, var(--surface) 80%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--surface) 92%, transparent), color-mix(in srgb, var(--tile) 22%, color-mix(in srgb, var(--surface) 72%, transparent))); }
-html[data-liquid] #view:has(> .ov-cols) .section-head h2 { font-size: 13px; font-weight: 600; letter-spacing: .02em; color: color-mix(in srgb, var(--ink) 62%, transparent); }
-html[data-liquid] #view:has(> .ov-cols) .tile-bar-track { height: 4px; border-radius: 999px; }
-html[data-liquid]:not([data-gloss]) #view:has(> .ov-cols) .btn:not(.primary, .danger) { border-radius: 999px; }
+/* room inside a pane, the same on every page */
+html[data-liquid] #view .section:not(.section .section, .charts .section) { padding: 16px 16px 18px; margin-top: 16px; }
+html[data-liquid] #view :is(.worth, .net-card) { padding: 18px 20px 16px; }
+html[data-liquid] #view .ov-left > .tiles { padding: 14px 16px 18px; margin-top: 16px; }
+html[data-liquid] #view :is(.today-left, .today-row) { margin: 0 0 12px; }
+html[data-liquid] #view .todo-box { margin-top: 16px; }
+html[data-liquid] #view :is(.filters, .controls, form.entry, .kpis, .tally) { padding: 12px 14px; }
+html[data-liquid] #view .charts { padding: 14px 16px 16px; }
+html[data-liquid] #view table.ledger:not(.section table.ledger) { border-collapse: separate; border-spacing: 0; overflow: hidden; }
+/* what stands in a pane */
+html[data-liquid] #view .tile { border-radius: 18px; border: 1px solid color-mix(in srgb, var(--surface) 80%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--surface) 92%, transparent), color-mix(in srgb, var(--tile) 22%, color-mix(in srgb, var(--surface) 72%, transparent))); }
+html[data-liquid] #view .section-head h2 { font-size: 13px; font-weight: 600; letter-spacing: .02em; color: color-mix(in srgb, var(--ink) 62%, transparent); }
+html[data-liquid] #view .tile-bar-track { height: 4px; border-radius: 999px; }
+html[data-liquid]:not([data-gloss]) #view .btn:not(.primary, .danger) { border-radius: 999px; }
 html[data-liquid] .side { background: var(--lq-fill); border: 1px solid var(--lq-rim); box-shadow: var(--lq-shadow); }
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  html[data-liquid] #view:has(> .ov-cols) :is(.ov-col > .section, .ov-left > .tiles) { padding: 14px 12px 16px; }
-  html[data-liquid] #view:has(> .ov-cols) .worth.top { padding: 14px 16px 12px; }
+  html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .ov-left > .tiles) { padding: 14px 12px 16px; }
+  html[data-liquid] #view :is(.worth, .net-card) { padding: 14px 16px 12px; }
+  html[data-liquid] #view :is(.filters, .controls, .kpis, .tally) { padding: 10px 12px; }
+  html[data-liquid] #view .charts { padding: 12px 12px 14px; grid-template-columns: minmax(0, 1fr); }
 }
