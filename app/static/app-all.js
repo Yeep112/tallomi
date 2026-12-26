@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2007],["app-tags.js",2526],["app-compare.js",2679],["app-periods.js",2980],["app-list.js",3051],["app-advance.js",3267],["app-tiles.js",3849],["app-entryhelp.js",4522],["app-refund.js",4975],["app-warranty.js",5025],["app-abroad.js",5084],["app-close.js",5240],["app-calendar.js",5350],["app-events.js",5698],["app-daybook.js",6064],["app-exchange.js",6166],["app-market.js",6609],["app-invest.js",6812],["app-dividend.js",7929],["app-goals.js",8103],["app-phone.js",8490],["app-onphone.js",8569],["app-import.js",8863],["app-onboard.js",9015],["app-lock.js",9203],["app-mode.js",9326],["app-update.js",9617],["app-offline.js",10056],["app-local.js",10329],["app-recurring.js",11176],["app-withdraw.js",11717],["app-rules.js",11961],["app-palette.js",12031],["app-skin.js",12174],["app-listkeys.js",13538],["app-balance.js",13638],["app-bills.js",13759],["app-networth.js",13964],["app-home.js",14124],["app-quick.js",14255],["app-guide.js",14646],["app-ai.js",15037],["app-txaside.js",15303],["app-reports.js",15404],["app-settings.js",15916],["app.js",16721]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2007],["app-tags.js",2526],["app-compare.js",2679],["app-periods.js",2980],["app-list.js",3051],["app-advance.js",3267],["app-tiles.js",3849],["app-entryhelp.js",4522],["app-refund.js",4975],["app-warranty.js",5025],["app-abroad.js",5084],["app-close.js",5240],["app-calendar.js",5350],["app-events.js",5698],["app-daybook.js",6064],["app-exchange.js",6166],["app-market.js",6609],["app-invest.js",6812],["app-dividend.js",7929],["app-goals.js",8103],["app-phone.js",8490],["app-onphone.js",8569],["app-import.js",8863],["app-onboard.js",9015],["app-lock.js",9203],["app-mode.js",9326],["app-update.js",9617],["app-offline.js",10056],["app-local.js",10329],["app-recurring.js",11176],["app-withdraw.js",11717],["app-rules.js",11961],["app-palette.js",12031],["app-skin.js",12174],["app-listkeys.js",13538],["app-balance.js",13638],["app-bills.js",13759],["app-networth.js",13964],["app-home.js",14124],["app-quick.js",14256],["app-guide.js",14649],["app-ai.js",15039],["app-txaside.js",15305],["app-reports.js",15406],["app-settings.js",15918],["app.js",16723]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -14246,7 +14246,8 @@ function lookField() {
         h('button', { class: 'btn sm ghost', type: 'button', disabled: !on, onclick: () => { all.forEach((p) => set(p, false)); paint(); } }, '全部換回原本')),
       h('div', { class: 'look-list' }, all.map((p) => h('div', { class: 'look-row' }, h('span', null, LOOK_AT[p]), lookSeg(`${LOOK_AT[p]}的樣子`, [['', '原本'], ['1', LOOKS[p]]], lookNew(p) ? '1' : '', (v) => { set(p, v === '1'); paint(); })))),
       h('span', { class: 'hint' }, '換的是排法，帳目和功能都一樣；每一頁右上角的「⇄」也可以換。手機和電腦各自記。'),
-      h('div', null, h('button', { class: 'btn sm', type: 'button', onclick: () => needScript('app-guess.js').then(() => openHabits(), fail) }, '看我的記帳習慣')));
+      h('div', null, h('button', { class: 'btn sm', type: 'button', onclick: () => needScript('app-guess.js').then(() => openHabits(), fail) }, '看我的記帳習慣')),
+      h('label', { class: 'tally-toggle' }, h('input', { type: 'checkbox', name: 'later-n', checked: lsGet('pw_later_n') !== '0', onchange: (e) => { lsSet('pw_later_n', e.target.checked ? '1' : '0'); ensureLater(); } }), h('span', null, '每一頁都顯示還有幾筆沒對答案（「先記著」的）')));
   };
   paint(); return box;
 }
@@ -14500,6 +14501,7 @@ function inboxAccount(card, pool) {
   const low = card.toLowerCase(), within = pool.filter((a) => a.name.length >= 2 && low.includes(a.name.toLowerCase()));
   return within.length === 1 ? within[0] : null;
 }
+const inboxCcy = (it) => (inboxAccount(it.card, activeAccounts()) || {}).currency || S.st.base;      // 1.81.107: the account that is known already says the currency
 async function inboxArrive(p) {
   const res = await api('POST', '/api/inbox', { cid: newClientId(), amount: p.amountRaw, merchant: p.merchant, card: p.card, note: p.note, source: 'link' });
   await refresh();
@@ -14513,12 +14515,13 @@ function inboxBanner() {
     h('span', null, h('b', null, `有 ${n} 筆待確認：`), later ? '先記著的金額，對過答案才會算進帳戶和報表' : '自動帶入的付款，選好類別才會正式記下'),
     h('button', { class: 'btn sm primary', type: 'button', onclick: () => (later ? needScript('app-guess.js').then(() => openAnswers(), () => openInbox()) : openInbox()) }, later ? '對答案' : '查看並確認'));
 }
-function inboxConfirm(it, account = null) {
+function inboxConfirm(it, account = null, more = {}) {
   const pool = activeAccounts(), acc = pool.find((a) => a.id === account) || inboxAccount(it.card, pool);
   const seed = {};
   if (acc) seed.account_id = acc.id;
   if (it.amount) seed.amount = it.amount;
   if (it.merchant || it.note) seed.note = [it.merchant, it.note].filter(Boolean).join(' ');
+  Object.assign(seed, more);                                                      // 1.81.107: 幫○○付, from 對答案
   if (it.guess) seed.category = it.guess;                                       // 1.81.64: the 分類規則 that fits the shop
   openQuickAdd({ type: it.source === 'later-in' ? 'income' : 'expense', category: seed.category || '', date: it.created_at.slice(0, 10), seed, title: '確認這筆待確認的付款',
     onSaved: async (m) => {
@@ -14532,7 +14535,7 @@ function openInbox() {
     h('div', { class: 'inbox-main' },
       h('b', null, it.merchant || it.note || (String(it.source).startsWith('later') ? '先記著的' : '（沒有帶入店名）')),
       h('span', { class: 'hint' }, [shortTime(it.created_at), it.card].filter(Boolean).join('・'))),
-    h('div', { class: 'inbox-amt num' }, it.amount ? num(+it.amount, S.st.base) : '金額沒帶入'),
+    h('div', { class: 'inbox-amt num' }, it.amount ? `${num(+it.amount, inboxCcy(it))}${ccyTail(inboxCcy(it))}` : '金額沒帶入'),
     it.guess ? h('small', { class: 'inbox-guess muted' }, `類別：${it.guess}`) : null,
     h('div', { class: 'row-inline' },
       h('button', { class: 'btn sm primary', type: 'button', onclick: () => { dlg.close(); inboxConfirm(it); } }, '確認'),
@@ -14978,6 +14981,11 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.107", items: [
+    { k: "新增", t: "每一頁都看得到還有幾筆「先記著」沒對答案：手機在「＋」左上角的紅色數字，電腦在左邊選單的「對答案」。點了就開始對。不想看到可以到設定 → 外觀 →「頁面樣子」關掉。" },
+    { k: "新增", t: "「先猜」可以記幫朋友付的錢：帳戶那一排按「幫人付」，選一個人，再點卡片就記成幫他付的代墊；名單裡沒有的按「其他人」。「先記著」也會記住是幫誰付的。" },
+    { k: "改善", t: "先選好外幣帳戶再按「先記著」，之後對答案和待確認的清單都會標出幣別；換成別的帳戶，幣別跟著換。" },
+  ] },
   { v: "1.81.106", items: [
     { k: "新增", t: "記一筆多一種「先猜」的樣子（記一筆右上角的「⇄」）。打開就列出這個時間你常記的，每張卡片都寫清楚是什麼、哪個類別、用哪個帳戶，點一下就記好；打了金額，卡片會跟著金額變。這次換別的帳戶付，先點下面那個帳戶，所有卡片就用它記。分類再多也可以打字找類別、備註、帳戶。要改就按「改」，會帶到完整的表單；記錯了按「復原」。" },
     { k: "新增", t: "「先記著」。只打金額就好，類別和帳戶之後再選；有空時按「對答案」，一筆一筆出現，每筆都帶著猜好的類別和帳戶。還沒對過答案的不算進帳戶和報表，總覽會提醒還有幾筆。沒有網路時先存在手機，連上後自動補送。" },
@@ -14995,12 +15003,6 @@ const WHATS_NEW = [
     { k: "新增", t: "儲蓄目標「植物」（總覽的儲蓄目標那張卡片）。每個目標一盆，存進去就長高、多葉子，快到時有花苞，達標開花。" },
     { k: "改善", t: "手機帳戶頁有「缺匯率」提醒時，總資產的數字不再和「明細」疊在一起。" },
     { k: "說明", t: "這些樣子沒有網路、手機「電腦沒開也能用」和用戶版都能用；切過去才讀那一份程式，不用的人不會變重。" },
-  ] },
-  { v: "1.81.104", items: [
-    { k: "新增", t: "報表的「現金流」上面多一條月份滑桿（最近十二個月）。拉動時色帶從一個月變到下一個月，錢多的月份就比較粗；放開停在那個月，上面的月份跟著換，「看這 N 筆」也是那個月的。按 ▶ 從頭播一次。" },
-    { k: "新增", t: "現金流點一個支出類別，下面多「如果少花」試算：往右拉 5%～50%，色帶變細、「存下來」變粗，告訴你一年大約多存多少、存錢目標大約提早幾個月。只是試算，不會改到你的帳。" },
-    { k: "新增", t: "報表多一種「固定支出」：每個定期交易是一顆泡泡，越大一年花得越多（每月 300 就是一年 3,600）。點一顆看多少錢、占幾成、下次什麼時候扣，也可以直接去改。分期會付完，不算在裡面。" },
-    { k: "說明", t: "這三樣沒有網路、手機「電腦沒開也能用」和用戶版都能用。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -18416,7 +18418,7 @@ async function renderRoute() {
   });
   navReveal();
   navBlob(prev && prev !== route);
-  ensureFab();
+  ensureFab(); ensureLater();
   if (typeof ensurePeek === 'function') ensurePeek();
   if (!same) {                                         // another page
     if (prev && prev !== route && view.childNodes.length && !view.querySelector(':scope > .empty, :scope > .skeleton')) { snapCanvases(view); routeSnaps[prev] = { nodes: [...view.childNodes], at: Date.now(), y: window.scrollY }; }
@@ -18661,7 +18663,16 @@ function ensureFab() {
     onclick: () => { const day = S.route === 'calendar' && S.cal && S.cal.sel ? S.cal.sel : ''; openQuickAdd(day ? { date: day } : {}); } }, h('span', { 'aria-hidden': 'true' }, '+'));
   document.body.append(fab);
 }
-window.addEventListener('resize', () => { if (typeof S !== 'undefined' && S.st) ensureFab(); });
+// 1.81.107 (使用者 2026-12-26 18:31): how many 先記著 still wait for their answer, on every page — by the ＋ on a phone, in the menu on a computer (the overview's own line
+// about it can be hidden or folded away, and what is not answered is in no account). A tap opens 對答案. 設定 → 外觀 can switch it off (this device).
+function ensureLater() {
+  const n = lsGet('pw_later_n') === '0' ? 0 : ((S.st && S.st.inbox) || []).filter((x) => String(x.source).startsWith('later')).length, phone = isPhone();
+  let b = document.getElementById('later-n'); if (b && (!n || b.classList.contains('on-phone') !== phone)) { b.remove(); b = null; } if (!n) return;
+  if (!b) { b = h('button', { id: 'later-n', class: phone ? 'on-phone' : 'side-cmd', type: 'button', onclick: () => needScript('app-guess.js').then(() => openAnswers(), fail) }); if (phone) document.body.append(b); else { const at = document.getElementById('cmd-open'); if (at) at.before(b); else return; } }
+  b.setAttribute('aria-label', `${n} 筆先記著的還沒對答案`); b.title = '先記著的，選好類別和帳戶才會算進帳戶';
+  b.replaceChildren(...(phone ? [h('span', { class: 'num' }, n > 99 ? '99+' : String(n))] : [h('span', null, '對答案'), h('b', { class: 'num' }, String(n))]));
+}
+window.addEventListener('resize', () => { if (typeof S !== 'undefined' && S.st) { ensureFab(); ensureLater(); } });
 // 1.81.4: a page is built for a phone or for a computer. When the window crosses from one to the other (a browser window pulled wider, a
 // tablet turned) the page on screen is drawn again — 設定 opened narrow and then widened kept its list on the left with nothing on the right.
 // Not while a box is open or something is being typed (a keyboard coming up can change the size too).
@@ -18671,7 +18682,7 @@ try {
     if (typeof S === 'undefined' || !S.st) return;
     const a = document.activeElement;
     if (document.querySelector('dialog[open]') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
-    ensureFab(); renderRoute();
+    ensureFab(); ensureLater(); renderRoute();
   };
   if (mq.addEventListener) mq.addEventListener('change', onFlip); else if (mq.addListener) mq.addListener(onFlip);
 } catch { /* an old browser: the page is right again after the next change of page */ }

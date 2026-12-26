@@ -3920,3 +3920,12 @@ html[data-flip]::view-transition-new(root) { z-index: 1; }
 .hb-kind { font-size: 22px; line-height: 1.35; margin: 0; } .hb-list { display: grid; gap: 12px; } .hb-row { display: grid; gap: 4px; } .hb-row > span { font-size: 14px; } .hb-row > span b { font-size: 17px; } .hb-row > i { height: 8px; border-radius: 9px; background: linear-gradient(90deg, var(--brass) var(--p), var(--line) 0); }
 .hb-day { display: grid; grid-template-columns: repeat(24, 1fr); align-items: end; gap: 2px; height: 56px; } .hb-day > i { background: var(--brass); border-radius: 3px 3px 0 0; min-height: 2px; } .hb-hours { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-3); }
 @media (min-width: 721px) { dialog.gs-dlg { max-width: 560px; } }
+
+/* 1.81.107 還沒對答案的筆數: on the ＋ of a phone, a line in the computer's menu */
+#later-n.on-phone { display: none; } #later-n.side-cmd b { min-width: 24px; padding: 1px 7px; border-radius: 99px; background: var(--brass); color: var(--on-brass, #fff); text-align: center; } .gs-who { border-style: dashed; } .gs-who[aria-pressed="true"] { border-style: solid; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  #later-n.on-phone { display: grid; place-items: center; position: fixed; right: calc(58px + env(safe-area-inset-right)); bottom: calc(112px + var(--sab, env(safe-area-inset-bottom, 0px))); z-index: 26; width: 40px; height: 40px; padding: 0; border: 0; background: none; cursor: pointer; transition: transform .2s ease, opacity .2s ease; -webkit-tap-highlight-color: transparent; }
+  #later-n > span { min-width: 26px; height: 26px; box-sizing: border-box; padding: 0 6px; display: grid; place-items: center; border-radius: 99px; border: 2px solid var(--surface); background: #c2342a; color: #fff; font: 700 13.5px/1 var(--sans); }
+  html.fab-away #later-n.on-phone { transform: translateY(96px) scale(.6); opacity: 0; pointer-events: none; } html.kb-open #later-n.on-phone { display: none; } html.peek-bg #later-n.on-phone { visibility: hidden; }
+}
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { #later-n.on-phone { bottom: calc(82px + var(--sab, env(safe-area-inset-bottom, 0px))); } }

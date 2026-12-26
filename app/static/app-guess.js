@@ -48,7 +48,26 @@ function guessFill(list, kind, { text = '', account = null, amount = 0, fallback
   return out;
 }
 // the chosen account's button is in sight
-function accShow(accs, account) { accs.querySelectorAll('button').forEach((b) => { const on = b.dataset.a === String(account == null ? '' : account); b.setAttribute('aria-pressed', String(on)); if (on && accs.clientWidth && (b.offsetLeft < accs.scrollLeft || b.offsetLeft + b.offsetWidth > accs.scrollLeft + accs.clientWidth)) accs.scrollLeft = b.offsetLeft - 12; }); }
+function accShow(accs) { accs.querySelectorAll('[aria-pressed="true"]').forEach((b) => { if (b.dataset.a != null && accs.clientWidth && (b.offsetLeft < accs.scrollLeft || b.offsetLeft + b.offsetWidth > accs.scrollLeft + accs.clientWidth)) accs.scrollLeft = b.offsetLeft - 12; }); }
+// The row under the guesses: which account (or 一起猜), and — for an expense — whether it is paid for somebody. 「幫人付」 puts the people paid for before in its
+// place; one of them is chosen, and every guess is then recorded as 幫○○付 (1.81.107, 使用者 2026-12-26 18:31: 「先猜」也能記代墊). A button on the row, not one more on
+// every card: with two there was no room for the words. `st`: {account, who}; `redraw` after a choice; `other` for a name that is not there.
+function guessRow(accs, st, { d, kind, redraw, other }) {
+  let people = false;
+  const chip = (label, on, run, more = {}) => h('button', { type: 'button', class: 'gs-acc', 'aria-pressed': String(on), onclick: run, ...more }, label), again = () => { paint(); redraw(); };
+  const paint = () => {
+    accs.setAttribute('aria-label', people ? '幫誰付' : '用哪個帳戶');
+    if (people) accs.replaceChildren(chip('‹ 回帳戶', false, () => { people = false; paint(); }), ...friendsFirst().map((n) => chip(n, st.who === n, () => { st.who = n; people = false; again(); })), chip('其他人…', false, () => other()));
+    else accs.replaceChildren(chip('帳戶一起猜', st.account == null, () => { st.account = null; again(); }, { 'data-a': '' }),
+      ...(kind() !== 'expense' ? [] : [st.who ? chip(`幫${st.who}付 ✕`, true, () => { st.who = ''; again(); }, { class: 'gs-acc gs-who', 'aria-label': `幫${st.who}付，點一下取消` }) : chip('幫人付', false, () => { people = true; paint(); accs.scrollLeft = 0; }, { class: 'gs-acc gs-who' })]),
+      ...usableAccounts(d(), kind()).map((a) => chip(a.name, st.account === a.id, () => { st.account = a.id; again(); }, { 'data-a': String(a.id) })));
+    accShow(accs);
+  };
+  paint(); return paint;
+}
+const friendsFirst = () => [...new Set([...(S.st.owed || []).filter((g) => g.advance === 'friend').map((g) => g.counterparty), ...((S.st.friend_names || {}).last_bill || []), ...((S.st.friend_names || {}).friends || [])])].filter(Boolean).slice(0, 20);
+const paidFor = (who) => (who ? { advance: 'friend', counterparty: who, no_budget: false, no_stats: false } : {});
+const FOR_WHO = /^幫(.{1,40}?)付(?:　|$)/;                                     // (先記著: the name waits in the note, taken out again when it is recorded)
 const numOf = (v) => { const n = Number(String(v || '').normalize('NFKC').replace(/,/g, '')); return n > 0 ? n : 0; };
 const usableAccounts = (d, kind) => { const n = {}; ((d && d.rows[kind]) || []).slice(0, 200).forEach((r) => { n[r[5]] = (n[r[5]] || 0) + 1; }); return activeAccounts().filter((a) => !a.stock).sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0)); };
 function guessCard(g, amount, go, edit) {
@@ -64,43 +83,42 @@ function openGuess({ type = 'expense', date = '' } = {}) {
   const m = { type, account_id: home, to_account_id: null, amount: '', to_amount: '', category: '', note: '', tags: pinnedTags(), time: '', advance: '', counterparty: '', due: '', no_budget: false, no_stats: false };
   if (typeof abroadEntry === 'function') abroadEntry(m);
   if (date && date !== today) m.time = `${date}T${nowLocal().slice(11, 16)}`;
-  let d = null, account = null, text = '', busy = false, dlg = null;
-  const holder = h('div', { class: 'rows gs', style: 'padding:0;max-width:none' }), cards = h('div', { class: 'gs-cards', role: 'group', 'aria-label': '猜你要記的' }), accs = h('div', { class: 'gs-accs no-sheet-swipe', role: 'group', 'aria-label': '用哪個帳戶' });
+  let d = null, text = '', busy = false, dlg = null;
+  const st = { account: null, who: '' }, holder = h('div', { class: 'rows gs', style: 'padding:0;max-width:none' }), cards = h('div', { class: 'gs-cards', role: 'group', 'aria-label': '猜你要記的' }), accs = h('div', { class: 'gs-accs no-sheet-swipe', role: 'group', 'aria-label': '用哪個帳戶' });
   const amt = h('input', { class: 'amt', name: 'amount', inputmode: 'decimal', autocomplete: 'off', placeholder: '金額', 'aria-label': '金額', oninput: (e) => { m.amount = e.target.value; paint(); } });
   const later = h('button', { type: 'button', class: 'btn gs-later', title: '只記金額，類別和帳戶之後再選；對過答案才會算進帳戶和報表', onclick: () => keep() }, '先記著');
   const find = h('input', { class: 'gs-find', name: 'find', autocomplete: 'off', maxlength: 80, placeholder: '找類別、備註、帳戶', 'aria-label': '找類別、備註、帳戶', oninput: (e) => { text = e.target.value; paint(); } });
-  const whole = (extra = {}) => { const at = m.time ? String(m.time).slice(0, 10) : ''; dlg.close(); openQuickAdd({ type: m.type, category: extra.category || '', date: at, full: true, fill: { amount: m.amount, note: extra.note || '', account_id: extra.account_id || account || m.account_id } }); };
+  const whole = (extra = {}) => { const at = m.time ? String(m.time).slice(0, 10) : ''; dlg.close(); openQuickAdd({ type: m.type, category: extra.category || '', date: at, full: true, fill: { amount: m.amount, note: extra.note || '', account_id: extra.account_id || st.account || m.account_id, ...paidFor(st.who), ...(extra.fill || {}) } }); };
   const when = () => new Date(m.time || Date.now());
   // recorded, or kept for later: the sheet is empty again for the next one (連續記帳) or closes
   const after = (card) => {
     if (card) card.classList.add('ok'); GS.at = 0;
-    if (lsGet('pw_qa_more') === '1') { m.amount = amt.value = text = find.value = ''; load(); } else setTimeout(() => dlg.close(), 180);
+    if (lsGet('pw_qa_more') === '1') { m.amount = amt.value = text = find.value = ''; st.who = ''; load(); } else setTimeout(() => dlg.close(), 180);
     refresh().catch(() => {});
   };
   const once = async (run) => { if (busy) return; busy = true; dlg.classList.add('gs-busy'); try { await run(); } catch (e) { fail(e); } finally { busy = false; dlg.classList.remove('gs-busy'); } };
   const go = (g, card) => once(async () => {
     amountExprApply(amt); const v = numOf(m.amount); if (m.amount.trim() && !v) throw new Error('金額要大於 0');
-    await recordEntry({ ...m, category: g.category, note: g.note, account_id: g.account_id, amount: v ? m.amount : String(g.amount) }, { bg: true }); S.entry.account_id = g.account_id; after(card);
+    await recordEntry({ ...m, category: g.category, note: g.note, account_id: g.account_id, amount: v ? m.amount : String(g.amount), ...paidFor(st.who) }, { bg: true }); S.entry.account_id = g.account_id; after(card);
   });
   const keep = () => once(async () => {
     amountExprApply(amt); if (!numOf(m.amount)) { amt.focus({ preventScroll: true }); throw new Error('先打金額，再按「先記著」'); }
-    const cid = newClientId(), sum = numOf(m.amount), body = { later: true, type: m.type, amount: String(sum), note: text.trim(), account_id: account || undefined, time: m.time || nowLocal().slice(0, 16), client_id: cid };
+    const mine = (acct(st.account) || {}).currency || S.st.base, cid = newClientId(), sum = numOf(m.amount), body = { later: true, type: m.type, amount: String(sum), note: [st.who && `幫${st.who}付`, text.trim()].filter(Boolean).join('　'), account_id: st.account || undefined, time: m.time || nowLocal().slice(0, 16), client_id: cid };
     // (a computer that cannot be reached: it stays in this phone's list and is sent again by itself, as an entry is)
     OUTBOX_BG.add(cid); let r; try { r = await api('POST', '/api/transactions', body); OUTBOX_BG.delete(cid); } catch (e) { if (!e.network) { OUTBOX_BG.delete(cid); throw e; } r = { queued: true }; outboxPaint(); }
-    toast(r.queued ? '電腦連不上：先存在手機，電腦回來後自動補送' : `先記著 ${num(sum, S.st.base)}，有空再對答案`, false, r.queued ? null : { label: '復原', run: async () => { await api('POST', '/api/inbox/remove', { cid }); await afterChange('已收回'); } }); after(null);
+    toast(r.queued ? '電腦連不上：先存在手機，電腦回來後自動補送' : `先記著 ${num(sum, mine)}${ccyTail(mine)}，有空再對答案`, false, r.queued ? null : { label: '復原', run: async () => { await api('POST', '/api/inbox/remove', { cid }); await afterChange('已收回'); } }); after(null);
   });
   const paint = () => {
     const v = numOf(typeof amountExpr === 'function' && amountExpr(m.amount) != null ? amountExpr(m.amount) : m.amount); later.classList.toggle('primary', v > 0);
     if (!d) { cards.replaceChildren(...[1, 2, 3, 4, 5, 6].map(() => h('div', { class: 'gs-c wait', 'aria-hidden': 'true' }))); return; }
-    const o = { when: when(), amount: v, text, account }, list = guessFill(guessRank(d, d.rows[m.type] || [], o), m.type, { ...o, fallback: m.account_id }).filter((g) => acct(g.account_id) && (v || g.amount));
+    const o = { when: when(), amount: v, text, account: st.account }, list = guessFill(guessRank(d, d.rows[m.type] || [], o), m.type, { ...o, fallback: m.account_id }).filter((g) => acct(g.account_id) && (v || g.amount));
     const t = text.trim(); cards.replaceChildren(...list.map((g) => guessCard(g, v, go, (x) => { if (!m.amount && x.amount) m.amount = String(x.amount); whole(x); })));
     if (!list.length) cards.append(h('p', { class: 'hint gs-none' }, t ? `帳本裡沒有「${t}」。` : '同樣的東西記過兩次以後，這裡會猜你要記的。先打金額也可以。'));
     if (t && list.length < 6) cards.append(h('div', { class: 'gs-c' }, h('button', { type: 'button', class: 'gs-go', onclick: () => whole({ note: t }) }, h('span', { 'aria-hidden': 'true' }, '✎'), h('b', null, `備註寫「${t}」`), h('small', null, '到完整的表單選類別'))));
-    accShow(accs, account);
   };
-  const paintAccs = () => accs.replaceChildren(...[['', '帳戶一起猜'], ...usableAccounts(d, m.type).map((a) => [String(a.id), a.name])].map(([id, name]) => h('button', { type: 'button', class: 'gs-acc', 'data-a': id, 'aria-pressed': String(id === String(account == null ? '' : account)), onclick: () => { account = id ? +id : null; paint(); } }, name)));
+  const paintAccs = guessRow(accs, st, { d: () => d, kind: () => m.type, redraw: () => paint(), other: () => { st.who = ''; whole({ fill: { advance: 'friend', counterparty: '' } }); } });
   const load = () => { guessData().then((x) => { d = x; }, () => { d = guessOffline(); }).then(() => { if (holder.isConnected || !dlg) { paintAccs(); paint(); } }); };
-  const kinds = h('div', { class: 'seg', role: 'group', 'aria-label': '類型' }, [['expense', '支出'], ['income', '收入']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(m.type === k), onclick: (e) => { m.type = k; account = null; e.currentTarget.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); paintAccs(); paint(); } }, l)));
+  const kinds = h('div', { class: 'seg', role: 'group', 'aria-label': '類型' }, [['expense', '支出'], ['income', '收入']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(m.type === k), onclick: (e) => { m.type = k; st.account = null; st.who = ''; e.currentTarget.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); paintAccs(); paint(); } }, l)));
   const days = dayPick(m); for (const ev of ['click', 'change']) days.addEventListener(ev, () => setTimeout(paint, 0));
   // (what the habits say comes first: the guesses, or the amount with 先記著)
   const sum = h('div', { class: 'gs-amt' }, amt, later); holder.append(h('div', { class: 'gs-top' }, kinds, days), ...(guessMode() === 'later' ? [sum, cards, accs] : [cards, accs, sum]), find); paint();
@@ -121,32 +139,33 @@ function guessOffline() {
 // ------------------------------------------------------------------ 對答案
 function openAnswers() {
   const all = (S.st.inbox || []).filter((x) => numOf(x.amount)).slice().reverse(), rest = (S.st.inbox || []).length - all.length, total = all.length; if (!total) { openInbox(); return null; }
-  let d = null, i = 0, account = null, text = '', busy = false, dlg = null;
+  let d = null, i = 0, st = { account: null, who: '' }, text = '', busy = false, dlg = null;
   const body = h('div', { class: 'rows gs', style: 'padding:0;max-width:none' });
-  const next = () => { i += 1; account = null; text = ''; draw(); };
+  const next = () => { i += 1; st = { account: null, who: '' }; text = ''; draw(); };
   const once = async (run) => { if (busy) return; busy = true; dlg.classList.add('gs-busy'); try { await run(); } catch (e) { fail(e); } finally { busy = false; dlg.classList.remove('gs-busy'); } };
   const draw = () => {
     const it = all[i]; if (!it) { body.replaceChildren(h('div', { class: 'an-now' }, h('b', null, '✓'), h('span', null, '都對完了'), rest ? h('span', { class: 'hint' }, `還有 ${rest} 筆沒有帶入金額的，在待確認裡。`) : null)); refresh().catch(() => {}); setTimeout(() => { if (dlg.open) dlg.close(); }, 1400); return; }
-    const kind = it.source === 'later-in' ? 'income' : 'expense', v = numOf(it.amount), known = inboxAccount(it.card, activeAccounts()), hint = [it.merchant, it.note].filter(Boolean).join(' '); if (account == null && known) account = known.id;
+    const kind = it.source === 'later-in' ? 'income' : 'expense', v = numOf(it.amount), known = inboxAccount(it.card, activeAccounts()), asked = FOR_WHO.exec(it.note || ''), note = String(it.note || '').replace(FOR_WHO, ''), hint = [it.merchant, note].filter(Boolean).join(' '); if (st.account == null && known) st.account = known.id; if (asked && !st.who) st.who = asked[1];
+    const mine = () => (acct(st.account) || {}).currency || S.st.base;                  // (an account already chosen says the currency; 1.81.107)
     const go = (g, card) => once(async () => {
-      await recordEntry({ type: kind, account_id: g.account_id, amount: it.amount, category: g.category, note: g.note || hint, tags: pinnedTags(), time: String(it.created_at).slice(0, 16), advance: '' });
+      await recordEntry({ type: kind, account_id: g.account_id, amount: it.amount, category: g.category, note: g.note || hint, tags: pinnedTags(), time: String(it.created_at).slice(0, 16), advance: '', ...paidFor(st.who) });
       await api('POST', '/api/inbox/remove', { cid: it.cid }); inboxRemember(it.card, g.account_id); GS.at = 0; card.classList.add('ok'); setTimeout(next, 160);
     });
-    const edit = (g = {}) => { dlg.close(); inboxConfirm({ ...it, guess: g.category || it.guess, note: g.note && !it.note ? g.note : it.note }, g.account_id || account); };
+    const edit = (g = {}) => { dlg.close(); inboxConfirm({ ...it, guess: g.category || it.guess, note: g.note && !note ? g.note : note }, g.account_id || st.account, g.fill || paidFor(st.who)); };
     const cards = h('div', { class: 'gs-cards', role: 'group', 'aria-label': '這筆是' }), paint = () => {
-      const o = { when: new Date(it.created_at), amount: v, text, account }; let list = d ? guessRank(d, d.rows[kind] || [], o) : [];
-      if (it.guess && !text) list = [{ category: it.guess, note: hint, account_id: account || (list[0] || {}).account_id || S.entry.account_id || activeAccounts()[0].id }, ...list.filter((x) => x.category !== it.guess)].slice(0, 6);      // (a 分類規則 knows the shop)
+      const o = { when: new Date(it.created_at), amount: v, text, account: st.account }; let list = d ? guessRank(d, d.rows[kind] || [], o) : [];
+      if (it.guess && !text) list = [{ category: it.guess, note: hint, account_id: st.account || (list[0] || {}).account_id || S.entry.account_id || activeAccounts()[0].id }, ...list.filter((x) => x.category !== it.guess)].slice(0, 6);      // (a 分類規則 knows the shop)
       list = guessFill(list, kind, { ...o, fallback: S.entry.account_id || activeAccounts()[0].id }).filter((g) => acct(g.account_id));
       cards.replaceChildren(...list.map((g) => guessCard(g, v, go, edit)));
-      accShow(accs, account);
+      sum.replaceChildren(num(v, mine()), h('small', null, ccyTail(mine())));
     };
-    const accs = h('div', { class: 'gs-accs no-sheet-swipe', role: 'group', 'aria-label': '用哪個帳戶' }, [['', '帳戶一起猜'], ...usableAccounts(d, kind).map((a) => [String(a.id), a.name])].map(([id, name]) => h('button', { type: 'button', class: 'gs-acc', 'data-a': id, onclick: () => { account = id ? +id : null; paint(); } }, name)));
+    const sum = h('b', { class: 'num' }), accs = h('div', { class: 'gs-accs no-sheet-swipe', role: 'group' }), row = guessRow(accs, st, { d: () => d, kind: () => kind, redraw: () => paint(), other: () => edit({ fill: { advance: 'friend', counterparty: '' } }) });
     const t = new Date(it.created_at), find = h('input', { class: 'gs-find', name: 'find', autocomplete: 'off', maxlength: 80, placeholder: '找類別、備註、帳戶', 'aria-label': '找類別、備註、帳戶', oninput: (e) => { text = e.target.value; paint(); } });
     body.replaceChildren(h('div', { class: 'an-bar', role: 'img', 'aria-label': `第 ${i + 1} 筆，共 ${total} 筆` }, h('i', { style: `width:${Math.round(i / total * 100)}%` })),
-      h('div', { class: 'an-now' }, h('span', { class: 'muted' }, `${t.getMonth() + 1}/${t.getDate()} 週${'日一二三四五六'[t.getDay()]} ${String(it.created_at).slice(11, 16)}${kind === 'income' ? '・收入' : ''}`), h('b', { class: 'num' }, num(v, S.st.base), h('small', null, ccyTail(S.st.base))), hint ? h('span', null, hint) : null), cards, accs, find,
+      h('div', { class: 'an-now' }, h('span', { class: 'muted' }, `${t.getMonth() + 1}/${t.getDate()} 週${'日一二三四五六'[t.getDay()]} ${String(it.created_at).slice(11, 16)}${kind === 'income' ? '・收入' : ''}`), sum, hint ? h('span', null, hint) : null), cards, accs, find,
       h('div', { class: 'row-inline' }, h('button', { class: 'btn sm', type: 'button', onclick: () => edit() }, '完整的表單'), h('button', { class: 'btn sm ghost an-skip', type: 'button', onclick: next }, '先跳過'),
-        h('button', { class: 'btn sm ghost', type: 'button', onclick: () => once(async () => { if (!(await confirmBox({ title: '刪掉這筆？', message: `${num(v, S.st.base)} 不記下，直接刪掉。`, confirmLabel: '刪掉', danger: true }))) return; await api('POST', '/api/inbox/remove', { cid: it.cid }); next(); }) }, '刪掉')));
-    paint(); requestAnimationFrame(() => accShow(accs, account));
+        h('button', { class: 'btn sm ghost', type: 'button', onclick: () => once(async () => { if (!(await confirmBox({ title: '刪掉這筆？', message: `${num(v, mine())}${ccyTail(mine())} 不記下，直接刪掉。`, confirmLabel: '刪掉', danger: true }))) return; await api('POST', '/api/inbox/remove', { cid: it.cid }); next(); }) }, '刪掉')));
+    paint(); requestAnimationFrame(row);
   };
   dlg = openDialog({ title: `對答案（${total}）`, wide: true, body }); dlg.classList.add('gs-dlg'); dlg.addEventListener('close', () => { refresh().catch(() => {}); });
   body.append(h('p', { class: 'hint' }, '讀取中…')); guessData().then((x) => { d = x; }, () => { d = guessOffline(); }).then(draw);
