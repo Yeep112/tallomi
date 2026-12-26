@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2007],["app-tags.js",2526],["app-compare.js",2679],["app-periods.js",2980],["app-list.js",3051],["app-advance.js",3267],["app-tiles.js",3849],["app-entryhelp.js",4513],["app-refund.js",4966],["app-warranty.js",5016],["app-abroad.js",5075],["app-close.js",5231],["app-calendar.js",5341],["app-events.js",5689],["app-daybook.js",6055],["app-exchange.js",6157],["app-market.js",6600],["app-invest.js",6803],["app-dividend.js",7920],["app-goals.js",8094],["app-phone.js",8481],["app-onphone.js",8560],["app-import.js",8854],["app-onboard.js",9006],["app-lock.js",9194],["app-mode.js",9317],["app-update.js",9608],["app-offline.js",10047],["app-local.js",10320],["app-recurring.js",11167],["app-withdraw.js",11708],["app-rules.js",11952],["app-palette.js",12022],["app-skin.js",12165],["app-listkeys.js",13529],["app-balance.js",13629],["app-bills.js",13750],["app-networth.js",13955],["app-home.js",14115],["app-quick.js",14230],["app-guide.js",14621],["app-ai.js",15011],["app-txaside.js",15277],["app-reports.js",15378],["app-settings.js",15890],["app.js",16694]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2007],["app-tags.js",2526],["app-compare.js",2679],["app-periods.js",2980],["app-list.js",3051],["app-advance.js",3267],["app-tiles.js",3849],["app-entryhelp.js",4522],["app-refund.js",4975],["app-warranty.js",5025],["app-abroad.js",5084],["app-close.js",5240],["app-calendar.js",5350],["app-events.js",5698],["app-daybook.js",6064],["app-exchange.js",6166],["app-market.js",6609],["app-invest.js",6812],["app-dividend.js",7929],["app-goals.js",8103],["app-phone.js",8490],["app-onphone.js",8569],["app-import.js",8863],["app-onboard.js",9015],["app-lock.js",9203],["app-mode.js",9326],["app-update.js",9617],["app-offline.js",10056],["app-local.js",10329],["app-recurring.js",11176],["app-withdraw.js",11717],["app-rules.js",11961],["app-palette.js",12031],["app-skin.js",12174],["app-listkeys.js",13538],["app-balance.js",13638],["app-bills.js",13759],["app-networth.js",13964],["app-home.js",14124],["app-quick.js",14255],["app-guide.js",14646],["app-ai.js",15037],["app-txaside.js",15303],["app-reports.js",15404],["app-settings.js",15916],["app.js",16721]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -3862,11 +3862,20 @@ function qaLeanBtn() {
   paint(); requestAnimationFrame(paint);                                          // (again once it is in the dialog)
   return b;
 }
-function openQuickAdd({ type = 'expense', category = '', date = '', seed = null, fill = null, title: given = '', onSaved = null } = {}) {
+// 1.81.106: the ⇄ of the record form (the pages' own is lookSwitch, app-home.js): the sheet closes and opens again in its other look
+function lookEntryBtn(type, date) {
+  const on = lookNew('entry');
+  return h('button', { class: 'btn sm ghost look-btn', type: 'button', title: on ? '換回原本的表單' : '換成「先猜」：先猜你要記的，也可以只記金額、之後再對答案', onclick: (e) => {
+    lsSet('pw_view_entry', on ? '0' : '1'); e.currentTarget.closest('dialog').close(); openQuickAdd({ type, date }); } }, h('i', { 'aria-hidden': 'true' }, '⇄'), on ? '原本' : LOOKS.entry);
+}
+function openQuickAdd({ type = 'expense', category = '', date = '', seed = null, fill = null, title: given = '', onSaved = null, full = false } = {}) {
   if (!S.st) {                                                       // 1.72.1: tapped while the book is still loading: open once it is there (several taps open one form)
-    if (!S.qaWaiting) { S.qaWaiting = true; toast('帳本還在載入，好了就會打開'); whenState().then(() => { S.qaWaiting = false; openQuickAdd({ type, category, date, seed, fill, title: given, onSaved }); }); }
+    if (!S.qaWaiting) { S.qaWaiting = true; toast('帳本還在載入，好了就會打開'); whenState().then(() => { S.qaWaiting = false; openQuickAdd({ type, category, date, seed, fill, title: given, onSaved, full }); }); }
     return;
   }
+  // 1.81.106 另一種樣子「先猜」 (app-guess.js): for a plain new expense or income; anything that brings its own fields has the whole form
+  const plain = !seed && !onSaved && !given && !fill && !category && type !== 'transfer' && activeAccounts().length > 0;
+  if (plain && !full && lookNew('entry')) { needScript('app-guess.js').then(() => openGuess({ type, date }), () => openQuickAdd({ type, date, full: true })); return; }
   const first = activeAccounts()[0];
   const m = { type, account_id: S.entry.account_id || (first ? first.id : null), to_account_id: null, amount: '', to_amount: '', category, note: '', tags: pinnedTags(), time: '',
     advance: '', counterparty: '', due: '', no_budget: false, no_stats: false };
@@ -3936,7 +3945,7 @@ function openQuickAdd({ type = 'expense', category = '', date = '', seed = null,
   const scan = seed || onSaved ? null : h('button', { class: 'btn ghost qa-scan', type: 'button', title: '拍紙本電子發票左邊的 QR code，自動填金額、日期和品項（在這支手機上讀，不用網路）',
     onclick: () => scanInvoice(m, draw) }, '📷 掃發票');
   ns.style.marginRight = '';
-  openDialog({ title, wide: true, body: holder, headAct: qaLeanBtn(), extraFoot: h('div', { class: 'qa-foot-l' }, isPhone() ? null : ns, scan, more),
+  openDialog({ title, wide: true, body: holder, headAct: plain ? h('span', { class: 'row-inline qa-head' }, lookEntryBtn(type, date), qaLeanBtn()) : qaLeanBtn(), extraFoot: h('div', { class: 'qa-foot-l' }, isPhone() ? null : ns, scan, more),
     primary: { label: '記下', run: async () => { const amt = holder.querySelector('input[name=amount]'); if (amt && typeof amountExprApply === 'function') amountExprApply(amt);       // (the pad sends no "change": a sum typed on it is worked out here)
       const acctId = m.account_id; const made = await recordEntry(m, { bg: !onSaved }); S.entry.account_id = acctId; if (made.pending) return; if (onSaved) { try { await onSaved(m, made); } catch (e) { fail(e); } }
       if (more && lsGet('pw_qa_more') === '1') {
@@ -10275,7 +10284,7 @@ async function offlineEnable() {
   lsSet(OFF_FLAG, '1');
   await offlineCount();
   // keep what the main pages need right away (other pages are kept the first time you open them)
-  for (const p of ['/api/state', '/api/transactions?limit=8', '/api/templates', '/api/frequent?limit=100']) { try { await api('GET', p); } catch { /* optional */ } }
+  for (const p of ['/api/state', '/api/transactions?limit=8', '/api/templates', '/api/frequent?limit=100', '/api/habits']) { try { await api('GET', p); } catch { /* optional */ } }
 }
 // Called after every refresh: the PIN lock and offline mode exclude each other.
 async function offlineSync() {
@@ -14215,7 +14224,8 @@ function openHomeLayoutDialog() {
 // ------------------------------------------------------------------ 另一種樣子（1.81.105，使用者 2026-12-26 15:11 選的五個；內容在 app-views.js，切過去才讀）
 // A page's other look, chosen with the button in its head and remembered on this device. The look it always had stays the one everybody starts with; if the
 // file cannot be read (no network the first time), or something in it goes wrong, the page is shown the ordinary way.
-const LOOKS = { overview: '翻頁', accounts: '錢包', advances: '天平', transactions: '時間河', goals: '植物' };
+const LOOKS = { overview: '翻頁', accounts: '錢包', advances: '天平', transactions: '時間河', goals: '植物', entry: '先猜' };
+const LOOK_AT = { overview: '總覽', accounts: '帳戶', advances: '代墊', transactions: '交易', goals: '儲蓄目標', entry: '記一筆' };
 const lookNew = (page) => lsGet(`pw_view_${page}`) === '1';
 function lookSwitch(page) {
   const on = lookNew(page), name = on ? '原本' : LOOKS[page];
@@ -14224,6 +14234,21 @@ function lookSwitch(page) {
 async function lookView(page, view, fn) {
   if (!lookNew(page)) return false;
   try { await needScript('app-views.js'); await window[fn](view); return true; } catch (e) { if (window.pwTrail) pwTrail(`${fn}: ${(e && e.message) || e}`); view.replaceChildren(); return false; }
+}
+// 1.81.106 (使用者 2026-12-26 17:16 貼回：一次把樣子都換過去): 設定 → 外觀 →「頁面樣子」 — all of them on one row each, and two buttons for all at once
+const lookSeg = (name, list, cur, pick) => h('div', { class: 'seg', role: 'group', 'aria-label': name }, list.map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(cur === k), onclick: () => pick(k) }, l)));
+function lookField() {
+  const box = h('div', { class: 'field look-set' }), set = (page, on) => lsSet(`pw_view_${page}`, on ? '1' : '0');
+  const paint = () => {
+    const on = Object.keys(LOOKS).filter(lookNew).length, all = Object.keys(LOOKS);
+    box.replaceChildren(h('span', { style: 'font-weight:500' }, '頁面樣子（這台裝置）'),
+      h('div', { class: 'row-inline' }, h('button', { class: 'btn sm', type: 'button', disabled: on === all.length, onclick: () => { all.forEach((p) => set(p, true)); paint(); } }, '全部換新樣子'),
+        h('button', { class: 'btn sm ghost', type: 'button', disabled: !on, onclick: () => { all.forEach((p) => set(p, false)); paint(); } }, '全部換回原本')),
+      h('div', { class: 'look-list' }, all.map((p) => h('div', { class: 'look-row' }, h('span', null, LOOK_AT[p]), lookSeg(`${LOOK_AT[p]}的樣子`, [['', '原本'], ['1', LOOKS[p]]], lookNew(p) ? '1' : '', (v) => { set(p, v === '1'); paint(); })))),
+      h('span', { class: 'hint' }, '換的是排法，帳目和功能都一樣；每一頁右上角的「⇄」也可以換。手機和電腦各自記。'),
+      h('div', null, h('button', { class: 'btn sm', type: 'button', onclick: () => needScript('app-guess.js').then(() => openHabits(), fail) }, '看我的記帳習慣')));
+  };
+  paint(); return box;
 }
 ;
 /* ---- app-quick.js ---- */
@@ -14482,20 +14507,20 @@ async function inboxArrive(p) {
   toast(res.duplicate ? `這筆已經在「待確認」了（共 ${n} 筆）` : `已放進「待確認」（共 ${n} 筆），到首頁選類別就會記下`, false);
 }
 function inboxBanner() {
-  const n = (S.st.inbox || []).length;
+  const n = (S.st.inbox || []).length, later = (S.st.inbox || []).some((x) => String(x.source).startsWith('later'));      // 1.81.106 先記著
   if (!n) return null;
   return h('div', { class: 'banner inbox-banner' },
-    h('span', null, h('b', null, `有 ${n} 筆待確認：`), '自動帶入的付款，選好類別才會正式記下'),
-    h('button', { class: 'btn sm primary', type: 'button', onclick: () => openInbox() }, '查看並確認'));
+    h('span', null, h('b', null, `有 ${n} 筆待確認：`), later ? '先記著的金額，對過答案才會算進帳戶和報表' : '自動帶入的付款，選好類別才會正式記下'),
+    h('button', { class: 'btn sm primary', type: 'button', onclick: () => (later ? needScript('app-guess.js').then(() => openAnswers(), () => openInbox()) : openInbox()) }, later ? '對答案' : '查看並確認'));
 }
-function inboxConfirm(it) {
-  const pool = activeAccounts(), acc = inboxAccount(it.card, pool);
+function inboxConfirm(it, account = null) {
+  const pool = activeAccounts(), acc = pool.find((a) => a.id === account) || inboxAccount(it.card, pool);
   const seed = {};
   if (acc) seed.account_id = acc.id;
   if (it.amount) seed.amount = it.amount;
   if (it.merchant || it.note) seed.note = [it.merchant, it.note].filter(Boolean).join(' ');
   if (it.guess) seed.category = it.guess;                                       // 1.81.64: the 分類規則 that fits the shop
-  openQuickAdd({ type: 'expense', category: seed.category || '', date: it.created_at.slice(0, 10), seed, title: '確認這筆待確認的付款',
+  openQuickAdd({ type: it.source === 'later-in' ? 'income' : 'expense', category: seed.category || '', date: it.created_at.slice(0, 10), seed, title: '確認這筆待確認的付款',
     onSaved: async (m) => {
       await api('POST', '/api/inbox/remove', { cid: it.cid });
       inboxRemember(it.card, m.account_id);
@@ -14505,7 +14530,7 @@ function openInbox() {
   const items = S.st.inbox || [];
   const row = (it) => h('div', { class: 'inbox-row' },
     h('div', { class: 'inbox-main' },
-      h('b', null, it.merchant || '（沒有帶入店名）'),
+      h('b', null, it.merchant || it.note || (String(it.source).startsWith('later') ? '先記著的' : '（沒有帶入店名）')),
       h('span', { class: 'hint' }, [shortTime(it.created_at), it.card].filter(Boolean).join('・'))),
     h('div', { class: 'inbox-amt num' }, it.amount ? num(+it.amount, S.st.base) : '金額沒帶入'),
     it.guess ? h('small', { class: 'inbox-guess muted' }, `類別：${it.guess}`) : null,
@@ -14953,6 +14978,14 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.106", items: [
+    { k: "新增", t: "記一筆多一種「先猜」的樣子（記一筆右上角的「⇄」）。打開就列出這個時間你常記的，每張卡片都寫清楚是什麼、哪個類別、用哪個帳戶，點一下就記好；打了金額，卡片會跟著金額變。這次換別的帳戶付，先點下面那個帳戶，所有卡片就用它記。分類再多也可以打字找類別、備註、帳戶。要改就按「改」，會帶到完整的表單；記錯了按「復原」。" },
+    { k: "新增", t: "「先記著」。只打金額就好，類別和帳戶之後再選；有空時按「對答案」，一筆一筆出現，每筆都帶著猜好的類別和帳戶。還沒對過答案的不算進帳戶和報表，總覽會提醒還有幾筆。沒有網路時先存在手機，連上後自動補送。" },
+    { k: "新增", t: "「我的記帳習慣」（設定 → 外觀 → 頁面樣子，或「先猜」下面）。在你自己的裝置上看你怎麼記帳：用過幾個類別、猜得中的機會、是不是常常事後補，然後決定先放猜的卡片還是先記著，也可以自己選。只給你看，不會傳出去。" },
+    { k: "新增", t: "設定 → 外觀 →「頁面樣子」，六種新樣子可以一次全部換、全部換回，也可以一個一個選。" },
+    { k: "改善", t: "總覽「翻頁」的水位，這個月還沒領薪水時照上個月的收入算，並寫明是照上個月；以前會說「這個月花得比收入多」。" },
+    { k: "改善", t: "帳戶「錢包」把兩個以上的股票帳戶收成一張「股票」，點一下才展開。" },
+  ] },
   { v: "1.81.105", items: [
     { k: "新增", t: "五個地方多一種樣子，按頁首的「⇄」換過去，再按一次換回原本的。每一頁分開記、手機和電腦也分開記；沒按的人看到的都和以前一樣。" },
     { k: "新增", t: "總覽「翻頁」。一次只看一件事，往上滑換下一張：水位（今天還可以花多少；沒設預算時是這個月還剩多少）、今天花了什麼、接下來的行程、這個月的流向、全部加起來和待處理的事。" },
@@ -14968,13 +15001,6 @@ const WHATS_NEW = [
     { k: "新增", t: "現金流點一個支出類別，下面多「如果少花」試算：往右拉 5%～50%，色帶變細、「存下來」變粗，告訴你一年大約多存多少、存錢目標大約提早幾個月。只是試算，不會改到你的帳。" },
     { k: "新增", t: "報表多一種「固定支出」：每個定期交易是一顆泡泡，越大一年花得越多（每月 300 就是一年 3,600）。點一顆看多少錢、占幾成、下次什麼時候扣，也可以直接去改。分期會付完，不算在裡面。" },
     { k: "說明", t: "這三樣沒有網路、手機「電腦沒開也能用」和用戶版都能用。" },
-  ] },
-  { v: "1.81.103", items: [
-    { k: "新增", t: "和 Daybook 互相顯示行程。在設定 → 同步 →「Daybook」打開後，兩邊打的行程，另一邊幾秒內就看得到。過去的只有名稱、日期和時間；金額、地點、和誰、備註都留在 Tallomi，Daybook 的日誌和待辦也不會過來。哪一邊打的就在哪一邊改。Daybook 不用一直開著；手機連不到電腦時看到的是上次那一份。關掉後兩邊留的檔案都會刪掉。" },
-    { k: "新增", t: "月曆點某一天，「行程」旁邊有「看這天的日誌」；Daybook 每月固定的項目按「記到 Tallomi」，這裡會打開記一筆並填好名稱，金額在這裡打。" },
-    { k: "改善", t: "報表的「現金流」重新整理過：最上面直接寫存下多少、比上月同期多還是少；支出用類別自己的顏色；4% 以下的小類別合成一條「其他 N 類」，點一下展開；每個名字都在自己的色帶旁邊，不再有交叉的線。點一條會亮起來，下面寫它佔幾成、比上月同期多少，按「看這 N 筆」才進到交易。第一次打開時錢會從左邊流到右邊。" },
-    { k: "改善", t: "液態玻璃的「中」、「透」，深色和淺色介面的小字都讀得清楚了（上一版只有深色的「透」）：灰色小字和收入支出的綠、紅字調深或調亮，字的周圍多一圈很淡的底色。玻璃有多透明不變，「實」不變。" },
-    { k: "改善", t: "液態玻璃時，手機交易列表的金額和日期離玻璃邊寬一點，不再貼著邊。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -16338,6 +16364,7 @@ async function settingsBody(view) {
       h('div', { class: 'field liquid-pick' }, h('span', { style: 'font-weight:500' }, '卡片樣式'),
         segBtns('卡片樣式', [['', '原本'], ['1', '液態玻璃']], lk.liquid || '', (v) => saveLook({ liquid: v })),
         h('p', { class: 'hint' }, '每一頁的區塊都換成同一種玻璃面板（同一個圓角、亮邊和陰影）。有背景圖時最明顯；電腦上大面板會把背景模糊，手機不模糊（捲動才順）。')),
+      lookField(),                                                       // 1.81.106 頁面樣子 (app-home.js)
       // 1.81.101 (使用者 2026-12-26 貼回的第 1 項; 12-25 23:09「透明度…每個介面都做完再確認」): how much of the picture shows through is the
       // user's to set — it depends on the day's background. 中 is what 1.81.98–1.81.100 drew; 透 has a floor so words still read.
       h('div', { class: 'field glass-pick' }, h('span', { style: 'font-weight:500' }, '玻璃透明度'),
@@ -20967,7 +20994,7 @@ const PW_BUILD = (document.querySelector('meta[name="pw-build"]') || {}).content
 const PW_VERSION = (() => { const v = (document.querySelector('meta[name="pw-version"]') || {}).content || ''; return v.startsWith('__') ? '' : v; })();      // 1.81.68: the version this page is
 // 1.81.61 (使用者 2026-12-18「軟體盡量輕一點」): parts of the program read only when they are used. Each is listed in the offline copy (sw.js SHELL), fetched
 // with the rest before an update is switched to (prepareUpdate), and copied into the phone site as a file of its own (tools/build_phone_site.py).
-const LAZY_JS = ['app-skin-edit.js', 'app-insights.js', 'app-connect.js', 'app-tidy.js', 'app-views.js', 'vendor/jsqr.js'];      // (1.81.71 jsqr: 掃發票)
+const LAZY_JS = ['app-skin-edit.js', 'app-insights.js', 'app-connect.js', 'app-tidy.js', 'app-views.js', 'app-guess.js', 'vendor/jsqr.js'];      // (1.81.71 jsqr: 掃發票)
 const NEED_JS = {};
 // 1.81.64 交易頁「整理」(app-tidy.js, read when tapped)
 function tidyButton() {
