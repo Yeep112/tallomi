@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2007],["app-tags.js",2526],["app-compare.js",2679],["app-periods.js",2980],["app-list.js",3051],["app-advance.js",3267],["app-tiles.js",3849],["app-entryhelp.js",4522],["app-refund.js",4975],["app-warranty.js",5025],["app-abroad.js",5084],["app-close.js",5240],["app-calendar.js",5350],["app-events.js",5698],["app-daybook.js",6064],["app-exchange.js",6166],["app-market.js",6609],["app-invest.js",6812],["app-dividend.js",7929],["app-goals.js",8103],["app-phone.js",8490],["app-onphone.js",8569],["app-import.js",8863],["app-onboard.js",9015],["app-lock.js",9203],["app-mode.js",9326],["app-update.js",9617],["app-offline.js",10056],["app-local.js",10329],["app-recurring.js",11176],["app-withdraw.js",11717],["app-rules.js",11961],["app-palette.js",12031],["app-skin.js",12174],["app-listkeys.js",13538],["app-balance.js",13638],["app-bills.js",13759],["app-networth.js",13964],["app-home.js",14124],["app-quick.js",14256],["app-guide.js",14649],["app-ai.js",15039],["app-txaside.js",15305],["app-reports.js",15406],["app-settings.js",15918],["app.js",16723]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2007],["app-tags.js",2526],["app-compare.js",2679],["app-periods.js",2980],["app-list.js",3051],["app-advance.js",3267],["app-tiles.js",3849],["app-entryhelp.js",4522],["app-refund.js",4975],["app-warranty.js",5025],["app-abroad.js",5084],["app-close.js",5240],["app-calendar.js",5350],["app-events.js",5698],["app-daybook.js",6064],["app-exchange.js",6166],["app-market.js",6609],["app-invest.js",6812],["app-dividend.js",7930],["app-goals.js",8104],["app-phone.js",8491],["app-onphone.js",8570],["app-import.js",8864],["app-onboard.js",9016],["app-lock.js",9204],["app-mode.js",9327],["app-update.js",9627],["app-offline.js",10066],["app-local.js",10339],["app-recurring.js",11186],["app-withdraw.js",11727],["app-rules.js",11971],["app-palette.js",12041],["app-skin.js",12184],["app-listkeys.js",13548],["app-balance.js",13648],["app-bills.js",13769],["app-networth.js",13974],["app-home.js",14134],["app-quick.js",14266],["app-guide.js",14659],["app-ai.js",15050],["app-txaside.js",15316],["app-reports.js",15417],["app-settings.js",15929],["app.js",16734]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -7005,6 +7005,7 @@ function invRebalance(amount, base) {
   return d;
 }
 async function viewInvest(view) {
+  if (currentSub() === 'future') { await needScript('app-future.js'); return viewFuture(view); }      // 1.81.109 以後會有多少
   const base = S.st.base;
   const inv = (S.inv = S.inv || { f: { side: 'buy', acct: null, unit: 'lot', qty: '', price: '', priceTouched: false, fee: '', feeTouched: false, tax: '', taxTouched: false,
     pay: null, acctAmt: '', acctTouched: false, payAmt: '', payTouched: false, time: '', note: '' }, open: {} });
@@ -7520,7 +7521,7 @@ async function viewInvest(view) {
   };
   const intro = pageIntro('「我的持股」是已經建立帳戶的股票：買進是從你選的帳戶把錢轉進股票帳戶（付出成本），賣出是把成本轉出、實收轉進你選的帳戶，損益只是預估。「其他股票・ETF」列出全部上市櫃股票，可以先看走勢，再決定要不要建立帳戶。', { fold: true });
   view.append(
-    h('div', { class: 'page-head' }, h('div', null, h('h1', null, '投資', eyeButton('invest'), intro.btn), intro.p)),
+    h('div', { class: 'page-head' }, h('div', null, h('h1', null, '投資', eyeButton('invest'), intro.btn), intro.p), h('div', { class: 'head-btns' }, h('a', { class: 'btn sm fu-open', href: '#/invest/future', title: '每個月放這麼多，以後大約有多少' }, '以後會有多少 ›'))),
     h('div', { class: 'inv-tabbar' }, tabBar),
     mineBox, marketBox);
   paintTop(); paintForm(); paintHist();
@@ -9382,6 +9383,10 @@ async function switchMode(mode, reset = false) {
     if (done) waitSwitched(mode);
     return;
   }
+  // 1.81.108: the preview is for showing to others, so the way back needs a password — asked once, the first time
+  if (mode === 'public' && appMode().mode !== 'public' && !appMode().lock_set) {
+    if (!(await ownerLockDialog('打開用戶版預覽前，先設定切回你帳本的帳號和密碼（只要設一次）。'))) return;
+  }
   const ok = await confirmBox({
     title: mode === 'public' ? '切換到用戶版預覽？' : '回到你的帳本？',
     message: h('div', null,
@@ -9398,16 +9403,19 @@ async function switchMode(mode, reset = false) {
 }
 
 // Set / change / remove the account + password that guard the way back.
-function ownerLockDialog() {
+// Resolves to true when it was saved. why: a line on top (when something else asked for it).
+function ownerLockDialog(why) {
+  let saved = false;
   const m = appMode();
   const acc = h('input', { type: 'text', autocomplete: 'off', value: m.lock_account || '', 'aria-label': '帳號' });
   const cur = m.lock_set ? h('input', { type: 'password', autocomplete: 'off', 'aria-label': '目前的密碼' }) : null;
   const pw = h('input', { type: 'password', autocomplete: 'new-password', 'aria-label': '新密碼' });
   const pw2 = h('input', { type: 'password', autocomplete: 'new-password', 'aria-label': '再輸入一次新密碼' });
   const apply = (info) => { S.st.app_mode.lock_set = info.set; S.st.app_mode.lock_account = info.account; renderRoute(); };
-  openDialog({
+  const dlg = openDialog({
     title: m.lock_set ? '變更切回帳本的帳號密碼' : '設定切回帳本的帳號密碼',
     body: h('div', { class: 'rows', style: 'padding:0;max-width:none' },
+      typeof why === 'string' ? h('p', { style: 'margin:0' }, why) : null,
       h('p', { class: 'muted', style: 'margin:0' }, '設定後，從「用戶版預覽」回到你自己的帳本時要輸入。至少 6 個字的密碼；忘記時請在電腦上刪除資料夾裡的 owner_lock.json。'),
       h('label', { class: 'field' }, h('span', null, '帳號'), acc),
       cur ? h('label', { class: 'field' }, h('span', null, '目前的密碼'), cur) : null,
@@ -9415,9 +9423,11 @@ function ownerLockDialog() {
     primary: { label: '儲存', run: async () => {
       if (pw.value !== pw2.value) throw new Error('兩次輸入的密碼不一樣');
       apply(await api('PUT', '/api/owner-lock', { account: acc.value, password: pw.value, current_password: cur && cur.value }));
+      saved = true;
       toast('已儲存');
     } },
   });
+  return new Promise((resolve) => dlg.addEventListener('close', () => resolve(saved)));
 }
 
 function removeOwnerLockDialog() {
@@ -9449,10 +9459,10 @@ function modeSection() {
              h('button', { class: 'btn danger', onclick: () => switchMode('public', true) }, '清空預覽，重新開始')]
           : h('button', { class: 'btn', onclick: () => switchMode('public') }, '切換到用戶版預覽')),
       preview ? null : h('div', { style: 'margin-top:16px' },
-        h('p', { style: 'margin:0 0 8px' }, h('b', null, '切回帳本的帳號密碼：'), m.lock_set ? `已設定（帳號 ${m.lock_account}）` : '未設定',
+        h('p', { style: 'margin:0 0 8px' }, h('b', null, '切回帳本的帳號密碼：'), m.lock_set ? `已設定（帳號 ${m.lock_account}）` : '未設定（第一次切到預覽時會先請你設）',
           h('br'), h('span', { class: 'muted' }, '設定後，從預覽回到你的帳本要輸入帳號密碼，別人拿到預覽畫面也進不了你的帳本。')),
         h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' },
-          h('button', { class: 'btn', onclick: ownerLockDialog }, m.lock_set ? '變更帳號密碼' : '設定帳號密碼'),
+          h('button', { class: 'btn', onclick: () => ownerLockDialog() }, m.lock_set ? '變更帳號密碼' : '設定帳號密碼'),
           m.lock_set ? h('button', { class: 'btn danger', onclick: removeOwnerLockDialog }, '移除') : null))));
 }
 
@@ -14981,28 +14991,29 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.109", items: [
+    { k: "新增", t: "投資頁右上角「以後會有多少」。股票、基金、ETF、債券、定存、活存，各自填現在有多少、每個月放多少、一年幾 %，算出以後大約有多少。一打開先帶入你帳本現在的投資和存款，每月放的是最近三個月的平均，都可以改。" },
+    { k: "新增", t: "三種問法。「會變多少」：放幾年會有多少。「要投多少」：想存到一個數字，每月還要多放多少、照現在這樣幾年會到。「不工作以後」：幾歲不工作、每月花多少，那時要準備多少、錢撐得到幾歲的機會。" },
+    { k: "新增", t: "不只給一個數字：普通、差、好一起畫，十次大約有八次落在那片淡色裡；手指劃過看每一年，並換算成今天的物價。" },
+    { k: "新增", t: "「健檢」：預備金夠幾個月、是不是太集中在一檔、每年 1% 的費用會少掉多少、每月多放 1,000 差多少、晚一年開始差多少。只算數字和一般原則，不會建議買賣哪一檔。" },
+    { k: "新增", t: "現金流的「如果少花」多一顆「拿去投資會變多少」，把省下來的帶過來算。" },
+    { k: "改善", t: "發佈新版時，不再產生含有你私鑰的自用版壓縮檔；推上網站前會逐一檢查每個檔案（壓縮檔裡面也看），有私鑰、帳本或不認得的檔案就停下來，不發佈。" },
+    { k: "改善", t: "第一次切到「用戶版預覽」時，會先請你設定切回帳本的帳號和密碼；預覽裡也不再帶著你設的帳號名稱。" },
+    { k: "說明", t: "填的東西（包括年齡）只存在這台裝置，不會傳出去；沒有網路、手機「電腦沒開也能用」和用戶版都能用。" },
+  ] },
+  { v: "1.81.108", items: [
+    { k: "改善", t: "總覽「翻頁」把原本總覽的每一塊都放回來。水位變成一個水缸：這個月花掉的錢依類別一層一層疊在下面，上面的水是還剩的；超過收入或預算時沒有水，類別會疊過那條虛線。點一層看多少、超過預算沒有，也可以直接記一筆。電腦每一頁左右排滿；「自訂首頁」關掉的這裡也不顯示。" },
+    { k: "改善", t: "帳戶「錢包」抽出一張卡，看得到最近 90 天的餘額、接下來 30 天會扣什麼和扣完大約剩多少、花在哪裡、最近 10 筆。哪個帳戶可能不夠扣，上面會先提醒。電腦還沒點卡片時，右邊是錢放在哪裡的比較。" },
+    { k: "改善", t: "「錢包」的配色改成和類別磚塊一樣的淡色，每張卡用銀行圖示自己的顏色，不再是一疊深藍色。" },
+    { k: "改善", t: "交易「時間河」左岸是收入、右岸是支出，有正負號和顏色；轉帳是細細的一條，每天寫出收入和支出各多少。電腦的圓旁邊直接寫類別和帳戶。" },
+    { k: "改善", t: "報表「現金流」點一類，水流再往右分成是哪幾筆（手機列在圖下面）；點「存下來」看多少買了股票、多少留在帳戶。類別的顏色和圖示跟其他頁一樣，超過預算的標紅，旁邊有和上月比的 ▲▼；點亮一條時其他的字還是清楚。" },
+    { k: "修正", t: "隱藏金額時，錢包、時間河不再用正負號、紅綠色或「還沒還的」透露是收入還是支出。" },
+    { k: "說明", t: "沒有網路、手機「電腦沒開也能用」和用戶版都能用。" },
+  ] },
   { v: "1.81.107", items: [
     { k: "新增", t: "每一頁都看得到還有幾筆「先記著」沒對答案：手機在「＋」左上角的紅色數字，電腦在左邊選單的「對答案」。點了就開始對。不想看到可以到設定 → 外觀 →「頁面樣子」關掉。" },
     { k: "新增", t: "「先猜」可以記幫朋友付的錢：帳戶那一排按「幫人付」，選一個人，再點卡片就記成幫他付的代墊；名單裡沒有的按「其他人」。「先記著」也會記住是幫誰付的。" },
     { k: "改善", t: "先選好外幣帳戶再按「先記著」，之後對答案和待確認的清單都會標出幣別；換成別的帳戶，幣別跟著換。" },
-  ] },
-  { v: "1.81.106", items: [
-    { k: "新增", t: "記一筆多一種「先猜」的樣子（記一筆右上角的「⇄」）。打開就列出這個時間你常記的，每張卡片都寫清楚是什麼、哪個類別、用哪個帳戶，點一下就記好；打了金額，卡片會跟著金額變。這次換別的帳戶付，先點下面那個帳戶，所有卡片就用它記。分類再多也可以打字找類別、備註、帳戶。要改就按「改」，會帶到完整的表單；記錯了按「復原」。" },
-    { k: "新增", t: "「先記著」。只打金額就好，類別和帳戶之後再選；有空時按「對答案」，一筆一筆出現，每筆都帶著猜好的類別和帳戶。還沒對過答案的不算進帳戶和報表，總覽會提醒還有幾筆。沒有網路時先存在手機，連上後自動補送。" },
-    { k: "新增", t: "「我的記帳習慣」（設定 → 外觀 → 頁面樣子，或「先猜」下面）。在你自己的裝置上看你怎麼記帳：用過幾個類別、猜得中的機會、是不是常常事後補，然後決定先放猜的卡片還是先記著，也可以自己選。只給你看，不會傳出去。" },
-    { k: "新增", t: "設定 → 外觀 →「頁面樣子」，六種新樣子可以一次全部換、全部換回，也可以一個一個選。" },
-    { k: "改善", t: "總覽「翻頁」的水位，這個月還沒領薪水時照上個月的收入算，並寫明是照上個月；以前會說「這個月花得比收入多」。" },
-    { k: "改善", t: "帳戶「錢包」把兩個以上的股票帳戶收成一張「股票」，點一下才展開。" },
-  ] },
-  { v: "1.81.105", items: [
-    { k: "新增", t: "五個地方多一種樣子，按頁首的「⇄」換過去，再按一次換回原本的。每一頁分開記、手機和電腦也分開記；沒按的人看到的都和以前一樣。" },
-    { k: "新增", t: "總覽「翻頁」。一次只看一件事，往上滑換下一張：水位（今天還可以花多少；沒設預算時是這個月還剩多少）、今天花了什麼、接下來的行程、這個月的流向、全部加起來和待處理的事。" },
-    { k: "新增", t: "帳戶「錢包」。帳戶像卡片疊著，名稱和餘額都看得到；點一張抽出來，後面跟著那張卡的本期帳單、最近的交易和可以做的事，再點一次放回去。" },
-    { k: "新增", t: "代墊「天平」。每個人一座，你墊的錢在右邊、對方還的在左邊，還沒還完就斜著，收款後慢慢變平。點一座只看那個人。" },
-    { k: "新增", t: "交易「時間河」。一天一段，花得越多那天的河越寬；每筆是一顆圓，越貴越大，點了看明細。搜尋、篩選、合計照舊；要一次勾很多筆時換回原本的。" },
-    { k: "新增", t: "儲蓄目標「植物」（總覽的儲蓄目標那張卡片）。每個目標一盆，存進去就長高、多葉子，快到時有花苞，達標開花。" },
-    { k: "改善", t: "手機帳戶頁有「缺匯率」提醒時，總資產的數字不再和「明細」疊在一起。" },
-    { k: "說明", t: "這些樣子沒有網路、手機「電腦沒開也能用」和用戶版都能用；切過去才讀那一份程式，不用的人不會變重。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -19743,6 +19754,24 @@ async function noSpendBlock() {
 }
 // The overview is put together from blocks (see app-home.js): the person chooses which ones show and in what order ("自訂首頁").
 // Blocks that are hidden are not even asked for their data. Warnings about the numbers themselves stay on top whatever the layout is.
+// what each block of the overview is made by, one place for both looks (the ordinary page and 翻頁, app-views.js viewDeck)
+function overviewMake(s, base, ov) {
+  return {
+    summary: async () => [overviewTop(s, base), await monthEndCard(base)],              // (1.81.0: 月底預估 under the numbers)
+    nospend: () => noSpendBlock(),                                                  // 1.81.64 今天沒花錢
+    review: () => (typeof reviewBlock === 'function' ? reviewBlock() : null),
+    goals: () => (typeof goalsBlock === 'function' ? goalsBlock() : null),
+    challenge: () => (typeof challengeBlock === 'function' ? challengeBlock() : null),          // 1.81.72 存錢挑戰
+    savings: async () => { try { await needScript('app-insights.js'); return await insightsCard(base); } catch { return null; } },      // 1.81.62 儲蓄率與預備金
+    networth: () => (typeof netWorthTrend === 'function' ? netWorthTrend({ compact: true }) : null),
+    reminders: async () => todoBox([['定期交易', recurringBanner()], ['代墊', owedBanner()], ['待確認', inboxBanner()], ['信用卡', await cardsBanner()], ['到價', fxAlertBanner()], ['固定扣款', recurSuggestBanner()], ['定期交易金額', recurAlertBanner()], ['備份', typeof phoneBackupBanner === 'function' ? phoneBackupBanner() : null], ['儲存空間', typeof phoneStorageBanner === 'function' ? await phoneStorageBanner() : null], ['保固', typeof warrantyBanner === 'function' ? warrantyBanner() : null], ['出國', typeof abroadOverBanner === 'function' ? abroadOverBanner() : null]]),      // (1.80.8: a card's payment due soon; 1.81.0: two or more fold into 待處理 N 件)
+    events: () => (typeof eventsBlock === 'function' ? eventsBlock() : null),
+    tiles: () => overviewTiles(),
+    budget: () => budgetCard(),
+    accounts: () => homeAccounts(ov, base),
+    recent: () => homeRecent(),
+  };
+}
 async function viewOverview(view) {
   if (await lookView('overview', view, 'viewDeck')) return;                           // 1.81.105 另一種樣子「翻頁的一天」 (app-views.js)
   const s = S.st.summary, base = S.st.base;
@@ -19765,21 +19794,7 @@ async function viewOverview(view) {
     view.append(h('div', { class: 'banner slim', title: `缺少 ${s.missing_rates.join('、')} 的匯率，這些帳戶還沒有算進總資產與報表。` }, h('span', null, `⚠ 缺少 ${s.missing_rates.join('、')} 的匯率，還沒算進總資產`),
       h('a', { class: 'btn sm', href: '#/settings/money' }, '去填匯率')));
   }
-  const make = {
-    summary: async () => [overviewTop(s, base), await monthEndCard(base)],              // (1.81.0: 月底預估 under the numbers)
-    nospend: () => noSpendBlock(),                                                  // 1.81.64 今天沒花錢
-    review: () => (typeof reviewBlock === 'function' ? reviewBlock() : null),
-    goals: () => (typeof goalsBlock === 'function' ? goalsBlock() : null),
-    challenge: () => (typeof challengeBlock === 'function' ? challengeBlock() : null),          // 1.81.72 存錢挑戰
-    savings: async () => { try { await needScript('app-insights.js'); return await insightsCard(base); } catch { return null; } },      // 1.81.62 儲蓄率與預備金
-    networth: () => (typeof netWorthTrend === 'function' ? netWorthTrend({ compact: true }) : null),
-    reminders: async () => todoBox([['定期交易', recurringBanner()], ['代墊', owedBanner()], ['待確認', inboxBanner()], ['信用卡', await cardsBanner()], ['到價', fxAlertBanner()], ['固定扣款', recurSuggestBanner()], ['定期交易金額', recurAlertBanner()], ['備份', typeof phoneBackupBanner === 'function' ? phoneBackupBanner() : null], ['儲存空間', typeof phoneStorageBanner === 'function' ? await phoneStorageBanner() : null], ['保固', typeof warrantyBanner === 'function' ? warrantyBanner() : null], ['出國', typeof abroadOverBanner === 'function' ? abroadOverBanner() : null]]),      // (1.80.8: a card's payment due soon; 1.81.0: two or more fold into 待處理 N 件)
-    events: () => (typeof eventsBlock === 'function' ? eventsBlock() : null),
-    tiles: () => overviewTiles(),
-    budget: () => budgetCard(),
-    accounts: () => homeAccounts(ov, base),
-    recent: () => homeRecent(),
-  };
+  const make = overviewMake(s, base, ov);
   const weekP = weekCardWanted() ? weekCard(base) : null;                     // 1.81.0 每週摘要 (asked side by side with the blocks)
   const built = await Promise.all(shown.map((id) => make[id]()));              // the blocks that need data ask for it side by side
   moneySwipe(shown, built);                                                     // 1.81.68 這個月的錢 (a phone)
@@ -21005,7 +21020,7 @@ const PW_BUILD = (document.querySelector('meta[name="pw-build"]') || {}).content
 const PW_VERSION = (() => { const v = (document.querySelector('meta[name="pw-version"]') || {}).content || ''; return v.startsWith('__') ? '' : v; })();      // 1.81.68: the version this page is
 // 1.81.61 (使用者 2026-12-18「軟體盡量輕一點」): parts of the program read only when they are used. Each is listed in the offline copy (sw.js SHELL), fetched
 // with the rest before an update is switched to (prepareUpdate), and copied into the phone site as a file of its own (tools/build_phone_site.py).
-const LAZY_JS = ['app-skin-edit.js', 'app-insights.js', 'app-connect.js', 'app-tidy.js', 'app-views.js', 'app-guess.js', 'vendor/jsqr.js'];      // (1.81.71 jsqr: 掃發票)
+const LAZY_JS = ['app-skin-edit.js', 'app-insights.js', 'app-connect.js', 'app-tidy.js', 'app-views.js', 'app-guess.js', 'app-future.js', 'vendor/jsqr.js'];      // (1.81.71 jsqr: 掃發票)
 const NEED_JS = {};
 // 1.81.64 交易頁「整理」(app-tidy.js, read when tapped)
 function tidyButton() {

@@ -89,6 +89,8 @@ function insGoalDialog(goal) {
 // change from one month into the next while it moves (one scale for all months, so more money is a thicker band), and where it stops is the month
 // the report shows (`opts.onMonth`). A lit category can be tried out with less: 「如果少花 20%」 makes its band thinner and 存下來 thicker, and says
 // what a year of that is, and what it does to a goal — nothing is written anywhere.
+// 1.81.108 (使用者 2026-12-26 19:20「處理方式很好 編排我也很喜歡 有更多想法嗎 也同樣完善一下」): every category in the colour and with the picture it has everywhere else; what is over
+// its budget is red; ▲▼ against the days before stands by each name; and a lit one goes on: into its biggest entries, 存下來 into 買股票 and what stayed.
 const FLOW_SMALL = 0.04, FLOW_SEEN = new Set();
 const flowGood = (gs) => gs.filter((g) => g.total > 0), flowSum = (gs) => gs.reduce((s, g) => s + g.total, 0);
 function drawFlow(out, d, onPick, opts = {}) {
@@ -97,9 +99,12 @@ function drawFlow(out, d, onPick, opts = {}) {
   const box = h('div', { class: 'chart-box flow-box' }), title = h('span', { class: 'total' });
   box.append(h('h2', null, '錢從哪裡來、到哪裡去', title)); out.append(box);
   let inc = flowGood(d.income.groups), exp = flowGood(d.expense.groups), ym = d.month ? `${d.year}-${String(d.month).padStart(2, '0')}` : '';
-  let open = false, picked = '', prev = null, wide = 0, months = null, slid = 0, goals = null;
+  let open = false, picked = '', prev = null, twigs = null, asked = 0, wide = 0, months = null, slid = 0, goals = null;
   const cuts = new Map();                                              // 'e' + category -> how many % less (only tried out, here)
-  const colors = new Map(); const color = (g) => { if (!colors.has(g.label)) colors.set(g.label, groupColor(g.label, true, colors.size)); return colors.get(g.label); };
+  const colors = new Map(); const color = (g) => { if (!colors.has(g.label)) colors.set(g.label, g.label === '轉帳' || g.label === '其他' ? groupColor(g.label, true, colors.size) : catLook(g.label).color); return colors.get(g.label); };
+  const nowYm = (() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`; })(), budOf = (l) => (ym === nowYm ? ((S.st.summary && S.st.summary.budgets) || []).find((b) => b.category === l && b.ratio > 1) : null);
+  // against the same days before: +12 (%), null when there is nothing to say (new, the same within 5 %, or not known yet)
+  const moved = (n) => { if (!prev || !n.g) return null; const w = (prev.d[n.kind].groups.find((g) => g.label === n.g.label) || { total: 0 }).total, p = w ? Math.round((n.g.total - w) / w * 100) : 0; return Math.abs(p) >= 5 ? p : null; };
   const empty = h('div', { class: 'empty', hidden: true }, '這段期間沒有收入或支出。'), head = h('div', { class: 'flow-top' }), wrap = h('div', { class: 'flow-wrap' });
   const info = h('div', { class: 'flow-info', 'aria-live': 'polite' }), tryBox = h('div', { class: 'flow-try', hidden: true }), time = h('div', { class: 'flow-time no-page-swipe', hidden: true });
   const fold = h('button', { class: 'btn sm ghost flow-fold', type: 'button', hidden: true, onclick: () => { open = false; picked = ''; all(); } }, '收合小類別');
@@ -134,6 +139,23 @@ function drawFlow(out, d, onPick, opts = {}) {
     return { left: left.filter((n) => n.v > 0), right: right.filter((n) => n.v > 0) };
   };
 
+  // what 存下來 went into: the net of what was put into the stock accounts this month (/api/reports/flow-months), never more than what was saved
+  const invested = (saved) => { const m = months && months.find((x) => x.ym === ym); return m && saved > 0 && m.invested > 0 ? Math.min(saved, m.invested) : 0; };
+  const roomy = () => !phone && (wide || wrap.clientWidth) >= 860;
+  // the branches of the lit one: its biggest entries (the same words are one), the rest together
+  const branch = () => {
+    const mine = ++asked, key = picked; twigs = null; if (!key || key.startsWith('more')) return;
+    if (key === 'saved') { const s = flowSum(inc) - exp.reduce((a, g) => a + less(g), 0), st = invested(s); if (st) twigs = { key, color: 'var(--brass)', list: [{ label: '買股票', v: st }, ...(s - st > 0 ? [{ label: '留在帳戶', v: s - st }] : [])] }; return; }
+    const kind = key[0] === 'i' ? 'income' : 'expense', g = (kind === 'income' ? inc : exp).find((x) => x.label === key.slice(1)); if (!g || g.count < 2) return;
+    const [y, m] = ym ? ym.split('-') : [d.year, d.month], q = new URLSearchParams({ year: y, group_by: 'category', kind, label: g.label }); if (m) q.set('month', +m); if (d.start) { q.set('from', d.start); q.set('to', d.end); } (g.members || []).forEach((x) => q.append('member', x));
+    api('GET', `/api/reports/detail?${q}`).then((r) => {
+      if (mine !== asked || picked !== key || !box.isConnected) return;
+      const by = new Map(); r.items.forEach((t) => { if (t.currency !== base) return; const l = t.note || (t.category !== g.label ? t.category : '') || '沒有備註'; by.set(l, (by.get(l) || 0) + Number(t.amount)); });
+      const top = [...by].map(([label, v]) => ({ label, v })).filter((t) => t.v > 0).sort((a, b) => b.v - a.v), keep = top.slice(0, top.length > 5 ? 4 : 5), rest = Math.round((r.total - keep.reduce((s, t) => s + t.v, 0)) * 100) / 100;
+      if (rest > 0) keep.push({ label: `其他 ${Math.max(1, r.count - keep.length)} 筆`, v: rest }); if (keep.length < 2) return;
+      twigs = { key, color: kind === 'expense' ? color(g) : 'var(--income)', list: keep }; paint(); words();
+    }, () => {});
+  };
   const words = () => {
     const tin = flowSum(inc), was = flowSum(exp), tout = exp.reduce((s, g) => s + less(g), 0), saved = tin - tout, trying = cuts.size > 0;
     title.textContent = `收入 ${num(tin, base)}　支出 ${num(was, base)}${tail}`;
@@ -143,16 +165,18 @@ function drawFlow(out, d, onPick, opts = {}) {
     head.replaceChildren(h('span', { class: 'flow-top-l' }, saved >= 0 ? '存下來' : '動用存款'), h('b', { class: 'num ' + (saved >= 0 ? 'pos' : 'neg') }, num(Math.abs(saved), base)),
       h('span', { class: 'flow-top-s' }, saved >= 0 ? `收入的 ${pct(saved, tin)}%` : tin ? `支出是收入的 ${pct(tout, tin)}%` : '這段期間沒有收入'), pill || '');
     fold.hidden = !open;
+    const stocks = invested(saved);
     const n = picked && [...nodesOf(inc, 'income'), ...nodesOf(exp, 'expense'), { key: 'saved', label: '存下來', v: saved, kind: 'saved' }].find((x) => x.key === picked);
     if (!n || (n.kind === 'saved' && saved <= 0)) {
-      info.replaceChildren(h('p', { class: 'hint' }, saved >= 0 ? `收入的 ${pct(saved, tin)}% 存下來。` : `支出比收入多 ${num(-saved, base)}${tail}，從存款補上。`, onPick ? '點一條看它的細節。' : ''));
+      info.replaceChildren(h('p', { class: 'hint' }, saved >= 0 ? `收入的 ${pct(saved, tin)}% 存下來${stocks ? `，其中 ${num(stocks, base)} 買了股票` : ''}。` : `支出比收入多 ${num(-saved, base)}${tail}，從存款補上。`, onPick ? '點一條看它的細節。' : ''));
     } else {
       const of = n.kind === 'expense' ? ['支出', was] : ['收入', tin || was], v = n.g ? n.g.total : n.v, bits = [h('b', null, n.label), h('span', { class: 'num' }, `${num(v, base)}${tail}`), h('span', null, `${of[0]}的 ${pct(v, of[1])}%`)];
       if (prev && n.g) {
         const w = (prev.d[n.kind].groups.find((g) => g.label === n.g.label) || { total: 0 }).total, diff = n.g.total - w;
         bits.push(h('span', { class: 'flow-diff ' + (!diff ? '' : (diff > 0) === (n.kind === 'income') ? 'pos' : 'neg') }, !w ? `${prev.vs}沒有` : !diff ? `和${prev.vs}一樣` : `比${prev.vs}${diff > 0 ? '多' : '少'} ${num(Math.abs(diff), base)}`));
       }
-      info.replaceChildren(h('div', { class: 'flow-say' }, bits), n.g && onPick ? h('button', { class: 'btn sm flow-go', type: 'button', onclick: () => onPick(n.g, n.kind) }, n.g.count ? `看這 ${n.g.count} 筆 ›` : '看那些交易 ›') : '');
+      const bud = n.kind === 'expense' && budOf(n.label); if (bud) bits.push(h('span', { class: 'flow-diff neg' }, `超過預算 ${num(bud.spent - bud.limit, base)}`));
+      info.replaceChildren(h('div', { class: 'flow-say' }, bits), n.g && onPick ? h('button', { class: 'btn sm flow-go', type: 'button', onclick: () => onPick(n.g, n.kind) }, n.g.count ? `看這 ${n.g.count} 筆 ›` : '看那些交易 ›') : '', twigs && twigs.key === n.key && !roomy() ? h('div', { class: 'flow-twigs' }, twigs.list.map((t) => h('div', { style: `--p:${Math.round(t.v / twigs.list[0].v * 100)}%;--c:${twigs.color}` }, h('span', null, t.label), h('b', { class: 'num' }, num(t.v, base))))) : '');
     }
     trial(n && n.kind === 'expense' ? n : null);
   };
@@ -192,6 +216,7 @@ function drawFlow(out, d, onPick, opts = {}) {
     let month = 0, k = 0; cuts.forEach((c, key) => { const u = usual(key.slice(1)); month += u.v * c / 100; k = Math.max(k, u.n); });
     const names = [...cuts].map(([key, c]) => `${key.slice(1)} −${c}%`).join('、'), g = goalSooner(month);
     say.replaceChildren(h('span', null, `${names}：照${k ? (k > 1 ? `最近 ${k} 個月的平均` : '上個月') : '這個月'}算，一年大約多存 `, h('b', { class: 'num pos' }, `${num(Math.round(month * 12), base)}${tail}`), '。', g || ''),
+      month >= 1 ? h('button', { class: 'btn sm flow-future', type: 'button', onclick: () => { S.futureAdd = { name: `省下來的（${[...cuts.keys()].map((x) => x.slice(1)).join('、')}）`.slice(0, 20), monthly: month }; location.hash = '#/invest/future'; } }, '拿去投資會變多少 ›') : '',
       h('button', { class: 'btn sm ghost flow-undo', type: 'button', onclick: () => { cuts.clear(); tryBox.replaceChildren(); paint(); words(); } }, '還原'));
   };
   const needGoals = () => { goals = []; api('GET', '/api/goals').then((r) => { goals = r.goals || []; words(); }, () => {}); };
@@ -207,24 +232,37 @@ function drawFlow(out, d, onPick, opts = {}) {
     const { left, right } = frame || still(), sum = (l) => l.reduce((s, n) => s + n.v, 0), total = Math.max(sum(left), sum(right)); if (!total) return;
     const W = Math.max(280, wide = Math.round(wrap.clientWidth || (phone ? 330 : 720))), colW = phone ? 10 : 14, slot0 = phone ? 34 : 36, gap = 6, M = phone ? 270 : 320, scale = M / (slid || total);
     const slot = (n) => slot0 * (n.fade == null ? 1 : Math.min(1, n.fade * 1.2)), high = (list) => list.reduce((s, n) => s + Math.max(slot(n), n.v * scale) + gap, -gap);
-    const H = Math.ceil(Math.max(high(left), high(right), slid ? M * .9 : 0)) + 8, lx = phone ? 0 : 150, rx = W - (phone ? 108 : 170) - colW, mx = Math.round((lx + rx) * (phone ? .52 : .5)), mH = total * scale, mY = (H - mH) / 2;
+    const H = Math.ceil(Math.max(high(left), high(right), slid ? M * .9 : 0)) + 8, lx = phone ? 0 : 150, tw = twigs && twigs.key === picked && !frame && roomy() ? twigs : null, rx = W - (phone ? 108 : 190) - colW - (tw ? 250 : 0), mx = Math.round((lx + rx) * (phone ? .52 : .5)), mH = total * scale, mY = (H - mH) / 2;
     const place = (list, x) => { let y = (H - high(list)) / 2; return list.map((n) => { const hgt = Math.max(n.fade < 1 ? .5 : 2, n.v * scale), room = Math.max(slot(n), hgt), o = { ...n, x, y: y + (room - hgt) / 2, h: hgt, ty: y + room / 2 }; y += room + gap; return o; }); };
     const L = place(left, lx), R = place(right, rx), tint = (el, n) => { if (n.color) el.style.setProperty('--fc', n.color); return el; };
     const svg = insEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'flow-svg' + (run ? ' run' : '') + (picked && !frame ? ' picked' : ''), role: 'group',
       'aria-label': `收入 ${left.map((n) => `${n.label} ${num(n.v, base)}`).join('、')}；支出 ${right.map((n) => `${n.label} ${num(n.v, base)}`).join('、')}` });
-    const tap = (n) => { if (frame) return; if (n.more) { open = true; picked = ''; } else picked = picked === n.key ? '' : n.key; const had = document.activeElement && wrap.contains(document.activeElement); all(); const to = wrap.querySelector(`.flow-node[data-key="${CSS.escape(n.key)}"]`); if (had && to) to.focus({ preventScroll: true }); };
+    const tap = (n) => { if (frame) return; if (n.more) { open = true; picked = ''; } else picked = picked === n.key ? '' : n.key; branch(); const had = document.activeElement && wrap.contains(document.activeElement); all(); const to = wrap.querySelector(`.flow-node[data-key="${CSS.escape(n.key)}"]`); if (had && to) to.focus({ preventScroll: true }); };
     const band = (n, x0, y0, x1, y1) => { const c = (x0 + x1) / 2, b = tint(insEl('path', { class: `flow-band ${n.kind}${n.key === picked ? ' on' : ''}`, d: `M${x0},${y0} C${c},${y0} ${c},${y1} ${x1},${y1} L${x1},${y1 + n.h} C${c},${y1 + n.h} ${c},${y0 + n.h} ${x0},${y0 + n.h} Z` }), n); b.addEventListener('click', () => tap(n)); svg.append(b); };
     let at = mY; L.forEach((n) => { band(n, n.x + colW, n.y, mx, at); at += n.v * scale; });
     at = mY; R.forEach((n) => { band(n, mx + colW, at, n.x, n.y); at += n.v * scale; });
     svg.append(insEl('rect', { x: mx, y: mY, width: colW, height: mH, rx: 3, class: 'flow-mid' }));
+    if (tw) {                                                                             // the lit one goes on to the right, under its own words, and each branch ends at its name
+      const n = R.concat(L).find((x) => x.key === picked);
+      if (n && R.includes(n)) {
+        const sum1 = tw.list.reduce((s, t) => s + t.v, 0) || 1, row = 38, bx = W - 170, all2 = tw.list.length * row; let y = Math.min(Math.max(0, n.ty - all2 / 2), Math.max(0, H - all2)), from = n.y;
+        tw.list.forEach((t) => { const hh = Math.max(1.5, t.v / sum1 * n.h), y1 = y + row / 2 - hh / 2, x0 = n.x + colW, c = (x0 + bx) / 2, g = insEl('g', { class: 'flow-twig' }); g.style.setProperty('--fc', tw.color);
+          g.append(insEl('path', { d: `M${x0},${from} C${c},${from} ${c},${y1} ${bx},${y1} L${bx},${y1 + hh} C${c},${y1 + hh} ${c},${from + hh} ${x0},${from + hh} Z` }), insEl('rect', { x: bx, y: y1, width: 6, height: hh, rx: Math.min(3, hh / 2) }),
+            insEl('text', { x: bx + 13, y: y + row / 2 - 2, class: 'flow-name' }, flowFit(t.label, 152)), insEl('text', { x: bx + 13, y: y + row / 2 + 13, class: 'flow-val' }, `${num(t.v, base)}・${pct(t.v, sum1)}%`)); svg.append(g); from += hh; y += row; });
+      }
+    }
     const node = (n, side) => {
       const g = tint(insEl('g', { class: `flow-node tap ${n.kind}${n.key === picked ? ' on' : ''}${n.more ? ' more' : ''}`, 'data-key': n.key, tabindex: 0, role: 'button', 'aria-label': `${n.label} ${num(n.v, base)}，${pct(n.v, total)}%${n.more ? '，展開' : ''}` }), n);
       if (n.fade < 1) g.style.opacity = Math.max(0, (n.fade - .5) * 2).toFixed(2);      // (its words are gone before its place is too low for them)
-      const inside = side === 'L' && phone, tx = side === 'R' || inside ? n.x + colW + 7 : n.x - 7, anchor = side === 'L' && !inside ? 'end' : 'start';
+      const inside = side === 'L' && phone, tx = side === 'R' || inside ? n.x + colW + 7 : n.x - 7, anchor = side === 'L' && !inside ? 'end' : 'start', bud = n.kind === 'expense' && !frame && budOf(n.label), go = frame ? null : moved(n), good = go != null && (go > 0) === (n.kind === 'income');
+      const pic = !phone && n.g && !n.more && n.g.label !== '轉帳' ? catLook(n.label).icon : '', src = pic && (isPicture(pic) ? pic : EMOJI_FILE.get(stripVS(pic)) ? `static/emoji/${EMOJI_FILE.get(stripVS(pic))}.svg` : ''), px = src ? 24 : 0, sx = side === 'R' ? px : -px;
       g.append(insEl('rect', { x: side === 'R' ? n.x : 0, y: n.ty - slot0 / 2, width: side === 'R' ? W - n.x : inside ? mx : n.x + colW, height: slot0, class: 'flow-hit' }),
-        insEl('rect', { x: n.x, y: n.y, width: colW, height: n.h, rx: Math.min(3, n.h / 2), class: 'flow-bar' }),
-        insEl('text', { x: tx, y: n.ty - 2, 'text-anchor': anchor, class: 'flow-name' }, flowFit(n.label + (n.more && !frame ? ' ›' : ''), side === 'R' ? W - tx : inside ? mx - tx - 4 : n.x - 7)),
-        insEl('text', { x: tx, y: n.ty + 13, 'text-anchor': anchor, class: 'flow-val' }, `${num(frame ? Math.round(n.v) : n.v, base)}・${pct(n.v, total)}%`));
+        insEl('rect', { x: n.x, y: n.y, width: colW, height: n.h, rx: Math.min(3, n.h / 2), class: 'flow-bar' }), ...(bud ? [insEl('rect', { x: n.x, y: n.y, width: colW, height: Math.max(3, n.h * (1 - 1 / bud.ratio)), rx: Math.min(3, n.h / 2), class: 'flow-over' })] : []),
+        ...(src ? [insEl('image', { href: src, x: side === 'R' ? tx : tx - 18, y: n.ty - 13, width: 18, height: 18, preserveAspectRatio: 'xMidYMid slice' })] : []),
+        insEl('text', { x: tx + sx, y: n.ty - 2, 'text-anchor': anchor, class: 'flow-name' }, flowFit(n.label + (n.more && !frame ? ' ›' : ''), side === 'R' ? (tw ? n.x + 190 : W) - tx - px : inside ? mx - tx - 4 : n.x - 7 - px)));
+      const val = insEl('text', { x: tx + sx, y: n.ty + 13, 'text-anchor': anchor, class: 'flow-val' }, `${num(frame ? Math.round(n.v) : n.v, base)}・${pct(n.v, total)}%`);
+      if (go != null) val.append(insEl('tspan', { dx: 5, class: good ? 'good' : 'bad' }, phone ? (go > 0 ? '▲' : '▼') : `${go > 0 ? '▲' : '▼'}${Math.min(999, Math.abs(go))}%`));
+      if (bud) val.append(insEl('tspan', { dx: 5, class: 'bad' }, phone ? '超支' : '超過預算')); g.append(val);
       g.addEventListener('click', () => tap(n)); g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(n); } });
       svg.append(g);
     };
@@ -236,7 +274,7 @@ function drawFlow(out, d, onPick, opts = {}) {
   // ---- the months
   const setMonths = (got) => {
     if (!got || !box.isConnected || !ym) return;
-    months = got.months; const here = months.findIndex((m) => m.ym === ym); words();
+    months = got.months; if (picked === 'saved') { branch(); paint(); } const here = months.findIndex((m) => m.ym === ym); words();
     if (here < 0 || months.length < 2) return;
     for (const kind of ['income', 'expense']) {
       const by = new Map(); months.forEach((m) => m[kind].forEach((g) => by.set(g.label, (by.get(g.label) || 0) + g.total)));
@@ -249,8 +287,8 @@ function drawFlow(out, d, onPick, opts = {}) {
     const show = (at) => { slid = most; bar.value = at; lab.textContent = name(Math.round(at)); bar.setAttribute('aria-valuetext', name(Math.round(at))); const f = between(at); passing(f); paint(false, f); };
     const settle = (i) => {
       const m = months[i], [y, mo] = m.ym.split('-').map(Number), changed = m.ym !== ym;
-      ym = m.ym; inc = flowGood(m.income); exp = flowGood(m.expense); cuts.clear(); tryBox.replaceChildren(); picked = ''; open = false; bar.value = i; lab.textContent = name(i); bar.setAttribute('aria-valuetext', name(i));
-      if (changed) { prev = null; const mine = ++due; if (opts.onMonth) Promise.resolve(opts.onMonth(y, mo)).then((b) => { if (mine === due && b && box.isConnected) { prev = b; words(); } }, () => {}); }
+      ym = m.ym; inc = flowGood(m.income); exp = flowGood(m.expense); cuts.clear(); tryBox.replaceChildren(); picked = ''; twigs = null; open = false; bar.value = i; lab.textContent = name(i); bar.setAttribute('aria-valuetext', name(i));
+      if (changed) { prev = null; const mine = ++due; if (opts.onMonth) Promise.resolve(opts.onMonth(y, mo)).then((b) => { if (mine === due && b && box.isConnected) { prev = b; all(); } }, () => {}); }
       all();
     };
     const glide = (from, to, ms, then) => { cancelAnimationFrame(raf); if (calm || from === to) { show(to); then(); return; } const t0 = performance.now(); const step = (t) => { if (!box.isConnected) return; const k = Math.min(1, Math.max(0, (t - t0) / ms)), e = k < .5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2; show(from + (to - from) * e); if (k < 1) raf = requestAnimationFrame(step); else then(); }; raf = requestAnimationFrame(step); };
@@ -272,7 +310,7 @@ function drawFlow(out, d, onPick, opts = {}) {
   FLOW_SEEN.add(key); all(first);                                    // it flows in once for a period, not at every redraw
   const began = Date.now();                                          // (drawn before the page is in its place, and a phone can be turned: drawn again for the width it really has)
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => { const w = Math.round(wrap.clientWidth); if (w && Math.abs(w - wide) > 3) paint(first && Date.now() - began < 700); }).observe(wrap);
-  Promise.resolve(opts.before).then((b) => { if (b && b.d && box.isConnected && !prev) { prev = b; words(); } }, () => {});
+  Promise.resolve(opts.before).then((b) => { if (b && b.d && box.isConnected && !prev) { prev = b; all(); } }, () => {});
   Promise.resolve(opts.months).then(setMonths, () => {});
 }
 // a name that is wider than its place ends in … (measured with the page's own letters)
