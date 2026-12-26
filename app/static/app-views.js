@@ -73,11 +73,11 @@ async function viewDeck(view) {
   await needScript('app-insights.js');
   const quiet = (p) => Promise.resolve(p).catch(() => null), lay = homeLayout(), wants = (id) => !lay.hidden.has(id), ov = S.ov || (S.ov = { y, m: mo, edit: false, shut: {} }), make = overviewMake(s, base, ov);
   const of = async (id) => (wants(id) ? [].concat(await quiet(make[id]())).filter((n) => n instanceof Node) : []), solo = (fn, ...a) => (typeof window[fn] === 'function' ? quiet(window[fn](...a)) : null);
-  const [day, flow, cards, week, close, abroad, ...got] = await Promise.all([quiet(api('GET', `/api/transactions?from=${today}&to=${today}&limit=100`)), quiet(api('GET', `/api/reports/breakdown?year=${y}&month=${mo}&group_by=category&max=30`)), quiet(cardsBanner()),
+  const [short, day, flow, cards, week, close, abroad, ...got] = await Promise.all([wants('reminders') ? quiet(shortBanner()) : null, quiet(api('GET', `/api/transactions?from=${today}&to=${today}&limit=100`)), quiet(api('GET', `/api/reports/breakdown?year=${y}&month=${mo}&group_by=category&max=30`)), quiet(cardsBanner()),
     weekCardWanted() ? quiet(weekCard(base)) : null, solo('closeCard'), typeof abroadTrip === 'function' && abroadTrip() ? solo('abroadCard') : null, ...['summary', 'budget', 'tiles', 'recent', 'review', 'nospend', 'networth', 'accounts', 'savings', 'events', 'goals', 'challenge'].map(of)]);
   const [sum, budget, tiles, recent, review, nospend, worth, accounts, savings, events, goals, challenge] = got;
   const warn = s.missing_rates.length ? h('div', { class: 'banner slim' }, h('span', null, `⚠ 缺少 ${s.missing_rates.join('、')} 的匯率，還沒算進總資產`), h('a', { class: 'btn sm', href: '#/settings/money' }, '去填匯率')) : null, more = (fn) => (typeof window[fn] === 'function' ? window[fn]() : null);
-  const todo = [warn, ...(wants('reminders') ? [recurringBanner(), owedBanner(), inboxBanner(), cards, fxAlertBanner(), recurSuggestBanner(), recurAlertBanner(), more('phoneBackupBanner'), await quiet(more('phoneStorageBanner')), more('warrantyBanner'), more('abroadOverBanner')] : [])].filter((x) => x instanceof Node);
+  const todo = [belowZeroBanner(), warn, ...(wants('reminders') ? [short, recurringBanner(), owedBanner(), inboxBanner(), cards, fxAlertBanner(), recurSuggestBanner(), recurAlertBanner(), more('phoneBackupBanner'), await quiet(more('phoneStorageBanner')), more('warrantyBanner'), more('abroadOverBanner')] : [])].filter((x) => x instanceof Node);
   view.append(h('div', { class: 'page-head dp-head' }, h('h1', null, '總覽', eyeButton('overview')), h('div', { class: 'head-btns' }, lookSwitch('overview'), h('button', { class: 'btn sm ghost home-edit-btn', type: 'button', title: '選擇總覽要顯示哪些區塊', onclick: () => openHomeLayoutDialog() }, '自訂首頁'))));
   if (S.st.notice) view.append(h('div', { class: 'banner' }, h('span', null, S.st.notice)));
   const todoPane = todo.length ? h('section', { class: 'section dp-pane dp-todo' }, h('h2', null, `待處理 ${todo.length} 件`), todo) : null;
@@ -159,12 +159,11 @@ function glancePanels(a, g) {
 }
 // nothing taken out, on a wide window: where the money is, and which account runs short in the coming 30 days
 function glanceAll(list, all, base) {
-  const have = list.filter((a) => !a.stock && a.base_value > 0).sort((x, y) => y.base_value - x.base_value), sum = have.reduce((s, a) => s + a.base_value, 0), short = glanceShort(list, all);
+  const have = list.filter((a) => !a.stock && a.base_value > 0).sort((x, y) => y.base_value - x.base_value), sum = have.reduce((s, a) => s + a.base_value, 0), short = shortOnes(list, all);
   return h('section', { class: 'section gl-pane gl-all' }, h('div', { class: 'section-head' }, h('h2', null, '錢放在哪裡')),
     sum ? h('div', { class: 'gl-bars' }, have.slice(0, 8).map((a) => h('div', { style: `--p:${Math.round(a.base_value / have[0].base_value * 100)}%;--c:${a.color || accLook(a).color}` }, accChip(a, 'sm'), h('span', null, a.name), h('b', { class: 'num' }, `${Math.round(a.base_value / sum * 100)}%`)))) : h('p', { class: 'hint' }, '還沒有餘額是正的帳戶。'),
     short.length ? null : h('p', { class: 'hint' }, '接下來 30 天排定的扣款，每個帳戶都夠扣。'), h('p', { class: 'hint' }, '點左邊一張卡片，看它最近的走勢和接下來會扣什麼。'));
 }
-const glanceShort = (list, all) => (all ? list.filter((a) => { const g = all.accounts[a.id]; return g && g.low && g.low[1] < 0 && Number(a.balance) >= 0; }) : []);
 async function viewWallet(view) {
   const base = S.st.base, phone = isPhone(), all = S.st.accounts.filter((a) => !a.archived), cfg = (S.st.prefs && S.st.prefs.card_cycles) || {}, ago = rAdd(rYmd(new Date()), -90);
   const rare = (a) => !a.stock && !cfg[String(a.id)] && Number(a.balance) === 0 && (!a.tx_count || (a.last_used || '') < ago);
@@ -177,7 +176,7 @@ async function viewWallet(view) {
   const [bills, all90] = await Promise.all([Object.keys(cfg).length ? api('GET', '/api/cards').then((r) => r.items || [], () => []) : [], api('GET', '/api/accounts/glance').catch(() => null)]), seen = (id) => (all90 && all90.accounts[id]) || null;
   view.append(h('div', { class: 'page-head' }, h('div', null, h('h1', null, '帳戶', eyeButton('accounts'))), h('div', { class: 'head-btns' }, lookSwitch('accounts'), h('button', { class: 'btn', type: 'button', onclick: () => openCalibrateDialog(null) }, '校正餘額'), h('button', { class: 'btn primary', type: 'button', onclick: () => openAccountDialog(null) }, '新增帳戶'))),
     netWorthCard(S.st.accounts, base, netWorthTrend({ compact: phone })), ...cashBelowZero(all),
-    ...glanceShort(list, all90).map((a) => { const g = seen(a.id); return h('div', { class: 'banner late gl-short' }, h('span', null, h('b', null, `${a.name} 可能不夠扣：`), `${glDay(g.low[0])} 前排定的扣款比餘額多 `, h('b', { class: 'num' }, num(-g.low[1], a.currency)), ccyTail(a.currency)), h('button', { class: 'btn sm', type: 'button', onclick: () => { if (S.walOut !== a.id) take(a.id); } }, '看看')); }));
+    ...shortOnes(list, all90).map((x) => shortOne(x, () => { if (S.walOut !== x.a.id) take(x.a.id); })));
   const more = h('div', { class: 'wal-more' }), box = h('div', { class: 'wal' }), cards = list.map((a, i) => { const el = walletCard(a, base, bills.find((c) => c.account_id === a.id && c.left > 0), i); el.onclick = () => (a.pile ? pile() : take(a.id)); if (fold && a.stock && !a.pile) el.classList.add('sub'); if (a.pile) { el.classList.add('pile'); el.setAttribute('aria-expanded', String(!!S.walStocks)); }
     const g = !a.stock && seen(a.id); tintCard(el, a);
     if (g) { el.querySelector('.wal-face').append(glanceLine(g.trend, 'face')); if (g.in || g.out) el.querySelector('.wal-what').textContent = [`這個月`, g.in ? signed(g.in, a.currency, true) : '', g.out ? signed(g.out, a.currency, false) : ''].filter(Boolean).join('　'); }

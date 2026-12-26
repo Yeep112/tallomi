@@ -97,7 +97,7 @@ function drawFlow(out, d, onPick, opts = {}) {
   const base = d.base, pct = (v, of) => (of ? Math.round(v / of * 100) : 0), tail = ccyTail(base), phone = typeof isPhone === 'function' && isPhone();
   const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const box = h('div', { class: 'chart-box flow-box' }), title = h('span', { class: 'total' });
-  box.append(h('h2', null, '錢從哪裡來、到哪裡去', title)); out.append(box);
+  box.append(h('h2', null, '錢從哪裡來、到哪裡去', title)); if (opts.byAccount) box.append(flowBySwitch('', opts.byAccount)); out.append(box);
   let inc = flowGood(d.income.groups), exp = flowGood(d.expense.groups), ym = d.month ? `${d.year}-${String(d.month).padStart(2, '0')}` : '';
   let open = false, picked = '', prev = null, twigs = null, asked = 0, wide = 0, months = null, slid = 0, goals = null;
   const cuts = new Map();                                              // 'e' + category -> how many % less (only tried out, here)
@@ -312,6 +312,63 @@ function drawFlow(out, d, onPick, opts = {}) {
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => { const w = Math.round(wrap.clientWidth); if (w && Math.abs(w - wide) > 3) paint(first && Date.now() - began < 700); }).observe(wrap);
   Promise.resolve(opts.before).then((b) => { if (b && b.d && box.isConnected && !prev) { prev = b; all(); } }, () => {});
   Promise.resolve(opts.months).then(setMonths, () => {});
+}
+// 1.81.110 現金流的中間看帳戶 (使用者 2026-12-26 21:10 貼回；他每次用的帳戶都不同): 收入 → 帳戶 → 類別, asked for with the 「類別｜帳戶」 switch (this device remembers). An account's bar is as
+// tall as what came in or went out, whichever is more: what an account has over goes on to 存下來, and what another spent without having it (a card) comes from 其他帳戶的錢 —
+// the two are the same money, so both sides always add up. On a phone only 帳戶 → 類別 (three columns of names have no room there). Small ones are one, as in the other picture.
+const FLOW_BY = 'pw_flow_by';
+function flowBySwitch(now, pick) { return h('div', { class: 'seg flow-by', role: 'group', 'aria-label': '看類別或看帳戶' }, [['', '看類別'], ['acct', '看帳戶']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String((now || '') === k), onclick: () => { if ((now || '') !== k) { lsSet(FLOW_BY, k); pick(); } } }, l))); }
+function drawFlowBy(out, d, span, again) {
+  const base = d.base, phone = isPhone(), tail = ccyTail(base), pct = (v, of) => { const n = of ? Math.round(v / of * 100) : 0; return !n && v > 0 ? '不到 1' : n; }, sum = (l) => l.reduce((s, x) => s + x[2], 0), tin = sum(d.income), tout = sum(d.expense), saved = tin - tout;
+  const box = h('div', { class: 'chart-box flow-box flow-by-box' }), wrap = h('div', { class: 'flow-wrap' }), info = h('div', { class: 'flow-info', 'aria-live': 'polite' }), fold = h('button', { class: 'btn sm ghost flow-fold', type: 'button', hidden: true, onclick: () => { open = false; lit = ''; paint(); } }, '收合小的');
+  box.append(h('h2', null, '哪個帳戶出的錢', h('span', { class: 'total' }, `收入 ${num(tin, base)}　支出 ${num(tout, base)}${tail}`)), flowBySwitch('acct', again)); out.append(box);
+  if (!tin && !tout) { box.append(h('div', { class: 'empty' }, '這段期間沒有收入或支出。')); return; }
+  box.append(wrap, fold, info); let open = false, lit = '', wide = 0;
+  const colorOf = (kind, label) => (kind === 'acct' ? groupColor(label, true, 0) : kind === 'cat' ? catLook(label).color : null);
+  // the small ones of a list of [label, total] as one: label -> the label it is drawn under
+  const lean = (pairs, k, total, word) => { const by = new Map(); pairs.forEach((x) => by.set(x[k], (by.get(x[k]) || 0) + x[2])); const few = open ? [] : [...by].filter(([, v]) => v / total < FLOW_SMALL).map(([l]) => l); return (l) => (few.length > 1 && few.includes(l) ? `其他 ${few.length} ${word}` : l); };
+  const build = () => {
+    const roomy = !phone && (wide || 900) >= 760, all = roomy ? [...d.income, ...d.expense] : d.expense, ac = lean(all, 1, roomy ? Math.max(tin, tout) : tout || 1, '個帳戶'), ec = lean(d.expense, 0, tout || 1, '類'), ic = lean(d.income, 0, tin || 1, '項'), accts = new Map(), left = new Map(), right = new Map(), links = [];
+    const add = (m, k, v, extra) => { const o = m.get(k) || { key: k, v: 0, ...extra }; o.v += v; m.set(k, o); return o; }, link = (from, to, v, kind, label) => { const f = links.find((x) => x.from === from && x.to === to); if (f) f.v += v; else links.push({ from, to, v, kind, label }); };
+    d.expense.forEach(([c, a, v]) => { const A = ac(a), C = ec(c); add(accts, 'a' + A, 0, { label: A, name: a, more: A !== a, kind: 'acct' }).out = (accts.get('a' + A).out || 0) + v; add(right, 'c' + C, v, { label: C, more: C !== c, kind: 'expense', color: C === c ? colorOf('cat', c) : null }); link('a' + A, 'c' + C, v, 'expense', C === c ? c : ''); });
+    if (roomy) {
+      d.income.forEach(([c, a, v]) => { const A = ac(a), C = ic(c); add(accts, 'a' + A, 0, { label: A, name: a, more: A !== a, kind: 'acct' }).in = (accts.get('a' + A).in || 0) + v; add(left, 'i' + C, v, { label: C, more: C !== c, kind: 'income' }); link('i' + C, 'a' + A, v, 'income'); });
+      const gap = [...accts.values()].map((x) => ({ x, over: (x.in || 0) - (x.out || 0) })), S = gap.reduce((s, g) => s + Math.max(0, g.over), 0), D = gap.reduce((s, g) => s + Math.max(0, -g.over), 0), cross = Math.min(S, D);
+      if (S > .5) gap.filter((g) => g.over > .5).forEach(({ x, over }) => { if (S - D > .5) { add(right, 'saved', over * (S - D) / S, { label: '存下來', kind: 'saved' }); link(x.key, 'saved', over * (S - D) / S, 'saved'); } if (cross > .5) { add(right, 'lent', over * cross / S, { label: '給其他帳戶用', kind: 'lent' }); link(x.key, 'lent', over * cross / S, 'lent'); } });
+      if (D > .5) gap.filter((g) => g.over < -.5).forEach(({ x, over }) => { if (cross > .5) { add(left, 'borrow', -over * cross / D, { label: '其他帳戶的錢', kind: 'lent' }); link('borrow', x.key, -over * cross / D, 'lent'); } if (D - S > .5) { add(left, 'draw', -over * (D - S) / D, { label: '動用存款', kind: 'draw' }); link('draw', x.key, -over * (D - S) / D, 'draw'); } });
+    }
+    accts.forEach((x) => { x.v = Math.max(x.in || 0, x.out || 0); x.color = colorOf('acct', x.label); });
+    const order = (m) => { const last = (n) => ({ saved: 3, lent: 2, draw: 2 }[n.kind] || (n.more ? 1 : 0)); return [...m.values()].sort((a, b) => last(a) - last(b) || b.v - a.v); };
+    return { roomy, left: order(left), mid: order(accts), right: order(right), links };
+  };
+  const say = (k) => {
+    const n = lit && [...k.left, ...k.mid, ...k.right].find((x) => x.key === lit);
+    if (!n) { const top = [...k.mid].sort((a, b) => (b.out || 0) - (a.out || 0))[0]; info.replaceChildren(h('p', { class: 'hint' }, top && top.out ? `${top.label} 出最多，占支出的 ${pct(top.out, tout)}%。` : '', '點一個帳戶或類別，看它的細節。')); return; }
+    const mine = k.links.filter((l) => (n.kind === 'acct' ? l.from === n.key && l.kind === 'expense' : l.from === n.key || l.to === n.key)).sort((a, b) => b.v - a.v), other = (l) => { const o = l.from === n.key ? l.to : l.from; return [...k.left, ...k.mid, ...k.right].find((x) => x.key === o); }, v = n.kind === 'acct' ? n.out || 0 : n.v;
+    const bits = [h('b', null, n.label), h('span', { class: 'num' }, `${n.kind === 'acct' ? '花了 ' : ''}${num(Math.round(v), base)}${tail}`), n.kind === 'acct' || n.kind === 'expense' ? h('span', null, `支出的 ${pct(v, tout)}%`) : null, n.in ? h('span', null, `收進 ${num(Math.round(n.in), base)}`) : null,
+      h('span', { class: 'flow-parts' }, mine.slice(0, 5).map((l) => `${other(l).label} ${num(Math.round(l.v), base)}`).join('、')), n.kind === 'lent' ? h('span', null, '這個月沒有收入進來、但有花錢的帳戶（例如信用卡），花的是別的帳戶的錢。') : null];
+    const id = n.kind === 'acct' && !n.more ? d.accounts[n.label] : null, go = id || (n.kind === 'expense' && !n.more);
+    info.replaceChildren(h('div', { class: 'flow-say' }, bits), go ? h('button', { class: 'btn sm flow-go', type: 'button', onclick: () => { S.txf = { ...(S.txf || {}), ...TXF_CLEAR, type: 'expense', ...(id ? { account_id: id } : { category: n.label }), from: span[0], to: span[1], limit: TX_PAGE, back: null }; location.hash = '#/transactions'; } }, '看這些交易 ›') : '');
+  };
+  const paint = () => {
+    const W = Math.max(280, wide = Math.round(wrap.clientWidth || (phone ? 330 : 900))), k = build(), colW = phone ? 10 : 14, slot = 36, gap = 7, cols = k.roomy ? [k.left, k.mid, k.right] : [k.mid, k.right], total = Math.max(1, ...cols.map((c) => c.reduce((s, n) => s + n.v, 0))), scale = (phone ? 270 : 330) / total;
+    const high = (l) => l.reduce((s, n) => s + Math.max(slot, n.v * scale) + gap, -gap), H = Math.ceil(Math.max(...cols.map(high))) + 8, xs = k.roomy ? [150, Math.round((150 + W - 190 - colW) / 2), W - 190 - colW] : [phone ? 0 : 160, W - (phone ? 108 : 190) - colW];
+    const at = new Map(); cols.forEach((c, i) => { let y = (H - high(c)) / 2; c.forEach((n) => { const hh = Math.max(2, n.v * scale), room = Math.max(slot, hh); Object.assign(n, { x: xs[i], y: y + (room - hh) / 2, h: hh, ty: y + room / 2, col: i, a: 0, b: 0 }); at.set(n.key, n); y += room + gap; }); });
+    const svg = insEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'flow-svg' + (lit ? ' picked' : ''), role: 'group', 'aria-label': `帳戶：${k.mid.map((n) => `${n.label} 花了 ${num(Math.round(n.out || 0), base)}`).join('、')}` }), near = (l) => lit && (l.from === lit || l.to === lit);
+    const pos = (key) => { const n = at.get(key); return n.col * 1e6 + n.y; };
+    [...k.links].sort((p, q) => pos(p.from) - pos(q.from) || pos(p.to) - pos(q.to)).forEach((l) => { l.y0 = at.get(l.from).y + at.get(l.from).b; at.get(l.from).b += l.v * scale; }); [...k.links].sort((p, q) => pos(p.to) - pos(q.to) || pos(p.from) - pos(q.from)).forEach((l) => { l.y1 = at.get(l.to).y + at.get(l.to).a; at.get(l.to).a += l.v * scale; });
+    k.links.forEach((l) => { const f = at.get(l.from), t = at.get(l.to), x0 = f.x + colW, x1 = t.x, c = (x0 + x1) / 2, hh = Math.max(.6, l.v * scale), b = insEl('path', { class: `flow-band ${l.kind}${near(l) ? ' on' : ''}`, d: `M${x0},${l.y0} C${c},${l.y0} ${c},${l.y1} ${x1},${l.y1} L${x1},${l.y1 + hh} C${c},${l.y1 + hh} ${c},${l.y0 + hh} ${x0},${l.y0 + hh} Z` }); if (l.kind === 'expense') b.style.setProperty('--fc', t.color || 'var(--ink-3)'); b.addEventListener('click', () => tap(t.kind === 'acct' ? f : t)); svg.append(b); });
+    cols.forEach((c, i) => c.forEach((n) => {
+      const g = insEl('g', { class: `flow-node tap ${n.kind === 'acct' ? 'acct' : n.kind}${n.key === lit ? ' on' : ''}${n.more ? ' more' : ''}`, 'data-key': n.key, tabindex: 0, role: 'button', 'aria-label': `${n.label} ${num(Math.round(n.kind === 'acct' ? n.out || 0 : n.v), base)}${n.more ? '，展開' : ''}` }); if (n.color) g.style.setProperty('--fc', n.color);
+      const end = i === 0 && !phone, tx = end ? n.x - 7 : n.x + colW + 7, room = end ? n.x - 7 : i === cols.length - 1 ? W - tx : phone ? xs[1] * .62 : 150, v = n.kind === 'acct' ? n.out || 0 : n.v, over = n.kind === 'acct' && !v;
+      g.append(insEl('rect', { x: end ? 0 : n.x, y: n.ty - slot / 2, width: Math.max(20, end ? n.x + colW : room + colW + 7), height: slot, class: 'flow-hit' }), insEl('rect', { x: n.x, y: n.y, width: colW, height: n.h, rx: Math.min(3, n.h / 2), class: 'flow-bar' }),
+        insEl('text', { x: tx, y: n.ty - 2, 'text-anchor': end ? 'end' : 'start', class: 'flow-name' }, flowFit(n.label + (n.more ? ' ›' : ''), room)), insEl('text', { x: tx, y: n.ty + 13, 'text-anchor': end ? 'end' : 'start', class: 'flow-val' }, over ? `收進 ${num(Math.round(n.in), base)}` : `${num(Math.round(v), base)}・${pct(v, n.kind === 'income' ? tin : n.kind === 'acct' || n.kind === 'expense' ? tout : Math.max(tin, tout))}%`));
+      g.addEventListener('click', () => tap(n)); g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(n); } }); svg.append(g);
+    }));
+    wrap.replaceChildren(svg); fold.hidden = !open; say(k);
+  };
+  const tap = (n) => { if (n.more) { open = true; lit = ''; } else lit = lit === n.key ? '' : n.key; const had = wrap.contains(document.activeElement); paint(); const to = had && wrap.querySelector(`.flow-node[data-key="${CSS.escape(n.key)}"]`); if (to) to.focus({ preventScroll: true }); };
+  paint(); if (typeof ResizeObserver === 'function') new ResizeObserver(() => { const w = Math.round(wrap.clientWidth); if (w && Math.abs(w - wide) > 3) paint(); }).observe(wrap);
 }
 // a name that is wider than its place ends in … (measured with the page's own letters)
 let FLOW_PEN = null; const FLOW_FITS = new Map();

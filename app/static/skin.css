@@ -377,7 +377,7 @@ html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .chart-b
   background: var(--glass); border: 2px solid var(--line-2); border-radius: 22px; box-shadow: var(--shadow-soft); padding: 14px 20px 16px; }
 /* 1.78.6: the page title and its small buttons read over a dark or busy photo too (a soft light halo, round light backs for 👁 ⓘ ?) */
 html:is([data-skin="anime"], [data-cards])[data-art="background"] .page-head h1 { text-shadow: 0 0 2px var(--surface), 0 0 8px var(--surface), 0 0 14px color-mix(in srgb, var(--surface) 80%, transparent); }
-html:is([data-skin="anime"], [data-cards])[data-art="background"] .page-head :is(.eye, .info-btn, .guide-btn) { background: var(--glass); border-radius: 50%; box-shadow: 0 0 0 1px var(--line-2); text-shadow: none; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .page-head :is(.eye, .info-btn, .guide-btn):where(:not(.head-tools-pop > *)) { background: var(--glass); border-radius: 50%; box-shadow: 0 0 0 1px var(--line-2); text-shadow: none; }
 html:is([data-skin="anime"], [data-cards])[data-art="background"] .page-head > .btn.ghost, html:is([data-skin="anime"], [data-cards])[data-art="background"] .head-btns > .btn.ghost { background: var(--glass); }
 html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .bm-bar { display: inline-flex; flex-wrap: wrap; max-width: 100%; box-sizing: border-box; background: var(--glass); border-radius: 16px; padding: 2px 12px; }
 html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .controls { background: var(--glass); border-radius: 18px; padding: 10px 14px 12px; }
@@ -771,7 +771,7 @@ html[data-liquid]:not([data-glass="thick"]) :is(#view, .side) { --ink-2: var(--l
 html[data-liquid]:not([data-glass="thick"]) :is(#view, .side) :is(.btn, .seg button, .chip, input, select, textarea) { text-shadow: none; }
 html[data-liquid][data-dark="1"][data-glass="thin"] { --lq-a1: 74%; --lq-a2: 52%; --lq-a3: 60%; --lq-s1: 80%; --lq-s2: 64%; --lq-c: 32%; }
 /* the big panes of every page */
-html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .worth, .ov-left > .tiles, .todo-box, .today-left, .today-row, .filters, .controls, form.entry, .charts, .kpis, .net-card, .cal, form.ex-card, .empty-rich, .tally, table.ledger:not(.section table.ledger)) {
+html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .worth, .ov-left > .tiles, .todo-box, .today-left, .today-row, .filters, .controls, form.entry, .charts, .kpis, .net-card, .cal, .pn-card, form.ex-card, .empty-rich, .tally, table.ledger:not(.section table.ledger)) {
   background: var(--lq-fill); border: 1px solid var(--lq-rim); border-radius: var(--lq-r); box-shadow: var(--lq-shadow); }
 /* the small ones: a line, a pill, a link — the same glass, their own shape */
 html[data-liquid] #view :is(.banner, .tr-switch, .month-nav.cal-nav, .fold-btns, .rp-sum, .swipe-hint, .set-subhead, .seg.inv-tabs, .seg.class-switch):not(:is(.section, .tally) .tr-switch) {
@@ -785,7 +785,7 @@ html[data-liquid] #view > p.hint, html[data-liquid] #view p.sub { background: va
   html[data-liquid][data-glass="thin"] { --lq-a1: 48%; --lq-a2: 22%; --lq-a3: 30%; --lq-s1: 72%; --lq-s2: 54%; --lq-d1: 74%; --lq-d2: 56%; }
   html[data-liquid][data-glass="thick"] { --lq-a1: 88%; --lq-a2: 72%; --lq-a3: 78%; --lq-d1: 96%; --lq-d2: 88%; }
   html[data-liquid][data-dark="1"][data-glass="thin"] { --lq-a1: 58%; --lq-a2: 32%; --lq-a3: 40%; --lq-s1: 78%; --lq-s2: 62%; --lq-d1: 80%; --lq-d2: 64%; }
-  html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .worth, .ov-left > .tiles, .todo-box, .filters, .controls, form.entry, .charts, .kpis, .net-card, form.ex-card, .today-left, .today-row, .set-link), html[data-liquid] .side {
+  html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .worth, .ov-left > .tiles, .todo-box, .filters, .controls, form.entry, .charts, .kpis, .net-card, .pn-card, form.ex-card, .today-left, .today-row, .set-link), html[data-liquid] .side {
     -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
   /* (1.81.101: the settings' list beside a blurred pane looked a shade greyer over a dark picture — .set-link is blurred here too, and keeps its
      fuller fill: the pane beside it is two layers of glass, so the thinner fill of one pane looked darker still when tried) */
