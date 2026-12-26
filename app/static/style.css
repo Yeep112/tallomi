@@ -3814,3 +3814,8 @@ html[data-flip]::view-transition-new(root) { z-index: 1; }
 .section-head > .cm-add-btn { margin: 0 auto 0 8px; flex: none; }
 .cm-add.cm-add-in { margin: 4px 0 12px; padding-bottom: 12px; border-bottom: 1px dashed var(--line); }
 .cm-add.cm-add-in[hidden] { display: none; }
+
+/* ---------- 1.81.101 ---------- */
+/* 分類頁：「預算 N ／月」整段不拆開；電腦上旁邊的橫條已經寫了預算，就不再寫一次（每列少一行） */
+.cm-hint-bud { white-space: nowrap; margin-left: 1em; }
+@media (min-width: 900px) { .cm-row:has(.cm-bud) .cm-hint-bud { display: none; } }

@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2007],["app-tags.js",2526],["app-compare.js",2679],["app-periods.js",2980],["app-list.js",3051],["app-advance.js",3267],["app-tiles.js",3847],["app-entryhelp.js",4511],["app-refund.js",4964],["app-warranty.js",5014],["app-abroad.js",5073],["app-close.js",5229],["app-calendar.js",5339],["app-events.js",5686],["app-exchange.js",6051],["app-market.js",6494],["app-invest.js",6697],["app-dividend.js",7814],["app-goals.js",7988],["app-phone.js",8375],["app-onphone.js",8454],["app-import.js",8748],["app-onboard.js",8900],["app-lock.js",9088],["app-mode.js",9211],["app-update.js",9502],["app-offline.js",9941],["app-local.js",10214],["app-recurring.js",11061],["app-withdraw.js",11602],["app-rules.js",11846],["app-palette.js",11916],["app-skin.js",12059],["app-listkeys.js",13423],["app-balance.js",13523],["app-bills.js",13644],["app-networth.js",13849],["app-home.js",14009],["app-quick.js",14110],["app-guide.js",14501],["app-ai.js",14883],["app-txaside.js",15149],["app-reports.js",15250],["app-settings.js",15749],["app.js",16547]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2007],["app-tags.js",2526],["app-compare.js",2679],["app-periods.js",2980],["app-list.js",3051],["app-advance.js",3267],["app-tiles.js",3847],["app-entryhelp.js",4511],["app-refund.js",4964],["app-warranty.js",5014],["app-abroad.js",5073],["app-close.js",5229],["app-calendar.js",5339],["app-events.js",5686],["app-exchange.js",6051],["app-market.js",6494],["app-invest.js",6697],["app-dividend.js",7814],["app-goals.js",7988],["app-phone.js",8375],["app-onphone.js",8454],["app-import.js",8748],["app-onboard.js",8900],["app-lock.js",9088],["app-mode.js",9211],["app-update.js",9502],["app-offline.js",9941],["app-local.js",10214],["app-recurring.js",11061],["app-withdraw.js",11602],["app-rules.js",11846],["app-palette.js",11916],["app-skin.js",12059],["app-listkeys.js",13423],["app-balance.js",13523],["app-bills.js",13644],["app-networth.js",13849],["app-home.js",14009],["app-quick.js",14110],["app-guide.js",14501],["app-ai.js",14884],["app-txaside.js",15150],["app-reports.js",15251],["app-settings.js",15750],["app.js",16553]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -1881,7 +1881,7 @@ async function viewCategories(view) {
         onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCatHistory(c); } } },
         h('b', null, c, kids[c] ? h('span', { class: 'cm-kids' }, `${kids[c].length} 個子類別`) : null),
         h('span', { class: 'hint' }, catUsageText(u, tab), // 1.81.78 (實際操作後：手機上每一列擠成三行): how often and the average entry are for the wider screen; a phone keeps the count and this month
-          h('span', { class: 'cat-more' }, u ? catEvery(c, (u.expense || 0) + (u.income || 0)) : '', tab !== 'income' && (info.avg || {})[c] && !isHidden() ? `・平均一筆 ${num(Math.abs(info.avg[c]) >= 10 ? Math.round(info.avg[c]) : info.avg[c], S.st.base)}` : ''), stale(c) ? '・很久沒用，可以合併' : '', !u && def ? `（${CAT_KIND_LABEL[def]}）` : '', S.st.budgets[c] ? `　預算 ${num(S.st.budgets[c], S.st.base)} ／月` : ''),
+          h('span', { class: 'cat-more' }, u ? catEvery(c, (u.expense || 0) + (u.income || 0)) : '', tab !== 'income' && (info.avg || {})[c] && !isHidden() ? `・平均一筆 ${num(Math.abs(info.avg[c]) >= 10 ? Math.round(info.avg[c]) : info.avg[c], S.st.base)}` : ''), stale(c) ? '・很久沒用，可以合併' : '', !u && def ? `（${CAT_KIND_LABEL[def]}）` : '', S.st.budgets[c] ? h('span', { class: 'cm-hint-bud' }, `預算 ${num(S.st.budgets[c], S.st.base)} ／月`) : null),      // (1.81.101: one piece, never broken before 月; a computer hides it where the bar beside says the same)
         h('span', { class: 'cm-mline' }, monthLine(c, month))),
       h('div', { class: 'cm-acts' },
         tab !== 'income' ? h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openBudget(c) }, S.st.budgets[c] ? '預算' : '設預算') : null,
@@ -14833,6 +14833,11 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.101", items: [
+    { k: "新增", t: "玻璃透明度可以自己調（設定 → 外觀 →「卡片樣式」選液態玻璃後，下面多一排「透／中／實」）。「中」就是之前的樣子；背景圖比較花、字不好讀選「實」，想多看到一點圖選「透」。點了馬上看得到，每一頁、月曆的日期格和彈出的面板一起變。手機的「透」留得比電腦實一點，字才讀得清；手機彈出的面板不管選哪個都接近實心。" },
+    { k: "改善", t: "電腦分類頁每一列少一行：旁邊的橫條已經寫了「預算 9,000」，左邊就不再寫一次「預算 9,000 ／月」（以前還會把「月」擠到下一行）。手機照舊顯示，而且整段不拆開。" },
+    { k: "改善", t: "液態玻璃時，電腦設定頁左邊那一排（外觀、角色圖片、帳務…）也會模糊後面的背景，背景暗的地方不再比右邊的面板灰一階。" },
+  ] },
   { v: "1.81.100", items: [
     { k: "改善", t: "開了液態玻璃後，彈出來的面板（記一筆、各種對話框、Ctrl+K）也是同一種玻璃面板：同一個圓角、亮邊和陰影。電腦上面板會把後面模糊；手機的面板幾乎是實的、不模糊，數字鍵盤和欄位照樣看得清楚。" },
     { k: "改善", t: "液態玻璃時月曆的每一天變成半透明的格子，不再是整塊實心；花得多的那天照樣比較紅，今天維持自己的顏色。" },
@@ -14843,10 +14848,6 @@ const WHATS_NEW = [
     { k: "新增", t: "總覽的收入、支出旁邊多一顆「比上月同期」的小膠囊（▲ 31% 這樣；收入變多、支出變少是綠的，反過來是紅的），支出旁邊一條這個月每天累積花費的小走勢線。手機把收入支出收起來時，膠囊和走勢線放在結餘右邊。沒有網路、用戶版都看得到。" },
     { k: "新增", t: "在設定 → 外觀點顏色，頁面從淺色變深色（或變回來）時，新的畫面從你點的地方圓形展開。瀏覽器不支援或系統開了「減少動態效果」時照舊直接換。" },
     { k: "說明", t: "電腦上大面板會把後面的背景模糊，長的列表（交易、月曆）不模糊；手機都不模糊，改用比較實的玻璃，捲動才順。" },
-  ] },
-  { v: "1.81.98", items: [
-    { k: "新增", t: "設定 → 外觀 →「卡片樣式」可以選「液態玻璃（試用）」：總覽的每一塊都是同一種玻璃面板（同一個圓角、亮邊和陰影），總資產和類別磚塊不再直接壓在背景圖上；小標題變小變淡，選單也是同一種玻璃。先套總覽，其他頁之後一頁一頁換；選「原本」就回到現在的樣子。" },
-    { k: "說明", t: "電腦上大面板會把後面的背景模糊；手機不模糊（背景是圖片或影片時捲動才不會掉格），改用比較實的玻璃。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -16197,6 +16198,11 @@ async function settingsBody(view) {
       h('div', { class: 'field liquid-pick' }, h('span', { style: 'font-weight:500' }, '卡片樣式'),
         segBtns('卡片樣式', [['', '原本'], ['1', '液態玻璃']], lk.liquid || '', (v) => saveLook({ liquid: v })),
         h('p', { class: 'hint' }, '每一頁的區塊都換成同一種玻璃面板（同一個圓角、亮邊和陰影）。有背景圖時最明顯；電腦上大面板會把背景模糊，手機不模糊（捲動才順）。')),
+      // 1.81.101 (使用者 2026-12-26 貼回的第 1 項; 12-25 23:09「透明度…每個介面都做完再確認」): how much of the picture shows through is the
+      // user's to set — it depends on the day's background. 中 is what 1.81.98–1.81.100 drew; 透 has a floor so words still read.
+      h('div', { class: 'field glass-pick' }, h('span', { style: 'font-weight:500' }, '玻璃透明度'),
+        segBtns('玻璃透明度', [['thin', '透'], ['', '中'], ['thick', '實']], lk.glass || '', (v) => saveLook({ glass: v })),
+        h('p', { class: 'hint' }, '背景圖比較花、字不好讀時選「實」；背景乾淨、想多看到一點圖選「透」。只在「液態玻璃」時有作用。')),
       // 1.81.65 (使用者 2026-12-20/21：所有功能按鈕都要有玻璃泡泡那種質感；範本裡不同風格): 按鈕質感 and its colour
       h('div', { class: 'field gloss-pick' }, h('span', { style: 'font-weight:500' }, '按鈕質感'),
         segBtns('按鈕質感', [['', '經典'], ['bubble', '玻璃泡泡'], ['jelly', '果凍'], ['frost', '霧面玻璃']], lk.gloss || '', (v) => saveLook({ gloss: v })),

@@ -169,6 +169,7 @@ pwSound(false);
       // colour: the one chosen, or (跟著背景圖) the main colour of the background picture (app-skin.js glossAutoColor, kept on this device)
       if (['bubble', 'jelly', 'frost'].includes(lastLook.gloss)) de.dataset.gloss = lastLook.gloss; else delete de.dataset.gloss;
       if (lastLook.liquid === '1') de.dataset.liquid = '1'; else delete de.dataset.liquid;      // 1.81.98 卡片樣式「液態玻璃」 (skin.css)
+      if (lastLook.glass === 'thin' || lastLook.glass === 'thick') de.dataset.glass = lastLook.glass; else delete de.dataset.glass;      // 1.81.101 玻璃透明度
       let c = isHex(lastLook.gloss_c || '') ? normalize(lastLook.gloss_c) : '';
       if (!c) { try { c = (typeof localStorage !== 'undefined' && localStorage.getItem('pw_gloss_auto')) || ''; } catch (e) { c = ''; } }
       if (isHex(c)) de.style.setProperty('--gloss-c', normalize(c)); else de.style.removeProperty('--gloss-c');

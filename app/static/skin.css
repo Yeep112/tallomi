@@ -750,24 +750,35 @@ html[data-skin="anime"][data-dark="1"] .section { box-shadow: inset 0 1.5px 0 rg
    instead — blurring six panes over a picture or a video while the page scrolls costs frames there (the reason 按鈕質感 draws no blur).
    The colours all come from --surface, so a dark page gives dark glass. */
 html[data-liquid] { --lq-r: 22px; --lq-r2: 16px; --lq-rim: rgba(255, 255, 255, .78);
-  --lq-fill: linear-gradient(145deg, color-mix(in srgb, var(--surface) 80%, transparent), color-mix(in srgb, var(--surface) 56%, transparent) 60%, color-mix(in srgb, var(--surface) 64%, transparent));
+  --lq-a1: 80%; --lq-a2: 56%; --lq-a3: 64%; --lq-s1: 84%; --lq-s2: 68%; --lq-d1: 97%; --lq-d2: 92%; --lq-c: 38%;      /* how solid the glass is: 玻璃透明度 changes only these numbers (below) */
+  --lq-fill: linear-gradient(145deg, color-mix(in srgb, var(--surface) var(--lq-a1), transparent), color-mix(in srgb, var(--surface) var(--lq-a2), transparent) 60%, color-mix(in srgb, var(--surface) var(--lq-a3), transparent));
   --lq-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .9), inset 0 -1px 0 rgba(255, 255, 255, .3), 0 14px 34px rgba(24, 40, 72, .16), 0 2px 6px rgba(24, 40, 72, .08);
   --lq-shadow-s: inset 0 1px 0 rgba(255, 255, 255, .85), 0 4px 12px rgba(24, 40, 72, .10);
-  --lq-fill-s: linear-gradient(145deg, color-mix(in srgb, var(--surface) 84%, transparent), color-mix(in srgb, var(--surface) 68%, transparent)); }
+  --lq-fill-s: linear-gradient(145deg, color-mix(in srgb, var(--surface) var(--lq-s1), transparent), color-mix(in srgb, var(--surface) var(--lq-s2), transparent));
+  --lq-fill-d: linear-gradient(160deg, color-mix(in srgb, var(--surface) var(--lq-d1), transparent), color-mix(in srgb, var(--surface) var(--lq-d2), transparent)); }
+/* 1.81.101 玻璃透明度 (設定 → 外觀; theme.js puts data-glass on <html>): 透 / 實 around the middle one above. A phone blurs nothing, so its 透 keeps
+   more of the pane than a computer's (the floor that keeps words readable over a busy picture); a phone's sheet stays nearly solid at every setting. */
+html[data-liquid][data-glass="thin"] { --lq-a1: 66%; --lq-a2: 44%; --lq-a3: 52%; --lq-s1: 74%; --lq-s2: 58%; --lq-d1: 95%; --lq-d2: 90%; --lq-c: 26%; }
+html[data-liquid][data-glass="thick"] { --lq-a1: 94%; --lq-a2: 84%; --lq-a3: 88%; --lq-s1: 95%; --lq-s2: 88%; --lq-d1: 100%; --lq-d2: 98%; --lq-c: 62%; }
 html[data-liquid][data-dark="1"] { --lq-rim: rgba(255, 255, 255, .22); --lq-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 14px 34px rgba(0, 0, 0, .4); --lq-shadow-s: inset 0 1px 0 rgba(255, 255, 255, .18), 0 4px 12px rgba(0, 0, 0, .3); }
 /* the big panes of every page */
 html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .worth, .ov-left > .tiles, .todo-box, .today-left, .today-row, .filters, .controls, form.entry, .charts, .kpis, .net-card, .cal, form.ex-card, .empty-rich, .tally, table.ledger:not(.section table.ledger)) {
   background: var(--lq-fill); border: 1px solid var(--lq-rim); border-radius: var(--lq-r); box-shadow: var(--lq-shadow); }
 /* the small ones: a line, a pill, a link — the same glass, their own shape */
-html[data-liquid] #view :is(.banner, .tr-switch, .month-nav.cal-nav, .fold-btns, .rp-sum, .swipe-hint, .set-link, .set-subhead, .seg.inv-tabs, .seg.class-switch):not(:is(.section, .tally) .tr-switch) {
+html[data-liquid] #view :is(.banner, .tr-switch, .month-nav.cal-nav, .fold-btns, .rp-sum, .swipe-hint, .set-subhead, .seg.inv-tabs, .seg.class-switch):not(:is(.section, .tally) .tr-switch) {
   background: var(--lq-fill-s); border: 1px solid var(--lq-rim); box-shadow: var(--lq-shadow-s); }
-html[data-liquid] #view :is(.banner, .rp-sum, .swipe-hint, .set-link, .set-subhead, .tr-switch):not(:is(.section, .tally) .tr-switch) { border-radius: var(--lq-r2); }
+html[data-liquid] #view :is(.banner, .rp-sum, .swipe-hint, .set-subhead, .tr-switch):not(:is(.section, .tally) .tr-switch) { border-radius: var(--lq-r2); }
+html[data-liquid] #view .set-link { background: var(--lq-fill-s); border: 1px solid var(--lq-rim); box-shadow: var(--lq-shadow-s); border-radius: var(--lq-r2); }
 html[data-liquid] #view :is(.month-nav.cal-nav, .fold-btns) { border-radius: 999px; }
 html[data-liquid] #view > p.hint, html[data-liquid] #view p.sub { background: var(--lq-fill-s); border: 1px solid var(--lq-rim); border-radius: 12px; }
 @media (hover: hover) and (min-width: 721px) {
-  html[data-liquid] { --lq-fill: linear-gradient(145deg, color-mix(in srgb, var(--surface) 66%, transparent), color-mix(in srgb, var(--surface) 36%, transparent) 60%, color-mix(in srgb, var(--surface) 46%, transparent)); }
-  html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .worth, .ov-left > .tiles, .todo-box, .filters, .controls, form.entry, .charts, .kpis, .net-card, form.ex-card, .today-left, .today-row), html[data-liquid] .side {
+  html[data-liquid] { --lq-a1: 66%; --lq-a2: 36%; --lq-a3: 46%; --lq-d1: 86%; --lq-d2: 70%; }
+  html[data-liquid][data-glass="thin"] { --lq-a1: 48%; --lq-a2: 22%; --lq-a3: 30%; --lq-s1: 72%; --lq-s2: 54%; --lq-d1: 74%; --lq-d2: 56%; }
+  html[data-liquid][data-glass="thick"] { --lq-a1: 88%; --lq-a2: 72%; --lq-a3: 78%; --lq-d1: 96%; --lq-d2: 88%; }
+  html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .worth, .ov-left > .tiles, .todo-box, .filters, .controls, form.entry, .charts, .kpis, .net-card, form.ex-card, .today-left, .today-row, .set-link), html[data-liquid] .side {
     -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
+  /* (1.81.101: the settings' list beside a blurred pane looked a shade greyer over a dark picture — .set-link is blurred here too, and keeps its
+     fuller fill: the pane beside it is two layers of glass, so the thinner fill of one pane looked darker still when tried) */
   /* (a long list is not blurred behind: hundreds of lines scroll over it) */
   html[data-liquid] #view :is(table.ledger:not(.section table.ledger), .cal, .tally, .empty-rich) { background: var(--lq-fill-s); }
 }
@@ -782,10 +793,10 @@ html[data-liquid] #view .charts { padding: 14px 16px 16px; }
 html[data-liquid] #view table.ledger:not(.section table.ledger) { border-collapse: separate; border-spacing: 0; overflow: hidden; }
 /* 1.81.100 (使用者 2026-12-26 貼回的第 2 項): a day of the month is glass too — it was the one solid block left in the pane; the heat of a day
    (how much was spent) is mixed into the glass as before, today keeps its own colour */
-html[data-liquid] #view .cal .cal-cell:not(.today) { background: color-mix(in srgb, var(--surface) 38%, transparent); }
+html[data-liquid] #view .cal .cal-cell:not(.today) { background: color-mix(in srgb, var(--surface) var(--lq-c), transparent); }
 html[data-liquid] #view .cal .cal-wk { background: color-mix(in srgb, var(--hover) 50%, transparent); }
 html[data-liquid] #view .cal .cal-cell:not(.today):hover { background: color-mix(in srgb, var(--surface) 64%, transparent); }
-html[data-liquid] #view .cal.heat .cal-cell.hot:not(.today) { background: color-mix(in srgb, var(--expense) calc(var(--heat) * .28), color-mix(in srgb, var(--surface) 38%, transparent)); }
+html[data-liquid] #view .cal.heat .cal-cell.hot:not(.today) { background: color-mix(in srgb, var(--expense) calc(var(--heat) * .28), color-mix(in srgb, var(--surface) var(--lq-c), transparent)); }
 /* what stands in a pane */
 html[data-liquid] #view .tile { border-radius: 18px; border: 1px solid color-mix(in srgb, var(--surface) 80%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--surface) 92%, transparent), color-mix(in srgb, var(--tile) 22%, color-mix(in srgb, var(--surface) 72%, transparent))); }
 html[data-liquid] #view .section-head h2 { font-size: 13px; font-weight: 600; letter-spacing: .02em; color: color-mix(in srgb, var(--ink) 62%, transparent); }
@@ -800,13 +811,12 @@ html[data-liquid] .side { background: var(--lq-fill); border: 1px solid var(--lq
 }
 /* 1.81.100 (使用者 2026-12-26 貼回的第 1 項): what pops up — 記一筆, every dialog, Ctrl+K — is the same pane. One at a time, so a computer blurs
    what is behind it; a phone's sheet stays nearly solid (the number pad and the fields have to read at a glance) and is not blurred. */
-html[data-liquid] { --lq-fill-d: linear-gradient(160deg, color-mix(in srgb, var(--surface) 97%, transparent), color-mix(in srgb, var(--surface) 92%, transparent)); }
 html[data-liquid] dialog { background: var(--lq-fill-d); border: 1px solid var(--lq-rim); border-radius: var(--lq-r); box-shadow: var(--lq-shadow), 0 30px 80px rgba(10, 16, 27, .26); }
 html[data-liquid] dialog::backdrop { background: rgba(10, 16, 27, .4); }
 @media (hover: hover) and (min-width: 721px) {
-  html[data-liquid] { --lq-fill-d: linear-gradient(160deg, color-mix(in srgb, var(--surface) 86%, transparent), color-mix(in srgb, var(--surface) 70%, transparent)); }
   html[data-liquid] dialog { -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5); }
 }
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html[data-liquid] dialog { border-radius: var(--lq-r) var(--lq-r) 0 0; border-width: 1px 1px 0; }
 }
+html:not([data-liquid]) .glass-pick { display: none; }
