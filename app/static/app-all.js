@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2007],["app-tags.js",2526],["app-compare.js",2679],["app-periods.js",2980],["app-list.js",3051],["app-advance.js",3267],["app-tiles.js",3847],["app-entryhelp.js",4511],["app-refund.js",4964],["app-warranty.js",5014],["app-abroad.js",5073],["app-close.js",5229],["app-calendar.js",5339],["app-events.js",5686],["app-exchange.js",6051],["app-market.js",6494],["app-invest.js",6697],["app-dividend.js",7814],["app-goals.js",7988],["app-phone.js",8375],["app-onphone.js",8454],["app-import.js",8748],["app-onboard.js",8900],["app-lock.js",9088],["app-mode.js",9211],["app-update.js",9502],["app-offline.js",9941],["app-local.js",10214],["app-recurring.js",11061],["app-withdraw.js",11602],["app-rules.js",11846],["app-palette.js",11916],["app-skin.js",12059],["app-listkeys.js",13423],["app-balance.js",13523],["app-bills.js",13644],["app-networth.js",13849],["app-home.js",14009],["app-quick.js",14110],["app-guide.js",14501],["app-ai.js",14881],["app-txaside.js",15147],["app-reports.js",15248],["app-settings.js",15747],["app.js",16550]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2007],["app-tags.js",2526],["app-compare.js",2679],["app-periods.js",2980],["app-list.js",3051],["app-advance.js",3267],["app-tiles.js",3849],["app-entryhelp.js",4513],["app-refund.js",4966],["app-warranty.js",5016],["app-abroad.js",5075],["app-close.js",5231],["app-calendar.js",5341],["app-events.js",5689],["app-daybook.js",6055],["app-exchange.js",6157],["app-market.js",6600],["app-invest.js",6803],["app-dividend.js",7920],["app-goals.js",8094],["app-phone.js",8481],["app-onphone.js",8560],["app-import.js",8854],["app-onboard.js",9006],["app-lock.js",9194],["app-mode.js",9317],["app-update.js",9608],["app-offline.js",10047],["app-local.js",10320],["app-recurring.js",11167],["app-withdraw.js",11708],["app-rules.js",11952],["app-palette.js",12022],["app-skin.js",12165],["app-listkeys.js",13529],["app-balance.js",13629],["app-bills.js",13750],["app-networth.js",13955],["app-home.js",14115],["app-quick.js",14230],["app-guide.js",14621],["app-ai.js",15011],["app-txaside.js",15277],["app-reports.js",15378],["app-settings.js",15890],["app.js",16694]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -3374,7 +3374,7 @@ function openSettle(it) {
       h('p', { class: 'hint', style: 'margin:0' }, `分幾次收也可以，收齊後這筆就會移到「已結清」。收款會增加你選的帳戶的餘額，${it.no_stats ? '但不會算成收入（這筆代墊沒有計入收支統計）。' : '並算成一筆收入（代墊當初算成支出，收回來就抵回去）。'}`)),
     primary: { label: '記下收款', run: async () => {
       const r = await api('POST', `/api/advances/${it.id}/settle`, { amount: m.amount, account_id: m.account_id, time: m.time || undefined, note: m.note });
-      rememberRepay(it.counterparty, m.account_id);
+      rememberRepay(it.counterparty, m.account_id); S.scalePaid = Date.now();
       await afterChange(r.closed ? '已收齊，這筆結清了' : '已記下收款');
     } },
   });
@@ -3401,6 +3401,7 @@ async function viewAdvances(view) {
   const who = S.advWho || '';
   // 1.81.69 (改進清單：快到期的排前面、逾期紅色): overdue first, then the ones with a date (soonest first), then the rest as before
   const dueKey = (x) => (x.due_in == null || !(x.state === 'open' || x.state === 'partial') ? 1e9 : x.due_in);
+  const scales = lookNew('advances') && await needScript('app-views.js').then(() => true, () => false);      // 1.81.105 另一種樣子「天平」 (app-views.js)
   const items = d.items.filter((x) => (!kindF || x.advance === kindF) && (!who || x.counterparty === who))
     .map((x, i) => [x, i]).sort((a, b) => (dueKey(a[0]) - dueKey(b[0])) || (a[1] - b[1])).map(([x]) => x);
   const bills = kindF === 'claim' ? [] : (d.bills || []).filter((b) => !who || b.shares.some((x) => x.counterparty === who))   // split bills are always paid-for-friends
@@ -3409,7 +3410,7 @@ async function viewAdvances(view) {
   const intro = pageIntro('幫朋友先付錢，或自己先墊、之後要報帳的花費，記在這裡追蹤。一桌人一起吃飯由你先付，按「分帳」一次記下每個人的份；對方還錢時按「收款」，選還到哪個帳戶（幫朋友付的算成支出，收回來算成收入；先付款待報帳的兩邊都不算）；記錯了，在收款那一行直接改帳戶。報帳可以設預計收到款項的日期，到那天自動記成已收款。逾期會在這裡、總覽和左邊選單提醒。', { fold: true });
   view.append(h('div', { class: 'page-head' }, h('div', null, h('h1', null, '代墊與報帳', eyeButton('advances'), intro.btn),
     intro.p),
-    h('div', { class: 'page-actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => openBillDialog({}) }, '＋ 分帳'))));
+    h('div', { class: 'page-actions' }, lookSwitch('advances'), h('button', { class: 'btn primary', type: 'button', onclick: () => openBillDialog({}) }, '＋ 分帳'))));
   if (d.uncounted_friends) {
     view.append(h('section', { class: 'section adv-convert' }, h('p', { class: 'hint', style: 'margin:0 0 .5rem' },
       `有 ${d.uncounted_friends} 筆「幫朋友付」是用舊規則記的（不計入收支統計與預算）。現在幫朋友付直接算成你的支出，朋友還錢時算成收入。要把舊的也改成一樣嗎？已收的款項會跟著一起改。`),
@@ -3433,12 +3434,13 @@ async function viewAdvances(view) {
       h('b', { class: 'adv-face-name' }, g.counterparty),
       h('span', { class: 'adv-owed num' }, money1(g.remaining.map((r) => ({ amount: r.amount, currency: r.currency })))),
       g.overdue ? h('small', { class: 'due-mark late' }, `${g.overdue} 筆逾期`) : h('small', { class: 'muted' }, `${ADV_LABEL[g.advance]} ${g.count} 筆`));
-    view.append(h('section', { class: 'section' }, parties.length
+    const row = scales ? scalesRow(d, kindF, who, (name) => { S.advWho = name; renderRoute(); }) : null;
+    view.append(h('section', { class: 'section' }, row || (parties.length
       ? h('div', { class: 'adv-faces', role: 'group', 'aria-label': '待收的人' },
         parties.length > 1 ? h('button', { type: 'button', class: 'adv-face adv-face-all', 'aria-pressed': String(!who), onclick: () => { S.advWho = ''; renderRoute(); } },
           h('i', { class: 'adv-av', 'aria-hidden': 'true' }, '全'), h('b', { class: 'adv-face-name' }, '全部'), h('small', { class: 'muted' }, `${parties.length} 人`)) : null,
         faces.map(face))
-      : emptyState('🤝', '目前沒有待收的款項', '記一筆支出時選「幫朋友付」或「先付款，之後報帳」，就會列在這裡。', { label: '＋ 記一筆代墊', onclick: () => openQuickAdd({}) })));
+      : emptyState('🤝', '目前沒有待收的款項', '記一筆支出時選「幫朋友付」或「先付款，之後報帳」，就會列在這裡。', { label: '＋ 記一筆代墊', onclick: () => openQuickAdd({}) }))));
   }
   const seg = (list, cur, set, label) => h('div', { class: 'seg', role: 'group', 'aria-label': label }, list.map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(cur === k), onclick: () => { set(k); renderRoute(); } }, l)));
   S.advSel = S.advSel || new Set();
@@ -3839,7 +3841,7 @@ function openSettleMany(list, done) {
       if (!todo.length) throw new Error('沒有要收的金額');
       let n = 0;
       try { for (const x of todo) { await api('POST', `/api/advances/${x.id}/settle`, { amount: String(val(x)), account_id: m.acct[x.currency], time: m.time || undefined, note: '' }); n++; } }
-      finally { if (n) { todo.slice(0, n).forEach((x) => rememberRepay(x.counterparty, m.acct[x.currency])); if (done) done(); await afterChange(n === todo.length ? `已記下 ${n} 筆收款` : `記下了 ${n} 筆，其餘 ${todo.length - n} 筆沒有成功`); } }
+      finally { if (n) { S.scalePaid = Date.now(); todo.slice(0, n).forEach((x) => rememberRepay(x.counterparty, m.acct[x.currency])); if (done) done(); await afterChange(n === todo.length ? `已記下 ${n} 筆收款` : `記下了 ${n} 筆，其餘 ${todo.length - n} 筆沒有成功`); } }
     } } });
 }
 ;
@@ -5421,6 +5423,7 @@ function calWarm(y, m) {
   for (const [k, v] of CAL_KEEP) if (Date.now() - v.at > CAL_KEEP_MS) CAL_KEEP.delete(k);
 }
 async function viewCalendar(view) {
+  { const d = currentSub(); if (/^\d{4}-\d{2}-\d{2}$/.test(d)) { S.vsHere.cal = true; S.cal = { y: +d.slice(0, 4), m: +d.slice(5, 7), sel: d }; history.replaceState(null, '', '#/calendar'); } }      // 1.81.103: #/calendar/2026-12-26 — one day (Daybook's link on the phone)
   if (!S.vsHere.cal) {                                    // 1.77.5: the month the other device (or last time) was on; "this month" stays this month
     S.vsHere.cal = true;
     const v = vsGet('cal');
@@ -5568,7 +5571,7 @@ async function viewCalendar(view) {
             noSpend.has(c.sel) ? '✓ 沒花錢' : '沒花錢') : null,
           h('button', { class: 'btn', type: 'button', id: 'cal-day-ev', onclick: () => openEventDialog(null, { date: c.sel }) }, '＋ 行程'),
           h('button', { class: 'btn primary', type: 'button', id: 'cal-day-tx', onclick: () => openQuickAdd({ date: c.sel }) }, '＋ 記一筆'))),
-      h('h3', { class: 'cal-day-h' }, '行程'),
+      h('h3', { class: 'cal-day-h' }, '行程', typeof dkDayLink === 'function' ? dkDayLink(c.sel) : null),
       evDaySection(c.sel, ev.items || [], null),
       (upByDay[c.sel] || []).length ? h('h3', { class: 'cal-day-h' }, '預計（還沒發生）') : null,
       (upByDay[c.sel] || []).length ? h('ul', { class: 'cal-up-list' }, upByDay[c.sel].map((u) => { const t = calUpText(u, base); return h('li', { class: 'cal-up-row' },
@@ -5722,6 +5725,7 @@ function evRepeatText(o) {
 }
 function evMoney(o) {
   const base = o.base || (S.st && S.st.base) || 'TWD';
+  if (o.dk) return h('span', { class: 'ev-money' }, 'Daybook');      // 1.81.103: written in the owner's Daybook (app-daybook.js)
   if (o.linked) return h('span', { class: 'ev-money spent' }, `已花 ${num(o.spent, base)}`);
   if (o.budget) return h('span', { class: 'ev-money' }, `預計 ${num(Number(o.budget), base)}`);
   return null;
@@ -5729,14 +5733,14 @@ function evMoney(o) {
 
 // ------------------------------------------------------------------ reading
 async function evRange(from, to) {
-  try { return await api('GET', `/api/events?from=${from}&to=${to}`); } catch (e) { return { items: [], planned: 0, planned_count: 0, base: S.st.base, failed: true }; }
+  try { return await dkInto(await api('GET', `/api/events?from=${from}&to=${to}`), from, to); } catch (e) { return { items: [], planned: 0, planned_count: 0, base: S.st.base, failed: true }; }
 }
 
 // one row of an event (the calendar's day list, the overview card, a person)
 function evRow(o, { showDay = false, onChange = null } = {}) {
   const who = o.people && o.people.length ? `和 ${o.people.slice(0, 3).join('、')}${o.people.length > 3 ? ` 等 ${o.people.length} 人` : ''}` : '';
   return h('button', { type: 'button', class: 'ev-row' + (o.past ? ' past' : ''), style: `--ev:${o.color || EV_COLOR[o.kind] || EV_COLOR.other}`,
-    'aria-label': `${o.title}，${showDay ? evDayName(o.occ) + ' ' : ''}${evWhen(o)}${who ? '，' + who : ''}`, onclick: () => openEventCard(o, onChange) },
+    'aria-label': `${o.title}，${showDay ? evDayName(o.occ) + ' ' : ''}${evWhen(o)}${who ? '，' + who : ''}`, onclick: () => (o.dk ? openDkCard(o) : openEventCard(o, onChange)) },
     h('span', { class: 'ev-time' }, showDay ? h('b', null, evDayName(o.occ)) : null, h('span', null, evWhen(o))),
     h('span', { class: 'ev-main' },
       h('b', { class: 'ev-title' }, o.title, o.repeat ? h('span', { class: 'ev-rep', title: evRepeatText(o), 'aria-hidden': 'true' }, ' ↻') : null),
@@ -5952,7 +5956,7 @@ async function openPersonCard(name) {
 // ------------------------------------------------------------------ the overview card
 async function eventsBlock() {
   let r;
-  try { r = await api('GET', '/api/events/upcoming?days=7'); } catch (e) { return null; }
+  try { r = await dkInto(await api('GET', '/api/events/upcoming?days=7'), evToday(), evAddDays(evToday(), 7)); } catch (e) { return null; }
   const head = h('div', { class: 'section-head' }, h('h2', null, '接下來的行程'), h('span', { class: 'head-btns' },
     h('button', { class: 'btn sm', type: 'button', onclick: () => openEventDialog(null, {}) }, '＋ 行程'),
     h('a', { class: 'btn sm ghost', href: '#/calendar' }, '月曆')));
@@ -6045,6 +6049,108 @@ function calendarSection() {
   };
   paint();
   return sec;
+}
+;
+/* ---- app-daybook.js ---- */
+/* 1.81.103 — the 行程 of the owner's Daybook on the calendar and the overview (app/daybook.py; 使用者 2026-12-26「兩邊都可以打行程，並且會隨時同步」).
+   Name, day and time only; an event is changed where it was written, a tap here offers to go there. Only the owner's own copy has any of this:
+   everywhere else S.st.daybook is false and nothing is asked. The picture an AI can ask for (?shot=1) never asks for it either.
+   A phone keeps what it saw last (this device only), so it is there when the computer cannot be reached. */
+'use strict';
+const DK = { on: false, can: false, seen: false, phone: false, port: 0, sig: '', items: [], at: 0, timer: 0, asked: 0, now: null };
+const DK_COLOR = '#d8455f', DK_KEEP = 'pw_daybook';
+const dkLocal = () => typeof LOC === 'object' && LOC.mode === 'local';
+const dkWanted = () => !/[?&]shot=1/.test(location.search) && !!S.st && (!!S.st.daybook || (dkLocal() && !!lsGet(DK_KEEP)));
+const dkComputer = () => !!S.st && !!S.st.daybook && !S.st.remote;                  // this window is the computer's own
+
+function dkTake(d) {
+  const was = DK.sig + DK.on;
+  Object.assign(DK, { on: !!d.on, can: !!d.can, seen: !!d.seen, phone: !!d.phone, port: d.port || 0, sig: d.sig || '', items: d.items || [], at: d.at || 0 });
+  return was !== DK.sig + DK.on;
+}
+// -> true when something is different from what the page shows
+async function dkLoad() {
+  if (!dkWanted()) { DK.on = false; DK.items = []; return false; }
+  DK.asked = Date.now();
+  let d = null;
+  if (!dkLocal()) { try { d = await api('GET', '/api/daybook'); } catch (e) { d = null; } }
+  if (d && !d.local) {
+    if (S.st.remote) { if (d.on) lsSet(DK_KEEP, JSON.stringify(d)); else { try { localStorage.removeItem(DK_KEEP); } catch (e) { /* private mode */ } } }
+    return dkTake(d);
+  }
+  try { const kept = JSON.parse(lsGet(DK_KEEP) || 'null'); return kept ? dkTake(kept) : false; } catch (e) { return false; }      // the computer is off: what was there last time
+}
+const dkEvents = (from, to) => (DK.on ? DK.items : []).filter((x) => x.date <= to && (x.to || x.date) >= from).map((x) => ({
+  dk: true, id: 'dk', key: `dk:${x.id}`, occ: x.date, end: x.to || x.date, title: x.name, time: x.time, end_time: x.end, all_day: !x.time, kind: 'other', color: DK_COLOR,
+  people: [], location: '', note: '', budget: null, linked: 0, spent: 0, repeat: '', past: (x.to || x.date) < evToday() }));
+// Tallomi's own events of a time with Daybook's between them, in day order
+async function dkInto(r, from, to) {
+  if (!dkWanted()) return r;
+  if (Date.now() - DK.asked > 1500) DK.now = dkLoad();      // (the months on either side are read right after this one: one question for all)
+  await DK.now; dkWatch();
+  const more = dkEvents(from, to);
+  if (!more.length) return r;
+  const items = [...(r.items || []), ...more].sort((a, b) => (a.occ + (a.time || '') < b.occ + (b.time || '') ? -1 : a.occ + (a.time || '') > b.occ + (b.time || '') ? 1 : 0));
+  return { ...r, items, today: r.today == null ? r.today : r.today + more.filter((o) => evOn(o, evToday())).length };
+}
+// While the calendar or the overview is on screen: every few seconds, is there something new? (the computer answers from a small file)
+function dkWatch() {
+  if (DK.timer) return;
+  DK.timer = setInterval(async () => {
+    if (document.visibilityState !== 'visible' || !['calendar', 'overview'].includes(S.route) || !dkWanted() || dkLocal()) return;
+    if (Date.now() - DK.asked < (S.st.remote ? 14000 : 4500) || document.querySelector('dialog[open]')) return;
+    if (await dkLoad()) { CAL_KEEP.clear(); renderRoute(); }
+  }, 1500);
+}
+const dkPhoneUrl = (day) => `https://${location.hostname}:${DK.port}/#/day/${day}`;
+async function dkOpen(day) {
+  try {
+    const r = await api('POST', '/api/daybook/open', { date: day });
+    toast(r.how === 'open' ? 'Daybook 會打開這一天' : '打開 Daybook 就會到這一天');
+  } catch (e) { fail(e); }
+}
+// the way to Daybook: a button on the computer, an ordinary link on the phone (its Daybook is at the same computer's address); nothing when it cannot work
+function dkGo(day, words, cls) {
+  if (dkComputer()) return h('button', { class: cls, type: 'button', onclick: () => dkOpen(day) }, words);
+  if (DK.phone && !dkLocal() && /\.ts\.net$/.test(location.hostname)) return h('a', { class: cls, href: dkPhoneUrl(day), target: '_blank', rel: 'noopener' }, words);
+  return null;
+}
+const dkDayLink = (day) => (DK.on ? dkGo(day, '看這天的日誌 ›', 'btn sm ghost dk-day') : null);
+function openDkCard(o) {
+  const go = dkGo(o.occ, '到 Daybook 修改', 'btn primary dk-edit');
+  openDialog({ title: o.title, cancelLabel: '關閉', body: h('div', { class: 'ev-card', style: `--ev:${DK_COLOR}` },
+    h('div', { class: 'ev-card-kind' }, h('i', { 'aria-hidden': 'true' }), 'Daybook'),
+    h('div', { class: 'ev-card-when' }, h('b', null, evWhen(o, { long: true }))),
+    h('p', { class: 'hint' }, '這個行程是在 Daybook 打的，要在 Daybook 修改或刪除。'),
+    h('div', { class: 'ev-card-acts' }, go, h('button', { class: 'btn', type: 'button', onclick: (e) => { e.target.closest('dialog').close(); openQuickAdd({ date: o.occ, seed: { note: o.title } }); } }, '記一筆花費'))) });
+}
+
+// Daybook asked this window for something (its 「到 Tallomi 改」, 「記到 Tallomi」): a day, or 記一筆 with the name filled in — never an amount
+async function dkAsked() {
+  if (!dkComputer() || document.visibilityState !== 'visible' || document.querySelector('dialog[open]')) return;
+  let go = {};
+  try { go = (await api('POST', '/api/daybook/take')).go || {}; } catch (e) { return; }
+  if (go.date) { S.cal = { y: +go.date.slice(0, 4), m: +go.date.slice(5, 7), sel: go.date }; if (S.route === 'calendar') renderRoute(); else location.hash = '#/calendar'; }
+  else if (go.name) openQuickAdd({ seed: { note: go.name }, title: '記一筆' });
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(dkAsked, 300); });
+window.addEventListener('focus', () => setTimeout(dkAsked, 300));
+document.addEventListener('DOMContentLoaded', () => whenState().then(() => setTimeout(dkAsked, 1200)));      // (not while the file is read: on the phone version every file is one, and app.js comes later in it)
+
+// ---- 設定 → 同步 → Daybook (the owner's computer only)
+function daybookSection() {
+  if (!dkComputer()) return null;
+  const box = h('div', { class: 'rows', id: 'daybook-section' }, h('p', { class: 'muted', style: 'margin:0' }, '讀取中…'));
+  const paint = () => box.replaceChildren(
+    h('label', { class: 'tally-toggle' }, h('input', { type: 'checkbox', checked: DK.on, onchange: async (e) => {
+      const want = e.target.checked;
+      try { dkTake(await api('PUT', '/api/daybook/share', { on: want })); CAL_KEEP.clear(); toast(want ? '行程開始和 Daybook 同步' : '已關閉，留給 Daybook 的檔案也刪掉了'); } catch (err) { fail(err); }
+      paint(); } }), h('span', null, '和 Daybook 互相顯示行程')),
+    h('p', { class: 'hint', style: 'margin:0' }, '會同步的只有行程的名稱、日期和時間。金額、地點、和誰、備註都不會過去；Daybook 的日誌和待辦也不會過來。'),
+    h('p', { class: 'hint', style: 'margin:0' }, '在哪邊打的就在哪邊改。資料只放在這台電腦，和你配對過的手機；不會進備份、Google 日曆、iPhone 行事曆訂閱和 AI 連線。'),
+    DK.on ? h('p', { class: 'hint dk-state', style: 'margin:0' }, DK.seen ? `Daybook 那邊有 ${DK.items.length} 個行程。` : '還沒收到 Daybook 的行程：打開一次 Daybook 就會開始。') : null);
+  dkLoad().then(paint);
+  return h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, 'Daybook')), box);
 }
 ;
 /* ---- app-exchange.js ---- */
@@ -8095,11 +8201,11 @@ async function goalsBlock() {
         h('button', { class: 'btn sm', type: 'button', onclick: () => openGoalDialog(null, r) }, '設定目標')),
       h('p', { class: 'hint' }, '想存一筆旅行、買車或緊急預備金？設定金額和期限，連到帳戶，這裡會顯示進度和每月該存多少。想買的東西可以記在「願望清單」（按「設定目標」裡的「新增願望」）。'), challengeInvite());
   }
-  const shown = r.goals.slice(0, 4);
+  const plants = lookNew('goals') && await needScript('app-views.js').then(() => true, () => false), shown = r.goals.slice(0, plants ? 12 : 4);      // 1.81.105 另一種樣子「植物」 (app-views.js)
   return h('section', { class: 'section goals-card' },
     h('div', { class: 'section-head' }, h('h2', null, '儲蓄目標'), h('span', { class: 'head-btns' },
-      h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openGoalsManager() }, r.goals.length > shown.length ? `管理（共 ${r.goals.length} 個）` : '管理目標'))),
-    h('div', { class: 'goal-list' }, shown.map((g) => goalCard(g))), wishList, challengeInvite());
+      h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openGoalsManager() }, r.goals.length > shown.length ? `管理（共 ${r.goals.length} 個）` : '管理目標'), lookSwitch('goals'))),
+    plants ? plantRow(shown, (g) => openGoalDialog(g, r)) : h('div', { class: 'goal-list' }, shown.map((g) => goalCard(g))), wishList, challengeInvite());
 }
 
 // ---- 1.81.72 存錢挑戰 (app/challenge.py): 52 週 (week n: n × the amount) or the same amount every day; tick each step when it is put away
@@ -14105,6 +14211,20 @@ function openHomeLayoutDialog() {
   });
   return dlg;
 }
+
+// ------------------------------------------------------------------ 另一種樣子（1.81.105，使用者 2026-12-26 15:11 選的五個；內容在 app-views.js，切過去才讀）
+// A page's other look, chosen with the button in its head and remembered on this device. The look it always had stays the one everybody starts with; if the
+// file cannot be read (no network the first time), or something in it goes wrong, the page is shown the ordinary way.
+const LOOKS = { overview: '翻頁', accounts: '錢包', advances: '天平', transactions: '時間河', goals: '植物' };
+const lookNew = (page) => lsGet(`pw_view_${page}`) === '1';
+function lookSwitch(page) {
+  const on = lookNew(page), name = on ? '原本' : LOOKS[page];
+  return h('button', { class: 'btn sm look-btn', type: 'button', title: on ? '換回原本的樣子' : `換成「${name}」的樣子，隨時可以換回來`, onclick: () => { lsSet(`pw_view_${page}`, on ? '0' : '1'); if (page !== 'goals') window.scrollTo(0, 0); renderRoute(); } }, h('i', { 'aria-hidden': 'true' }, '⇄'), name);
+}
+async function lookView(page, view, fn) {
+  if (!lookNew(page)) return false;
+  try { await needScript('app-views.js'); await window[fn](view); return true; } catch (e) { if (window.pwTrail) pwTrail(`${fn}: ${(e && e.message) || e}`); view.replaceChildren(); return false; }
+}
 ;
 /* ---- app-quick.js ---- */
 'use strict';
@@ -14833,18 +14953,28 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
-  { v: "1.81.102", items: [
-    { k: "改善", t: "深色介面用液態玻璃、玻璃透明度選「透」時，小字讀得清楚了：玻璃調實一點，灰色小字和收入支出的綠、紅字調亮，字的周圍多一圈很淡的深色。以前後面是亮的天空時，「總資產」「支出 ▲33%」這類小字幾乎看不到。「中」「實」和淺色介面都不變。" },
+  { v: "1.81.105", items: [
+    { k: "新增", t: "五個地方多一種樣子，按頁首的「⇄」換過去，再按一次換回原本的。每一頁分開記、手機和電腦也分開記；沒按的人看到的都和以前一樣。" },
+    { k: "新增", t: "總覽「翻頁」。一次只看一件事，往上滑換下一張：水位（今天還可以花多少；沒設預算時是這個月還剩多少）、今天花了什麼、接下來的行程、這個月的流向、全部加起來和待處理的事。" },
+    { k: "新增", t: "帳戶「錢包」。帳戶像卡片疊著，名稱和餘額都看得到；點一張抽出來，後面跟著那張卡的本期帳單、最近的交易和可以做的事，再點一次放回去。" },
+    { k: "新增", t: "代墊「天平」。每個人一座，你墊的錢在右邊、對方還的在左邊，還沒還完就斜著，收款後慢慢變平。點一座只看那個人。" },
+    { k: "新增", t: "交易「時間河」。一天一段，花得越多那天的河越寬；每筆是一顆圓，越貴越大，點了看明細。搜尋、篩選、合計照舊；要一次勾很多筆時換回原本的。" },
+    { k: "新增", t: "儲蓄目標「植物」（總覽的儲蓄目標那張卡片）。每個目標一盆，存進去就長高、多葉子，快到時有花苞，達標開花。" },
+    { k: "改善", t: "手機帳戶頁有「缺匯率」提醒時，總資產的數字不再和「明細」疊在一起。" },
+    { k: "說明", t: "這些樣子沒有網路、手機「電腦沒開也能用」和用戶版都能用；切過去才讀那一份程式，不用的人不會變重。" },
   ] },
-  { v: "1.81.101", items: [
-    { k: "新增", t: "玻璃透明度可以自己調（設定 → 外觀 →「卡片樣式」選液態玻璃後，下面多一排「透／中／實」）。「中」就是之前的樣子；背景圖比較花、字不好讀選「實」，想多看到一點圖選「透」。點了馬上看得到，每一頁、月曆的日期格和彈出的面板一起變。手機的「透」留得比電腦實一點，字才讀得清；手機彈出的面板不管選哪個都接近實心。" },
-    { k: "改善", t: "電腦分類頁每一列少一行：旁邊的橫條已經寫了「預算 9,000」，左邊就不再寫一次「預算 9,000 ／月」（以前還會把「月」擠到下一行）。手機照舊顯示，而且整段不拆開。" },
-    { k: "改善", t: "液態玻璃時，電腦設定頁左邊那一排（外觀、角色圖片、帳務…）也會模糊後面的背景，背景暗的地方不再比右邊的面板灰一階。" },
+  { v: "1.81.104", items: [
+    { k: "新增", t: "報表的「現金流」上面多一條月份滑桿（最近十二個月）。拉動時色帶從一個月變到下一個月，錢多的月份就比較粗；放開停在那個月，上面的月份跟著換，「看這 N 筆」也是那個月的。按 ▶ 從頭播一次。" },
+    { k: "新增", t: "現金流點一個支出類別，下面多「如果少花」試算：往右拉 5%～50%，色帶變細、「存下來」變粗，告訴你一年大約多存多少、存錢目標大約提早幾個月。只是試算，不會改到你的帳。" },
+    { k: "新增", t: "報表多一種「固定支出」：每個定期交易是一顆泡泡，越大一年花得越多（每月 300 就是一年 3,600）。點一顆看多少錢、占幾成、下次什麼時候扣，也可以直接去改。分期會付完，不算在裡面。" },
+    { k: "說明", t: "這三樣沒有網路、手機「電腦沒開也能用」和用戶版都能用。" },
   ] },
-  { v: "1.81.100", items: [
-    { k: "改善", t: "開了液態玻璃後，彈出來的面板（記一筆、各種對話框、Ctrl+K）也是同一種玻璃面板：同一個圓角、亮邊和陰影。電腦上面板會把後面模糊；手機的面板幾乎是實的、不模糊，數字鍵盤和欄位照樣看得清楚。" },
-    { k: "改善", t: "液態玻璃時月曆的每一天變成半透明的格子，不再是整塊實心；花得多的那天照樣比較紅，今天維持自己的顏色。" },
-    { k: "改善", t: "手機分類頁的「＋ 新增類別」不再自己佔一整塊，縮成清單標題旁的小按鈕「＋ 新增」，按了表單開在清單上面，再按一次收起；第一個類別往上移了一截。電腦版不變。" },
+  { v: "1.81.103", items: [
+    { k: "新增", t: "和 Daybook 互相顯示行程。在設定 → 同步 →「Daybook」打開後，兩邊打的行程，另一邊幾秒內就看得到。過去的只有名稱、日期和時間；金額、地點、和誰、備註都留在 Tallomi，Daybook 的日誌和待辦也不會過來。哪一邊打的就在哪一邊改。Daybook 不用一直開著；手機連不到電腦時看到的是上次那一份。關掉後兩邊留的檔案都會刪掉。" },
+    { k: "新增", t: "月曆點某一天，「行程」旁邊有「看這天的日誌」；Daybook 每月固定的項目按「記到 Tallomi」，這裡會打開記一筆並填好名稱，金額在這裡打。" },
+    { k: "改善", t: "報表的「現金流」重新整理過：最上面直接寫存下多少、比上月同期多還是少；支出用類別自己的顏色；4% 以下的小類別合成一條「其他 N 類」，點一下展開；每個名字都在自己的色帶旁邊，不再有交叉的線。點一條會亮起來，下面寫它佔幾成、比上月同期多少，按「看這 N 筆」才進到交易。第一次打開時錢會從左邊流到右邊。" },
+    { k: "改善", t: "液態玻璃的「中」、「透」，深色和淺色介面的小字都讀得清楚了（上一版只有深色的「透」）：灰色小字和收入支出的綠、紅字調深或調亮，字的周圍多一圈很淡的底色。玻璃有多透明不變，「實」不變。" },
+    { k: "改善", t: "液態玻璃時，手機交易列表的金額和日期離玻璃邊寬一點，不再貼著邊。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -15557,6 +15687,7 @@ function rpWheel(seg, choose) {
 async function viewReports(view) {
   if (!S.rpLoaded || !S.rpHere) { S.rpLoaded = true; rpLoad(); }        // 1.77.3/1.77.4: last time's choices, as the book has them (or this device) — on
   S.rpHere = true;                                                       // arriving at the report, not on every redraw while choosing
+  if (S.rpWant) { S.rp.kind = S.rpWant; S.rpWant = ''; }                    // 1.81.105: a page that sends here says which report
   const r = S.rp;
   const intro = pageIntro(`金額都換算成 ${S.st.base}（使用目前的匯率）。${S.st.prefs.count_transfers ? '轉帳也算收支：轉出算支出、轉入算收入，類別顯示為「轉帳」；歸零調整不算。' : '轉帳與歸零調整不算收入或支出。'}`);
   // 1.77.4: lost among the choices? one tap back to this month's pie by category
@@ -15564,7 +15695,7 @@ async function viewReports(view) {
   const nowD = new Date();
   const isHome = () => r.kind === 'pie' && r.group === 'category' && !r.span && r.year === nowD.getFullYear() && r.month === nowD.getMonth() + 1;
   const out = h('div');
-  const kindName = () => ({ pie: '圓餅圖', bar: '長條圖', trend: '收支趨勢', balance: '帳戶餘額', invest: '投資占比', compare: '月比月', vs: '兩段比較', year: '年度回顧' }[r.kind] || '報表');
+  const kindName = () => ({ pie: '圓餅圖', bar: '長條圖', trend: '收支趨勢', balance: '帳戶餘額', invest: '投資占比', compare: '月比月', vs: '兩段比較', year: '年度回顧', flow: '現金流', fixed: '固定支出' }[r.kind] || '報表');
   const when = () => r.kind === 'year' ? `${r.year} 年` : rSpanOk(r) && r.span ? rSpanText(rSpan(r)) : r.month ? `${r.year} 年 ${r.month} 月` : `${r.year} 年`;
   const imgBtn = h('button', { class: 'btn sm ghost rp-img', type: 'button', title: '把目前的圖表存成一張圖片（手機可以直接分享）',          // 1.81.1 報表存成圖片
     onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { await reportImage(out, `${kindName()}　${when()}`); } catch (err) { fail(err); } finally { b.disabled = false; } } },
@@ -15593,9 +15724,14 @@ async function viewReports(view) {
         { const ex = reportExcludeBar(d); if (ex) out.prepend(ex); }                 // 1.77.1: categories left out of the reports (difference…)
         if (r.group === 'tag') out.prepend(h('p', { class: 'hint', style: 'margin:10px 0 0' }, '一筆交易有好幾個標籤時，每個標籤各算一次；圖上方的總額每筆只算一次，所以各標籤加起來可能比總額大。沒有標籤的交易歸在「(沒有標籤)」。'));
       } else if (r.kind === 'flow') {                                   // 1.81.62 現金流 (app-insights.js, read now)
-        const [d] = await Promise.all([api('GET', `/api/reports/breakdown?${rQuery(r)}&group_by=category&max=8`), needScript('app-insights.js')]);
-        drawFlow(out, d, (g, kind) => openReportDetail(g, { kind, title: kind === 'income' ? '收入' : '支出', year: d.year, month: d.month, from: d.start || '', to: d.end || '', group_by: 'category', base: d.base, share: 0 }));
+        const [d] = await Promise.all([api('GET', `/api/reports/breakdown?${rQuery(r)}&group_by=category&max=30`), needScript('app-insights.js')]);
+        const pane = h('div', { class: 'charts flow-pane' }); out.append(pane);          // (the pane every other report stands in)
+        drawFlow(pane, d, (g, kind) => openReportDetail(g, { kind, title: kind === 'income' ? '收入' : '支出', year: d.year, month: d.month, from: d.start || '', to: d.end || '', group_by: 'category', base: d.base, share: 0 }), {
+          before: flowBefore({ ...r }).catch(() => null), months: r.month && !r.span ? api('GET', '/api/reports/flow-months') : null,
+          onMonth: (y, m) => { r.year = y; r.month = m; rpSave(); syncHome(); rpShowWhen(controls, r); return flowBefore({ ...r }); } });      // 1.81.104 月份滑桿: the choices above say the month it stopped at
         notice(d.missing_rates);
+      } else if (r.kind === 'fixed') {                                  // 1.81.104 固定支出的重量 (app-insights.js)
+        await needScript('app-insights.js'); await drawFixed(out);
       } else if (r.kind === 'compare') {
         await drawCompare(out, r);
       } else if (r.kind === 'vs') {
@@ -15632,7 +15768,7 @@ async function viewReports(view) {
   };
   const years = S.st.years;
   // 1.80.9: in three groups (this period / comparing / assets), one row that slides sideways on a phone instead of two rows of four
-  let kinds = [['pie', '圓餅圖', 1], ['bar', '長條圖', 1], ['trend', '收支趨勢', 1], ['flow', '現金流', 1], ['compare', '月比月', 2], ['vs', '兩段比較', 2], ['year', '年度回顧', 2], ['balance', '帳戶餘額', 3], ['invest', '投資占比', 3]];
+  let kinds = [['pie', '圓餅圖', 1], ['bar', '長條圖', 1], ['trend', '收支趨勢', 1], ['flow', '現金流', 1], ['fixed', '固定支出', 1], ['compare', '月比月', 2], ['vs', '兩段比較', 2], ['year', '年度回顧', 2], ['balance', '帳戶餘額', 3], ['invest', '投資占比', 3]];
   // on a phone one row that slides sideways (1.81.69), the chosen one in the middle; 1.81.95: always in this order (the ones used last came first — a
   // wheel whose places change cannot be learned)
   const wheel = isPhone(); if (wheel) kinds = kinds.map(([k, l]) => [k, l, 0]);
@@ -15655,8 +15791,8 @@ async function viewReports(view) {
   const controls = h('div', { class: 'controls' },
     kindSeg,
     r.kind === 'compare' ? h('div', { class: 'seg', role: 'group', 'aria-label': '比較方式' }, [['auto', '上月與去年同月'], ['custom', '自選月份'], ['years', '按年比較']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(r.cmpMode === k), onclick: () => { r.cmpMode = k; renderRoute(); } }, l))) : null,
-    r.kind === 'invest' || r.kind === 'vs' || (r.kind === 'balance' && r.range !== 'ym') || (r.kind === 'compare' && r.cmpMode !== 'auto') || (rSpanOk(r) && r.span) ? null : h('label', { class: 'field rp-f' }, h('span', null, '年'), h('select', { onchange: (e) => { r.year = +e.target.value; draw(); } }, years.map((y) => h('option', { value: y, selected: y === r.year }, y)))),
-    yearOnly || r.kind === 'invest' || r.kind === 'vs' || (r.kind === 'balance' && r.range !== 'ym') || (r.kind === 'compare' && r.cmpMode !== 'auto') ? null : h('label', { class: 'field rp-f rp-f-grow' }, h('span', null, rSpanOk(r) ? '期間' : '月'), h('select', { name: 'rp-month', onchange: (e) => {
+    r.kind === 'invest' || r.kind === 'fixed' || r.kind === 'vs' || (r.kind === 'balance' && r.range !== 'ym') || (r.kind === 'compare' && r.cmpMode !== 'auto') || (rSpanOk(r) && r.span) ? null : h('label', { class: 'field rp-f' }, h('span', null, '年'), h('select', { onchange: (e) => { r.year = +e.target.value; draw(); } }, years.map((y) => h('option', { value: y, selected: y === r.year }, y)))),
+    yearOnly || r.kind === 'invest' || r.kind === 'fixed' || r.kind === 'vs' || (r.kind === 'balance' && r.range !== 'ym') || (r.kind === 'compare' && r.cmpMode !== 'auto') ? null : h('label', { class: 'field rp-f rp-f-grow' }, h('span', null, rSpanOk(r) ? '期間' : '月'), h('select', { name: 'rp-month', onchange: (e) => {
       const v = e.target.value;                                                   // 1.77.2: besides a month or the whole year, the last 30 / 90 days or any days
       if (/^\d+$/.test(v)) { r.month = +v; r.span = ''; } else { r.span = v; if (v === 'custom' && !(r.from && r.to)) Object.assign(r, rSpanDays(30)); }
       renderRoute(); } },
@@ -15732,6 +15868,13 @@ function rpMonthStep(r, d) {
   if (y > now.getFullYear() || (y === now.getFullYear() && m > now.getMonth() + 1)) return false;
   r.year = y; r.month = m; return true;
 }
+// the month changed without the page being built again (現金流's slider): the fields and the phone's 「12 月 ▾」 say it
+function rpShowWhen(controls, r) {
+  const now = new Date(), here = r.year === now.getFullYear() && r.month === now.getMonth() + 1, label = controls.querySelector('.rp-when-btn > span'), sel = controls.querySelectorAll('.rp-f select');
+  if (label) label.textContent = here ? `${r.month} 月` : `${r.year} 年 ${r.month} 月`;
+  if (sel[0]) sel[0].value = String(r.year); if (sel[1]) sel[1].value = String(r.month);
+  controls.querySelectorAll('.rp-chips .rp-chip').forEach((b) => b.setAttribute('aria-pressed', String(here && b.textContent === '本月')));
+}
 function rpSwipeMonth(out, r) {
   let x0 = 0, y0 = 0, on = false;
   out.addEventListener('touchstart', (e) => { on = e.touches.length === 1 && !!e.target.closest('canvas, .chart-wrap'); if (on) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } }, { passive: true });
@@ -15777,7 +15920,7 @@ const SETTINGS_GROUPS = [
   ['look', '外觀', ['外觀'], '主題 顏色 配色 隱藏 金額 眼睛 上次 記住 頁面 開啟 啟動 提示 說明 教學'],
   ['skin', '角色圖片', ['角色圖片'], '角色 圖片 照片 背景 頭像 影片 動圖 gif 動漫 風格 輪播 每天 隨機 分類 立牌 橫幅 花瓣 省電'],
   ['money', '帳務', ['分類規則', '備註整理', '幣別與匯率', '定期交易', '出國模式', '每月結帳'], '分類規則 自動 規則 匯率 幣別 主要幣別 固定 訂閱 房租 備註 店名 合併 打錯 出國 旅行 海外 手續費 結帳 月初 整理 對帳'],
-  ['sync', '同步', ['手機連線', '這支手機', 'Google 試算表', '行事曆', '離線模式', '電腦沒開也能用', 'AI 連線', 'Telegram 提醒與記帳'], 'telegram 提醒 通知 bot 機器人 訊息 傳訊息記帳 sheets google 同步 金鑰 試算表 手機 tailscale 離線 ai claude chatgpt mcp 人工智慧 助理 連接器 行事曆 日曆 訂閱 iphone google calendar 提醒 通知'],
+  ['sync', '同步', ['手機連線', '這支手機', 'Google 試算表', '行事曆', 'Daybook', '離線模式', '電腦沒開也能用', 'AI 連線', 'Telegram 提醒與記帳'], 'telegram 提醒 通知 bot 機器人 訊息 傳訊息記帳 sheets google 同步 金鑰 試算表 手機 tailscale 離線 ai claude chatgpt mcp 人工智慧 助理 連接器 行事曆 日曆 訂閱 iphone google calendar 提醒 通知'],
   ['quick', '快速記帳', ['快速記帳', '每天提醒記帳', '自動記帳（待確認）'], '快速記帳 每天提醒 提醒我 行事曆 鬧鐘 網址 連結 捷徑 shortcut 主畫面 iphone android qr code 書籤 待確認 自動記帳 背面輕點 apple pay 交易 自動化 收件匣'],
   ['data', '資料', ['匯入資料', '電子發票', '匯出與備份', '備份與匯出', 'PIN 鎖', '暫存資料', '危險區'], '發票 電子發票 載具 財政部 消費明細 匯入 匯出 csv 備份 還原 pin 密碼 鎖 清除 刪除 暫存 清理 空間'],
   ['about', '關於', ['分享給其他人', '這版有哪些新功能', '軟體更新', '發佈新版本', '意見回饋', '程式位置', '診斷紀錄', '關於這個版本', '切換版本'], '程式位置 資料夾 捷徑 路徑 分享 朋友 其他人 下載 用戶版 qr code 網址 版本 更新 回饋 意見 診斷 紀錄 錯誤 閃退 當機 卡頓 記憶體 開機 自動啟動 結束 關閉'],
@@ -16518,6 +16661,7 @@ async function settingsBody(view) {
   { const op = typeof ownerPublishSection === 'function' ? ownerPublishSection() : null; if (op) view.append(op); }      // 1.72.2: owner's copy
   { const ms = modeSection(); if (ms) view.append(ms); }
   { const cs = typeof calendarSection === 'function' ? calendarSection() : null; if (cs) view.append(cs); }     // 1.77.0 — 行事曆 (app-events.js)
+  { const dk = typeof daybookSection === 'function' ? daybookSection() : null; if (dk) view.append(dk); }     // 1.81.103 — Daybook (app-daybook.js, the owner's computer)
   { const ai = typeof aiSection === 'function' ? aiSection() : null; if (ai) view.append(ai); }     // 1.75.0 — AI 連線 (app-ai.js)
   // 1.81.63 Telegram 提醒與記帳 (app-connect.js, read when 設定 is opened)
   { const tgBox = h('div', { class: 'set-lazy hint' }, '載入中…');
@@ -19562,6 +19706,7 @@ async function noSpendBlock() {
 // The overview is put together from blocks (see app-home.js): the person chooses which ones show and in what order ("自訂首頁").
 // Blocks that are hidden are not even asked for their data. Warnings about the numbers themselves stay on top whatever the layout is.
 async function viewOverview(view) {
+  if (await lookView('overview', view, 'viewDeck')) return;                           // 1.81.105 另一種樣子「翻頁的一天」 (app-views.js)
   const s = S.st.summary, base = S.st.base;
   const lay = homeLayout(), simple = simpleOn();
   // 1.81.85 簡單模式 (使用者 2026-12-23 18:07): the numbers (總資產、這個月) and 最近幾筆 come first and show; every other card waits under
@@ -19570,7 +19715,7 @@ async function viewOverview(view) {
   const shown = simple ? first.concat(lay.order.filter((id) => !lay.hidden.has(id) && !first.includes(id))) : lay.order.filter((id) => !lay.hidden.has(id));
   const ov = S.ov || (S.ov = { y: new Date().getFullYear(), m: new Date().getMonth() + 1, edit: false, shut: {} });
   view.append(h('div', { class: 'page-head' }, h('h1', null, '總覽', eyeButton('overview')),
-    h('div', { class: 'head-btns' }, h('button', { class: 'btn sm ghost home-edit-btn', type: 'button', title: '選擇總覽要顯示哪些區塊、先後順序', onclick: () => openHomeLayoutDialog() }, '自訂首頁'))));
+    h('div', { class: 'head-btns' }, lookSwitch('overview'), h('button', { class: 'btn sm ghost home-edit-btn', type: 'button', title: '選擇總覽要顯示哪些區塊、先後順序', onclick: () => openHomeLayoutDialog() }, '自訂首頁'))));
   if (S.st.notice) view.append(h('div', { class: 'banner' }, h('span', null, S.st.notice)));
   if (typeof startCard === 'function') { const sc = startCard(); if (sc) view.append(sc); }              // 1.81.88: 開始的幾件事 (a new book only)
   { const tl = todayLeftLine(); if (tl) view.append(tl); }                     // 1.81.38: 今天還可以花多少, the first line under the title
@@ -20241,9 +20386,10 @@ async function viewTransactions(view) {
   const f = S.txf;
   const phone = isPhone();
   const nFilters = [f.q, f.type, f.account_id, f.tag, f.category, f.from || f.to].filter(Boolean).length;
+  const river = lookNew('transactions') && await needScript('app-views.js').then(() => true, () => false);      // 1.81.105 另一種樣子「時間河」 (app-views.js)
   if (phone) {                                  // the list comes first: a filter button, the filters in force as small tags, and a + button for a new entry
     view.append(h('div', { class: 'page-head tx-head' }, h('h1', null, '交易', eyeButton('transactions')),
-      h('span', { class: 'head-btns' }, (() => { const b = tidyButton(); b.classList.add('to-dots'); return b; })(),      // (1.81.68: 整理 and 精簡 behind ⋯ on a phone — headTools)
+      h('span', { class: 'head-btns' }, (() => { const b = tidyButton(); b.classList.add('to-dots'); return b; })(), lookSwitch('transactions'),      // (1.81.68: 整理 and 精簡 behind ⋯ on a phone — headTools)
         h('button', { class: 'btn to-dots tx-compact-btn' + (lsGet('pw_tx_compact') === '1' ? ' primary' : ''), type: 'button', 'aria-pressed': String(lsGet('pw_tx_compact') === '1'), title: '一筆一行，一個畫面看更多筆',
           onclick: () => { lsSet('pw_tx_compact', lsGet('pw_tx_compact') === '1' ? '0' : '1'); renderRoute(); } }, '精簡'),
         h('button', { class: 'btn' + (nFilters ? ' primary' : ''), type: 'button', 'aria-haspopup': 'dialog', onclick: () => openTxFilterDialog(f) }, nFilters ? `篩選（${nFilters}）` : '篩選'))));
@@ -20251,7 +20397,7 @@ async function viewTransactions(view) {
   } else {
     const eb = entryBar();
     const mark = h('div', { class: 'entry-mark', 'aria-hidden': 'true' });
-    view.append(h('div', { class: 'page-head' }, h('h1', null, '交易', eyeButton('transactions')), h('span', { class: 'head-btns' }, tidyButton())), mark, eb);
+    view.append(h('div', { class: 'page-head' }, h('h1', null, '交易', eyeButton('transactions')), h('span', { class: 'head-btns' }, lookSwitch('transactions'), tidyButton())), mark, eb);
     entrySlim(mark);
     if (typeof txAside === 'function') txAside();                          // 1.81.44: a wide screen: this month's days on the right
   }
@@ -20288,6 +20434,7 @@ async function viewTransactions(view) {
       paintBar();
       return;
     }
+    if (river) { listBox.replaceChildren(riverList(r.items, days, f.account_id), moreBox(r)); paintBar(); return; }
     const table = txTable(r.items, true, f.account_id, { changed: paintBar }, days);
     listBox.replaceChildren(table, moreBox(r));
     if (table._virt) table._virt.refresh();
@@ -20341,7 +20488,7 @@ async function viewTransactions(view) {
   };
   view.append(h('div', { class: 'period-bar' },
     periodSwitch(f.group, (k) => { f.group = k; f.back = null; f.limit = TX_PAGE; renderRoute(); }),
-    f.group === 'day' ? h('span', { class: 'fold-btns' },
+    f.group === 'day' && !river ? h('span', { class: 'fold-btns' },
       h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { const r = listBox._r; if (r) { (r.groups || []).forEach((g) => f.folded.add(g.key)); paintList(undefined, true); } } }, '全部收合'),
       h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { f.folded.clear(); paintList(undefined, true); } }, '全部展開')) : null,
     f.back ? h('button', { class: 'btn ghost', type: 'button', onclick: () => {
@@ -20369,18 +20516,18 @@ async function viewTransactions(view) {
     // (1.81.4: shown only while a filter is on — it is there from the start and comes and goes as the filters change, which do not draw the page again)
     (clearBtn = h('button', { class: 'btn ghost tx-clear', hidden: !nFilters, onclick: () => { Object.assign(f, { q: '', type: '', account_id: '', from: '', to: '', tag: '', category: '', limit: TX_PAGE, back: null }); renderRoute(); } }, '清除篩選'))));
   // 1.81.81 (使用者 2026-12-23 02:04): the tip leaves by itself once it has been shown three times on this device (知道了 still closes it at once)
-  if (phone && onTouch() && !hintDone('swipe', 'pw_swipe_hint')) {      // (counted once for each time the page is come to, not for each repaint of it)
+  if (!river && phone && onTouch() && !hintDone('swipe', 'pw_swipe_hint')) {      // (counted once for each time the page is come to, not for each repaint of it)
     const key = String(PW_NAV_N); if (S.swipeSeenAt !== key) { S.swipeSeenAt = key; const seen = (+lsGet('pw_swipe_seen') || 0) + 1; lsSet('pw_swipe_seen', String(seen)); if (seen > 3) markHintDone('swipe', 'pw_swipe_hint'); } }
-  if (phone && onTouch() && !hintDone('swipe', 'pw_swipe_hint')) view.append(h('div', { class: 'swipe-hint', role: 'note' }, h('span', null, '小提示：交易往左滑是刪除（可以復原），往右滑是「再記一筆」。'),
+  if (!river && phone && onTouch() && !hintDone('swipe', 'pw_swipe_hint')) view.append(h('div', { class: 'swipe-hint', role: 'note' }, h('span', null, '小提示：交易往左滑是刪除（可以復原），往右滑是「再記一筆」。'),
     h('button', { class: 'btn sm ghost', type: 'button', onclick: (e) => { markHintDone('swipe', 'pw_swipe_hint'); e.target.closest('.swipe-hint').remove(); } }, '知道了')));
   // (1.81.4: on a phone the tick boxes come with a long press — said here the first few times)
-  view.append(tallyBox, holdSelect() && !view.querySelector('.swipe-hint') ? usageHint('tx-hold', '長按一筆可以多選（改類別、加標籤、刪除）；往左滑刪除、往右滑再記一筆。', 'hint tx-hold-hint') : null, selBox, listBox);
+  view.append(tallyBox, !river && holdSelect() && !view.querySelector('.swipe-hint') ? usageHint('tx-hold', '長按一筆可以多選（改類別、加標籤、刪除）；往左滑刪除、往右滑再記一筆。', 'hint tx-hold-hint') : null, selBox, listBox);
   if (S.focusAdd) {
     S.focusAdd = false;
     S.afterShow = phone ? () => openQuickAdd({}) : () => { const a = $('input[name=amount]'); if (a) { a.scrollIntoView({ block: 'center' }); if (!onTouch()) a.focus(); } };
   }
   await load();
-  dayFloat(listBox, phone ? null : view.querySelector('form.entry'));          // 1.81.40: the day at the top of the screen (1.81.42: a computer too)
+  if (!river) dayFloat(listBox, phone ? null : view.querySelector('form.entry'));          // 1.81.40: the day at the top of the screen (1.81.42: a computer too)
 }
 
 // ------------------------------------------------------------------ accounts
@@ -20698,6 +20845,7 @@ function openInstallment(a) {
     } } });
 }
 async function viewAccounts(view) {
+  if (await lookView('accounts', view, 'viewWallet')) return;                         // 1.81.105 另一種樣子「錢包」 (app-views.js)
   const base = S.st.base, phone = isPhone();
   const active = S.st.accounts.filter((a) => !a.archived), archived = S.st.accounts.filter((a) => a.archived);
   const table = (rows) => h('table', { class: 'ledger' },
@@ -20726,7 +20874,7 @@ async function viewAccounts(view) {
       h('h2', null, `不常用（${rares.length}）`), h('span', { class: 'hint' }, '餘額 0、90 天沒用')), list(rares)) : null;
   view.append(
     h('div', { class: 'page-head' }, h('div', null, h('h1', null, '帳戶', eyeButton('accounts')), phone ? null : h('p', { class: 'sub' }, about)),
-      h('div', { class: 'head-btns' }, h('button', { class: 'btn', onclick: () => openCalibrateDialog(null) }, '校正餘額'), h('button', { class: 'btn primary', onclick: () => openAccountDialog(null) }, '新增帳戶'))),
+      h('div', { class: 'head-btns' }, lookSwitch('accounts'), h('button', { class: 'btn', onclick: () => openCalibrateDialog(null) }, '校正餘額'), h('button', { class: 'btn primary', onclick: () => openAccountDialog(null) }, '新增帳戶'))),
     // 1.81.71 (改進清單：總資產縮成一行，分組和排序才是重點): the total on one line; 明細 opens the parts and the trend
     active.length ? netWorthCard(S.st.accounts, base, netWorthTrend({ compact: phone })) : null,
     ...cashBelowZero(active),                                                     // 1.81.89
@@ -20819,7 +20967,7 @@ const PW_BUILD = (document.querySelector('meta[name="pw-build"]') || {}).content
 const PW_VERSION = (() => { const v = (document.querySelector('meta[name="pw-version"]') || {}).content || ''; return v.startsWith('__') ? '' : v; })();      // 1.81.68: the version this page is
 // 1.81.61 (使用者 2026-12-18「軟體盡量輕一點」): parts of the program read only when they are used. Each is listed in the offline copy (sw.js SHELL), fetched
 // with the rest before an update is switched to (prepareUpdate), and copied into the phone site as a file of its own (tools/build_phone_site.py).
-const LAZY_JS = ['app-skin-edit.js', 'app-insights.js', 'app-connect.js', 'app-tidy.js', 'vendor/jsqr.js'];      // (1.81.71 jsqr: 掃發票)
+const LAZY_JS = ['app-skin-edit.js', 'app-insights.js', 'app-connect.js', 'app-tidy.js', 'app-views.js', 'vendor/jsqr.js'];      // (1.81.71 jsqr: 掃發票)
 const NEED_JS = {};
 // 1.81.64 交易頁「整理」(app-tidy.js, read when tapped)
 function tidyButton() {

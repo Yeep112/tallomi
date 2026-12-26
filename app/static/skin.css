@@ -761,15 +761,15 @@ html[data-liquid] { --lq-r: 22px; --lq-r2: 16px; --lq-rim: rgba(255, 255, 255, .
 html[data-liquid][data-glass="thin"] { --lq-a1: 66%; --lq-a2: 44%; --lq-a3: 52%; --lq-s1: 74%; --lq-s2: 58%; --lq-d1: 95%; --lq-d2: 90%; --lq-c: 26%; }
 html[data-liquid][data-glass="thick"] { --lq-a1: 94%; --lq-a2: 84%; --lq-a3: 88%; --lq-s1: 95%; --lq-s2: 88%; --lq-d1: 100%; --lq-d2: 98%; --lq-c: 62%; }
 html[data-liquid][data-dark="1"] { --lq-rim: rgba(255, 255, 255, .22); --lq-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 14px 34px rgba(0, 0, 0, .4); --lq-shadow-s: inset 0 1px 0 rgba(255, 255, 255, .18), 0 4px 12px rgba(0, 0, 0, .3); }
-/* 1.81.102 (使用者 2026-12-26 12:06 貼回的第 2 項): a dark page over a bright picture was the hardest to read at 透 — measured, the quiet words stood at
-   1.3 : 1 over a light sky. The dark 透 keeps more of the pane, and because no pane that is still clearer than 中 can carry the faintest greys by
-   itself, its quiet words and the green／red step towards the ink and carry a thin shade of the pane around them. Only dark + 透; nothing else changes. */
-html[data-liquid][data-dark="1"][data-glass="thin"] { --lq-a1: 74%; --lq-a2: 52%; --lq-a3: 60%; --lq-s1: 80%; --lq-s2: 64%; --lq-c: 32%;
-  --lq-w2: color-mix(in srgb, var(--ink) 92%, var(--surface)); --lq-w3: color-mix(in srgb, var(--ink) 84%, var(--surface));
-  --lq-wi: color-mix(in srgb, var(--income) 64%, var(--ink)); --lq-we: color-mix(in srgb, var(--expense) 64%, var(--ink)); }
-html[data-liquid][data-dark="1"][data-glass="thin"] :is(#view, .side) { --ink-2: var(--lq-w2); --ink-3: var(--lq-w3); --income: var(--lq-wi); --expense: var(--lq-we);
-  text-shadow: 0 0 2px var(--surface), 0 0 6px var(--surface); }
-html[data-liquid][data-dark="1"][data-glass="thin"] :is(#view, .side) :is(.btn, .seg button, .chip, input, select, textarea) { text-shadow: none; }
+/* 1.81.102–1.81.103 (使用者 2026-12-26): small words over a picture of the opposite brightness — a dark page over a bright sky, a light page over dark
+   trees — measured 1.3–2.4 : 1 at 透 and 中. Opacity alone cannot fix it (a pane that is still clear cannot carry the faintest greys), so at 透 and 中
+   the quiet words and the green／red step towards the ink and carry a thin shade of the pane around them; how clear the glass is stays as chosen
+   (only the dark 透 also keeps more of the pane). 實 needs none of it. The colours are worked out on <html> first: a variable cannot be made from itself. */
+html[data-liquid]:not([data-glass="thick"]) { --lq-w2: color-mix(in srgb, var(--ink) 92%, var(--surface)); --lq-w3: color-mix(in srgb, var(--ink) 84%, var(--surface));
+  --lq-wi: color-mix(in srgb, var(--income) 64%, var(--ink)); --lq-we: color-mix(in srgb, var(--expense) 64%, var(--ink)); --lq-halo: 0 0 2px var(--surface), 0 0 6px var(--surface); }
+html[data-liquid]:not([data-glass="thick"]) :is(#view, .side) { --ink-2: var(--lq-w2); --ink-3: var(--lq-w3); --income: var(--lq-wi); --expense: var(--lq-we); text-shadow: var(--lq-halo); }
+html[data-liquid]:not([data-glass="thick"]) :is(#view, .side) :is(.btn, .seg button, .chip, input, select, textarea) { text-shadow: none; }
+html[data-liquid][data-dark="1"][data-glass="thin"] { --lq-a1: 74%; --lq-a2: 52%; --lq-a3: 60%; --lq-s1: 80%; --lq-s2: 64%; --lq-c: 32%; }
 /* the big panes of every page */
 html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .worth, .ov-left > .tiles, .todo-box, .today-left, .today-row, .filters, .controls, form.entry, .charts, .kpis, .net-card, .cal, form.ex-card, .empty-rich, .tally, table.ledger:not(.section table.ledger)) {
   background: var(--lq-fill); border: 1px solid var(--lq-rim); border-radius: var(--lq-r); box-shadow: var(--lq-shadow); }
@@ -810,7 +810,7 @@ html[data-liquid] #view .cal.heat .cal-cell.hot:not(.today) { background: color-
 /* what stands in a pane */
 html[data-liquid] #view .tile { border-radius: 18px; border: 1px solid color-mix(in srgb, var(--surface) 80%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--surface) 92%, transparent), color-mix(in srgb, var(--tile) 22%, color-mix(in srgb, var(--surface) 72%, transparent))); }
 html[data-liquid] #view .section-head h2 { font-size: 13px; font-weight: 600; letter-spacing: .02em; color: color-mix(in srgb, var(--ink) 62%, transparent); }
-html[data-liquid][data-dark="1"][data-glass="thin"] #view .section-head h2 { color: var(--ink-3); }
+html[data-liquid]:not([data-glass="thick"]) #view .section-head h2 { color: var(--ink-3); }
 html[data-liquid] #view .tile-bar-track { height: 4px; border-radius: 999px; }
 html[data-liquid]:not([data-gloss]) #view .btn:not(.primary, .danger) { border-radius: 999px; }
 html[data-liquid] .side { background: var(--lq-fill); border: 1px solid var(--lq-rim); box-shadow: var(--lq-shadow); }
@@ -819,6 +819,9 @@ html[data-liquid] .side { background: var(--lq-fill); border: 1px solid var(--lq
   html[data-liquid] #view :is(.worth, .net-card) { padding: 14px 16px 12px; }
   html[data-liquid] #view :is(.filters, .controls, .kpis, .tally) { padding: 10px 12px; }
   html[data-liquid] #view .charts { padding: 12px 12px 14px; grid-template-columns: minmax(0, 1fr); }
+  /* (1.81.103: the words of the list stood 3 px from the glass's edge) */
+  html[data-liquid] #view table.ledger.tx:not(.section table.ledger) tr.tx-row { padding-left: 10px; padding-right: 10px; }
+  html[data-liquid] #view table.ledger.tx:not(.section table.ledger) tr.day-row td { padding-left: 10px; padding-right: 10px; }
 }
 /* 1.81.100 (使用者 2026-12-26 貼回的第 1 項): what pops up — 記一筆, every dialog, Ctrl+K — is the same pane. One at a time, so a computer blurs
    what is behind it; a phone's sheet stays nearly solid (the number pad and the fields have to read at a glance) and is not blurred. */
