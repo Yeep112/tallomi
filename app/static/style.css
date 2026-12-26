@@ -2627,9 +2627,6 @@ input.amt.pad-on { caret-color: var(--primary); }
   .cm-mline > .cm-month { grid-column: 1; }
   .cm-mline > :is(.cm-bud, .cm-share) { grid-column: 2; grid-row: 1 / span 3; align-self: center; max-width: 420px; }
 }
-.cm-add-fold > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; color: var(--ink-2); list-style: none; }
-.cm-add-fold > summary::-webkit-details-marker { display: none; }
-.cm-add-fold[open] > summary { margin-bottom: 8px; }
 /* a long explanation behind one small row */
 .hint-fold { margin: 0; }
 .hint-fold > summary { display: flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer; color: var(--ink-3); font-size: 13px; list-style: none; }
@@ -3811,3 +3808,9 @@ html:not([data-gloss]) :is(.page-head, .section-head, .tile-bar, .fold-btns, .in
 /* 深淺色切換：新的畫面從點的地方圓形展開 (theme.js apply)；兩張畫面不淡入淡出，只有新的那張用圓形剪出來 */
 html[data-flip]::view-transition-old(root), html[data-flip]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 html[data-flip]::view-transition-new(root) { z-index: 1; }
+
+/* ---------- 1.81.100 ---------- */
+/* 手機分類頁：「＋ 新增」在清單標題旁，表單開在清單那一塊裡 */
+.section-head > .cm-add-btn { margin: 0 auto 0 8px; flex: none; }
+.cm-add.cm-add-in { margin: 4px 0 12px; padding-bottom: 12px; border-bottom: 1px dashed var(--line); }
+.cm-add.cm-add-in[hidden] { display: none; }

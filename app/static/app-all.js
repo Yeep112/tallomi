@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2000],["app-tags.js",2519],["app-compare.js",2672],["app-periods.js",2973],["app-list.js",3044],["app-advance.js",3260],["app-tiles.js",3840],["app-entryhelp.js",4504],["app-refund.js",4957],["app-warranty.js",5007],["app-abroad.js",5066],["app-close.js",5222],["app-calendar.js",5332],["app-events.js",5679],["app-exchange.js",6044],["app-market.js",6487],["app-invest.js",6690],["app-dividend.js",7807],["app-goals.js",7981],["app-phone.js",8368],["app-onphone.js",8447],["app-import.js",8741],["app-onboard.js",8893],["app-lock.js",9081],["app-mode.js",9204],["app-update.js",9495],["app-offline.js",9934],["app-local.js",10207],["app-recurring.js",11054],["app-withdraw.js",11595],["app-rules.js",11839],["app-palette.js",11909],["app-skin.js",12052],["app-listkeys.js",13416],["app-balance.js",13516],["app-bills.js",13637],["app-networth.js",13842],["app-home.js",14002],["app-quick.js",14103],["app-guide.js",14494],["app-ai.js",14876],["app-txaside.js",15142],["app-reports.js",15243],["app-settings.js",15742],["app.js",16540]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2007],["app-tags.js",2526],["app-compare.js",2679],["app-periods.js",2980],["app-list.js",3051],["app-advance.js",3267],["app-tiles.js",3847],["app-entryhelp.js",4511],["app-refund.js",4964],["app-warranty.js",5014],["app-abroad.js",5073],["app-close.js",5229],["app-calendar.js",5339],["app-events.js",5686],["app-exchange.js",6051],["app-market.js",6494],["app-invest.js",6697],["app-dividend.js",7814],["app-goals.js",7988],["app-phone.js",8375],["app-onphone.js",8454],["app-import.js",8748],["app-onboard.js",8900],["app-lock.js",9088],["app-mode.js",9211],["app-update.js",9502],["app-offline.js",9941],["app-local.js",10214],["app-recurring.js",11061],["app-withdraw.js",11602],["app-rules.js",11846],["app-palette.js",11916],["app-skin.js",12059],["app-listkeys.js",13423],["app-balance.js",13523],["app-bills.js",13644],["app-networth.js",13849],["app-home.js",14009],["app-quick.js",14110],["app-guide.js",14501],["app-ai.js",14883],["app-txaside.js",15149],["app-reports.js",15250],["app-settings.js",15749],["app.js",16547]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -1927,13 +1927,20 @@ async function viewCategories(view) {
   const listEl = list.length ? h('div', null, rowsEl, idleBox) : h('div', { class: 'empty' }, h('b', null, '還沒有類別'), '在上面輸入名稱新增，或直接記一筆收支，類別就會出現在這裡。');
   const quietEl = quiet.length ? h('details', { class: 'cm-quiet' }, h('summary', null, `半年以上沒用過的類別（${quiet.length}）`),
     h('p', { class: 'hint' }, '這些類別超過半年沒有新的紀錄，先收在這裡；記帳時的選單裡仍然有，用到一次就會回到上面。'), h('ul', { class: 'cm-rows' }, quiet)) : null;
+  const phone = isPhone();
+  const addBtn = phone ? h('button', { type: 'button', class: 'btn sm ghost cm-add-btn', 'aria-expanded': String(!!S.catAddOpen), 'aria-label': '新增類別', onclick: () => {
+    S.catAddOpen = !S.catAddOpen; add.hidden = !S.catAddOpen; addBtn.setAttribute('aria-expanded', String(S.catAddOpen)); addBtn.textContent = S.catAddOpen ? '收起' : '＋ 新增';
+    if (S.catAddOpen) nameIn.focus({ preventScroll: true }); } }, S.catAddOpen ? '收起' : '＋ 新增') : null;
+  if (phone) { add.classList.add('cm-add-in'); add.hidden = !S.catAddOpen; }
   const intro = pageIntro('記帳時的類別選單會依「支出」或「收入」只列出對應的類別，選單底下也能切到「全部」。在這裡可以先建好類別、改名、合併或刪除；刪除不會讓紀錄消失，只是改成「未分類」。也可以把類別放到另一個類別底下當子類別（例如早餐放在餐飲底下），報表和預算會算進上層類別，點上層的那一塊可以再看各個子類別。');
   view.append(
     h('div', { class: 'page-head' }, h('div', null, h('h1', null, '分類', intro.btn), intro.p)),
     classSwitch('categories'),                                                     // 1.81.64: 類別｜標籤 (one page 分類 in the menu)
     // (1.81.4: on a phone the form to add one folds under a row of its own — the list is what this page is opened for)
-    h('section', { class: 'section' }, isPhone() ? (() => { const d = h('details', { class: 'cm-add-fold' }, h('summary', null, '＋ 新增類別'), add); if (S.catAddOpen) d.open = true; d.addEventListener('toggle', () => { S.catAddOpen = d.open; }); return d; })() : add),
-    h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, tab === 'all' ? '全部類別' : `${CAT_KIND_LABEL[tab]}類別`), h('div', { class: 'row-inline cm-head' }, sortBtn, tabs)), listEl, quietEl));
+    // (1.81.4: on a phone the form to add one was folded under a row of its own; 1.81.100, 使用者 2026-12-26: that row was a whole block with
+    // empty room under it — now a small 「＋ 新增」 beside the list's title opens the form in the list's own block, and the same tap closes it)
+    phone ? null : h('section', { class: 'section' }, add),
+    h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, tab === 'all' ? '全部類別' : `${CAT_KIND_LABEL[tab]}類別`), addBtn, h('div', { class: 'row-inline cm-head' }, sortBtn, tabs)), phone ? add : null, listEl, quietEl));
   // fresh numbers for this month (also offline: the phone's copy answers); rows are redrawn in place only when something changed
   (async () => {
     let m; try { m = await api('GET', '/api/categories/month'); } catch { return; }
@@ -14826,6 +14833,11 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.100", items: [
+    { k: "改善", t: "開了液態玻璃後，彈出來的面板（記一筆、各種對話框、Ctrl+K）也是同一種玻璃面板：同一個圓角、亮邊和陰影。電腦上面板會把後面模糊；手機的面板幾乎是實的、不模糊，數字鍵盤和欄位照樣看得清楚。" },
+    { k: "改善", t: "液態玻璃時月曆的每一天變成半透明的格子，不再是整塊實心；花得多的那天照樣比較紅，今天維持自己的顏色。" },
+    { k: "改善", t: "手機分類頁的「＋ 新增類別」不再自己佔一整塊，縮成清單標題旁的小按鈕「＋ 新增」，按了表單開在清單上面，再按一次收起；第一個類別往上移了一截。電腦版不變。" },
+  ] },
   { v: "1.81.99", items: [
     { k: "新增", t: "液態玻璃套到每一頁（設定 → 外觀 →「卡片樣式」）：月曆、交易、報表、帳戶、投資、代墊、換匯、分類、設定的每個區塊都是同一種玻璃面板，同一個圓角、亮邊和陰影；選「原本」就回到以前的樣子。" },
     { k: "新增", t: "總覽的收入、支出旁邊多一顆「比上月同期」的小膠囊（▲ 31% 這樣；收入變多、支出變少是綠的，反過來是紅的），支出旁邊一條這個月每天累積花費的小走勢線。手機把收入支出收起來時，膠囊和走勢線放在結餘右邊。沒有網路、用戶版都看得到。" },
@@ -14835,11 +14847,6 @@ const WHATS_NEW = [
   { v: "1.81.98", items: [
     { k: "新增", t: "設定 → 外觀 →「卡片樣式」可以選「液態玻璃（試用）」：總覽的每一塊都是同一種玻璃面板（同一個圓角、亮邊和陰影），總資產和類別磚塊不再直接壓在背景圖上；小標題變小變淡，選單也是同一種玻璃。先套總覽，其他頁之後一頁一頁換；選「原本」就回到現在的樣子。" },
     { k: "說明", t: "電腦上大面板會把後面的背景模糊；手機不模糊（背景是圖片或影片時捲動才不會掉格），改用比較實的玻璃。" },
-  ] },
-  { v: "1.81.97", items: [
-    { k: "修正", t: "點的那一下有時會被「重畫」吃掉。頁面剛打開、股價剛回來時，按下和放開之間按鈕被換成新的，點了沒反應。現在同一個位置上換來的是同一顆按鈕時會補上那一下；不一樣的、會刪除的、手指移開的都不補。" },
-    { k: "新增", t: "手機記一筆的備註框右邊多一顆「⋯」，按了打開「更多選項」並滑到數字鍵盤上方，代墊、標籤、收據照片一下就到。" },
-    { k: "改善", t: "iPhone 最上面那一條（時鐘、電量後面）在有背景圖時改用那張圖的主色，自動調深到白字看得清楚（選黑字就調淺）；換圖跟著換，沒有背景圖時照舊用配色。" },
   ] },
 ];
 // WHATS_NEW:end
