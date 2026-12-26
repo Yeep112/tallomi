@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2007],["app-tags.js",2526],["app-compare.js",2679],["app-periods.js",2980],["app-list.js",3051],["app-advance.js",3267],["app-tiles.js",3847],["app-entryhelp.js",4511],["app-refund.js",4964],["app-warranty.js",5014],["app-abroad.js",5073],["app-close.js",5229],["app-calendar.js",5339],["app-events.js",5686],["app-exchange.js",6051],["app-market.js",6494],["app-invest.js",6697],["app-dividend.js",7814],["app-goals.js",7988],["app-phone.js",8375],["app-onphone.js",8454],["app-import.js",8748],["app-onboard.js",8900],["app-lock.js",9088],["app-mode.js",9211],["app-update.js",9502],["app-offline.js",9941],["app-local.js",10214],["app-recurring.js",11061],["app-withdraw.js",11602],["app-rules.js",11846],["app-palette.js",11916],["app-skin.js",12059],["app-listkeys.js",13423],["app-balance.js",13523],["app-bills.js",13644],["app-networth.js",13849],["app-home.js",14009],["app-quick.js",14110],["app-guide.js",14501],["app-ai.js",14884],["app-txaside.js",15150],["app-reports.js",15251],["app-settings.js",15750],["app.js",16553]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2007],["app-tags.js",2526],["app-compare.js",2679],["app-periods.js",2980],["app-list.js",3051],["app-advance.js",3267],["app-tiles.js",3847],["app-entryhelp.js",4511],["app-refund.js",4964],["app-warranty.js",5014],["app-abroad.js",5073],["app-close.js",5229],["app-calendar.js",5339],["app-events.js",5686],["app-exchange.js",6051],["app-market.js",6494],["app-invest.js",6697],["app-dividend.js",7814],["app-goals.js",7988],["app-phone.js",8375],["app-onphone.js",8454],["app-import.js",8748],["app-onboard.js",8900],["app-lock.js",9088],["app-mode.js",9211],["app-update.js",9502],["app-offline.js",9941],["app-local.js",10214],["app-recurring.js",11061],["app-withdraw.js",11602],["app-rules.js",11846],["app-palette.js",11916],["app-skin.js",12059],["app-listkeys.js",13423],["app-balance.js",13523],["app-bills.js",13644],["app-networth.js",13849],["app-home.js",14009],["app-quick.js",14110],["app-guide.js",14501],["app-ai.js",14881],["app-txaside.js",15147],["app-reports.js",15248],["app-settings.js",15747],["app.js",16550]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -14833,6 +14833,9 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.102", items: [
+    { k: "改善", t: "深色介面用液態玻璃、玻璃透明度選「透」時，小字讀得清楚了：玻璃調實一點，灰色小字和收入支出的綠、紅字調亮，字的周圍多一圈很淡的深色。以前後面是亮的天空時，「總資產」「支出 ▲33%」這類小字幾乎看不到。「中」「實」和淺色介面都不變。" },
+  ] },
   { v: "1.81.101", items: [
     { k: "新增", t: "玻璃透明度可以自己調（設定 → 外觀 →「卡片樣式」選液態玻璃後，下面多一排「透／中／實」）。「中」就是之前的樣子；背景圖比較花、字不好讀選「實」，想多看到一點圖選「透」。點了馬上看得到，每一頁、月曆的日期格和彈出的面板一起變。手機的「透」留得比電腦實一點，字才讀得清；手機彈出的面板不管選哪個都接近實心。" },
     { k: "改善", t: "電腦分類頁每一列少一行：旁邊的橫條已經寫了「預算 9,000」，左邊就不再寫一次「預算 9,000 ／月」（以前還會把「月」擠到下一行）。手機照舊顯示，而且整段不拆開。" },
@@ -14842,12 +14845,6 @@ const WHATS_NEW = [
     { k: "改善", t: "開了液態玻璃後，彈出來的面板（記一筆、各種對話框、Ctrl+K）也是同一種玻璃面板：同一個圓角、亮邊和陰影。電腦上面板會把後面模糊；手機的面板幾乎是實的、不模糊，數字鍵盤和欄位照樣看得清楚。" },
     { k: "改善", t: "液態玻璃時月曆的每一天變成半透明的格子，不再是整塊實心；花得多的那天照樣比較紅，今天維持自己的顏色。" },
     { k: "改善", t: "手機分類頁的「＋ 新增類別」不再自己佔一整塊，縮成清單標題旁的小按鈕「＋ 新增」，按了表單開在清單上面，再按一次收起；第一個類別往上移了一截。電腦版不變。" },
-  ] },
-  { v: "1.81.99", items: [
-    { k: "新增", t: "液態玻璃套到每一頁（設定 → 外觀 →「卡片樣式」）：月曆、交易、報表、帳戶、投資、代墊、換匯、分類、設定的每個區塊都是同一種玻璃面板，同一個圓角、亮邊和陰影；選「原本」就回到以前的樣子。" },
-    { k: "新增", t: "總覽的收入、支出旁邊多一顆「比上月同期」的小膠囊（▲ 31% 這樣；收入變多、支出變少是綠的，反過來是紅的），支出旁邊一條這個月每天累積花費的小走勢線。手機把收入支出收起來時，膠囊和走勢線放在結餘右邊。沒有網路、用戶版都看得到。" },
-    { k: "新增", t: "在設定 → 外觀點顏色，頁面從淺色變深色（或變回來）時，新的畫面從你點的地方圓形展開。瀏覽器不支援或系統開了「減少動態效果」時照舊直接換。" },
-    { k: "說明", t: "電腦上大面板會把後面的背景模糊，長的列表（交易、月曆）不模糊；手機都不模糊，改用比較實的玻璃，捲動才順。" },
   ] },
 ];
 // WHATS_NEW:end
