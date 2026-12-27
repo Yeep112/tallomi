@@ -125,6 +125,10 @@ html[data-skin="anime"] {
    body background, which the browser repaints on every scroll frame */
 html[data-skin="anime"] { background: var(--paper); }
 html[data-skin="anime"] body { background: transparent; letter-spacing: .02em; }
+/* 1.81.113 (使用者的錄影：粉色背景上面一條深藍色的狀態列): in 安全範圍 the status bar is not the page's to draw; iOS 26 fills it with the page's own
+   colour, so that is the colour along the top of today's picture (the picture covers it everywhere on the page). On <html>, never on <body>:
+   the picture lies between the two */
+html[data-ios-fit="safe"][data-art="background"] { background-color: var(--art-top, var(--paper)); }
 #skin-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; transform: translateZ(0);
   background:
     radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1.6px) 0 0 / 16px 16px,
@@ -205,6 +209,7 @@ html[data-skin="anime"] .ledger tbody tr:hover td:last-child { border-radius: 0 
   html[data-skin="anime"] .nav.scrubbing .nav-blob { background: radial-gradient(70% 90% at 30% 20%, rgba(255, 255, 255, .55), color-mix(in srgb, var(--brass) 12%, rgba(255, 255, 255, .1)) 65%);
     box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--brass) 55%, #fff), inset 0 -6px 12px rgba(255, 255, 255, .3), 0 6px 16px rgba(0, 0, 0, .12); }      /* (1.81.65 液態玻璃) */
   html[data-skin="anime"] .side > .nav-dots { color: var(--ink-2); }
+  html .side.side { text-shadow: none; }       /* 1.81.113: the phone's bar is solid: the words need no halo, and it smudged the chosen one */
   html[data-skin="anime"] .side > .nav-tip { background: var(--surface); color: var(--ink); border: 1.5px solid var(--line-2); }
   html[data-skin="anime"] dialog { border-radius: 22px 22px 0 0; border-width: 2px 2px 0; }       /* a sheet on the bottom edge: no round corners or line down there */
   html[data-skin="anime"] h1 { font-size: 25px; }
@@ -262,19 +267,17 @@ html[data-art="background"] .app, html[data-art="corner"] .app { position: relat
 
 /* ---------- Settings → 外觀 → 風格 ---------- */
 .skin-set { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 14px; padding: 14px 16px; border: 1.5px dashed var(--line); border-radius: 16px; background: color-mix(in srgb, var(--surface) 70%, transparent); }
-.skin-gallery { display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start;
+.skin-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 14px 10px; align-content: start;      /* (1.81.113: the pictures share the whole width) */
   /* 1.78.3: as many pictures as you like, inside a box that scrolls (the settings page does not grow with them) */
-  max-height: 392px; overflow-y: auto; overscroll-behavior: contain; padding: 6px; margin: -6px; scrollbar-gutter: stable; border-radius: 14px; }
-@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .skin-gallery { max-height: 346px; } }
+  max-height: 456px; overflow-y: auto; overscroll-behavior: contain; padding: 6px; margin: -6px; scrollbar-gutter: stable; border-radius: 14px; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .skin-gallery { max-height: 404px; scrollbar-gutter: auto; } }      /* (two whole rows and a little of the third above the upload bar) */
 /* 1.78.6: the box's edge shows, so a half-visible last row does not look like names running into the paragraph below */
 .skin-gallery { margin: 0; padding: 8px; background: color-mix(in srgb, var(--hover) 55%, transparent); border: 1px solid var(--line-2); }
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  .skin-gallery { gap: 8px; }
-  .skin-gallery { padding: 6px; }
-  .skin-thumb { width: 84px; } .skin-thumb button.pick, .skin-add { width: 84px; height: 84px; }   /* three in a row on a phone, inside the box */
+  .skin-gallery { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 12px 8px; }
 }
-.skin-thumb { position: relative; width: 104px; display: grid; gap: 4px; justify-items: center; font-size: 12px; color: var(--ink-2); }
-.skin-thumb button.pick { width: 104px; height: 104px; padding: 0; border-radius: 16px; border: 2px solid var(--line-2); background: var(--hover) center / contain no-repeat; cursor: pointer; }
+.skin-thumb { position: relative; min-width: 0; display: grid; gap: 5px; justify-items: center; font-size: 12px; color: var(--ink-2); }
+.skin-thumb button.pick { width: 100%; height: auto; aspect-ratio: 1; padding: 0; border-radius: 16px; border: 2px solid var(--line-2); background: var(--hover) center / contain no-repeat; cursor: pointer; }
 .skin-thumb button.pick { overflow: hidden; }
 .skin-thumb button.pick img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
 .skin-thumb button.pick[aria-pressed="true"] { border-color: var(--brass); box-shadow: 0 0 0 3px var(--sticker, var(--brass-wash)); }
@@ -288,7 +291,6 @@ html[data-art="background"] .app, html[data-art="corner"] .app { position: relat
 .skin-grid input[type="range"] { width: 100%; padding: 0; }
 .skin-pages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 8px 14px; }
 .skin-pages label { display: grid; gap: 3px; font-size: 13px; color: var(--ink-2); }
-@media (max-width: 720px) { .skin-thumb, .skin-thumb button.pick, .skin-add { width: 88px; } .skin-thumb button.pick, .skin-add { height: 88px; } }
 .skin-set .seg button, .skin-set .seg button:first-child, .skin-set .seg button:last-child { border-radius: 999px; margin: 0; }
 .skin-set .skin-pages, .skin-set .skin-gallery, .skin-set .skin-grid { justify-self: stretch; width: 100%; }
 .skin-set input[type="range"] { accent-color: var(--brass); }
@@ -415,16 +417,21 @@ html[data-skin="classic"][data-cards] #skin-art.place-background::after { backgr
 #skin-avatar-too .row-inline > span { min-width: 0; overflow-wrap: anywhere; }
 
 /* 1.78.4 輪播清單: two small ticks under each thumbnail */
-.skin-pool { display: flex; gap: 8px; justify-content: center; font-size: 11.5px; color: var(--ink-2); }
-.skin-pool label { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; white-space: nowrap; }
-.skin-pool input { width: 14px; height: 14px; margin: 0; accent-color: var(--brass); }
-@media (max-width: 720px) { .skin-pool { gap: 4px; font-size: 11px; } .skin-pool label { gap: 2px; } .skin-pool input { width: 13px; height: 13px; } }
+/* 1.81.113 (使用者 2026-12-27 的錄影：「頭像」兩個字被旁邊那格的勾勾蓋住): the two ticks are two halves of one small bar as wide as the picture —
+   filled = takes part. The checkbox itself is still there (under the words), so a keyboard and a screen reader use it as before. */
+.skin-pool { display: flex; width: 100%; gap: 3px; font-size: 12px; color: var(--ink-2); }
+.skin-pool label { position: relative; flex: 1 1 0; min-width: 0; min-height: 30px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface); cursor: pointer; white-space: nowrap; }
+.skin-pool label:first-child { border-radius: 10px 4px 4px 10px; } .skin-pool label:last-child { border-radius: 4px 10px 10px 4px; } .skin-pool label:only-child { border-radius: 10px; }
+.skin-pool label:has(input:checked) { background: var(--brass); border-color: var(--brass); color: var(--on-brass, #fff); font-weight: 600; }
+.skin-pool label:has(input:focus-visible) { outline: 2px solid var(--brass); outline-offset: 2px; }
+.skin-pool input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
 
 /* 1.78.5 輪播清單的批次勾選 */
 .skin-poolbar { display: grid; gap: 6px; }
 .skin-pin-note { display: grid; gap: 6px; justify-items: start; padding: 8px 10px; border-left: 3px solid #b26a00; background: rgba(178, 106, 0, .07); border-radius: var(--r-1, 6px); }   /* 1.78.9 */
 .skin-pin-note[hidden] { display: none; }
 .skin-poolrow { flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
+@media (max-width: 720px) { .skin-poolrow > span { flex: 1 1 100%; } .skin-kinds .skin-kind { padding: 0 11px; gap: 4px; font-size: 14px; white-space: nowrap; } }      /* 1.81.113: the buttons of a line together, the three kinds on one line */
 dialog.skin-pickdlg { width: min(820px, calc(100vw - 32px)); }
 .skin-pickbox { display: grid; gap: 10px; min-width: 0; }
 .skin-pickbox > .row-inline { flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -447,7 +454,7 @@ dialog.skin-pickdlg .skin-pickbox > .skin-pickgrid { flex: 1 1 auto; min-height:
 .skin-pick span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .skin-pick[aria-pressed="true"] { border-color: var(--brass); box-shadow: 0 0 0 2px var(--sticker, var(--brass-wash)); }
 .skin-pick[aria-pressed="true"] img { opacity: 1; filter: none; }
-.skin-pick[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--brass); color: #fff; font-size: 13px; line-height: 20px; text-align: center; }
+.skin-pick[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--brass); color: var(--on-brass, #fff); font-size: 13px; line-height: 20px; text-align: center; }
 @media (max-width: 720px) { dialog.skin-pickdlg { width: 100vw; } .skin-pickgrid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); } }
 
 /* 1.78.7 圖片庫: search by name and 分類 chips (in the gallery, 只勾這幾張… and 整理分類…) */
@@ -493,10 +500,11 @@ dialog.skin-pickdlg .skin-pickbox > .skin-pickgrid { flex: 1 1 auto; min-height:
   line-height: 20px; text-align: center; pointer-events: none; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
 .skin-badge.new { left: 4px; background: #d6336c; color: #fff; }
 .skin-badge.default { right: 4px; background: var(--paper, #fff); color: var(--brass, #6a4fb3); }
-.skin-gallery .skin-add { position: sticky; bottom: 0; z-index: 1; flex: 1 0 100%; width: auto; height: 44px; min-height: 44px; border-radius: 12px;
-  background: var(--paper, #fff); color: var(--ink-2); font-size: 14px; font-weight: 600; box-shadow: 0 -6px 12px -6px rgba(0, 0, 0, .18); }
+/* 1.81.113 (同一段錄影：按鈕下面露出一條圖片): the bar reaches the box's own edges, solid, so nothing shows under or beside it */
+.skin-gallery .skin-add { position: sticky; bottom: -8px; z-index: 1; grid-column: 1 / -1; width: auto; height: 48px; min-height: 48px; margin: 0 -8px -8px; border: 0; border-top: 1.5px dashed var(--line); border-radius: 0 0 13px 13px;
+  background: var(--paper, #fff); color: var(--ink); font-size: 14.5px; font-weight: 600; box-shadow: 0 -8px 14px -8px rgba(0, 0, 0, .2); }
 .ske-acts { flex-wrap: wrap; gap: 8px; }
-.btn.danger-text { color: var(--neg, #b3261e); }
+.btn.danger-text { color: var(--danger); }
 
 /* ---------- 1.79.0 背景上的字看得清楚 ---------- */
 /* a soft veil of the page colour over the lower part of the photo: the top (where the title and the face usually are) stays clear;
@@ -525,7 +533,7 @@ html:is([data-skin="anime"], [data-cards])[data-art="background"].amounts-hidden
 html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"] { --tw-up: #A82820; --tw-down: #146B40; }
 html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"][data-updown="intl"] { --tw-up: #146B40; --tw-down: #A82820; }
 html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"] .sp-badge.warn { color: #6B4A00; }
-.skin-badge.default { color: #4B3A8C; }
+.skin-badge.default { color: #4B3A8C; } html[data-dark="1"] .skin-badge.default { color: var(--brass-ink); }
 html[data-skin="anime"] .side-cmd { color: var(--ink-2); }
 html[data-skin="anime"] .side-cmd kbd { opacity: 1; }
 /* the slider row */
@@ -538,6 +546,7 @@ html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"]
 
 /* ---------- 1.79.1 頭像影片 ---------- */
 video.skin-avatar { display: block; background: var(--surface-2, #eee); cursor: pointer; }
+.skin-badge.kind::before { content: none; }      /* (1.81.113: 「收入／支出」's coloured dot, .kind::before in style.css, showed here as a grey square) */
 .skin-badge.kind { left: auto; right: 4px; top: auto; bottom: 4px; background: rgba(20, 20, 40, .72); color: #fff; font-size: 10.5px; }
 .skin-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .skin-kinds[hidden] { display: none; }
@@ -547,7 +556,7 @@ video.skin-avatar { display: block; background: var(--surface-2, #eee); cursor: 
 .skin-kind[aria-pressed="true"] { background: var(--brass); border-color: var(--brass); color: var(--on-brass, #fff); }
 .skin-kind[aria-pressed="true"] small { color: inherit; opacity: .85; }
 /* the large view of a video: the picture area, then 播放／暫停, the bar to drag, the time and 🔊 */
-.skv-vid { display: block; max-width: 100%; max-height: min(70vh, 640px); margin: 0 auto; border-radius: 12px; background: #000; }
+.skv-vid { display: block; max-width: 100%; max-height: min(70vh, 640px); margin: 0 auto; border-radius: 12px; background: #000 center / cover no-repeat; }
 .skv-vid[hidden] { display: none; }
 .skv-vbar { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; margin: 10px 0 4px; }
 .skv-vbar[hidden] { display: none; }
@@ -558,7 +567,8 @@ video.skin-avatar { display: block; background: var(--surface-2, #eee); cursor: 
   .skv-vbar { grid-template-columns: auto 1fr auto; } .skv-time { grid-column: 1 / -1; grid-row: 2; text-align: center; }
 }
 /* the dialog that makes a video small, and a video's own page */
-.ske-motion { display: block; width: min(100%, 320px); aspect-ratio: 1; object-fit: cover; margin: 0 auto; border-radius: 16px; background: #000; }
+.ske-motion { display: block; width: min(100%, 320px); aspect-ratio: 1; object-fit: cover; margin: 0 auto; border-radius: 16px; background: #000 center / cover no-repeat; }
+.ske-motion-box .ske-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); } .ske-motion-box .ske-acts .btn { justify-content: center; justify-self: stretch; }
 /* 1.79.1 裁切位置: the square is the avatar; drag the video inside it (the ring shows the round avatar), zoom with the slider */
 .skv-crop { position: relative; width: min(100%, 300px); aspect-ratio: 1; margin: 0 auto; overflow: hidden; border-radius: 16px; background: #000;
   touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
@@ -574,13 +584,22 @@ video.skin-avatar { display: block; background: var(--surface-2, #eee); cursor: 
 .skv-pad { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
 .skv-arrow { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; font-size: 20px; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 .skv-fills { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
-.skv-fill[aria-pressed=true] { background: var(--accent, #3a3a8a); color: #fff; border-color: transparent; }
+#view .skv-fills .skv-fill[aria-pressed=true], html dialog .skv-fills .btn.skv-fill[aria-pressed=true] { background: var(--brass); color: var(--on-brass, #fff); border-color: transparent; }      /* (1.81.113: dark words on dark blue: .btn.ghost's colour won) */
 .skv-crop-read { margin: 0; text-align: center; font-variant-numeric: tabular-nums; }
 .skv-zoom-note { margin: 0; text-align: center; }
 .skv-zoom-note[hidden] { display: none; }
 .skv-zoom input { width: 100%; min-width: 0; }
 .skv-prep-warn { color: #8a4b00; font-weight: 600; }
 .skv-prep-prog { font-weight: 600; color: var(--ink); min-height: 1.4em; }
+/* 1.81.113: a long file name stays on one line (it took three and pushed the rest under the buttons); while a video is made, only the picture and how far it is */
+.skv-prep-dlg .dlg-head h3 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skv-prep:not(.is-making) > .skv-rec-row, .skv-prep.is-making > :not(.skv-crop, .skv-rec-row) { display: none; }
+.skv-prep.is-making > .skv-crop { pointer-events: none; } .skv-prep { align-content: start; }
+.skv-rec-txt { flex: 1 1 auto; min-width: 0; display: grid; gap: 8px; } .skv-rec-txt .skv-prep-prog { margin: 0; }
+.skv-bar { display: block; height: 6px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.skv-bar::before { content: ''; display: block; height: 100%; border-radius: inherit; background: var(--brass); width: calc(var(--p, 0) * 100%); }
+.skv-batch.is-running > :is(.hint:not(.skv-prep-prog), .row-inline) { display: none; }
+@media (max-width: 720px) { .skv-crop, .ske-motion { width: min(100%, 264px); } }
 
 /* 1.79.2 一次轉很多支影片 */
 .skv-batch-list { display: grid; gap: 8px; max-height: min(52vh, 460px); overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
@@ -606,7 +625,7 @@ video.skin-avatar { display: block; background: var(--surface-2, #eee); cursor: 
 .skv-vid-msg { margin: 0; color: #8a4b00; font-weight: 600; text-align: center; }
 /* 1.79.3: today's pictures and videos on the phone */
 .skin-kept { margin: 2px 0 4px; }
-.skin-kept.is-done { color: var(--pos, #0B5A33); font-weight: 600; }
+.skin-kept.is-done { color: var(--income); font-weight: 600; }
 /* 1.79.4 頭像位置: 右上角 */
 .skin-avatar.pos-right { order: 99; margin-left: auto; }
 .page-head:has(> .skin-avatar.pos-right) > h1 { margin-right: 0; }
@@ -768,15 +787,17 @@ html[data-liquid][data-dark="1"] { --lq-rim: rgba(255, 255, 255, .22); --lq-shad
 html[data-liquid]:not([data-glass="thick"]) { --lq-w2: color-mix(in srgb, var(--ink) 92%, var(--surface)); --lq-w3: color-mix(in srgb, var(--ink) 84%, var(--surface));
   --lq-wi: color-mix(in srgb, var(--income) 64%, var(--ink)); --lq-we: color-mix(in srgb, var(--expense) 64%, var(--ink)); --lq-halo: 0 0 2px var(--surface), 0 0 6px var(--surface); }
 html[data-liquid]:not([data-glass="thick"]) :is(#view, .side) { --ink-2: var(--lq-w2); --ink-3: var(--lq-w3); --income: var(--lq-wi); --expense: var(--lq-we); text-shadow: var(--lq-halo); }
-html[data-liquid]:not([data-glass="thick"]) :is(#view, .side) :is(.btn, .seg button, .chip, input, select, textarea) { text-shadow: none; }
+html[data-liquid]:not([data-glass="thick"]) :is(#view, .side) :is(.btn, .seg button, .chip, input, select, textarea, .char-streak, .skin-pool label, .skin-badge, .wt-lay, .nav-badge, .ch-dot, #later-n b) { text-shadow: none; }
+/* (1.81.113, 使用者「34 天 那個文字模糊」: a word on a colour of its own never carries the pane's shade — white words in a white halo are a blur. tests/test_upload_181113.py looks for more of them on every page) */
 html[data-liquid][data-dark="1"][data-glass="thin"] { --lq-a1: 74%; --lq-a2: 52%; --lq-a3: 60%; --lq-s1: 80%; --lq-s2: 64%; --lq-c: 32%; }
 /* the big panes of every page */
-html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .worth, .ov-left > .tiles, .todo-box, .today-left, .today-row, .filters, .controls, form.entry, .charts, .kpis, .net-card, .cal, .pn-card, form.ex-card, .empty-rich, .tally, table.ledger:not(.section table.ledger)) {
+html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .worth, .ov-left > .tiles, .todo-box, .today-left, .today-row, .filters, .controls, form.entry, .charts, .kpis, .net-card, .cal, .pn-card, .pn-tile, form.ex-card, .empty-rich, .tally, table.ledger:not(.section table.ledger)) {
   background: var(--lq-fill); border: 1px solid var(--lq-rim); border-radius: var(--lq-r); box-shadow: var(--lq-shadow); }
 /* the small ones: a line, a pill, a link — the same glass, their own shape */
 html[data-liquid] #view :is(.banner, .tr-switch, .month-nav.cal-nav, .fold-btns, .rp-sum, .swipe-hint, .set-subhead, .seg.inv-tabs, .seg.class-switch):not(:is(.section, .tally) .tr-switch) {
   background: var(--lq-fill-s); border: 1px solid var(--lq-rim); box-shadow: var(--lq-shadow-s); }
 html[data-liquid] #view :is(.banner, .rp-sum, .swipe-hint, .set-subhead, .tr-switch):not(:is(.section, .tally) .tr-switch) { border-radius: var(--lq-r2); }
+html[data-liquid] #view .set-subhead { padding: 6px 14px; }                         /* (1.81.112: the classic style had none: the words stood on the pane's rim) */
 html[data-liquid] #view .set-link { background: var(--lq-fill-s); border: 1px solid var(--lq-rim); box-shadow: var(--lq-shadow-s); border-radius: var(--lq-r2); }
 html[data-liquid] #view :is(.month-nav.cal-nav, .fold-btns) { border-radius: 999px; }
 html[data-liquid] #view > p.hint, html[data-liquid] #view p.sub { background: var(--lq-fill-s); border: 1px solid var(--lq-rim); border-radius: 12px; }
@@ -785,7 +806,7 @@ html[data-liquid] #view > p.hint, html[data-liquid] #view p.sub { background: va
   html[data-liquid][data-glass="thin"] { --lq-a1: 48%; --lq-a2: 22%; --lq-a3: 30%; --lq-s1: 72%; --lq-s2: 54%; --lq-d1: 74%; --lq-d2: 56%; }
   html[data-liquid][data-glass="thick"] { --lq-a1: 88%; --lq-a2: 72%; --lq-a3: 78%; --lq-d1: 96%; --lq-d2: 88%; }
   html[data-liquid][data-dark="1"][data-glass="thin"] { --lq-a1: 58%; --lq-a2: 32%; --lq-a3: 40%; --lq-s1: 78%; --lq-s2: 62%; --lq-d1: 80%; --lq-d2: 64%; }
-  html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .worth, .ov-left > .tiles, .todo-box, .filters, .controls, form.entry, .charts, .kpis, .net-card, .pn-card, form.ex-card, .today-left, .today-row, .set-link), html[data-liquid] .side {
+  html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .worth, .ov-left > .tiles, .todo-box, .filters, .controls, form.entry, .charts, .kpis, .net-card, .pn-card, .pn-tile, form.ex-card, .today-left, .today-row, .set-link), html[data-liquid] .side {
     -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
   /* (1.81.101: the settings' list beside a blurred pane looked a shade greyer over a dark picture — .set-link is blurred here too, and keeps its
      fuller fill: the pane beside it is two layers of glass, so the thinner fill of one pane looked darker still when tried) */
@@ -814,7 +835,12 @@ html[data-liquid]:not([data-glass="thick"]) #view .section-head h2 { color: var(
 html[data-liquid] #view .tile-bar-track { height: 4px; border-radius: 999px; }
 html[data-liquid]:not([data-gloss]) #view .btn:not(.primary, .danger) { border-radius: 999px; }
 html[data-liquid] .side { background: var(--lq-fill); border: 1px solid var(--lq-rim); box-shadow: var(--lq-shadow); }
+/* 1.81.112: the classic style's menu is a dark panel with light words. As glass it is as light as the page, and its words were white on white (computer and phone) */
+html[data-liquid]:not([data-skin="anime"]) .side { --side: var(--surface); --side-ink: var(--ink); --side-dim: var(--ink-3); --side-line: var(--line); --side-accent: var(--primary); }
+html[data-liquid]:not([data-skin="anime"]) .nav a[aria-current="page"] { background: var(--hover); }
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-liquid]:not([data-skin="anime"]) .nav a[aria-current="page"] { background: none; }
+  html[data-liquid]:not([data-skin="anime"]) .nav:not(.scrubbing) .nav-blob { background: color-mix(in srgb, var(--primary) 15%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 34%, transparent); }
   html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .ov-left > .tiles) { padding: 14px 12px 16px; }
   html[data-liquid] #view :is(.worth, .net-card) { padding: 14px 16px 12px; }
   html[data-liquid] #view :is(.filters, .controls, .kpis, .tally) { padding: 10px 12px; }
@@ -823,6 +849,8 @@ html[data-liquid] .side { background: var(--lq-fill); border: 1px solid var(--lq
   html[data-liquid] #view table.ledger.tx:not(.section table.ledger) tr.tx-row { padding-left: 10px; padding-right: 10px; }
   html[data-liquid] #view table.ledger.tx:not(.section table.ledger) tr.day-row td { padding-left: 10px; padding-right: 10px; }
 }
+/* 1.81.113: 角色圖片 had a dashed frame of its own inside the glass pane, a frame in a frame; on a phone that took a tenth of the width */
+@media (max-width: 720px) { html[data-liquid] #view .skin-set { padding: 0; border: 0; background: none; } }
 /* 1.81.100 (使用者 2026-12-26 貼回的第 1 項): what pops up — 記一筆, every dialog, Ctrl+K — is the same pane. One at a time, so a computer blurs
    what is behind it; a phone's sheet stays nearly solid (the number pad and the fields have to read at a glance) and is not blurred. */
 html[data-liquid] dialog { background: var(--lq-fill-d); border: 1px solid var(--lq-rim); border-radius: var(--lq-r); box-shadow: var(--lq-shadow), 0 30px 80px rgba(10, 16, 27, .26); }

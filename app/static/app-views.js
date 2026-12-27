@@ -10,20 +10,20 @@
 // 1.81.108 (使用者 2026-12-26 19:18「少了很多之前有的內容」「優化空間應該最大」): the tank holds what the month's money went to — its categories lie on the bottom, the
 // biggest lowest, as thick as their money; the water over them is what is left; the line is the budget (when the budgets hold most of the spending) or the
 // income. Past the line there is no water: the categories stand over it. A tap on a layer says it in words, with 記一筆 and its entries.
-const WT_H = 390, WT_ROW = 30;
+// (about how tall the tank will be: on a phone what the head, the menu and the lines around it leave — how many layers have room for their words goes by it)
+const wtH = () => { if (!isPhone()) return 390; const head = document.querySelector('#view .page-head'); return Math.max(210, Math.min(390, innerHeight - (head ? head.offsetHeight : 60) - 385)); }, WT_ROW = 30;
 function tankOf(groups) {
-  const m = S.st.summary.month || {}, t = todayLeft(), out = Number(m.expense) || 0, got = Number(m.income) || 0, was = Number((S.st.summary.prev_month || {}).income) || 0;
-  const buds = S.st.summary.budgets || [], early = was > 0 && got < was * .1, inc = early ? was : got, byBudget = !!t && t.limit > 0 && (t.spent >= out * .8 || inc <= 0);
+  const { t, out, got, was, early, inc, byBudget, spent, cap } = monthCap(), buds = S.st.summary.budgets || [];                      // (app-home.js)
   const list = (byBudget ? buds.map((b) => ({ label: b.category, v: b.spent })) : (groups || []).map((g) => ({ label: g.label, v: g.total, count: g.count, members: g.members }))).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
   if (byBudget) list.forEach((x) => { const g = (groups || []).find((y) => y.label === x.label); if (g) { x.count = g.count; x.members = g.members; } });
-  const spent = byBudget ? t.spent : out, cap = byBudget ? t.limit : inc, top = Math.max(cap, spent * (spent > cap && cap > 0 ? 1.03 : 1)) || 1;
+  const top = Math.max(cap, spent * (spent > cap && cap > 0 ? 1.03 : 1)) || 1;
   list.forEach((x) => { const b = buds.find((y) => y.category === x.label); if (b) x.bud = b; });
-  const rows = Math.max(1, Math.min(8, Math.floor(spent / top * WT_H / WT_ROW))); let small = [];
+  const rows = Math.max(1, Math.min(8, Math.floor(spent / top * wtH() / WT_ROW))); let small = [];
   // (as many layers as there is room for their words; one under a row's height goes with the small ones)
-  let big = list.filter((x, i) => i < rows && x.v / top * WT_H >= WT_ROW * .8); if (big.length === list.length - 1 && rows > big.length) big = list.slice(); small = list.filter((x) => !big.includes(x));
+  let big = list.filter((x, i) => i < rows && x.v / top * wtH() >= WT_ROW * .8); if (big.length === list.length - 1 && rows > big.length) big = list.slice(); small = list.filter((x) => !big.includes(x));
   return { t, out, got, was, early, inc, byBudget, spent, cap, top, big, small, all: list };
 }
-function waterCard(groups) {
+function waterCard(groups, look) {
   const base = S.st.base, k = tankOf(groups), t = k.t, over = k.cap > 0 && k.spent > k.cap, left = k.cap - k.spent, part = k.cap > 0 ? left / k.cap : 0, tone = over ? 'over' : k.byBudget ? t.tone : k.cap > 0 && part < .2 ? 'warn' : 'ok', per = (v) => `${Math.round(v / (k.spent || 1) * 100)}%`;
   const say = k.byBudget ? (over ? ['這個月的預算超過了', -t.left, `預算 ${num(t.limit, base)}，還有 ${t.days} 天`] : ['今天還可以花', Math.floor(t.perDay), `本月預算還剩 ${num(t.left, base)}，還有 ${t.days} 天`])
     : k.inc <= 0 ? ['這個月花了', k.out, '這個月還沒有收入']
@@ -38,7 +38,7 @@ function waterCard(groups) {
       h('div', { class: 'wt-acts' }, h('button', { class: 'btn sm primary', type: 'button', onclick: () => openQuickAdd({ type: 'expense', category: x.label }) }, '＋ 記一筆'),
         h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { S.txf = { ...(S.txf || {}), ...TXF_CLEAR, category: x.label, type: 'expense', from: first, to: last, limit: TX_PAGE, back: null }; location.hash = '#/transactions'; } }, x.count ? `看這 ${x.count} 筆 ›` : '看那些交易 ›')));
   };
-  const layer = (x) => { const l = x.rest ? { color: '#94a3b8' } : catLook(x.label), bad = x.bud && x.bud.ratio > 1, thin = x.v / k.top * WT_H < 18; const el = h('button', { type: 'button', class: 'wt-lay' + (bad ? ' bad' : ''), 'aria-pressed': 'false', style: `height:${(x.v / k.top * 100).toFixed(2)}%;--c:${l.color}`, title: thin ? x.label : null, 'aria-label': thin ? `${x.label} ${num(x.v, base)}` : null, onclick: () => pick(x, el) }, ...thin ? [] : [
+  const layer = (x) => { const l = x.rest ? { color: '#94a3b8' } : catLook(x.label), bad = x.bud && x.bud.ratio > 1, thin = x.v / k.top * wtH() < 18; const el = h('button', { type: 'button', class: 'wt-lay' + (bad ? ' bad' : ''), 'aria-pressed': 'false', style: `height:${(x.v / k.top * 100).toFixed(2)}%;--c:${l.color}`, title: thin ? x.label : null, 'aria-label': thin ? `${x.label} ${num(x.v, base)}` : null, onclick: () => pick(x, el) }, ...thin ? [] : [
     x.rest ? null : catChip(x.label, 'sm'), h('span', { class: 'wt-n' }, x.label), bad ? h('em', null, `${isPhone() ? '超支' : '超過預算'} ${Math.round(x.bud.ratio * 100)}%`) : null, h('span', { class: 'num wt-v' }, `${num(x.v, base)}・${per(x.v)}`)]); return el; };
   const layers = [...(k.small.length ? [{ label: k.big.length ? `其他 ${k.small.length} 類` : `花掉的 ${k.small.length} 類`, v: k.small.reduce((s, x) => s + x.v, 0), rest: k.small }] : []), ...[...k.big].reverse()].map(layer);
   const waves = (cls, d) => insSvg('svg', { class: `wt-wave ${cls}`, viewBox: '0 0 240 12', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, insSvg('path', { d })), up = (v) => (v / k.top * 100).toFixed(2);
@@ -47,7 +47,7 @@ function waterCard(groups) {
     h('div', { class: 'wt-lays' }, layers),
     k.cap > 0 ? h('div', { class: 'wt-line', style: `bottom:${Math.min(99.4, up(k.cap))}%` }, over ? null : h('span', { class: 'num' }, `${k.byBudget ? '預算' : k.early ? '上月收入' : '收入'} ${num(k.cap, base)}`)) : null);
   info.append(hint());
-  return h('section', { class: `section dp-pane dp-water ${tone}`, 'aria-label': say[0] }, h('div', { class: 'wt-say' }, h('span', null, say[0]), h('b', { class: 'num' }, num(say[1], base), h('small', null, ccyTail(base))), h('small', null, say[2]), also), tank, info,
+  return h('section', { class: `section dp-pane dp-water ${tone}`, 'aria-label': say[0] }, look ? h('div', { class: 'wt-say wt-look' }, look, h('small', null, k.byBudget && !over ? `今天還可以花 ${num(Math.floor(t.perDay), base)}，還有 ${t.days} 天` : say[2]), also) : h('div', { class: 'wt-say' }, h('span', null, say[0]), h('b', { class: 'num' }, num(say[1], base), h('small', null, ccyTail(base))), h('small', null, say[2]), also), tank, info,
     h('div', { class: 'dp-foot' }, h('button', { class: 'btn sm primary', type: 'button', onclick: () => openQuickAdd({}) }, '＋ 記一筆'), h('button', { class: 'btn sm', type: 'button', onclick: () => openQuickAdd({ type: 'transfer' }) }, '轉帳'), t || isPhone() ? null : h('a', { class: 'btn sm ghost', href: '#/categories' }, '設預算')));
 }
 const insSvg = (tag, attrs, ...kids) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.append(...kids); return e; };
@@ -73,6 +73,7 @@ async function viewDeck(view) {
   await needScript('app-insights.js');
   const quiet = (p) => Promise.resolve(p).catch(() => null), lay = homeLayout(), wants = (id) => !lay.hidden.has(id), ov = S.ov || (S.ov = { y, m: mo, edit: false, shut: {} }), make = overviewMake(s, base, ov);
   const of = async (id) => (wants(id) ? [].concat(await quiet(make[id]())).filter((n) => n instanceof Node) : []), solo = (fn, ...a) => (typeof window[fn] === 'function' ? quiet(window[fn](...a)) : null);
+  const look = wants('glance') ? quiet(firstLook()) : null;                               // 1.81.114 一眼四格, in the place of the one big number
   const [short, day, flow, cards, week, close, abroad, ...got] = await Promise.all([wants('reminders') ? quiet(shortBanner()) : null, quiet(api('GET', `/api/transactions?from=${today}&to=${today}&limit=100`)), quiet(api('GET', `/api/reports/breakdown?year=${y}&month=${mo}&group_by=category&max=30`)), quiet(cardsBanner()),
     weekCardWanted() ? quiet(weekCard(base)) : null, solo('closeCard'), typeof abroadTrip === 'function' && abroadTrip() ? solo('abroadCard') : null, ...['summary', 'budget', 'tiles', 'recent', 'review', 'nospend', 'networth', 'accounts', 'savings', 'events', 'goals', 'challenge'].map(of)]);
   const [sum, budget, tiles, recent, review, nospend, worth, accounts, savings, events, goals, challenge] = got;
@@ -85,7 +86,7 @@ async function viewDeck(view) {
   // a page: what stands on the left and what on the right (a phone: one after the other). Nothing on one side: the other has the whole width.
   const page = (id, name, left, right = []) => { const a = left.flat().filter((n) => n instanceof Node), b = right.flat().filter((n) => n instanceof Node); if (!a.length && !b.length) return; const cols = a.length && b.length ? [a, b] : [[...a, ...b]];
     list.push([id, name, h('div', { class: `dp-card dp-${id}` + (cols.length > 1 ? ' two' : '') }, cols.map((c) => h('div', { class: 'dp-col' }, c)))]); };
-  const tank = waterCard(flow && flow.expense.groups), tops = [more('startCard'), abroad, close, todayRow(), go];
+  const tank = waterCard(flow && flow.expense.groups, look && await look), tops = [more('startCard'), abroad, close, todayRow(), go];
   if (go && phone) tank.querySelector('.dp-foot').append(go);
   if (phone) { page('water', '水位', [tank]); page('month', '收支', [tops.filter((x) => x !== go), sum, budget]); } else page('water', '這個月', [tank], [tops, sum, budget]);
   page('tiles', '類別', [tiles]);
@@ -113,7 +114,7 @@ async function viewDeck(view) {
   };
   deck.addEventListener('scroll', () => { if (placed) paint(); }, { passive: true });
   deck.addEventListener('keydown', (e) => { if (e.target !== deck) return; const k = list.findIndex(([id]) => id === S.deckAt), to = { ArrowDown: k + 1, PageDown: k + 1, ArrowUp: k - 1, PageUp: k - 1 }[e.key]; if (to == null) return; e.preventDefault(); if (list[to]) deckGo(list[to][0]); });
-  const ro = new ResizeObserver(fit); ro.observe(wrap); [...view.children].forEach((e) => ro.observe(e)); { const nav = document.querySelector('.side'); if (nav) ro.observe(nav); }      // (a line over it that comes, goes or grows moves it)
+  sizeSoon([wrap, ...view.children, document.querySelector('.side')].filter(Boolean), fit);      // (a line over it that comes, goes or grows moves it)
   // …and what moves it without changing any size it can watch (a margin, a strip over the whole page that comes a moment later): looked at again for the first
   // ten seconds, and whenever the finger comes down. Nothing is written when the place is the same.
   { let n = 0; const again = () => { if (wrap.isConnected) fit(); if (++n < 40 && (wrap.isConnected || n < 8)) setTimeout(again, 250); }; setTimeout(again, 60); } wrap.addEventListener('pointerdown', fit, { passive: true });
@@ -123,16 +124,20 @@ async function viewDeck(view) {
 // ------------------------------------------------------------------ 帳戶：錢包
 // The accounts as cards in a wallet, each with its own colour, the names and balances in sight; a tap takes one out: its bill (a credit card), its last
 // entries and what can be done with it come after it. A second tap puts it back.
+// (1.81.113, 使用者的五家銀行都是同一種淡藍: a picture chosen for an account kept the automatic blue with it, which counted as a colour of its own)
+const ownColor = (a) => (a.color && String(a.color).toUpperCase() !== String(autoAccountIcon(a).color).toUpperCase() ? a.color : '');
+// 1.81.113: the line under the name — the part of a card that is in sight in the wallet: what is to be paid, else what a foreign balance is worth, else what this month did (filled in by viewWallet)
+const walletSub = (a, base, due) => h('small', { class: 'wal-sub num' + (due && due.days_left <= 3 ? ' neg' : '') }, due ? `要繳 ${num(due.left, due.currency)}・${+due.due_date.slice(5, 7)}/${+due.due_date.slice(8)}` : a.currency !== base && a.base_value != null ? `約 ${num(a.base_value, base)}${ccyTail(base)}` : '');
 function walletCard(a, base, due, i) {
-  const l = accLook(a), own = a.color || groupColor(a.name, true, i),      // (every bank has the same blue until it is given a colour: told apart here — and once its picture is read, in the picture's own colour, tintCard)
+  const l = accLook(a), own = ownColor(a) || groupColor(a.name, true, i),      // (every bank has the same blue until it is given a colour: told apart here — and once its picture is read, in the picture's own colour, tintCard)
     v = Number(a.balance), same = a.currency === base;
   return h('button', { type: 'button', class: 'wal-card', 'data-acc': a.id, 'aria-expanded': 'false', style: `--wc:${own}` },
-    h('span', { class: 'wal-top' }, h('i', { class: 'wal-ic', 'aria-hidden': 'true' }, String(l.icon).startsWith('data:') ? h('img', { src: l.icon, alt: '' }) : l.icon), h('b', { class: 'wal-name' }, a.name), h('span', { class: 'wal-bal num' }, num(v, a.currency), h('small', null, ccyTail(a.currency)))),
+    h('span', { class: 'wal-top' }, h('i', { class: 'wal-ic', 'aria-hidden': 'true' }, String(l.icon).startsWith('data:') ? h('img', { src: l.icon, alt: '' }) : l.icon), h('span', { class: 'wal-id' }, h('b', { class: 'wal-name' }, a.name), walletSub(a, base, due)), h('span', { class: 'wal-bal num' }, num(v, a.currency), h('small', null, ccyTail(a.currency)))),
     h('span', { class: 'wal-face', 'aria-hidden': 'true' }), h('span', { class: 'wal-low' }, h('span', { class: 'wal-what' }, a.pile ? (S.walStocks ? '點一下收起來' : '點一下看每一檔') : a.stock ? '股票' : v < 0 && !isHidden() ? '還沒還的' : '餘額'), h('span', { class: 'num' }, same ? '' : a.base_value == null ? '需要匯率' : `約 ${num(a.base_value, base)}${ccyTail(base)}`), due ? h('span', { class: 'wal-due' + (due.days_left <= 3 ? ' soon' : '') }, `要繳 ${num(due.left, due.currency)}・${+due.due_date.slice(5, 7)}/${+due.due_date.slice(8)}`) : null));
 }
 // the colour of a bank's own picture (使用者 2026-12-26 19:16: every bank card was the same blue): the strongest hue in it, not its average — a logo on white averages to grey
 function tintCard(card, a) {
-  if (a.color || a.pile) return; const im = card.querySelector('.wal-ic img'); if (!im) return; const kept = S.walTint || (S.walTint = {}), key = String(a.icon).slice(0, 4000), put = (c) => { if (c) card.style.setProperty('--wc', c); };
+  if (ownColor(a) || a.pile) return; const im = card.querySelector('.wal-ic img'); if (!im) return; const kept = S.walTint || (S.walTint = {}), key = String(a.icon).slice(0, 4000), put = (c) => { if (!c) return; card.style.setProperty('--wc', c); document.querySelectorAll(`.gl-bars [data-tint="${a.id}"]`).forEach((e) => e.style.setProperty('--c', c)); };
   if (key in kept) { put(kept[key]); return; }
   const read = () => { try {
     const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 24, 24); const px = g.getImageData(0, 0, 24, 24).data, bins = Array.from({ length: 18 }, () => [0, 0, 0, 0]);
@@ -161,7 +166,7 @@ function glancePanels(a, g) {
 function glanceAll(list, all, base) {
   const have = list.filter((a) => !a.stock && a.base_value > 0).sort((x, y) => y.base_value - x.base_value), sum = have.reduce((s, a) => s + a.base_value, 0), short = shortOnes(list, all);
   return h('section', { class: 'section gl-pane gl-all' }, h('div', { class: 'section-head' }, h('h2', null, '錢放在哪裡')),
-    sum ? h('div', { class: 'gl-bars' }, have.slice(0, 8).map((a) => h('div', { style: `--p:${Math.round(a.base_value / have[0].base_value * 100)}%;--c:${a.color || accLook(a).color}` }, accChip(a, 'sm'), h('span', null, a.name), h('b', { class: 'num' }, `${Math.round(a.base_value / sum * 100)}%`)))) : h('p', { class: 'hint' }, '還沒有餘額是正的帳戶。'),
+    sum ? h('div', { class: 'gl-bars' }, have.slice(0, 8).map((a) => h('div', { 'data-tint': a.id, style: `--p:${Math.round(a.base_value / have[0].base_value * 100)}%;--c:${ownColor(a) || (S.walTint || {})[String(a.icon).slice(0, 4000)] || accLook(a).color}` }, accChip(a, 'sm'), h('span', null, a.name), h('b', { class: 'num' }, `${Math.round(a.base_value / sum * 100)}%`)))) : h('p', { class: 'hint' }, '還沒有餘額是正的帳戶。'),
     short.length ? null : h('p', { class: 'hint' }, '接下來 30 天排定的扣款，每個帳戶都夠扣。'), h('p', { class: 'hint' }, '點左邊一張卡片，看它最近的走勢和接下來會扣什麼。'));
 }
 async function viewWallet(view) {
@@ -174,14 +179,17 @@ async function viewWallet(view) {
   if (fold) { const at = list.indexOf(stocks[0]), worth = stocks.reduce((s, a) => s + (Number(a.base_value) || 0), 0);
     list = [...list.slice(0, at), { id: 'stocks', name: `股票（${stocks.length}）`, stock: true, pile: true, currency: base, balance: worth, base_value: worth, icon: '', color: '' }, ...(S.walStocks ? stocks : []), ...list.slice(at).filter((a) => !a.stock)]; }
   const [bills, all90] = await Promise.all([Object.keys(cfg).length ? api('GET', '/api/cards').then((r) => r.items || [], () => []) : [], api('GET', '/api/accounts/glance').catch(() => null)]), seen = (id) => (all90 && all90.accounts[id]) || null;
-  view.append(h('div', { class: 'page-head' }, h('div', null, h('h1', null, '帳戶', eyeButton('accounts'))), h('div', { class: 'head-btns' }, lookSwitch('accounts'), h('button', { class: 'btn', type: 'button', onclick: () => openCalibrateDialog(null) }, '校正餘額'), h('button', { class: 'btn primary', type: 'button', onclick: () => openAccountDialog(null) }, '新增帳戶'))),
+  const acts = [h('button', { class: 'btn', type: 'button', onclick: () => openCalibrateDialog(null) }, '校正餘額'), h('button', { class: 'btn primary', type: 'button', onclick: () => openAccountDialog(null) }, '新增帳戶')];
+  // (1.81.113: on a phone the two buttons made a row of their own over the wallet; they are used now and then, the cards every time — they come after them)
+  view.append(h('div', { class: 'page-head pn-head' }, h('div', null, h('h1', null, '帳戶', eyeButton('accounts'))), h('div', { class: 'head-btns' }, lookSwitch('accounts'), phone ? null : acts)),
     netWorthCard(S.st.accounts, base, netWorthTrend({ compact: phone })), ...cashBelowZero(all),
     ...shortOnes(list, all90).map((x) => shortOne(x, () => { if (S.walOut !== x.a.id) take(x.a.id); })));
   const more = h('div', { class: 'wal-more' }), box = h('div', { class: 'wal' }), cards = list.map((a, i) => { const el = walletCard(a, base, bills.find((c) => c.account_id === a.id && c.left > 0), i); el.onclick = () => (a.pile ? pile() : take(a.id)); if (fold && a.stock && !a.pile) el.classList.add('sub'); if (a.pile) { el.classList.add('pile'); el.setAttribute('aria-expanded', String(!!S.walStocks)); }
     const g = !a.stock && seen(a.id); tintCard(el, a);
-    if (g) { el.querySelector('.wal-face').append(glanceLine(g.trend, 'face')); if (g.in || g.out) el.querySelector('.wal-what').textContent = [`這個月`, g.in ? signed(g.in, a.currency, true) : '', g.out ? signed(g.out, a.currency, false) : ''].filter(Boolean).join('　'); }
+    if (g) { el.querySelector('.wal-face').append(glanceLine(g.trend, 'face')); const words = [`這個月`, g.in ? signed(g.in, a.currency, true) : '', g.out ? signed(g.out, a.currency, false) : ''].filter(Boolean).join('　'), sub = el.querySelector('.wal-sub');
+      if (g.in || g.out) el.querySelector('.wal-what').textContent = words; if (sub && !sub.textContent && (g.in || g.out)) { sub.textContent = words; sub.classList.add('mo'); } }
     return el; });
-  box.append(...cards, more); view.append(box);
+  box.append(...cards, more); view.append(box); if (phone) view.append(h('div', { class: 'wal-foot' }, acts));
   if (rares.length) view.append(h('details', { class: 'section wal-rare', 'data-fold-key': 'wal-rare' }, h('summary', null, h('b', null, `不常用（${rares.length}）`), h('small', { class: 'muted' }, '餘額 0、90 天沒用')), h('div', { class: 'wal-rare-list' }, rares.map((a) => h('button', { type: 'button', class: 'btn sm ghost', onclick: () => openAccountDialog(a) }, a.name)))));
   const closed = S.st.accounts.length - all.length; if (closed) view.append(h('p', { class: 'hint' }, `另外有 ${closed} 個已封存的帳戶，在原本的樣子裡看得到。`));
   if (S.walOut != null && !list.some((a) => a.id === S.walOut)) S.walOut = null;
@@ -211,7 +219,7 @@ async function viewWallet(view) {
   const pile = () => { if (S.walOut != null && !box.classList.contains('wide')) { take(S.walOut); return; } S.walStocks = !S.walStocks; if (!S.walStocks && stocks.some((a) => a.id === S.walOut)) S.walOut = null; renderRoute(); };
   const take = (id) => { S.walOut = S.walOut === id ? null : id; from = Math.max(0, 14 - Math.round(box.getBoundingClientRect().top)); fill(S.walOut); layout();
     if (S.walOut != null && !box.classList.contains('wide') && box.getBoundingClientRect().top < 0) window.scrollTo({ top: Math.max(0, box.getBoundingClientRect().top + scrollY - 14), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };      // (a card from further down goes to the top: the page goes with it)
-  let wasWide = null; new ResizeObserver(() => { if (!box.isConnected) return; const w = box.clientWidth >= 820; if (w !== wasWide) { wasWide = w; fill(S.walOut); } layout(); }).observe(box); new ResizeObserver(() => { if (box.isConnected) layout(); }).observe(more);
+  let wasWide = null; sizeSoon([box, more], () => { if (!box.isConnected) return; const w = box.clientWidth >= 820; if (w !== wasWide) { wasWide = w; fill(S.walOut); } layout(); });
   requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('live')));       // (it is in its place first; from here on the cards move)
 }
 
@@ -255,34 +263,77 @@ function scalesRow(d, kindF, who, pick) {
 // 2026-12-26 19:15「無法知道收入還是支出」: they stood together, told apart by one small ＋): where a thing is says what it is, and its figure says it again with a sign and
 // the income／expense colour. Its area is its money. A transfer is neither — a thin line of words, no round thing. A tap opens the entry. The filters, the totals and
 // 載入更多 are the page's own; ticking many at once is done in the ordinary look. `viewer`: the list is one account's — a transfer then comes in or goes out.
-function riverList(items, days, viewer) {
+function riverList(items, days, viewer, older) {
   const flow = (t) => (t.type === 'income' ? 'in' : t.type === 'expense' ? (Number(t.amount) < 0 ? 'in' : 'out') : viewer && t.type === 'transfer' ? (String(t.account_id) === String(viewer) ? 'out' : 'in') : ''), size = (t) => Math.abs(dayWorth(t));
   const at = (list, part) => list[Math.floor(list.length * part)] || 1, down = (a, b) => b - a, groups = [], bubble = (t) => t.type === 'income' || t.type === 'expense';
   items.forEach((t) => { const d = String(t.time).slice(0, 10), g = groups[groups.length - 1]; if (g && g.d === d) g.items.push(t); else groups.push({ d, items: [t] }); });
   groups.forEach((g) => { const k = days.map[g.d], sum = (f) => g.items.filter((t) => bubble(t) && flow(t) === f).reduce((s, t) => s + size(t), 0); g.out = k ? Number(k.expense) || 0 : sum('out'); g.in = k ? Number(k.income) || 0 : sum('in'); });
   // (measured against the biggest but for the top few: one month's rent would make everything else a dot — and every other day the same thin line)
   const big = Math.max(1, at((items.some((t) => t.type === 'expense') ? items.filter((t) => t.type === 'expense') : items.filter(bubble)).map(size).sort(down), .03)), dear = Math.max(1, at(groups.map((g) => g.out).sort(down), .12)), phone = isPhone(), most = phone ? 78 : 92, least = phone ? 28 : 34;
-  const width = (g) => 4 + 46 * Math.min(1, g.out / dear), now = ymd(new Date()), box = h('div', { class: 'rv', role: 'list' });
-  const water = (a, b, c) => insSvg('svg', { class: 'rv-w', viewBox: '0 0 60 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, insSvg('path', { d: `M${30 - a / 2} 0 C${30 - a / 2} 25 ${30 - b / 2} 25 ${30 - b / 2} 50 S${30 - c / 2} 75 ${30 - c / 2} 100 H${30 + c / 2} C${30 + c / 2} 75 ${30 + b / 2} 75 ${30 + b / 2} 50 S${30 + a / 2} 25 ${30 + a / 2} 0 Z` }));
+  const hid = isHidden(), width = (g) => (hid ? 26 : 7 + 47 * Math.sqrt(Math.min(1, g.out / dear))),      // (hidden amounts: one river, one size of everything)
+     now = ymd(new Date()), box = h('div', { class: `rv${typeof skinCalm === 'function' && skinCalm() ? ' pn-calm' : ''}`, role: 'list' });
+  // 1.81.113 (使用者 2026-12-27 12:01「都可以再優化的更好」: a flat strip of blue): water the page's own background shows through, with a bank on either side and light running down it
+  const water = (a, b, c) => { const edge = (q) => `M${30 + a * q} 0C${30 + a * q} 25 ${30 + b * q} 25 ${30 + b * q} 50S${30 + c * q} 75 ${30 + c * q} 100`, P = insSvg;
+    return P('svg', { class: 'rv-w', viewBox: '0 0 60 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, P('path', { class: 'rv-body', d: `M${30 - a / 2} 0 C${30 - a / 2} 25 ${30 - b / 2} 25 ${30 - b / 2} 50 S${30 - c / 2} 75 ${30 - c / 2} 100 H${30 + c / 2} C${30 + c / 2} 75 ${30 + b / 2} 75 ${30 + b / 2} 50 S${30 + a / 2} 25 ${30 + a / 2} 0 Z` }), P('path', { class: 'rv-edge', d: edge(-.5) + edge(.5) }), P('path', { class: 'rv-run', d: edge(-.29) }), P('path', { class: 'rv-run b', d: edge(.13) }), P('path', { class: 'rv-run c', d: edge(.33) })); };
   const pic = (icon) => (String(icon).startsWith('data:') ? h('img', { src: icon, alt: '' }) : icon), figure = (t) => { const f = flow(t); return h('b', { class: 'num' + (f === 'in' ? ' pos' : f === 'out' ? ' neg' : '') }, `${isHidden() ? '' : f === 'in' ? '+' : f === 'out' ? '−' : ''}${num(Math.abs(t.amount), t.currency)}${ccyTail(t.currency)}`); };
   const mark = (t) => (t.settle_of ? '還款' : t.refund_of ? '退款' : t.advance === 'claim' ? '報帳' : t.advance ? '代墊' : '');
   const round = (t) => {
-    const d = Math.round(least + (most - least) * Math.sqrt(Math.min(1, size(t) / big))), look = catLook(t.category), name = t.note || t.category || '沒有備註', m = mark(t);
+    const d = hid ? 46 : Math.round(least + (most - least) * Math.sqrt(Math.min(1, size(t) / big))), look = catLook(t.category), name = t.note || t.category || '沒有備註', m = mark(t);
     return h('button', { type: 'button', class: `rv-b ${flow(t)}`, style: `--d:${d}px;--c:${look.color}`, onclick: () => openTxDialog(t), title: name, 'aria-label': `${t.time.slice(0, 10)} ${flow(t) === 'in' ? '收入' : '支出'} ${name} ${num(Math.abs(t.amount), t.currency)}${m ? `，${m}` : ''}` },
       h('i', { 'aria-hidden': 'true' }, pic(look.icon)), h('span', { class: 'rv-t' }, h('span', { class: 'rv-n' }, name), figure(t), m ? h('em', null, m) : null, phone ? null : h('small', null, [t.note && t.category, t.account].filter(Boolean).join('・'))));
   };
   const line = (t) => h('button', { type: 'button', class: 'rv-move', onclick: () => openTxDialog(t), title: t.note || TYPE_LABEL[t.type] }, h('span', { 'aria-hidden': 'true' }, t.type === 'transfer' ? '⇄' : '⚖'), h('span', { class: 'rv-n' }, t.note || (t.type === 'transfer' ? '轉帳' : '調整')), figure(t));
-  box.append(h('div', { class: 'rv-key', 'aria-hidden': 'true' }, h('span', { class: 'pos' }, '收入 流進來'), h('span', null, phone ? '' : '河越寬，那天花越多'), h('span', { class: 'neg' }, '支出 流出去')));
+  const rows = new Map(), strip = groups.length > 2 ? riverDays(groups, rows, now, flow, size, older) : null; if (strip) box.append(strip);
+  // (one light across the water, for every piece of it: deep at the banks, bright in the middle)
+  box.append(insSvg('svg', { class: 'rv-defs', width: 0, height: 0, 'aria-hidden': 'true' }, insSvg('defs', {}, insSvg('linearGradient', { id: 'rv-g' }, ...[[0, 'deep'], [.24, 'mid'], [.52, 'glint'], [.8, 'mid'], [1, 'deep']].map(([o, c]) => insSvg('stop', { offset: o, class: c }))))));
+  box.append(h('div', { class: 'rv-key', 'aria-hidden': 'true' }, h('span', { class: 'pos' }, '← 收入'), h('span', { class: 'neg' }, '支出 →', phone ? null : h('small', null, '河越寬，那天花越多'))));
   groups.forEach((g, i) => {
     const w = width(g), up = i ? (width(groups[i - 1]) + w) / 2 : w, next = groups[i + 1] ? (width(groups[i + 1]) + w) / 2 : w, dt = new Date(`${g.d}T00:00`), gap = i ? Math.round((new Date(`${groups[i - 1].d}T00:00`) - dt) / 864e5) - 1 : 0, side = (f) => g.items.filter((t) => bubble(t) && flow(t) === f);
-    if (gap > 0) box.append(h('div', { class: 'rv-gap' }, water(up, 4, up), h('small', null, `中間 ${gap} 天沒有`)));
+    if (gap > 0) box.append(h('div', { class: 'rv-gap' }, water(up, 6, up), h('small', null, `中間 ${gap} 天沒有`)));
     const moves = g.items.filter((t) => !bubble(t)), moved = (f) => moves.filter((t) => (flow(t) === 'in') === (f === 'in')).map(line);
-    box.append(h('div', { class: 'rv-day' + (g.d === now ? ' today' : '') + (i > 40 ? ' far' : ''), role: 'listitem' }, water(up, w, next),
+    const row = h('div', { class: 'rv-day' + (g.d === now ? ' today' : '') + (i > 40 ? ' far' : ''), role: 'listitem', 'data-day': g.d }, water(up, w, next),
       h('div', { class: 'rv-in' }, h('div', { class: 'rv-date' }, h('span', null, h('b', null, g.d === now ? '今天' : `${dt.getMonth() + 1}/${dt.getDate()}`), h('small', null, `週${'日一二三四五六'[dt.getDay()]}`)), g.in > 0 ? h('span', { class: 'num pos' }, signed(Math.round(g.in), days.base, true)) : null, g.out > 0 ? h('span', { class: 'num neg' }, signed(Math.round(g.out), days.base, false)) : null), side('in').map(round), moved('in')),
-      h('div', { class: 'rv-out' }, side('out').map(round), moved('out'))));
+      h('div', { class: 'rv-out' }, side('out').map(round), moved('out')));
+    rows.set(g.d, row); box.append(row);
   });
   if (!items.length) box.append(h('div', { class: 'empty' }, '沒有符合的交易。'));
+  else if (typeof IntersectionObserver === 'function') {
+    // the light runs only on the days in sight; the day right under the line of days is the one marked on it
+    const seen = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('live', e.isIntersecting)), { rootMargin: '60px 0px' }); rows.forEach((el) => seen.observe(el));
+    if (strip) {
+      const list = [...rows]; let raf = 0; const look = () => { raf = 0; if (!box.isConnected) { removeEventListener('scroll', on); return; } const edge = strip.getBoundingClientRect().bottom + 30; let a = 0, b = list.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (list[m][1].getBoundingClientRect().top <= edge) a = m; else b = m - 1; } strip.rvMark(list[a][0]); }, on = () => { if (!raf) raf = requestAnimationFrame(look); };
+      requestAnimationFrame(() => { look(); if (box.isConnected) addEventListener('scroll', on, { passive: true }); });
+    }
+  }
   return box;
+}
+// 1.81.113: the days of the list in one line over it, oldest to newest — the weekday, the date and a dot for each of the day's biggest categories (the dots are the reference 使用者 sent on 2026-12-27 12:26); a tap goes to that day,
+// and it stays at the top of the screen while the river goes by, with the day in sight marked on it.
+function riverDays(groups, rows, now, flow, size, older) {
+  const line = h('div', { class: 'rv-strip no-page-swipe', role: 'group', 'aria-label': '跳到哪一天' }), by = new Map(), edge = groups[groups.length - 1].d; let month = '', mark = null;
+  // right under the line, whatever the rows on the way turn out to be (those far down are only guessed at until they are drawn, and the form of a computer gets slim on the way)
+  const go = (el) => {
+    const off = () => el.getBoundingClientRect().top - (parseFloat(getComputedStyle(line).top) || 0) - line.offsetHeight - 8, d = off(); let last = null, tries = 0, mine = true; const stop = () => { mine = false; };
+    for (const k of ['pointerdown', 'wheel', 'keydown']) addEventListener(k, stop, { once: true, capture: true, passive: true });
+    window.scrollBy({ top: d, behavior: isPhone() && Math.abs(d) < innerHeight * 3 && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
+    const settle = () => { if (!mine || !el.isConnected || ++tries > 30) return; if (scrollY !== last) { last = scrollY; setTimeout(settle, 80); return; } const o = off(); if (Math.abs(o) > 2) { window.scrollBy(0, o); if (scrollY !== last) setTimeout(settle, 80); } }; setTimeout(settle, 80);
+  };
+  // (only so many days are here yet: the page's own 載入更多, from the far end of the line)
+  if (older) line.append(h('button', { type: 'button', class: 'rv-d rv-old', onclick: (e) => { e.currentTarget.disabled = true; S.rvEdge = edge; older(); } }, h('small', null, '更早'), h('b', { 'aria-hidden': 'true' }, '‹')));
+  [...groups].reverse().forEach((g) => {
+    const dt = new Date(`${g.d}T00:00`), cats = new Map(); g.items.forEach((t) => { if (t.type === 'expense' && flow(t) === 'out') cats.set(t.category || '', (cats.get(t.category || '') || 0) + size(t)); });
+    const dots = [...cats].sort((a, b) => b[1] - a[1]).slice(0, g.in > 0 ? 3 : 4).map(([c]) => catLook(c).color), m = g.d.slice(0, 7);
+    if (m !== month) { month = m; line.append(h('span', { class: 'rv-mon', 'aria-hidden': 'true' }, `${dt.getMonth() + 1}月`)); }
+    const b = h('button', { type: 'button', class: 'rv-d' + (g.d === now ? ' now' : ''), 'data-day': g.d, 'aria-pressed': 'false', 'aria-label': `${dt.getMonth() + 1} 月 ${dt.getDate()} 日 週${'日一二三四五六'[dt.getDay()]}`, onclick: () => { const el = rows.get(g.d); if (el) go(el); } },
+      h('small', null, '日一二三四五六'[dt.getDay()]), h('b', null, String(dt.getDate())), h('span', { class: 'dots', 'aria-hidden': 'true' }, g.in > 0 ? h('i', { class: 'in' }) : null, dots.map((c) => h('i', { style: `background:${c}` }))));
+    by.set(g.d, b); line.append(b);
+  });
+  line.rvMark = (d) => {
+    const b = by.get(d); if (!b || b === mark) return; const first = !mark; if (mark) mark.setAttribute('aria-pressed', 'false'); mark = b; b.setAttribute('aria-pressed', 'true');
+    const was = first && S.rvEdge && by.get(S.rvEdge); if (was) { S.rvEdge = null; line.scrollLeft = was.offsetLeft + was.offsetWidth - line.clientWidth + 8; return; }      // (more days came: the line stays where they begin)
+    line.scrollTo({ left: b.offsetLeft - (line.clientWidth - b.offsetWidth) / 2, behavior: first ? 'auto' : 'smooth' });
+  };
+  return line;
 }
 
 // ------------------------------------------------------------------ 存錢目標：植物

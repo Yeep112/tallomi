@@ -256,13 +256,16 @@ function drawFlow(out, d, onPick, opts = {}) {
       if (n.fade < 1) g.style.opacity = Math.max(0, (n.fade - .5) * 2).toFixed(2);      // (its words are gone before its place is too low for them)
       const inside = side === 'L' && phone, tx = side === 'R' || inside ? n.x + colW + 7 : n.x - 7, anchor = side === 'L' && !inside ? 'end' : 'start', bud = n.kind === 'expense' && !frame && budOf(n.label), go = frame ? null : moved(n), good = go != null && (go > 0) === (n.kind === 'income');
       const pic = !phone && n.g && !n.more && n.g.label !== '轉帳' ? catLook(n.label).icon : '', src = pic && (isPicture(pic) ? pic : EMOJI_FILE.get(stripVS(pic)) ? `static/emoji/${EMOJI_FILE.get(stripVS(pic))}.svg` : ''), px = src ? 24 : 0, sx = side === 'R' ? px : -px;
+      // (there is a hundred pixels beside the bars on a phone, a hundred and sixty on a computer: with the arrow and 超支 after the amount the last word was cut in half, 1.81.112: it stands after the name)
+      const over = !bud ? '' : phone ? '超支' : '超過預算', room = side === 'R' ? (tw ? n.x + 190 : W) - tx - px : inside ? mx - tx - 4 : n.x - 7 - px, name = insEl('text', { x: tx + sx, y: n.ty - 2, 'text-anchor': anchor, class: 'flow-name' }, flowFit(n.label + (n.more && !frame ? ' ›' : ''), room - (over ? flowWide(over, 12) + 6 : 0)));
+      if (over) name.append(insEl('tspan', { dx: 5, class: 'bad' }, over));
       g.append(insEl('rect', { x: side === 'R' ? n.x : 0, y: n.ty - slot0 / 2, width: side === 'R' ? W - n.x : inside ? mx : n.x + colW, height: slot0, class: 'flow-hit' }),
         insEl('rect', { x: n.x, y: n.y, width: colW, height: n.h, rx: Math.min(3, n.h / 2), class: 'flow-bar' }), ...(bud ? [insEl('rect', { x: n.x, y: n.y, width: colW, height: Math.max(3, n.h * (1 - 1 / bud.ratio)), rx: Math.min(3, n.h / 2), class: 'flow-over' })] : []),
         ...(src ? [insEl('image', { href: src, x: side === 'R' ? tx : tx - 18, y: n.ty - 13, width: 18, height: 18, preserveAspectRatio: 'xMidYMid slice' })] : []),
-        insEl('text', { x: tx + sx, y: n.ty - 2, 'text-anchor': anchor, class: 'flow-name' }, flowFit(n.label + (n.more && !frame ? ' ›' : ''), side === 'R' ? (tw ? n.x + 190 : W) - tx - px : inside ? mx - tx - 4 : n.x - 7 - px)));
-      const val = insEl('text', { x: tx + sx, y: n.ty + 13, 'text-anchor': anchor, class: 'flow-val' }, `${num(frame ? Math.round(n.v) : n.v, base)}・${pct(n.v, total)}%`);
+        name);
+      const amt = num(frame ? Math.round(n.v) : n.v, base), share = `・${pct(n.v, total)}%`, val = insEl('text', { x: tx + sx, y: n.ty + 13, 'text-anchor': anchor, class: 'flow-val' }, amt + (side === 'R' && flowWide(amt + share, 12) + (go == null ? 0 : phone ? 17 : 44) > room ? '' : share));
       if (go != null) val.append(insEl('tspan', { dx: 5, class: good ? 'good' : 'bad' }, phone ? (go > 0 ? '▲' : '▼') : `${go > 0 ? '▲' : '▼'}${Math.min(999, Math.abs(go))}%`));
-      if (bud) val.append(insEl('tspan', { dx: 5, class: 'bad' }, phone ? '超支' : '超過預算')); g.append(val);
+      g.append(val);
       g.addEventListener('click', () => tap(n)); g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(n); } });
       svg.append(g);
     };
@@ -309,7 +312,7 @@ function drawFlow(out, d, onPick, opts = {}) {
   const key = [d.year, d.month, d.start, d.end].join('|'), first = !FLOW_SEEN.has(key);
   FLOW_SEEN.add(key); all(first);                                    // it flows in once for a period, not at every redraw
   const began = Date.now();                                          // (drawn before the page is in its place, and a phone can be turned: drawn again for the width it really has)
-  if (typeof ResizeObserver === 'function') new ResizeObserver(() => { const w = Math.round(wrap.clientWidth); if (w && Math.abs(w - wide) > 3) paint(first && Date.now() - began < 700); }).observe(wrap);
+  sizeSoon(wrap, () => { const w = Math.round(wrap.clientWidth); if (w && Math.abs(w - wide) > 3) paint(first && Date.now() - began < 700); });
   Promise.resolve(opts.before).then((b) => { if (b && b.d && box.isConnected && !prev) { prev = b; all(); } }, () => {});
   Promise.resolve(opts.months).then(setMonths, () => {});
 }
@@ -368,14 +371,17 @@ function drawFlowBy(out, d, span, again) {
     wrap.replaceChildren(svg); fold.hidden = !open; say(k);
   };
   const tap = (n) => { if (n.more) { open = true; lit = ''; } else lit = lit === n.key ? '' : n.key; const had = wrap.contains(document.activeElement); paint(); const to = had && wrap.querySelector(`.flow-node[data-key="${CSS.escape(n.key)}"]`); if (to) to.focus({ preventScroll: true }); };
-  paint(); if (typeof ResizeObserver === 'function') new ResizeObserver(() => { const w = Math.round(wrap.clientWidth); if (w && Math.abs(w - wide) > 3) paint(); }).observe(wrap);
+  paint(); sizeSoon(wrap, () => { const w = Math.round(wrap.clientWidth); if (w && Math.abs(w - wide) > 3) paint(); });
 }
 // a name that is wider than its place ends in … (measured with the page's own letters)
 let FLOW_PEN = null; const FLOW_FITS = new Map();
-function flowFit(text, room) {
+function flowWide(text, size = 13) {
   FLOW_PEN = FLOW_PEN || document.createElement('canvas').getContext('2d');
-  FLOW_PEN.font = `13px ${getComputedStyle(document.body).fontFamily}`;
-  const wide = (t) => FLOW_PEN.measureText(t).width + t.length * .3; let t = text;      // (the round letters stand a little apart)
+  FLOW_PEN.font = `${size}px ${getComputedStyle(document.body).fontFamily}`;
+  return FLOW_PEN.measureText(text).width + text.length * .3;                      // (the round letters stand a little apart)
+}
+function flowFit(text, room) {
+  const wide = (t) => flowWide(t); let t = text;
   const key = text + '|' + Math.round(room); if (FLOW_FITS.has(key)) return FLOW_FITS.get(key);      // (asked again at every step of the months' slider)
   while (t.length > 1 && wide(t === text ? t : t + '…') > room) t = t.slice(0, -1);
   const fit = t === text ? t : t + '…'; if (FLOW_FITS.size > 400) FLOW_FITS.clear(); FLOW_FITS.set(key, fit); return fit;
@@ -446,5 +452,5 @@ async function drawFixed(out) {
   box.append(h('p', { class: 'hint' }, `右邊的數字是一年的金額。${income > 0 ? `固定支出約占這個月收入的 ${Math.round(all / 12 / income * 100)}%。` : ''}${plans ? `另外有 ${plans} 項分期，會付完，沒有算在裡面。` : ''}`),
     h('button', { class: 'btn sm', type: 'button', onclick: () => openRecurringManager() }, '管理定期交易'));
   paint(true);
-  if (typeof ResizeObserver === 'function') new ResizeObserver(() => { const w = Math.round(wrap.clientWidth); if (w && Math.abs(w - wide) > 3) paint(false); }).observe(wrap);
+  sizeSoon(wrap, () => { const w = Math.round(wrap.clientWidth); if (w && Math.abs(w - wide) > 3) paint(false); });
 }

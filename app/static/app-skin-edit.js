@@ -179,7 +179,7 @@ function skinViewer(id, { avatar = false } = {}) {
     img.hidden = isVid; vid.hidden = !isVid; vbar.hidden = !isVid;
     vidMsg.hidden = true;
     if (isVid) {
-      vid.poster = skinUrl(im.poster);
+      vid.poster = skinUrl(im.poster); vid.style.backgroundImage = `url("${skinUrl(im.poster)}")`;       // (1.81.113: under it too: an iPhone draws a player black until its first picture)
       pwSound(soundOn && im.audio);                              // 1.81.94: with sound: heard in silent mode, the other apps pause (theme.js)
       vid.muted = !(soundOn && im.audio);                        // 1.81.85: opens without sound (it stopped the music or video another app was playing); 🔇 turns it on, for the next ones too until this is closed
       if (vid.dataset.vid !== im.id) { vid.removeAttribute('src'); vid.load(); }
@@ -505,7 +505,7 @@ function skinVideoPrepare(file, opts = {}) {      // 1.79.2: opts.only = just ch
     const startOut = h('span', { class: 'muted' }, '從 0.0 秒開始');
     const startRow = h('label', { class: 'field', hidden: true }, h('span', null, '用哪 10 秒　', startOut), startIn);
     const sound = h('input', { type: 'checkbox', name: 'skin-vid-sound', checked: true });
-    const prog = h('p', { class: 'hint skv-prep-prog', role: 'status' });
+    const prog = h('p', { class: 'hint skv-prep-prog', role: 'status' }), bar = h('i', { class: 'skv-bar', 'aria-hidden': 'true' });
     const recHost = h('div', { class: 'skv-rec-host' });
     const fmtNote = h('p', { class: 'hint skv-prep-warn', hidden: true });
     const paintFmt = () => {
@@ -548,28 +548,31 @@ function skinVideoPrepare(file, opts = {}) {      // 1.79.2: opts.only = just ch
     paintFmt();
     const dlg = openDialog({
       title: `${gifIn ? '動圖轉頭像影片' : '頭像影片'}：${file.name}`,
-      body: h('div', { class: 'rows skv-prep' }, box,
-        kit.panel, info, startRow, gifIn ? bgRow : null,
-        opts.only ? null : h('p', { class: 'hint skin-disclaimer' }, SKIN_DISCLAIMER_SHORT),
-        opts.only || gifIn ? null : h('label', { class: 'row-inline' }, sound, h('span', null, '保留聲音（頭像本身一律無聲，只在點開放大看時播）')), opts.only ? null : fmtNote, h('div', { class: 'skv-rec-row' }, recHost, prog)),
+      // 1.81.113 (使用者的錄影：按了「轉成頭像影片」看不到進度，「空白處」和下面的選項壓在按鈕後面): what is chosen most comes right under the
+      // picture, the explanations last; while it is being made only the picture and how far it is are shown (.is-making)
+      body: h('div', { class: 'rows skv-prep' }, box, opts.only ? null : h('div', { class: 'skv-rec-row' }, recHost, h('div', { class: 'skv-rec-txt' }, prog, bar)),
+        kit.panel, startRow, gifIn ? bgRow : null,
+        opts.only || gifIn ? null : h('label', { class: 'row-inline' }, sound, h('span', null, '保留聲音（頭像本身一律無聲，只在點開放大看時播）')), opts.only ? null : fmtNote,
+        info, opts.only ? null : h('p', { class: 'hint skin-disclaimer' }, SKIN_DISCLAIMER_SHORT)),
       extraFoot: opts.only ? null : toBg,
       primary: opts.only ? { label: '好', run: async () => { done = true; resolve({ crop: { ...crop }, start: Number(startIn.value), bg: gifIn ? v.bg : undefined }); } } : { label: '轉成頭像影片', run: async () => {
         prog.textContent = '準備轉檔中…';                       // 1.81.61: something moves at once
         if (!skinVideoFormat(false)) throw new Error(SKIN_NO_MP4);
         if (!v.videoWidth) throw new Error(SKIN_NO_READ);
         v.pause(); v.loop = false; v.currentTime = Number(startIn.value);
-        const awake = skinAwake();
-        toBg.hidden = false;
+        const awake = skinAwake(), rows = box.parentNode;
+        toBg.hidden = false; rows.classList.add('is-making'); bar.style.setProperty('--p', 0);
         try {
-          const r = await skinVideoEncode(v, Number(startIn.value), len, sound.checked && !gifIn, crop, (t) => { prog.textContent = `轉檔中 ${t.toFixed(1)}／${len.toFixed(1)} 秒…${bg ? '' : '（請停在這個畫面，或按「到背景繼續」）'}`; }, recHost);
+          const r = await skinVideoEncode(v, Number(startIn.value), len, sound.checked && !gifIn, crop, (t) => { bar.style.setProperty('--p', (t / len).toFixed(3)); prog.textContent = `轉檔中 ${t.toFixed(1)}／${len.toFixed(1)} 秒…${bg ? '' : '（請停在這個畫面，或按「到背景繼續」）'}`; }, recHost);
           done = true; resolve(r);
           if (bg) { finishBg('轉好了，正在上傳'); tidy(); }
         } catch (err) {
           if (!bg) throw err;
           finishBg(`沒轉成：${err.message || err}`); tidy(); done = true; resolve(null);
-        } finally { awake(); toBg.hidden = true; }
+        } finally { awake(); toBg.hidden = true; if (!bg) { rows.classList.remove('is-making'); prog.textContent = ''; } }
       } },
     });
+    dlg.classList.add('skv-prep-dlg');
     const tidy = () => { v.pause(); skinAudioDone(v); if (url) URL.revokeObjectURL(url); };
     dlg.addEventListener('close', () => { if (bg && !done) return; tidy(); if (!done) resolve(null); });
   });
@@ -602,7 +605,7 @@ function skinCropKit({ box, crop, dims, apply, name, fills }) {
   const home = { u: 0.5, v: 0.5, z: 1 };
   const slider = h('input', { type: 'range', name, min: SKIN_CROP_ZMIN * 100, max: SKIN_CROP_ZMAX * 100, step: 5, value: String(Math.round(crop.z * 100)), 'aria-label': '縮放' });
   const typed = h('input', { type: 'text', inputmode: 'numeric', maxlength: 3, class: 'skv-zoom-in', name: `${name}-pct`, 'aria-label': '縮放百分比', value: String(Math.round(crop.z * 100)) });
-  const read = h('p', { class: 'hint skv-crop-read', role: 'status', 'aria-live': 'off' });
+  const read = h('p', { class: 'hint skv-crop-read', role: 'status', 'aria-live': 'off', title: '移動的距離，單位是圓框寬度的 %' });
   const shown = () => {
     const d = dims();
     slider.value = String(Math.round(crop.z * 100));
@@ -610,7 +613,7 @@ function skinCropKit({ box, crop, dims, apply, name, fills }) {
     const side = d ? Math.min(d[0], d[1]) / crop.z : 0;
     const dx = d ? Math.round(-(crop.u - 0.5) * d[0] / side * 100) : 0, dy = d ? Math.round(-(crop.v - 0.5) * d[1] / side * 100) : 0;
     const sg = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
-    read.textContent = `縮放 ${Math.round(crop.z * 100)}%　水平 ${sg(dx)}　垂直 ${sg(dy)}（移動的距離，單位是圓框寬度的 %）`;
+    read.textContent = `縮放 ${Math.round(crop.z * 100)}%　水平 ${sg(dx)}　垂直 ${sg(dy)}`;
     fillBtns.forEach(([k, b]) => b.setAttribute('aria-pressed', String(crop.fill === k)));
   };
   const changed = () => { shown(); apply(); };
@@ -882,16 +885,29 @@ async function skinVideoCheck(blob) {
     });
   } finally { t.removeAttribute('src'); t.load(); URL.revokeObjectURL(u); }
 }
+// 1.81.113 (使用者 2026-12-27 13:19 的錄影：5 秒的影片轉完只剩 1.4 秒): what was made is compared with the part that was chosen. Much shorter =
+// something stopped it (the page was left, the phone paused the video): made again, up to twice — the sound is on by then, so it starts at once —
+// the last time without the sound; still short, it is not sent and the reason is said. A video whose length nobody knows is taken as it is.
 async function skinVideoEncode(v, start, len, keepSound, crop, onTick, host = null) {
-  const made = await skinVideoRecord(v, start, len, keepSound, crop, onTick, host);
-  if (await skinVideoCheck(made.blob)) return made.out();
-  if (made.audio) {                                            // again, without the sound
-    v.pause(); v.currentTime = start;
-    await new Promise((k) => { v.onseeked = () => { v.onseeked = null; k(); }; setTimeout(k, 3000); });
-    const again = await skinVideoRecord(v, start, len, false, crop, onTick, host);
-    if (await skinVideoCheck(again.blob)) return again.out();
+  const total = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0, want = total ? Math.min(len, total - start) : 0;
+  const trail = (t) => { if (typeof window.pwTrail === 'function') window.pwTrail(`頭像影片：${t}`); };
+  let sound = keepSound, blind = false, got = 0;
+  for (let k = 0; k < 3; k += 1) {
+    if (k) {
+      if (document.hidden) await new Promise((ok) => { const back = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', back); ok(); } }; document.addEventListener('visibilitychange', back); });
+      v.pause(); v.currentTime = start;
+      await new Promise((ok) => { v.onseeked = () => { v.onseeked = null; ok(); }; setTimeout(ok, 3000); });
+    }
+    let made = null;
+    try { made = await skinVideoRecord(v, start, len, sound, crop, onTick, host); } catch (e) { if (!e.again || k === 2) throw e; trail(`${e.message.slice(0, 20)}…，再轉一次`); continue; }      // (it did not start: a phone busy with something else)
+    const seen = await skinVideoCheck(made.blob), short = want > 0 && made.dur < want - Math.max(0.5, want * 0.12);
+    if (seen && !short) return made.out();
+    blind = !seen; got = made.dur;
+    trail(blind ? '轉出來沒有畫面，再轉一次' : `只轉到 ${got.toFixed(1)}／${want.toFixed(1)} 秒（${made.why || ''}），再轉一次`);
+    if (blind || k === 1) sound = false;
   }
-  throw new Error('這台裝置轉出來的影片沒有畫面，所以沒有上傳。請再試一次，或改用電腦的 Chrome 或 Edge 上傳這支影片。');
+  if (blind) throw new Error('這台裝置轉出來的影片沒有畫面，所以沒有上傳。請再試一次，或改用電腦的 Chrome 或 Edge 上傳這支影片。');
+  throw new Error(`只轉到 ${got.toFixed(1)} 秒（要 ${want.toFixed(1)} 秒），所以沒有上傳。請停在這個畫面再按一次，或改用電腦上傳這支影片。`);
 }
 // 1.81.61: how long each step of starting a recording took, into the diagnostic trail when one is slow (the 1.2 s pause after 轉成頭像影片 on the
 // iPhone, 12/15 and 12/18: which step it is — the sound, the recorder, the video starting — shows the next time it happens)
@@ -931,52 +947,65 @@ function skinVideoRecord(v, start, len, keepSound, crop, onTick, host) {
   const tP = performance.now();
   const playing = v.play();                                   // (still inside the tap)
   skinStep('開始播放', tP);
+  // 1.81.113: where the picture really is. Switching the sound on makes an iPhone start the video about 1.5 s late; until then its
+  // currentTime runs ahead of the picture, then stands still until the picture has caught up. The old rule 「stood still for 0.8 s = the video
+  // is over」 took that for the end. The pictures' own times are used wherever a browser gives them (iPhone: iOS 15.4 and later).
+  const real = typeof v.requestVideoFrameCallback === 'function', total = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+  const next = (f) => (real ? v.requestVideoFrameCallback((now, m) => f(m && Number.isFinite(m.mediaTime) ? m.mediaTime : v.currentTime)) : requestAnimationFrame(() => f(v.currentTime)));
   return (async () => {
     try { await playing; } catch { v.muted = true; await v.play(); }
+    // the recording starts with the first picture that moves (it used to start with the late start's still second and a half)
+    const first = await new Promise((ok) => {
+      let was = null, over = false;
+      const done = (t) => { if (!over) { over = true; clearTimeout(late); ok(t); } };
+      const late = setTimeout(() => done(null), 8000);
+      const see = (t) => { if (over) return; if (was !== null && t > was + 0.001 && t < was + 1) return done(t); was = t; next(see); };
+      next(see);
+    });
+    if (first === null) throw Object.assign(new Error('這支影片在這台裝置沒有動起來，所以沒有上傳。請再按一次「轉成頭像影片」。'), { again: true });
     skinStep('影片開始動', tP); skinStep('按下去到開始錄', tAll);
-    let poster = null;
-    const end = start + len;
-    let last = v.currentTime;                                  // (the furthest the video got: its length when it stops)
+    let poster = null, far = first, why = '';                  // (far: the furthest picture seen; why: what ended it, for the 診斷紀錄 when it is too short)
+    const end = start + len, stop = total ? Math.min(end, total) : end;
     draw(); rec.start(200);
     await new Promise((ok) => {
-      let over = false, moved = performance.now();
-      const watchStill = () => {
-        const ct = v.currentTime, now = performance.now();
-        if (v.ended || ct < last - 0.2) return true;
-        if (ct > last + 0.001) { last = ct; moved = now; return false; }
-        return now - moved > 800 && ct > start + 0.2;
-      };
-      const watch = setInterval(() => { if (!over && watchStill()) finish(); }, 250);      // (a phone that stops sending frames calls tick no more)
-      const finish = () => { if (!over) { over = true; clearInterval(watch); ok(); } };
-      const tick = () => {
+      let over = false, seen = performance.now(), moved = seen, clock = v.currentTime;
+      const nearEnd = () => !total || far >= stop - 0.6;
+      const finish = (w) => { if (over) return; over = true; why = typeof w === 'string' ? w : '播完'; clearInterval(watch); clearTimeout(longest); v.removeEventListener('ended', finish); ok(); };
+      // (a phone that does not say when a video ended: no new picture and the clock stands, at its end. In the middle it is only waiting:
+      // up to 6 s, or not at all when the page has been left)
+      const watch = setInterval(() => {
+        const now = performance.now(), ct = v.currentTime;
+        if (Math.abs(ct - clock) > 0.001) { clock = ct; moved = now; }
+        const still = now - Math.max(seen, moved);
+        if (v.ended) finish(); else if (still > 6000 || (still > 800 && (nearEnd() || document.hidden))) finish(`停在 ${far.toFixed(1)} 秒不動`);
+      }, 200);
+      const longest = setTimeout(() => finish('等太久'), (len + 12) * 1000);
+      const tick = (t) => {
         if (over) return;
-        draw();
-        // 1.81.19: the video went back to its start (it loops) or has stood still for 0.8 s while playing (it ended, and this phone did not
-        // say so: a 2-second video was recorded into a 10-second file) — the recording ends here
-        if (watchStill()) return finish();
-        if (!poster && v.currentTime >= start + Math.min(0.6, len / 3)) poster = c.toDataURL('image/jpeg', 0.85);
-        onTick(Math.min(len, Math.max(0, v.currentTime - start)));
-        if (v.currentTime >= end - 0.03 || v.ended) return finish();
-        if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(tick); else requestAnimationFrame(tick);
+        if (t < far - 0.2) { if (real || nearEnd()) return finish(`從 ${far.toFixed(1)} 回到 ${t.toFixed(1)} 秒`); far = t; }            // back at its start: it went round (a clock alone may only have been put right)
+        draw(); seen = performance.now(); if (t > far) far = t;
+        if (!poster && t >= start + Math.min(0.6, len / 3)) poster = c.toDataURL('image/jpeg', 0.85);
+        onTick(Math.min(len, Math.max(0, t - start)));
+        if (t >= end - 0.03 || v.ended) return finish('到了');
+        next(tick);
       };
-      tick();
-      v.addEventListener('ended', finish, { once: true });
-      setTimeout(finish, (len + 4) * 1000);                    // (a phone that stops drawing frames: the recording still ends)
+      next(tick);
+      v.addEventListener('ended', finish);
     });
-    const dur = Math.max(0.5, Math.min(len, Math.max(v.currentTime, last) - start));
+    const dur = Math.max(0.5, Math.min(len, far - first + 1 / 30));
     v.pause();
     await new Promise((ok) => { rec.onstop = ok; rec.stop(); });
     poster = poster || c.toDataURL('image/jpeg', 0.85);
     c.remove();
     const blob = new Blob(chunks, { type: 'video/mp4' });
-    if (blob.size < 2000) throw new Error('縮小影片失敗，請再試一次（或換一台裝置上傳）');
+    if (blob.size < 2000) throw Object.assign(new Error('縮小影片失敗，請再試一次（或換一台裝置上傳）'), { again: true });
     const out = async () => {
       const pc = document.createElement('canvas'); pc.width = 48; pc.height = 48;
       const pimg = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = poster; });
       if (pimg) pc.getContext('2d').drawImage(pimg, 0, 0, 48, 48);
       return { data: await skinDataUrl(blob, 'video/mp4'), poster, dur: Math.round(dur * 100) / 100, audio, color: pimg ? skinColorOf(pc) : null };
     };
-    return { blob, audio, out };
+    return { blob, audio, dur, why, out };
   })().catch((e) => { c.remove(); throw e; });
 }
 // an animated GIF is kept as it is (it plays by itself); its first frame is its still picture
@@ -1136,7 +1165,7 @@ function skinGifClip(file) {
 // a video's or GIF's own page (from the picture box or the large view): see it, rename it, and its actions (設為頭像, 配色, 刪除)
 function skinMotionEditor(im, { onSaved, actions } = {}) {
   const media = im.kind === 'video'
-    ? h('video', { class: 'ske-motion', poster: skinUrl(im.poster), muted: '', loop: '', autoplay: '', playsinline: '', 'webkit-playsinline': '' })
+    ? h('video', { class: 'ske-motion', poster: skinUrl(im.poster), style: `background-image:url("${skinUrl(im.poster)}")`, muted: '', loop: '', autoplay: '', playsinline: '', 'webkit-playsinline': '' })
     : h('img', { class: 'ske-motion', src: skinUrl(im.id), alt: '' });
   const badNote = h('p', { class: 'hint skv-prep-warn', hidden: true });
   if (media.tagName === 'VIDEO') {
@@ -1536,13 +1565,13 @@ function skinSettings({ chooseColor } = {}) {
         title: away ? '未存到手機：電腦連線後才看得到' : null },
         h('button', { type: 'button', class: 'pick', 'data-id': im.id, 'aria-label': `編輯「${im.name}」`, title: skinMotion(im) ? `點一下看「${im.name}」（名稱、設為頭像、配色、刪除）` : `點一下編輯「${im.name}」（裁切、去背、調色；設為預設、配色、刪除）`,
           onclick: () => openEdit((sk.images || []).find((x) => x.id === im.id) || im) }, skinThumbImg(skinStill(im), im.id),     // (a kept tile: the picture as it is now)
-          skinMotion(im) ? h('span', { class: 'skin-badge kind', title: im.kind === 'video' ? (im.audio ? '影片（有聲音）' : '影片（沒有聲音）') : '動圖' }, im.kind === 'video' ? `▶ ${im.dur ? `${Math.round(im.dur)}″` : ''}${im.audio ? ' 🔊' : ''}` : 'GIF') : null,
+          skinMotion(im) ? h('span', { class: 'skin-badge kind', title: im.kind === 'video' ? (im.audio ? '影片（有聲音）' : '影片（沒有聲音）') : '動圖' }, im.kind === 'video' ? `▶ ${im.dur ? `${Math.round(im.dur)}″` : ''}${im.audio ? ' ♪' : ''}` : 'GIF') : null,
           fresh ? h('span', { class: 'skin-badge new' }, '新') : null,
           sk.image === im.id ? h('span', { class: 'skin-badge default', title: '預設' }, '★') : null),
         h('span', { title: im.name }, im.name),
         // 1.78.4 輪播清單: does this picture take part in the rotation of the background / of the avatar
         h('div', { class: 'skin-pool' },
-          h('label', { title: '參與背景的「每天隨機換／每頁不同」' }, h('input', { type: 'checkbox', 'aria-label': `「${im.name}」參與背景輪播`, checked: !(sk.skip_bg || []).includes(im.id), onchange: (e) => pool('skip_bg', im.id, e.target.checked) }), '背景'),
+          skinMotion(im) ? null : h('label', { title: '參與背景的「每天隨機換／每頁不同」' }, h('input', { type: 'checkbox', 'aria-label': `「${im.name}」參與背景輪播`, checked: !(sk.skip_bg || []).includes(im.id), onchange: (e) => pool('skip_bg', im.id, e.target.checked) }), '背景'),
           sk.avatar_too ? h('label', { title: skinMotion(im) || !(sk.images || []).some(skinMotion) ? '參與頭像的「每天隨機換／每頁不同」' : '頭像預設只輪播影片和動圖；勾了這張照片也會輪到' }, h('input', { type: 'checkbox', 'aria-label': `「${im.name}」參與頭像輪播`, checked: skinAvatarIn(sk, im), onchange: (e) => avatarPool(im, e.target.checked) }), '頭像') : null));
   };
 

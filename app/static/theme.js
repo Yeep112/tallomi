@@ -86,6 +86,7 @@ pwSound(false);
       const accent = readable(h, clamp(s, 0.45, 0.8), 0.66, v['--surface'], 4.5, +1);
       v['--brass'] = accent; v['--brass-ink'] = hsl(h, 0.6, 0.78); v['--brass-wash'] = mix(v['--paper'], accent, 0.14);
       v['--primary'] = accent; v['--on-primary'] = hsl(h, 0.4, 0.09);
+      v['--on-brass'] = v['--on-primary']; v['--on-mark'] = '#14171F';      // 1.81.113: words on the accent and on 收入／支出's colours: those are pale on a dark page, white on them could not be read
       v['--side'] = hsl(h, ps, Math.max(0.04, pl - 0.035)); v['--side-ink'] = v['--ink']; v['--side-dim'] = v['--ink-3'];
       v['--side-line'] = v['--line']; v['--side-accent'] = accent;
       v['--income'] = readable(155, 0.45, 0.62, v['--hover'], 4.5, +1); v['--expense'] = readable(5, 0.65, 0.70, v['--hover'], 4.5, +1);
@@ -107,7 +108,7 @@ pwSound(false);
       v['--brass'] = accent; v['--brass-ink'] = readable(h, clamp(s, 0.35, 0.9), 0.30, mix(paper, accent, 0.14), 6, -1);
       v['--brass-wash'] = mix(paper, accent, 0.14);
       v['--primary'] = readable(h, pastel ? clamp(s, 0.3, 0.55) : clamp(s, 0.3, 0.75), 0.30, v['--surface'], 8, -1);
-      v['--on-primary'] = mix(paper, '#FFFFFF', 0.85);
+      v['--on-primary'] = mix(paper, '#FFFFFF', 0.85); v['--on-brass'] = v['--on-mark'] = '#FFFFFF';
       v['--side'] = hsl(h, st, 0.20); v['--side-ink'] = hsl(h, 0.3, 0.94); v['--side-dim'] = hsl(h, 0.2, 0.74);
       v['--side-line'] = hsl(h, st, 0.30); v['--side-accent'] = readable(h, 0.65, 0.75, v['--side'], 4.5, +1);
       v['--income'] = readable(155, 0.55, 0.28, v['--hover'], 4.8, -1); v['--expense'] = readable(5, 0.60, 0.40, v['--hover'], 4.8, -1);

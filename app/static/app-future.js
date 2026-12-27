@@ -83,7 +83,7 @@ async function viewFuture(view) {
     };
     const to = (e) => { const r = box.getBoundingClientRect(), m = (e.clientX - r.left - 8) / (r.width - 16) * ys[ys.length - 1].m; at = ys.reduce((b, p, i) => (Math.abs(p.m - m) < Math.abs(ys[b].m - m) ? i : b), 0); paint(); };
     box.addEventListener('pointerdown', to); box.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons) to(e); });
-    let was = 0; new ResizeObserver(() => { if (box.isConnected && Math.abs(box.clientWidth - was) > 2) { was = box.clientWidth; paint(); } }).observe(box);
+    let was = 0; sizeSoon(box, () => { if (box.isConnected && Math.abs(box.clientWidth - was) > 2) { was = box.clientWidth; paint(); } });
     return [box, tip, h('p', { class: 'fu-key' }, h('span', { class: 'k-mid' }, '普通'), h('span', { class: 'k-band' }, '十次大約八次在這裡面'), h('span', { class: 'k-paid' }, '自己放進去的'), st.way === 'grow' ? null : h('span', { class: 'k-want' }, st.way === 'stop' ? '要準備的' : '目標'))];
   };
   // 1.81.110: the figure goes into the ordinary 儲蓄目標 form (nothing is saved until the person presses 新增 there); its progress is then on the overview, as a plant too
