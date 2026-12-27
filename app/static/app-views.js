@@ -63,13 +63,14 @@ function dayCard(items) {
     h('div', { class: 'dp-foot' }, h('button', { class: 'btn sm primary', type: 'button', onclick: () => openQuickAdd({}) }, '＋ 記一筆'), h('a', { class: 'btn sm ghost', href: '#/transactions' }, '全部交易')));
 }
 // (another currency: by what that account's balance is worth, only to put the day's biggest on top)
-const dayWorth = (x) => { const a = acct(x.account_id), rate = !a || a.currency === S.st.base || !a.base_value || !Number(a.balance) ? 1 : a.base_value / Number(a.balance); return (Number(x.amount) || 0) * rate; };
+const dayWorth = (x) => { const a = acct(x.account_id), v = Number(x.amount) || 0; return a ? inBase(v, a.currency) || 0 : v; };
 const deckFlow = () => { S.rpWant = 'flow'; };
 function deckGo(id) { const d = document.querySelector('#view .deck'), to = d && d.querySelector(`[data-dp="${id}"]`); if (to) d.scrollTo({ top: to.offsetTop, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 // 1.81.108: a page of it is a subject, not one card: on a computer its cards stand side by side and fill the window, on a phone they follow one another. Every block of
 // the ordinary overview has its page here, made by the same code (overviewMake), and what 自訂首頁 leaves out is left out here too.
 async function viewDeck(view) {
   const s = S.st.summary, base = S.st.base, now = new Date(), today = ymd(now), y = now.getFullYear(), mo = now.getMonth() + 1, phone = isPhone();
+  rateDaily();
   await needScript('app-insights.js');
   const quiet = (p) => Promise.resolve(p).catch(() => null), lay = homeLayout(), wants = (id) => !lay.hidden.has(id), ov = S.ov || (S.ov = { y, m: mo, edit: false, shut: {} }), make = overviewMake(s, base, ov);
   const of = async (id) => (wants(id) ? [].concat(await quiet(make[id]())).filter((n) => n instanceof Node) : []), solo = (fn, ...a) => (typeof window[fn] === 'function' ? quiet(window[fn](...a)) : null);
@@ -86,7 +87,7 @@ async function viewDeck(view) {
   // a page: what stands on the left and what on the right (a phone: one after the other). Nothing on one side: the other has the whole width.
   const page = (id, name, left, right = []) => { const a = left.flat().filter((n) => n instanceof Node), b = right.flat().filter((n) => n instanceof Node); if (!a.length && !b.length) return; const cols = a.length && b.length ? [a, b] : [[...a, ...b]];
     list.push([id, name, h('div', { class: `dp-card dp-${id}` + (cols.length > 1 ? ' two' : '') }, cols.map((c) => h('div', { class: 'dp-col' }, c)))]); };
-  const tank = waterCard(flow && flow.expense.groups, look && await look), tops = [more('startCard'), abroad, close, todayRow(), go];
+  const four = look && await look, tank = waterCard(flow && flow.expense.groups, four), tops = [more('startCard'), abroad, close, todayRow(saysToday(four)), go];
   if (go && phone) tank.querySelector('.dp-foot').append(go);
   if (phone) { page('water', '水位', [tank]); page('month', '收支', [tops.filter((x) => x !== go), sum, budget]); } else page('water', '這個月', [tank], [tops, sum, budget]);
   page('tiles', '類別', [tiles]);

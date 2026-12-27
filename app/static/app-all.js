@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2032],["app-tags.js",2551],["app-compare.js",2706],["app-periods.js",3009],["app-list.js",3080],["app-advance.js",3296],["app-tiles.js",3878],["app-entryhelp.js",4551],["app-refund.js",5004],["app-warranty.js",5054],["app-abroad.js",5113],["app-close.js",5269],["app-calendar.js",5379],["app-events.js",5753],["app-daybook.js",6119],["app-exchange.js",6221],["app-market.js",6720],["app-invest.js",6923],["app-dividend.js",8046],["app-goals.js",8220],["app-phone.js",8608],["app-onphone.js",8687],["app-import.js",8981],["app-onboard.js",9133],["app-lock.js",9321],["app-mode.js",9444],["app-update.js",9745],["app-offline.js",10185],["app-local.js",10458],["app-recurring.js",11305],["app-withdraw.js",11846],["app-rules.js",12118],["app-palette.js",12188],["app-skin.js",12331],["app-listkeys.js",13678],["app-balance.js",13778],["app-bills.js",13899],["app-networth.js",14104],["app-home.js",14264],["app-quick.js",14431],["app-guide.js",14824],["app-ai.js",15252],["app-txaside.js",15518],["app-reports.js",15619],["app-settings.js",16188],["app.js",16999]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2032],["app-tags.js",2551],["app-compare.js",2706],["app-periods.js",3009],["app-list.js",3080],["app-advance.js",3296],["app-tiles.js",3878],["app-entryhelp.js",4551],["app-refund.js",5004],["app-warranty.js",5054],["app-abroad.js",5113],["app-close.js",5269],["app-calendar.js",5379],["app-events.js",5753],["app-daybook.js",6119],["app-exchange.js",6221],["app-market.js",6720],["app-invest.js",6923],["app-dividend.js",8046],["app-goals.js",8220],["app-phone.js",8608],["app-onphone.js",8687],["app-import.js",8981],["app-onboard.js",9133],["app-lock.js",9321],["app-mode.js",9444],["app-update.js",9745],["app-offline.js",10185],["app-local.js",10458],["app-recurring.js",11305],["app-withdraw.js",11846],["app-rules.js",12118],["app-palette.js",12188],["app-skin.js",12331],["app-listkeys.js",13678],["app-balance.js",13778],["app-bills.js",13899],["app-networth.js",14104],["app-home.js",14264],["app-quick.js",14432],["app-guide.js",14825],["app-ai.js",15236],["app-txaside.js",15502],["app-reports.js",15603],["app-settings.js",16172],["app.js",17012]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -5235,7 +5235,7 @@ async function abroadCard() {
       h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openAbroadDialog() }, '延長')) : null,
     h('div', { class: 'ab-cells' }, cell('今天', r.today), cell('這趟', r.total), cell('平均每天', r.avg),
       r.budget ? cell('預算還剩', r.left, r.left < 0 ? 'neg' : 'pos') : null),
-    r.rate ? h('p', { class: 'hint ab-rate' }, `1 ${r.currency} ≈ ${num(r.rate, b, false, true)} ${b}${abroadRateWhen(r.rate_at)}　信用卡海外手續費 ${r.fee}%`) : h('p', { class: 'hint ab-rate' }, `還沒有 ${r.currency} 的匯率，按「設定」填一下`),
+    r.rate ? h('p', { class: 'hint ab-rate' }, `1 ${r.currency} ≈ ${num(r.rate, b, false, true)} ${b}${r.rate_typed ? '（自己填的）' : abroadRateWhen(r.rate_at)}　信用卡海外手續費 ${r.fee}%`) : h('p', { class: 'hint ab-rate' }, `還沒有 ${r.currency} 的匯率，按「設定」填一下`),
     h('div', { class: 'ab-acts' }, h('button', { class: 'btn primary', type: 'button', onclick: () => openQuickAdd({ type: 'expense' }) }, '記一筆'),
       h('button', { class: 'btn ghost', type: 'button', onclick: () => abroadEnd() }, '結束旅行')));
 }
@@ -5250,11 +5250,11 @@ function abroadRateWhen(at) {
 // at most one try an hour, quietly: no network just leaves the rate as it was
 function abroadRateDaily(r) {
   const own = window.PW_PHONE || (typeof LOC === 'object' && LOC && LOC.mode === 'local');
-  if (!own || !r || r.currency === r.base || navigator.onLine === false || String(r.rate_at || '').slice(0, 10) >= ymdToday()) return;
+  if (!own || !r || r.rate_typed || r.currency === r.base || navigator.onLine === false || String(r.rate_at || '').slice(0, 10) >= ymdToday()) return;
   const last = Number(lsGet('pw_abroad_rate_try')) || 0;
   if (Date.now() - last < 3600e3) return;
   lsSet('pw_abroad_rate_try', String(Date.now()));
-  api('POST', '/api/rates/refresh').then((x) => { if (x && (x.updated || []).includes(r.currency)) afterChange(); }).catch(() => {});
+  api('POST', '/api/rates/refresh', { daily: true }).then((x) => { if (x && (x.updated || []).includes(r.currency)) afterChange(); }).catch(() => {});
 }
 // 1.81.55: the reminder once the trip's 回國日期 has passed
 function abroadOverBanner() {
@@ -7656,11 +7656,11 @@ async function drawInvestShare(out, r) {
   const by = r.shareBy === 'cost' ? 'cost' : 'value';
   const rows = [], missing = [];
   board.positions.filter((p) => p.shares > 0).forEach((p, i) => {
-    const k = rates[p.currency];
-    if (!k) { missing.push(p.currency); return; }
+    const at = (v) => inBase(v, p.currency, rates);
+    if (!rates[p.currency]) { missing.push(p.currency); return; }
     const amt = by === 'cost' ? p.cost : p.value;
     if (amt == null) { missing.push(`${p.name || p.symbol} 的股價`); return; }
-    rows.push({ p, amt: amt * k, val: p.value == null ? null : p.value * k, cost: p.cost * k, pnl: p.pnl == null ? null : p.pnl * k, label: p.name || p.symbol });
+    rows.push({ p, amt: at(amt), val: p.value == null ? null : at(p.value), cost: at(p.cost), pnl: p.pnl == null ? null : at(p.value) - at(p.cost), label: p.name || p.symbol });
   });
   rows.sort((a, b) => b.amt - a.amt);
   rows.forEach((x, i) => { x.color = PALETTE[i % PALETTE.length]; });
@@ -14300,9 +14300,10 @@ function monthCap() {
 // with today's spending). A cell with nothing to say — no goal, no regular income — gives its place to today's spending, then to the days in a row.
 async function firstLook() {
   const d = await api('GET', '/api/first-look').catch(() => null), base = S.st.base, k = monthCap(), left = k.cap - k.spent, hid = isHidden(), today = (S.st.summary && S.st.summary.today) || {}, md = (iso) => `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}`;
+  const em = (t) => `--m:${([...t].reduce((w, ch) => w + (ch.charCodeAt(0) > 255 ? 1 : ch === ' ' ? .3 : .64), 0) + .15).toFixed(2)}`;      // (how wide the words are, in letters: they too get smaller in a narrow cell, 1.81.116)
   const cell = (o) => { const v = String(o.v), bar = o.p == null ? null : h('i', { class: 'fl-bar', 'aria-hidden': 'true', style: `--p:${Math.round(scale01(o.p) * 100)}%` });
     return h('button', { type: 'button', class: `fl-cell fl-${o.id}${o.tone ? ` ${o.tone}` : ''}`, onclick: o.go, title: o.title || null, 'aria-label': `${o.name}：${v}${o.unit || ''}${o.sub ? `，${o.sub}` : ''}` },
-      h('small', null, o.name), h('b', { class: 'num', style: `--n:${Math.max(3, [...v].length + (o.unit ? o.unit.length : 0))}` }, v, o.unit ? h('span', null, o.unit) : null), h('small', { class: 'fl-sub' }, o.sub || '\u00a0'), bar); };
+      h('small', { style: em(o.name) }, o.name), h('b', { class: 'num', style: `--n:${Math.max(3, [...v].length + (o.unit ? o.unit.length : 0))}` }, v, o.unit ? h('span', null, o.unit) : null), h('small', { class: 'fl-sub', style: em(o.sub || '') }, o.sub || '\u00a0'), bar); };
   if (!k.out && !k.got && !k.was && !(d && d.quiet.of)) return null;                       // (a book with nothing in it yet)
   const cells = [];
   if (k.cap <= 0) cells.push(cell({ id: 'left', name: '這個月花了', v: num(k.out, base), sub: '還沒有收入', go: () => { location.hash = '#/reports'; } }));
@@ -15161,6 +15162,22 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.116", items: [
+    { k: "改善", t: "外幣的市場參考價每天自動更新一次，總資產和報表不會一直用很久以前的匯率。你自己填的匯率不會動，設定 → 幣別與匯率會寫「自己填的」，旁邊按「改成自動」就換成市場參考價、之後每天更新。關掉換匯頁的「自動更新」就不會自己抓。" },
+    { k: "改善", t: "用匯率換算出來的台幣不再顯示小數，每一筆換算時就四捨五入到整數，所以同一頁的數字加起來會剛好等於合計。外幣帳戶自己的金額照舊有小數；你記的台幣有小數的也照舊。" },
+    { k: "改善", t: "總覽的「一眼四格」已經有「今天花了」時，下面不再多一列寫一樣的數字。簡單模式的那一列改成只留最近 7 天的記帳小點。" },
+    { k: "改善", t: "很窄的手機（320 寬）上，「一眼四格」的「今天花了」「花了 10,440」不會再被切成「今天…」「花了 10,…」。" },
+    { k: "改善", t: "設定裡的匯率不再顯示一長串小數；按「儲存匯率」只存你改過的那幾格。" },
+    { k: "修正", t: "從網路更新匯率時網路很慢，其他頁面不會再跟著卡住等。" },
+    { k: "修正", t: "只有外國股票、沒有那種外幣帳戶時，也會自己抓那種外幣的匯率。" },
+    { k: "說明", t: "匯率會變，所以過去月份的外幣換算也會每天小幅變動。沒有網路時用最近一次的匯率，連上後再更新；手機「電腦沒開也能用」和用戶版打開總覽時也會每天更新一次。" },
+  ] },
+  { v: "1.81.115", items: [
+    { k: "改善", t: "新增一種外幣的帳戶以後，總覽不再寫「缺少匯率」。市場參考價還沒抓到之前，先用銀行匯率算進總資產和報表（最近讀到的幾家銀行，買進和賣出的中間）。總資產旁邊會寫「JPY 用銀行匯率」，點一下看得到是多少、什麼時候的。" },
+    { k: "改善", t: "新用到的外幣，市場參考價會自己抓一次，不用再到設定按「從網路更新匯率」。你已經有的、自己填的匯率不會動；關掉「自動更新」就不會自己抓。" },
+    { k: "改善", t: "設定 → 幣別與匯率，還沒有匯率的那一格下面，會寫現在先用哪個匯率算。" },
+    { k: "說明", t: "沒有網路時，用最近一次的銀行匯率。用戶版讀不到銀行的網頁，但換過一次匯，就會用那一次的匯率算。" },
+  ] },
   { v: "1.81.114", items: [
     { k: "修正", t: "換匯頁除了美元以外的外幣，現在都有銀行匯率。以前只自動抓你有帳戶的外幣，其他的要自己按更新。現在國泰世華、富邦、永豐、中信的牌告各讀一次，上面有的外幣全部記下來；每天還是上午、下午各更新一次。" },
     { k: "新增", t: "換匯頁最上面多一排外幣，每一種都寫目前最便宜的銀行賣出價（要賣外幣時是最高的買進價），點一下就換過去。" },
@@ -15171,39 +15188,6 @@ const WHATS_NEW = [
     { k: "改善", t: "月曆「山路」重新配色。淺色時山改用介面顏色的淡色，天空跟著背景，不會再因為背景是米色就變成一大塊深咖啡色；報表天際線的地面、換匯的瓶子、分類的街道、設定的小山也一起改。換背景或介面顏色都會跟著變，深色不變。" },
     { k: "改善", t: "打開報表、投資、帳戶、標籤時，圖下面的數字往左排，不會再被手機右下角的「＋」和 🖼 蓋住。" },
     { k: "說明", t: "沒有網路時，換匯用最近一次讀到的匯率；手機「電腦沒開也能用」和用戶版也看得到「一眼四格」和整年的天際線，但手機讀不到銀行的網頁，匯率要從電腦來，或先用市場參考價。" },
-  ] },
-  { v: "1.81.113", items: [
-    { k: "改善", t: "月曆「山路」。整個月的日期都放進山裡，點一天，下面馬上列出那天的行程和明細，不用再一直左右拖；沿著山路拖也還可以。電腦的畫面夠寬時，那天的明細排在月曆旁邊。換日子不用再等電腦回資料，在外面用行動網路也是一點就到。" },
-    { k: "改善", t: "分類「櫥窗街」改成一條街，左右滑。花越多的店越大，櫥窗裡是那一類自己的圖示，名稱不再被切掉；櫥窗裝滿多少就是預算用了多少，超過會變紅。點一間，下面馬上看到花了多少、用了預算的幾 %、最近三筆。" },
-    { k: "改善", t: "投資「氣球」。每一檔都寫賺賠多少錢，賠的多寫「漲多少 % 回本」；水面會自己升降，不會空著一大片。左上角是總共賺賠；有哪一檔沒畫出來、為什麼，下面會寫。" },
-    { k: "改善", t: "換匯「瓶子」。換多少、換到多少直接寫在圖上，常用的金額一按就填好；上面寫現在的匯率比最近便宜還是貴，線上標出最高和最低。" },
-    { k: "改善", t: "帳戶「錢包」。每張卡不用點開，就看得到這個月進出多少、信用卡幾號要繳多少；換過圖示的銀行，卡片用那張圖示的顏色，不會每一家都是同一種藍。手機把「校正餘額」「新增帳戶」移到卡片下面，卡片往上移一排。" },
-    { k: "改善", t: "交易「時間河」上面多一排日期，下面的小點是那天花在哪幾類；點一天就跳過去，往下捲時會標出現在看到哪一天。河水重新畫過，在深色的照片上也看得清楚。" },
-    { k: "修正", t: "窄的手機上，交易頁最上面的收入、支出合計太長會被切成「1,054,…」，改成換到下一行。" },
-    { k: "改善", t: "隱藏金額時，月曆的顏色深淺、時間河的寬度和圓圈大小也不會透露花了多少。" },
-    { k: "修正", t: "iPhone 上傳頭像影片，5 秒的影片轉完只剩 1 秒多。原因是打開聲音時畫面會晚一秒多才開始動，被誤認成影片播完了。現在看真正播出來的畫面，轉出來太短會自動重轉；還是太短就不上傳，並說明原因。之前轉壞的請刪掉，再上傳一次。" },
-    { k: "改善", t: "轉頭像影片時，進度和進度條直接在影片下面，不會被按鈕擋住；檔名太長只佔一行。" },
-    { k: "修正", t: "頭像上「34 天」這種深底白字有一圈白光暈，看起來是糊的；每一頁都檢查過一遍。深色介面裡幾個太暗、看不清楚的紅字和綠字也調亮了。" },
-    { k: "改善", t: "圖片庫的「背景」「頭像」改成兩格按鈕，不會再疊到隔壁；上傳按鈕貼齊外框，下面不會露出圖片；影片縮圖上多出來的灰方塊拿掉了。" },
-    { k: "修正", t: "跳出通知時，iPhone 最上面的狀態列不會再變成深藍色；用「安全範圍」時改用當天背景照片上緣的顏色。" },
-    { k: "修正", t: "下方選單選到的那一格，陰影被切平、和小圓點疊在一起。" },
-    { k: "說明", t: "沒有網路、手機「電腦沒開也能用」和用戶版都能用。" },
-  ] },
-  { v: "1.81.112", items: [
-    { k: "新增", t: "報表、標籤、設定也各多一種樣子，換法和其他頁一樣：按那一頁右上角的「⇄」，或到設定 → 外觀 →「頁面樣子」一次全部換。頁面原本的內容都還在。" },
-    { k: "新增", t: "報表「天際線」。這個月每一類是一棟樓，花越多越高；虛線框是上個月到同一天，長高最多的那棟上面有吊車，也可以改成和平常比。左右拖換月份，下面的數字和圓餅跟著換；點一棟看差多少、看是哪幾筆。" },
-    { k: "新增", t: "標籤「票根」。一個標籤一張票：去了哪幾天、總共多少、每天多少。沿著線滑看每一天；條碼一條是一筆，越寬越貴。左右甩換下一張，票根往下拉可以撕下來存成圖片，可以選不寫金額。" },
-    { k: "新增", t: "設定「控制中心」。最常改的放在一起：太陽拉到山後面就變深色，轉圓環換顏色，上下推卡片的透明度和字的大小，還有隱藏金額、省電、高對比、簡單模式；下面的燈是備份和同步正不正常。手指往上滑照樣是捲頁，不會動到設定；換了顏色或卡片可以按「復原」。" },
-    { k: "改善", t: "背景圖很花的時候，圖下面會墊一層淡淡的底，字比較好讀；簡單的背景不會多這一層。" },
-    { k: "改善", t: "圖表的顏色重新配過，每一色的亮度差不多、都分得出來，不會有一塊綠色特別跳。類別在圖上的顏色會和以前有一點不同。" },
-    { k: "修正", t: "手機的月曆「山路」往右拖，有時會換到別的頁。" },
-    { k: "修正", t: "手機的分類「櫥窗街」把預算搬到上一排或下一排的店，搬到一半會掉。" },
-    { k: "修正", t: "手機的換匯「瓶子」往下拉水面，會一起拉出搜尋和更新。" },
-    { k: "修正", t: "手機連電腦比較慢時，在月曆拖完馬上再拖一次，第二次會沒有反應。" },
-    { k: "修正", t: "現金流旁邊的「超支」、總覽「最近的紀錄」裡換匯的外幣金額，太長時會被切掉一半。" },
-    { k: "修正", t: "經典風格開了液態玻璃，選單的字會變成白底白字看不到。" },
-    { k: "改善", t: "一月打開報表「年度回顧」，多一顆「看去年整年」，一按就到。" },
-    { k: "說明", t: "沒有網路、手機「電腦沒開也能用」和用戶版都能用。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -15584,8 +15568,8 @@ function txAside() {
     const rt = typeof rateTable === 'function' ? rateTable() : { [S.st.base]: 1 }, byCat = {};
     (d.items || []).forEach((t) => {
       if (t.type !== 'expense' || !inMonth(String(t.time || '').slice(0, 10)) || t.no_stats) return;
-      const r = rt[t.currency]; if (!r) return;
-      byCat[t.category || '未分類'] = (byCat[t.category || '未分類'] || 0) + Math.abs(t.amount) * r;
+      if (!rt[t.currency]) return;
+      byCat[t.category || '未分類'] = (byCat[t.category || '未分類'] || 0) + inBase(Math.abs(t.amount), t.currency, rt);
     });
     const top = Object.entries(byCat).sort((p, q) => q[1] - p[1]).slice(0, 3);
     inner.replaceChildren(
@@ -16248,6 +16232,32 @@ function rateMiss(list, what = '這些帳戶沒有算進去') {
   return h('button', { type: 'button', class: 'rate-miss', title: msg, 'aria-label': msg,
     onclick: () => toast(msg, false, { label: '去填匯率', run: () => settingsGo('money', '幣別與匯率') }) }, 'ⓘ 缺匯率');
 }
+// 1.81.115 (使用者 2026-12-27 20:15「市場參考價還沒來之前，先用銀行匯率算，旁邊註明」): said beside the totals that hold such a currency; a tap says which rate and fetches the other
+const bankRateText = (x) => `1 ${x.currency} ≈ ${Number(x.rate.toPrecision(5))} ${S.st.base}（${shortTime(x.at)}${x.banks > 1 ? `，${x.banks} 家銀行買進和賣出的中間` : ''}）`;
+function bankRateNote() {
+  const list = S.st.summary.bank_rates || [];
+  if (!list.length) return null;
+  const msg = `還沒有市場參考價，先用銀行匯率算：${list.map(bankRateText).join('、')}。`;
+  return h('button', { type: 'button', class: 'rate-miss rate-bank', title: msg, 'aria-label': msg, onclick: (e) => { e.stopPropagation(); toast(msg, false, { label: '抓市場參考價', run: rateFetch }); } },
+    `ⓘ ${list.length > 2 ? `${list.length} 種外幣` : list.map((x) => x.currency).join('、')} 用銀行匯率`);
+}
+// 市場參考價 comes by itself, the first one and then once a day (1.81.116): the computer asks for it (app/fxauto.py); the phone's own copy and the 用戶版 from here, at
+// most once an hour, quietly. The site has new numbers after 00:00 UTC (app/fx.py new_since); the program looks again whether one is due, and leaves the ones typed in.
+const rateOld = (x) => { const day = 864e5, late = 2700e3; return x.rate && !x.typed && Date.parse(x.updated_at) < Math.floor((Date.now() - late) / day) * day + late; };
+function rateDaily() {
+  const s = S.st.summary, own = window.PW_PHONE || (typeof LOC === 'object' && LOC && LOC.mode === 'local');
+  if (!own || navigator.onLine === false || !((s.bank_rates || []).length || (s.missing_rates || []).length || S.st.rates.rates.some(rateOld)) || Date.now() - (Number(lsGet('pw_rate_try')) || 0) < 3600e3) return;
+  lsSet('pw_rate_try', String(Date.now()));
+  api('POST', '/api/rates/refresh', { daily: true }).then((r) => { if (r && (r.updated || []).length) afterChange(); }).catch(() => {});
+}
+async function rateFetch(ccy) {
+  try {
+    const r = await api('POST', '/api/rates/refresh', typeof ccy === 'string' ? { currency: ccy } : undefined);
+    if (typeof ccy === 'string' && !r.updated.includes(ccy)) throw new Error(`查不到 ${ccy} 的市場參考價，先留著你填的`);
+    await afterChange(typeof ccy === 'string' ? `${ccy} 改用市場參考價，之後每天自動更新` : `已更新 ${r.updated.join('、') || '無'}${r.missing.length ? `；查不到 ${r.missing.join('、')}` : ''}`);
+    return true;
+  } catch (e) { fail(e); return false; }
+}
 function settingsGo(group, find, spot, then) {
   const k = setKeyOf(group) || 'about';
   const at = () => {
@@ -16759,9 +16769,11 @@ async function settingsBody(view) {
   const rateInputs = {};
   const baseSel = h('select', { 'aria-label': '主要幣別' }, st.currencies.map((c) => h('option', { value: c, selected: c === st.base }, c)));
   const rateRows = st.rates.rates.length ? st.rates.rates.map((r) => {
-    const inp = h('input', { inputmode: 'decimal', value: r.rate == null ? '' : String(r.rate), placeholder: '尚未設定', 'aria-label': `1 ${r.currency} 等於多少 ${st.base}` });
+    const kept = r.rate == null ? '' : String(+Number(r.rate).toPrecision(6));          // (1.81.116: 31.5457, not 31.5457413249; only what was changed is sent)
+    const inp = h('input', { inputmode: 'decimal', value: kept, 'data-was': kept, placeholder: '尚未設定', 'aria-label': `1 ${r.currency} 等於多少 ${st.base}` });
     rateInputs[r.currency] = inp;
-    return [h('span', null, `1 ${r.currency} =`), h('div', { class: 'row-inline' }, inp, h('span', { class: 'muted' }, st.base)), h('span', { class: 'hint' }, r.updated_at ? `更新於 ${shortTime(r.updated_at)}` : '')];
+    return [h('span', null, `1 ${r.currency} =`), h('div', { class: 'row-inline' }, inp, h('span', { class: 'muted' }, st.base)), h('span', { class: 'hint' }, r.typed ? [`自己填的（${shortTime(r.updated_at).slice(5, 10).replace('-', '/')}），不自動更新`, h('button', { type: 'button', class: 'btn sm ghost rate-auto', onclick: async (e) => { const b = e.target; b.disabled = true; if (!(await rateFetch(r.currency))) b.disabled = false; } }, '改成自動')]
+      : r.updated_at ? `更新於 ${shortTime(r.updated_at)}` : r.bank ? `先用銀行匯率算：${bankRateText(r.bank)}` : '')];
   }) : null;
   view.append(h('section', { class: 'section' },
     h('div', { class: 'section-head' }, h('h2', null, '幣別與匯率')),
@@ -16771,10 +16783,11 @@ async function settingsBody(view) {
       rateRows ? h('div', { class: 'kv rates-kv' }, rateRows) : h('p', { class: 'hint', style: 'margin:0' }, '目前所有帳戶都是主要幣別，不需要匯率。新增其他幣別的帳戶後，這裡會出現匯率欄位。'),
       rateRows ? h('div', { class: 'row-inline' },
         h('button', { class: 'btn primary', onclick: async () => {
-          const rates = {}; for (const [c, i] of Object.entries(rateInputs)) if (i.value.trim()) rates[c] = i.value.trim();
+          const rates = {}; for (const [c, i] of Object.entries(rateInputs)) if (i.value.trim() && i.value.trim() !== i.dataset.was) rates[c] = i.value.trim();
           try { await api('PUT', '/api/rates', { rates }); await afterChange('匯率已儲存'); } catch (e) { fail(e); } } }, '儲存匯率'),
-        h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; try { const r = await api('POST', '/api/rates/refresh'); await afterChange(`已更新 ${r.updated.join('、') || '無'}${r.missing.length ? `；查不到 ${r.missing.join('、')}` : ''}`); } catch (er) { fail(er); e.target.disabled = false; } } }, '從網路更新匯率')) : null,
-      h('p', { class: 'hint', style: 'margin:0' }, '報表使用「目前」匯率換算，之後改匯率，過去月份的換算金額也會跟著變。帳戶自己的餘額不受影響。'))));
+        h('button', { class: 'btn', onclick: async (e) => { const b = e.target; b.disabled = true; if (!(await rateFetch())) b.disabled = false; } }, '從網路更新匯率')) : null,
+      rateRows ? h('p', { class: 'hint', style: 'margin:0' }, '市場參考價每天自動更新一次，你自己填的不會動。匯率來源：Rates By Exchange Rate API（exchangerate-api.com）。') : null,
+      h('p', { class: 'hint', style: 'margin:0' }, `報表使用「目前」匯率換算，之後改匯率，過去月份的換算金額也會跟著變${st.base === 'TWD' ? '；換算成台幣時四捨五入到整數' : ''}。帳戶自己的餘額不受影響。`))));
 
   view.append(catRulesSection());
   if (typeof noteMergeSection === 'function') view.append(noteMergeSection());          // 1.81.51 備註整理 (app-entryhelp.js)
@@ -17069,6 +17082,9 @@ function num(v, ccy, sign, force) {
   const min = NO_CENTS.has(ccy) && Number.isInteger(v) ? 0 : d;
   return numFmt(min, d, sign).format(v).replace('-', '−');
 }
+// 1.81.116 (使用者 2026-12-27 21:58「換算出來的台幣不顯示小數」): what a foreign amount comes to in the main currency; in TWD a whole dollar, as the program's own totals (money.py Rates)
+const wholeIn = (v, ccy) => (NO_CENTS.has(ccy) ? Math.sign(v) * Math.round(Math.abs(v)) : v);
+const inBase = (v, ccy, rates) => (ccy === S.st.base ? v : wholeIn(v * (rates || rateTable())[ccy], S.st.base));
 // Building an Intl.NumberFormat is slow (tens of microseconds, several times that on a phone) and a page shows hundreds of amounts: one formatter per (digits, sign) is kept.
 const numFmts = new Map();
 function numFmt(min, max, sign, locale = 'zh-TW') {
@@ -18594,7 +18610,7 @@ function ptrRest() {
 // itself (prices) or in a short note (rates); the page is refreshed anyway.
 const PULL_EXTRA = {
   invest: async () => {
-    const rates = api('POST', '/api/rates/refresh').then((r) => r, (e) => ({ error: e.message }));
+    const rates = api('POST', '/api/rates/refresh', { daily: true }).then((r) => r, (e) => ({ error: e.message }));
     await Promise.all([typeof invFetch === 'function' ? invFetch(true) : null, rates]);
     const r = await rates;
     if (r && r.error) toast(`匯率沒有更新：${r.error}`, true);
@@ -19265,7 +19281,7 @@ function txFields(m, redraw, { editing = false } = {}) {
       const hintText = () => {
         if (!(rates[from.currency] && rates[to.currency])) return '尚未設定匯率，請直接輸入實際轉入金額';
         const amt = Number(String(m.amount).replace(/,/g, ''));
-        if (amt > 0) return `依目前匯率約 ${num(amt * rates[from.currency] / rates[to.currency], to.currency)} ${to.currency}，可依實際成交修改`;
+        if (amt > 0) return `依目前匯率約 ${num(wholeIn(amt * rates[from.currency] / rates[to.currency], to.currency), to.currency)} ${to.currency}，可依實際成交修改`;
         return '留空會依匯率換算';
       };
       hintEl = h('span', { class: 'hint' }, hintText());
@@ -19644,7 +19660,7 @@ function newCategoryDialog(name, type) {
 }
 function rateTable() {
   const r = { [S.st.base]: 1 };
-  S.st.rates.rates.forEach((x) => { if (x.rate) r[x.currency] = x.rate; });
+  S.st.rates.rates.forEach((x) => { const v = x.rate || (x.bank && x.bank.rate); if (v) r[x.currency] = v; });          // (1.81.115: no 市場參考價 yet: the banks', as the program itself does)
   return r;
 }
 function payload(m) {
@@ -19811,18 +19827,21 @@ function todayLeftLine() {
     h('i', { class: 'tl-bar', 'aria-hidden': 'true', style: `--p:${Math.max(0, Math.min(100, Math.round(t.limit > 0 ? t.spent / t.limit * 100 : 0)))}%` }));
 }
 // 1.81.68 (改進清單：加「今天」一列：今天記了幾筆、花了多少，點一下就是今天的明細)
-function todayRow() {
+// 1.81.116 (使用者 2026-12-27 21:58「總覽不要同一個數字寫兩次」): `said` = 一眼四格 has its 今天花了 cell: the row is not there; in 簡單模式 it keeps what only it says, the last 7 days
+const saysToday = (look) => !!(look && look.querySelector('.fl-today'));
+function todayRow(said) {
   const t = S.st.summary && S.st.summary.today; if (!t) return null;
   const base = S.st.base, simple = simpleOn(), n = t.streak || 0;
   if (!t.count && !(simple && t.date === ymd(new Date()))) return null;            // (完整模式 has 「今天還沒有支出」 of its own)
   streakParty(t);
+  if (said && t.count && !(simple && t.week)) return null;
   const run = n >= 2 ? h('span', { class: 'today-run' }, `連續 ${n} 天`) : null;
   // 1.81.89 (使用者 2026-12-24 13:41：用沒記過帳的人的角度，除了吸睛也要能留住使用者): the last 7 days as dots — which ones have an entry; with
   // nothing yet today the row asks for it and opens 記一筆. A missed day is only an empty dot, nothing is said about it.
   const dots = simple && t.week ? h('span', { class: 'today-dots', role: 'img', 'aria-label': `最近 7 天有 ${t.week.filter(Boolean).length} 天有記` },
     t.week.map((on, k) => h('i', { class: (on ? 'on' : '') + (k === 6 ? ' now' : '') }))) : null;
   const what = t.count
-    ? [h('b', null, '今天'), h('span', null, `${t.count} 筆`), t.expense ? h('span', null, '花了 ', h('b', { class: 'num neg' }, num(t.expense, base))) : h('span', { class: 'muted' }, '沒有支出')]
+    ? said ? [h('b', null, '最近 7 天')] : [h('b', null, '今天'), h('span', null, `${t.count} 筆`), t.expense ? h('span', null, '花了 ', h('b', { class: 'num neg' }, num(t.expense, base))) : h('span', { class: 'muted' }, '沒有支出')]
     : [h('b', null, '今天還沒記'), h('span', { class: 'muted' }, '點一下記一筆')];
   return h('button', { type: 'button', class: 'today-row' + (t.count ? '' : ' none'), onclick: () => {
     if (!t.count) { openQuickAdd({}); return; }
@@ -20000,7 +20019,8 @@ function overviewTop(s, base) {
       h('div', { class: 'label' }, `總資產（${base}）`,
         // 1.81.85: with an account in another currency, a small note that the figure holds those too, turned into the book's own
         // (not for a currency with no rate yet: the banner above says that one is not counted)
-        (S.st.accounts || []).some((a) => !a.archived && a.currency && a.currency !== base && !(s.missing_rates || []).includes(a.currency)) ? h('small', { class: 'fx-incl', title: '其他幣別的帳戶用目前的匯率換算後一起算進來' }, '・含外幣換算') : null),
+        (S.st.accounts || []).some((a) => !a.archived && a.currency && a.currency !== base && !(s.missing_rates || []).includes(a.currency)) ? h('small', { class: 'fx-incl', title: '其他幣別的帳戶用目前的匯率換算後一起算進來' }, '・含外幣換算') : null,
+        bankRateNote()),
       h('div', { class: 'big' }, num(wealthParts().gross, base), h('small', { class: 'ccy-small' }, base))),
     wm, parts, mo, foldRow,
     (s.month.excluded || []).length ? h('div', { class: 'w-excl hint', title: '在「報表」上方可以改' }, `不算：${s.month.excluded.join('、')}`) : null);
@@ -20098,20 +20118,22 @@ async function viewOverview(view) {
   const lookP = lay.hidden.has('glance') ? null : firstLook().catch(() => null), lookAt = h('div', { class: 'fl-hold' });      // 1.81.114 一眼四格 (app-home.js): says what the line of 今天還可以花 said, and three things more
   if (!lookP) { const tl = todayLeftLine(); if (tl) view.append(tl); }                     // 1.81.38: 今天還可以花多少, the first line under the title
   { const lz = belowZeroBanner(); if (lz) view.append(lz); }                    // 1.81.110: 帳戶低於 0, whatever 自訂首頁 hides
+  rateDaily();                                                                    // 1.81.115: a currency without a rate yet gets one (1.81.116: and the others today's)
   if (s.missing_rates.length) {
     // 1.81.68 (改進清單：藍色橫幅佔在最上面太搶眼): one slim line
     view.append(h('div', { class: 'banner slim', title: `缺少 ${s.missing_rates.join('、')} 的匯率，這些帳戶還沒有算進總資產與報表。` }, h('span', null, `⚠ 缺少 ${s.missing_rates.join('、')} 的匯率，還沒算進總資產`),
       h('a', { class: 'btn sm', href: '#/settings/money' }, '去填匯率')));
   }
   if (lookP) { view.append(lookAt); const tl = monthCap().byBudget ? null : todayLeftLine(); if (tl) view.append(tl); }      // (under what needs a look, over everything else; budgets for only a part of the spending keep their own line)
-  { const td = todayRow(); if (td) view.append(td); }                             // 1.81.68: 今天 N 筆、花了多少
+  const td = todayRow(); if (td) view.append(td);                               // 1.81.68: 今天 N 筆、花了多少
   if (typeof abroadCard === 'function' && abroadTrip()) { const ab = await abroadCard(); if (ab) view.append(ab); }      // 1.81.54 出國模式
   if (typeof closeCard === 'function') { const mc = closeCard(); if (mc) view.append(mc); }                          // 1.81.54 每月結帳
   const make = overviewMake(s, base, ov);
   const weekP = weekCardWanted() ? weekCard(base) : null;                     // 1.81.0 每週摘要 (asked side by side with the blocks)
   const built = await Promise.all(shown.map((id) => make[id]()));              // the blocks that need data ask for it side by side
   moneySwipe(shown, built);                                                     // 1.81.68 這個月的錢 (a phone)
-  if (lookP) { const row = await lookP; if (row) lookAt.replaceWith(row); else lookAt.remove(); }
+  if (lookP) { const row = await lookP; if (row) lookAt.replaceWith(row); else lookAt.remove();
+    if (td && saysToday(row)) { const rest = todayRow(true); if (rest) td.replaceWith(rest); else td.remove(); } }
   { const wk = weekP && await weekP; if (wk) view.append(wk); }
   const switchAfter = shown.includes('tiles') ? 'tiles' : shown.includes('summary') ? 'summary' : null;     // the 轉帳也算收支 switch sits under the numbers it changes
   // 1.78.6: on a wide computer screen the overview is two columns — the numbers, tiles, accounts and recent entries on the left, the
@@ -20944,9 +20966,8 @@ function openAccountDialog(a) {
         const ccy = cur.querySelector('input').value.trim().toUpperCase();
         if (isNew || !cur.querySelector('input').disabled) data.currency = ccy;
         if (isNew) await api('POST', '/api/accounts', data); else await api('PUT', `/api/accounts/${a.id}`, data);
-        const needRate = ccy && ccy !== S.st.base && !S.st.rates.rates.some((r) => r.currency === ccy && r.rate);
         await afterChange(isNew ? `已新增帳戶「${data.name}」` : '已儲存');
-        if (needRate) toast(`${ccy} 還沒有匯率，填了才會算進總資產。`, false, { label: '去填匯率', run: () => settingsGo('money', '幣別與匯率') });
+        if (ccy && (S.st.summary.missing_rates || []).includes(ccy)) toast(`${ccy} 還沒有匯率，填了才會算進總資產。`, false, { label: '去填匯率', run: () => settingsGo('money', '幣別與匯率') });
       },
     },
   });
@@ -21061,7 +21082,7 @@ function netWorthCard(accounts, base, trend = null) {
     if (on) window.dispatchEvent(new Event('resize')); } }, open ? '收起 ' : '明細 ', h('i', { 'aria-hidden': 'true' }, '▾'));
   return h('div', { class: 'net-card net-slim' },
     // (1.81.94: the whole head opens it, not only the word)
-    h('div', { class: 'net-main', onclick: (e) => { if (!e.target.closest('button')) btn.click(); } }, h('span', { class: 'label muted' }, `總資產（${base}）`, rateMiss(missing)), h('b', { class: 'big num' }, num(w.gross, base), h('small', { class: 'ccy-small' }, base)),
+    h('div', { class: 'net-main', onclick: (e) => { if (!e.target.closest('button')) btn.click(); } }, h('span', { class: 'label muted' }, `總資產（${base}）`, rateMiss(missing), bankRateNote()), h('b', { class: 'big num' }, num(w.gross, base), h('small', { class: 'ccy-small' }, base)),
       h('span', { class: 'net-net muted' }, '淨資產 ', h('b', { class: 'num' + (w.net < 0 ? ' neg' : '') }, num(w.net, base))), btn),
     more);
 }

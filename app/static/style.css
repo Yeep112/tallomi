@@ -2146,6 +2146,7 @@ dialog.inv-trade-dlg .dlg-body { overflow-x: hidden; }
 /* 1.80.7 缺匯率: a small mark beside the amounts (the overview's banner says it in full) */
 .rate-miss { display: inline-flex; align-items: center; margin-left: 6px; padding: 0 8px; min-height: 22px; border-radius: 999px; border: 1px solid var(--line); background: var(--warn-wash, var(--hover)); color: var(--warn-ink, var(--ink-2)); font: inherit; font-size: 12px; font-weight: 500; line-height: 1.6; cursor: pointer; vertical-align: 1px; white-space: nowrap; }
 .rate-miss:hover { border-color: var(--ink-3); }
+.rate-bank { background: var(--hover); color: var(--ink-2); }                       /* 1.81.115: nothing is missing, only worth knowing */
 .rate-miss-row { margin-top: 10px; }
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .rate-miss { min-height: 30px; padding: 0 10px; } }
 /* 1.80.7 手機下方選單（選 4 頁） */
@@ -3646,7 +3647,7 @@ html[data-simple] .more-open .ov-more-arrow { transform: rotate(180deg); }
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {        /* 設定 → 帳務: 「1 JPY = [0.21] TWD」 on one line, its time under it */
   .rates-kv { grid-template-columns: auto minmax(0, 1fr); }
   .rates-kv .row-inline { flex-wrap: nowrap; } .rates-kv input { width: 100%; min-width: 0; }
-  .rates-kv .hint { grid-column: 1 / -1; margin-top: -4px; }
+  .rates-kv .hint { grid-column: 1 / -1; margin-top: -4px; } .rate-auto { padding: 6px 4px; }
 }
 @media (hover: none) and (pointer: coarse) { .pal-foot { display: none; } }        /* keys of a keyboard: not on a phone */
 .look-rows > div.field { display: flex; flex-direction: column; gap: 6px; }          /* 設定 → 外觀: a name, its buttons, its words, one under the other */
@@ -3890,7 +3891,8 @@ html[data-flip]::view-transition-new(root) { z-index: 1; }
 .fl-cell { container-type: inline-size; position: relative; min-width: 0; display: grid; align-content: start; gap: 1px; padding: 9px 10px 13px; overflow: hidden; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
   border: 1px solid var(--line-2); border-radius: 16px; background: color-mix(in srgb, var(--surface) 88%, transparent); transition: var(--spring); -webkit-tap-highlight-color: transparent; }
 .fl-cell:active { transform: var(--press); } .fl-cell:focus-visible { outline: 3px solid var(--primary); outline-offset: 1px; }
-.fl-cell > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
+.fl-cell > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-size: clamp(9.5px, calc(100cqw / var(--m, 4)), 12.5px); line-height: 17px; color: var(--ink-2); }
+@media (max-width: 359px) { .fl-row { gap: 6px; } .fl-cell { padding: 8px 7px 12px; } .fl-bar { left: 7px; right: 7px; } .wt-look .fl-row { grid-template-columns: 1fr 1fr; } }      /* (the water beside its dots: two rows of two, 1.81.116) */
 .fl-cell > b { font-size: 19px; font-size: min(22px, calc(100cqw / (var(--n, 4) * .6))); line-height: 28px; font-weight: 650; white-space: nowrap; } .fl-cell > b span { margin-left: 1px; font-size: .62em; font-weight: 500; }
 .fl-bar { position: absolute; left: 10px; right: 10px; bottom: 6px; height: 4px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--brass) 18%, transparent); }
 .fl-bar::before { content: ''; display: block; height: 100%; width: var(--p); border-radius: inherit; background: var(--brass); }
