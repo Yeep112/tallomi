@@ -501,7 +501,7 @@ input.devname { width: 100%; max-width: 240px; }
   .entry > * { grid-column: 1 / -1; } .entry > .half { grid-column: auto; }
   .entry > .half select, .entry > .half input { width: 100%; }
   .cat-btn { min-width: 44px; font-size: 16px; } .cat-menu li { padding: 12px 14px; font-size: 16px; }
-  .entry .amt { width: 100%; font-size: 32px; min-height: 56px; }
+  .entry .amt, .entry .has-fx > input.amt { width: 100%; font-size: 32px; min-height: 56px; }
   .entry .seg { display: flex; width: 100%; } .entry .seg button { flex: 1 1 0; }
   .entry .ccy-tag { display: none; }
   .entry .grow { flex: none; }
@@ -2175,6 +2175,11 @@ dialog.inv-trade-dlg .dlg-body { overflow-x: hidden; }
 .nav-order-cell svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .nav-order-cell small { font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .look-rows { margin: 0; }
+/* 1.81.117 設定 → 外觀 in four folds */
+.look-fold { border-top: 1px solid var(--line); } .look-fold:first-child { border-top: 0; }
+.look-fold > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 10px; min-height: 60px; padding: 8px 2px; cursor: pointer; list-style: none; } .look-fold > summary::-webkit-details-marker { display: none; }
+.look-fold > summary > b { font-size: 16px; } .look-fold > summary > small { grid-column: 1; font-size: 13px; color: var(--ink-3); } .look-fold > summary > .set-chev { grid-column: 2; grid-row: 1 / span 2; display: grid; place-items: center; width: 20px; height: 20px; font-style: normal; transition: transform .2s; } .look-fold[open] > summary > .set-chev { transform: rotate(90deg); }
+.look-fold > .rows { padding: 6px 0 22px; }
 /* 1.80.7 總覽 in six sizes (it had 18): 12 tags · 13 labels and notes · 16 text, names and section titles · 20 key numbers · 27 page title · 40 total */
 .ov-cols :is(.rv-top-d small, .w-swap) { font-size: 12px; }
 .ov-cols :is(.rv-delta, .tile-hint, .tile-bud small, .rv-top-amt small, .w-delta, .w-delta b, .tr-switch span, .kind, .tile-head small, .label, .hint, .muted) { font-size: 13px; }
@@ -2752,7 +2757,7 @@ table.ledger.tx.hold-sel.selecting .tx-row.picked { background: color-mix(in srg
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   .ledger.tx.hold-sel:not(.selecting):not(.compact) tr.tx-row { grid-template-columns: auto minmax(5.5em, 1fr) auto minmax(0, auto); grid-template-areas: "kind cat amt amt" "note note when acct"; }
   .ledger.tx.hold-sel:not(.selecting):not(.compact) tr.tx-row:has(.note > :is(.adv-badge, .tx-tags, .ev-mark)) { grid-template-areas: "kind cat amt amt" "note note note note" "when when when acct"; }
-  .dlg-body .grid2.tx-form > .day-pick { order: 2; }
+  .dlg-body .grid2.tx-form > :is(.day-pick, .fx-box) { order: 2; } .dlg-body .grid2.tx-form .fx-ccy { height: 40px; min-width: 70px; }
   .dlg-body .grid2.tx-form > .seg.type-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 /* a computer: the tiles of the overview were about 200 px wide, two or three to a row — now five or six (asked) */
@@ -3053,7 +3058,20 @@ button.wd-col:focus-visible { outline: 2px solid var(--brass, var(--primary)); o
 .wty-over { margin-top: 12px; }
 /* 1.81.54 出國模式 */
 .abroad-bar { background: color-mix(in srgb, var(--brass) 14%, var(--surface)); }
-.abroad-fx .abroad-calc { display: block; margin-top: 2px; }
+/* 1.81.117 記一筆選幣別 (app-fxentry.js): the currency at the end of the amount box, what it comes to under it, and the rate */
+label.field.has-fx { position: relative; } .has-fx > input.amt { padding-right: 82px; }
+.fx-ccy { position: absolute; right: 5px; bottom: 5px; height: 32px; min-width: 66px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--hover); color: var(--ink-2); font: 600 14px/1 var(--sans); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fx-ccy > i { font-style: normal; font-size: 10px; opacity: .7; } .fx-ccy.on { background: var(--primary); color: var(--on-primary); }
+.fx-box { grid-column: 1 / -1; display: grid; gap: 8px; } .fx-box[hidden] { display: none; }
+.fx-pick, .fx-src { display: flex; flex-wrap: wrap; gap: 6px; }
+.fx-chip, .fx-more { min-height: 38px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; } .fx-chip b { font-weight: 600; }
+.fx-chip[aria-pressed="true"] { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary) inset; } .fx-more { width: 84px; padding: 4px 8px; }
+.fx-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; width: 100%; min-height: 40px; padding: 7px 12px; border: 0; border-radius: 12px; background: var(--brass-wash); color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.fx-line b { font-size: 16px; font-weight: 600; } .fx-line > i { margin-left: auto; font-style: normal; color: var(--primary); }
+.fx-edit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .fx-edit .field { min-width: 0; } .fx-edit input { width: 100%; box-sizing: border-box; font-variant-numeric: tabular-nums; } .fx-edit > .fx-src { grid-column: 1 / -1; }
+.fx-mark { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--hover); color: var(--ink-2); font-size: 12px; line-height: 1.6; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fx-rec { display: flex; gap: 6px; align-items: center; } .fx-rec > input { flex: 1 1 auto; min-width: 0; } .fx-rec > select { flex: 0 0 auto; width: 118px; } .fx-say { font-size: 12.5px; }
+.entry .has-fx > input.amt { width: 200px; padding-right: 76px; } .entry .fx-ccy { min-width: 60px; font-size: 13px; padding: 0 8px; } .entry > .fx-box { flex: 1 1 100%; } .entry .fx-edit { max-width: 420px; }
 .abroad-card .section-head h2 small { font-size: 13px; font-weight: 400; }
 .ab-cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px 14px; margin: 4px 0 6px; }
 .ab-cell { display: flex; flex-direction: column; min-width: 0; }
@@ -3265,6 +3283,7 @@ input.bill-heads { width: 4.5em; text-align: center; min-height: 40px; }
   .worth.top > .w-more[aria-expanded="true"] .w-more-arrow { transform: rotate(180deg); }
   .worth.top > .w-excl { order: 3; grid-column: 1 / -1; }
   .worth.top.w-fold .wealth-parts, .worth.top.w-fold > .month { display: none; }
+  .worth.top:not(.w-fold) .w-after { display: none; }
 }
 /* 1.81.68 「這個月的錢」 (a phone): 月底預估、儲蓄率、預算 side by side, one swipe apart */
 .money-swipe { padding-bottom: 8px; }
@@ -3887,12 +3906,12 @@ html[data-flip]::view-transition-new(root) { z-index: 1; }
 .wt-fill { position: absolute; left: 0; right: 0; background: linear-gradient(color-mix(in srgb, var(--wt) 38%, var(--surface)), color-mix(in srgb, var(--wt) 58%, var(--surface))); display: grid; place-items: center; color: var(--ink); font-size: 15px; }
 .wt-wave { position: absolute; left: 0; bottom: 100%; width: 200%; height: 14px; margin-bottom: -1px; fill: color-mix(in srgb, var(--wt) 38%, var(--surface)); } .wt-wave.b { opacity: .5; height: 20px; }
 /* 1.81.114 一眼四格 (app-home.js firstLook): one row of four at any width; a number too long for its cell gets smaller, never cut */
-.fl-row { display: grid; grid-template-columns: 1.45fr repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 12px; }
+.fl-row { display: grid; grid-template-columns: 1.45fr repeat(var(--k, 3), minmax(0, 1fr)); gap: 8px; margin: 8px 0 12px; }
 .fl-cell { container-type: inline-size; position: relative; min-width: 0; display: grid; align-content: start; gap: 1px; padding: 9px 10px 13px; overflow: hidden; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
   border: 1px solid var(--line-2); border-radius: 16px; background: color-mix(in srgb, var(--surface) 88%, transparent); transition: var(--spring); -webkit-tap-highlight-color: transparent; }
 .fl-cell:active { transform: var(--press); } .fl-cell:focus-visible { outline: 3px solid var(--primary); outline-offset: 1px; }
 .fl-cell > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-size: clamp(9.5px, calc(100cqw / var(--m, 4)), 12.5px); line-height: 17px; color: var(--ink-2); }
-@media (max-width: 359px) { .fl-row { gap: 6px; } .fl-cell { padding: 8px 7px 12px; } .fl-bar { left: 7px; right: 7px; } .wt-look .fl-row { grid-template-columns: 1fr 1fr; } }      /* (the water beside its dots: two rows of two, 1.81.116) */
+@media (max-width: 359px) { .fl-row { gap: 6px; } .fl-cell { padding: 8px 7px 12px; } .fl-bar { left: 7px; right: 7px; } .wt-look .fl-row { grid-template-columns: 1fr 1fr; } .wt-look .fl-cell:first-child:nth-last-child(odd) { grid-column: 1 / -1; } }      /* (the water beside its dots: two rows of two, 1.81.116) */
 .fl-cell > b { font-size: 19px; font-size: min(22px, calc(100cqw / (var(--n, 4) * .6))); line-height: 28px; font-weight: 650; white-space: nowrap; } .fl-cell > b span { margin-left: 1px; font-size: .62em; font-weight: 500; }
 .fl-bar { position: absolute; left: 10px; right: 10px; bottom: 6px; height: 4px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--brass) 18%, transparent); }
 .fl-bar::before { content: ''; display: block; height: 100%; width: var(--p); border-radius: inherit; background: var(--brass); }
