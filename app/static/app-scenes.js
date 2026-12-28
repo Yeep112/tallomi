@@ -16,7 +16,7 @@ function scLch(css) {                                                     // any
 }
 const scLim = (v, a, b) => Math.max(a, Math.min(b, v)), scN = (v) => +v.toFixed(1), scK = (L, C, H, a = 1) => `oklch(${+L.toFixed(3)} ${+C.toFixed(4)} ${scN(H)}${a < 1 ? ` / ${a}` : ''})`;
 // the background picture's average colour and how much goes on in it (measured once for each picture, on this device); each page may have a picture of its own, which arrives a moment after the page
-const scTones = new Map(), scAgain = () => document.querySelectorAll('#view .pn').forEach((e) => e.scDraw && e.scDraw());
+const scTones = new Map(), scAgain = () => document.querySelectorAll('#view .pn, dialog[open] .pn').forEach((e) => e.scDraw && e.scDraw());
 function scTone() {
   const img = document.documentElement.dataset.art === 'background' && document.querySelector('#skin-art img.main-img'); if (!img) return '';
   if (!img.scSeen) { img.scSeen = true; img.addEventListener('load', scAgain); }
@@ -291,7 +291,7 @@ function sceneTown(k) {
       c.limit > 0 ? h('div', { class: `pn-gauge${over(c) ? ' over' : pct >= 80 ? ' warn' : ''}`, 'aria-hidden': 'true' }, h('i', { style: `width:${hid ? 0 : Math.min(100, pct)}%` })) : null,
       c.limit > 0 && !hid ? h('div', { class: 'pn-row' }, h('span', { class: over(c) ? 'neg' : '' }, `${left(c) < 0 ? '超過' : '還有'} ${num(Math.abs(left(c)), base)}`), h('span', { class: 'hint' }, `用了預算的 ${pct}%`)) : null,
       now, h('div', { class: 'row-inline pn-acts' }, k.open(c.name, c.n)), two ? h('p', { class: 'hint' }, `按住一間有預算的店，拖到另一間，可以搬 ${hid ? '一些' : num(step, base)} 的每月預算。`) : null);
-    if (c.n && k.last) Promise.resolve(k.last(c.name)).then((list) => { if (now.isConnected) now.replaceChildren(...(list || []).slice(0, 3).map((t) => h('button', { type: 'button', class: 'pn-line', onclick: () => openTxDialog(t) }, h('span', { class: 'hint' }, `${+t.time.slice(5, 7)}/${+t.time.slice(8, 10)}`), h('span', null, t.note || t.category || '—'), amountCell(t)))); }).catch(() => {});
+    if (c.n && k.last) Promise.resolve(k.last(c.name)).then((list) => { if (now.isConnected) now.replaceChildren(...(list || []).slice(0, 3).map((t) => h('button', { type: 'button', class: 'pn-line', onclick: () => openTxDialog(t) }, h('span', { class: 'hint' }, `${+t.time.slice(5, 7)}/${+t.time.slice(8, 10)}`), h('span', null, t.note || t.category || '—', fxMark(t)), amountCell(t)))); }).catch(() => {});
   };
   const pick = (i) => { S.scShop = k.list[i].name; shops.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i))); stand(true); say(); const b = shops[i]; row.scrollTo({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: el.classList.contains('pn-calm') ? 'auto' : 'smooth' }); };
   // carrying: held a moment (a mouse: pulled), a coin comes off the shop; near an end the street goes on by itself

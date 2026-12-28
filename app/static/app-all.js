@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2032],["app-tags.js",2551],["app-compare.js",2706],["app-periods.js",3009],["app-list.js",3080],["app-advance.js",3296],["app-tiles.js",3878],["app-entryhelp.js",4551],["app-refund.js",5005],["app-warranty.js",5055],["app-abroad.js",5114],["app-fxentry.js",5242],["app-close.js",5357],["app-calendar.js",5467],["app-events.js",5841],["app-daybook.js",6207],["app-exchange.js",6309],["app-market.js",6808],["app-invest.js",7011],["app-dividend.js",8134],["app-goals.js",8308],["app-phone.js",8696],["app-onphone.js",8775],["app-import.js",9069],["app-onboard.js",9221],["app-lock.js",9409],["app-mode.js",9532],["app-update.js",9833],["app-offline.js",10273],["app-local.js",10546],["app-recurring.js",11393],["app-withdraw.js",11945],["app-rules.js",12217],["app-palette.js",12287],["app-skin.js",12430],["app-listkeys.js",13777],["app-balance.js",13877],["app-bills.js",13998],["app-networth.js",14203],["app-home.js",14363],["app-quick.js",14531],["app-guide.js",14924],["app-ai.js",15338],["app-txaside.js",15604],["app-reports.js",15705],["app-settings.js",16274],["app.js",17133]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2032],["app-tags.js",2569],["app-compare.js",2726],["app-periods.js",3029],["app-list.js",3100],["app-advance.js",3316],["app-tiles.js",3900],["app-entryhelp.js",4604],["app-refund.js",5062],["app-warranty.js",5112],["app-abroad.js",5171],["app-fxentry.js",5299],["app-close.js",5487],["app-calendar.js",5625],["app-events.js",5999],["app-daybook.js",6365],["app-exchange.js",6467],["app-market.js",6966],["app-invest.js",7169],["app-dividend.js",8292],["app-goals.js",8466],["app-phone.js",8854],["app-onphone.js",8933],["app-import.js",9227],["app-onboard.js",9379],["app-lock.js",9567],["app-mode.js",9690],["app-update.js",9991],["app-offline.js",10431],["app-local.js",10704],["app-recurring.js",11551],["app-withdraw.js",12114],["app-rules.js",12386],["app-palette.js",12456],["app-skin.js",12599],["app-listkeys.js",13946],["app-balance.js",14046],["app-bills.js",14167],["app-networth.js",14400],["app-home.js",14560],["app-quick.js",14736],["app-guide.js",15129],["app-ai.js",15564],["app-txaside.js",15830],["app-reports.js",15931],["app-settings.js",16483],["app.js",17340]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -2206,6 +2206,23 @@ function bulkTag(remove) {
     } },
   });
 }
+// 1.81.118 (使用者 2026-12-28 07:09「可以回去更改當時記帳的匯率」): the ticked entries paid in another currency, at another rate — after a trip, the one on the card's bill for all of them
+function bulkRate(items) {
+  const mine = items.filter((t) => S.sel.has(t.id) && t.fx), by = {}; mine.forEach((t) => { (by[t.fx.currency] = by[t.fx.currency] || []).push(t); });
+  const m = {}, rows = Object.entries(by).map(([c, l]) => {
+    const home = l[0].currency, used = [...new Set(l.map((t) => fxRateText(t.fx.rate)))], inp = h('input', { name: `rate-${c}`, inputmode: 'decimal', autocomplete: 'off', placeholder: used.length > 1 ? `${used.length} 種` : used[0], 'aria-label': `1 ${c} 等於多少 ${home}`, oninput: (e) => { m[c] = e.target.value; day.setAttribute('aria-pressed', 'false'); say(); } });
+    const day = h('button', { type: 'button', class: 'fx-chip', 'aria-pressed': 'false', onclick: () => { const on = m[c] !== 'day'; m[c] = on ? 'day' : ''; inp.value = ''; day.setAttribute('aria-pressed', String(on)); say(); } }, '各自用那天的銀行牌告'), sum = h('p', { class: 'hint num', style: 'margin:0' });
+    const say = () => { const r = m[c] === 'day' ? 0 : fxNum(m[c]), was = l.reduce((a, t) => a + Number(t.amount), 0), now = r > 0 ? l.reduce((a, t) => a + fxRound(t.fx.amount * r * (1 + (t.fx.fee || 0) / 100), home), 0) : 0; sum.textContent = `${l.length} 筆，現在一共 ${num(was, home)} ${home}${now ? ` → ${num(now, home)} ${home}` : ''}`; };
+    say(); return h('div', { class: 'field grow' }, h('label', { class: 'field' }, h('span', null, `1 ${c} 等於多少 ${home}`), inp), h('div', { class: 'fx-src' }, day), sum);
+  });
+  openDialog({ title: `改 ${mine.length} 筆的匯率`, body: h('div', { class: 'rows', style: 'padding:0;max-width:none' }, ...rows, h('p', { class: 'hint' }, '原幣的金額不變，帳戶扣的錢照新的匯率重算；手續費照原來的比例。已經有人還錢或退款的那幾筆會略過。')),
+    primary: { label: '改匯率', run: async () => {
+      const rate = Object.fromEntries(Object.entries(m).filter(([, v]) => v === 'day' || fxNum(v) > 0).map(([c, v]) => [c, v === 'day' ? v : String(fxNum(v))]));
+      if (!Object.keys(rate).length) throw new Error('請填新的匯率，或選「各自用那天的銀行牌告」');
+      const r = await api('POST', '/api/transactions/bulk', { ids: mine.map((t) => t.id), action: 'rate', rate });
+      S.sel = new Set(); await afterChange(`已改 ${r.changed} 筆的匯率${r.skipped ? `；略過 ${r.skipped} 筆（已經有還款、退款，或那天沒有存牌告）` : ''}`, r.changed ? undoAction(r.undo) : null);
+    } } });
+}
 async function bulkDelete() {
   const n = S.sel.size;
   const ok = await confirmBox({ title: `刪除 ${n} 筆交易？`, message: h('p', null, `帳戶餘額會立刻重新計算。如果其中有代墊，已記下的收款（朋友還的錢）會一起刪除。刪除後約一分鐘內可以按「復原」救回來。`), confirmLabel: `刪除 ${n} 筆`, danger: true });
@@ -2233,6 +2250,7 @@ function selectionBar(items, repaint) {
     h('b', { class: 'sel-n' }, `已勾選 ${n} 筆`),
     h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { if (allOn) items.forEach((t) => S.sel.delete(t.id)); else items.forEach((t) => S.sel.add(t.id)); repaint(true); } }, allOn ? '取消全選' : `全選目前列出的 ${items.length} 筆`),
     act('改類別', () => bulkCategory()), act('加標籤', () => bulkTag(false)), act('移除標籤', () => bulkTag(true)),
+    items.some((t) => S.sel.has(t.id) && t.fx) ? act('改匯率', () => bulkRate(items)) : null,
     act('刪除', () => bulkDelete(), 'danger'),
     h('button', { class: 'btn sm ghost sel-end', type: 'button', onclick: () => { resetSelection(); repaint(true); } }, '取消勾選'));
 }
@@ -2614,14 +2632,16 @@ async function viewTags(view) {
   }
   if (!S.tagSel) S.tagSel = lsGet(TAG_SEL_KEY) || '';                     // 1.80.9: opens on the tag looked at last time (this device)
   if (!tags.some((t) => t.tag === S.tagSel)) S.tagSel = tags[0].tag;
-  const body = h('div'), ticket = h('div', { class: 'pn-hold' }), tix = await lookScene('tags');      // 1.81.112 另一種樣子「票根」 (app-scenes2.js): over the tag's own numbers
-  const pickTag = (tag) => { S.tagSel = tag; lsSet(TAG_SEL_KEY, tag); chips.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(tags[i].tag === tag))); return draw(); };
+  const body = h('div');
+  const pickTag = (tag) => { S.tagSel = tag; lsSet(TAG_SEL_KEY, tag); if (!rope) chips.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(tags[i].tag === tag))); return draw(); };
   const chips = h('div', { class: 'tag-tabs', role: 'group', 'aria-label': '選擇標籤' }, tags.map((t) => h('button', {
     class: 'tag-chip big', type: 'button', 'aria-pressed': String(t.tag === S.tagSel), 'aria-label': `#${t.tag}，${t.count} 筆`,
     onclick: () => pickTag(t.tag),
   }, `#${t.tag}`, h('span', { class: 'tag-n', 'aria-hidden': 'true' }, String(t.count)))));       // (1.80.9: the count as a small badge)
   setTimeout(() => { const on = chips.querySelector('[aria-pressed="true"]'); if (on && chips.isConnected && on.offsetTop > chips.offsetTop + 60) on.scrollIntoView({ block: 'nearest' }); }, 0);
-  view.append(chips, ticket, body);
+  // 1.81.118 拍立得 (app-play.js sceneRope): the tags as pictures on a rope, in the place of the row above
+  const rope = await lookPlay('tags') ? lookDraw(() => sceneRope({ tags, sel: () => S.tagSel, pick: pickTag })) : null;
+  view.append(rope || chips, body);
   let seq = 0;
   async function draw() {
     const mine = ++seq;
@@ -2629,9 +2649,9 @@ async function viewTags(view) {
     let d;
     try { d = await api('GET', '/api/reports/tag?tag=' + encodeURIComponent(S.tagSel)); } catch (e) { if (mine === seq) body.replaceChildren(h('div', { class: 'empty' }, e.message)); return; }
     if (mine !== seq) return;
-    { const cap = Number((S.st.tag_budgets || {})[Object.keys(S.st.tag_budgets || {}).find((x) => x.toLowerCase() === d.tag.toLowerCase())]) || 0, t = tix ? lookDraw(() => sceneTicket({ d, tags, cap, turn: pickTag })) : null; await letGo(); if (mine !== seq) return; ticket.replaceChildren(...[t].filter(Boolean)); }
     body.replaceChildren(paintTag(d));
     onceShown(body, () => { if (mine === seq && body.isConnected) drawTagCharts(body, d); });      // (1.81.4: on the first drawing the charts follow the numbers by one frame)
+    if (rope) rope.pwFill(d); return d;
   }
   await draw();
 }
@@ -3464,7 +3484,9 @@ async function viewAdvances(view) {
       h('span', { class: 'adv-owed num' }, money1(g.remaining.map((r) => ({ amount: r.amount, currency: r.currency })))),
       g.overdue ? h('small', { class: 'due-mark late' }, `${g.overdue} 筆逾期`) : h('small', { class: 'muted' }, `${ADV_LABEL[g.advance]} ${g.count} 筆`));
     const row = scales ? scalesRow(d, kindF, who, (name) => { S.advWho = name; renderRoute(); }) : null;
-    view.append(h('section', { class: 'section' }, row || (parties.length
+    // 1.81.118 (使用者 2026-12-28 09:31 選的「沒人欠錢時也看得到天平」): nothing owed: one level balance, and the people who paid back lately beside it (app-views.js)
+    const level = scales && !row && !parties.length ? levelRow(d.ever === false ? null : await api('GET', '/api/advances?state=done').catch(() => null), kindF) : null;
+    view.append(h('section', { class: 'section' }, row || level || (parties.length
       ? h('div', { class: 'adv-faces', role: 'group', 'aria-label': '待收的人' },
         parties.length > 1 ? h('button', { type: 'button', class: 'adv-face adv-face-all', 'aria-pressed': String(!who), onclick: () => { S.advWho = ''; renderRoute(); } },
           h('i', { class: 'adv-av', 'aria-hidden': 'true' }, '全'), h('b', { class: 'adv-face-name' }, '全部'), h('small', { class: 'muted' }, `${parties.length} 人`)) : null,
@@ -3512,7 +3534,7 @@ async function viewAdvances(view) {
         h('div', null, h('b', null, it.counterparty), h('span', { class: `adv-badge ${it.state}` }, `${ADV_LABEL[it.advance]}·${ADV_STATE[it.state]}`), dueMark(it), receiptMark(it)),
         metaLine([shortTime(it.time), it.category, it.note, it.account])),                     // (1.80.8: breaks between the facts, not inside a word)
       h('div', { class: 'adv-nums num', onclick: edit }, 
-        h('div', null, `${num(it.amount, it.currency)}${ccyTail(it.currency)}`),
+        h('div', null, `${num(it.amount, it.currency)}${ccyTail(it.currency)}`), it.fx ? h('div', null, fxMark(it)) : null,
         h('div', { class: 'hint' }, it.repaid ? `已收 ${num(it.repaid, it.currency)}` : '', open ? `　剩 ${num(it.remaining, it.currency)}` : '')),
       h('div', { class: 'adv-acts' },
         open ? h('button', { class: 'btn sm primary', type: 'button', onclick: () => openSettle(it) }, '收款') : null,
@@ -3891,20 +3913,27 @@ function qaLeanBtn() {
   paint(); requestAnimationFrame(paint);                                          // (again once it is in the dialog)
   return b;
 }
-// 1.81.106: the ⇄ of the record form (the pages' own is lookSwitch, app-home.js): the sheet closes and opens again in its other look
-function lookEntryBtn(type, date) {
-  const on = lookNew('entry');
-  return h('button', { class: 'btn sm ghost look-btn', type: 'button', title: on ? '換回原本的表單' : '換成「先猜」：先猜你要記的，也可以只記金額、之後再對答案', onclick: (e) => {
-    lsSet('pw_view_entry', on ? '0' : '1'); e.currentTarget.closest('dialog').close(); openQuickAdd({ type, date }); } }, h('i', { 'aria-hidden': 'true' }, '⇄'), on ? '原本' : LOOKS.entry);
+// 先記著: only the amount for now — it waits in 待確認 until 對答案. A computer that cannot be reached: it stays in this phone's list and is sent again by itself, as an entry is.
+async function keepLater({ type, amount, ccy = '', note = '', account_id, time = '' }) {
+  if (!(Number(amount) > 0)) throw new Error('先打金額，再按「先記著」');
+  const cid = newClientId(), mine = ccy || (acct(account_id) || {}).currency || S.st.base, body = { later: true, type, amount, ccy: ccy || undefined, note, account_id, time: time || nowLocal().slice(0, 16), client_id: cid };
+  OUTBOX_BG.add(cid); let r; try { r = await api('POST', '/api/transactions', body); OUTBOX_BG.delete(cid); } catch (e) { if (!e.network) { OUTBOX_BG.delete(cid); throw e; } r = { queued: true }; outboxPaint(); }
+  toast(r.queued ? '電腦連不上：先存在手機，電腦回來後自動補送' : `先記著 ${num(Number(amount), mine)}${ccyTail(mine)}，有空再對答案`, false, r.queued ? null : { label: '復原', run: async () => { await api('POST', '/api/inbox/remove', { cid }); await afterChange('已收回'); } });
 }
-function openQuickAdd({ type = 'expense', category = '', date = '', seed = null, fill = null, title: given = '', onSaved = null, full = false } = {}) {
+// 1.81.118 收據機: the form as a slip of paper in a machine (app-play.js), chosen with 「⇄」 beside 精簡 or in 設定 → 外觀 → 頁面樣子. Read ahead once the page is up (app.js), so the first
+// tap on ＋ finds it; a phone that has not read it yet shows the form as it always was and puts it on a moment later.
+const tillOn = () => lookNew('entry') && typeof tillForm === 'function';
+function tillBtn(redraw) {
+  const b = h('button', { class: 'btn sm ghost look-btn till-btn', type: 'button', title: '換成另一種樣子，打好的字都還在', onclick: () => { lsSet('pw_view_entry', lookNew('entry') ? '0' : lookOn('entry')); paint(); tillNeed().then(redraw); } });
+  const paint = () => b.replaceChildren(h('i', { 'aria-hidden': 'true' }, '⇄'), lookNew('entry') ? '原本' : LOOKS.entry);
+  paint(); return b;
+}
+const tillNeed = () => (lookNew('entry') && typeof tillForm !== 'function' ? needScript('app-play.js').catch(() => {}) : Promise.resolve());
+function openQuickAdd({ type = 'expense', category = '', date = '', seed = null, fill = null, title: given = '', onSaved = null } = {}) {
   if (!S.st) {                                                       // 1.72.1: tapped while the book is still loading: open once it is there (several taps open one form)
-    if (!S.qaWaiting) { S.qaWaiting = true; toast('帳本還在載入，好了就會打開'); whenState().then(() => { S.qaWaiting = false; openQuickAdd({ type, category, date, seed, fill, title: given, onSaved, full }); }); }
+    if (!S.qaWaiting) { S.qaWaiting = true; toast('帳本還在載入，好了就會打開'); whenState().then(() => { S.qaWaiting = false; openQuickAdd({ type, category, date, seed, fill, title: given, onSaved }); }); }
     return;
   }
-  // 1.81.106 另一種樣子「先猜」 (app-guess.js): for a plain new expense or income; anything that brings its own fields has the whole form
-  const plain = !seed && !onSaved && !given && !fill && !category && type !== 'transfer' && activeAccounts().length > 0;
-  if (plain && !full && lookNew('entry')) { needScript('app-guess.js').then(() => openGuess({ type, date }), () => openQuickAdd({ type, date, full: true })); return; }
   const first = activeAccounts()[0];
   const m = { type, account_id: S.entry.account_id || (first ? first.id : null), to_account_id: null, amount: '', to_amount: '', category, note: '', tags: pinnedTags(), time: '',
     advance: '', counterparty: '', due: '', no_budget: false, no_stats: false };
@@ -3917,16 +3946,29 @@ function openQuickAdd({ type = 'expense', category = '', date = '', seed = null,
   const holder = h('div', { class: 'rows', style: 'padding:0;max-width:none' });
   const draw = (focus) => keepWhere(holder, () => drawNow(focus), { refocus: !focus });
   const ns = h('button', { class: 'btn ghost qa-nospend', type: 'button', hidden: true, style: 'margin-right:auto' });      // (今天沒花錢, below)
+  // 1.81.118 先記著 (使用者 2026-12-28 07:09) in the whole form too: the place of 「今天沒花錢」, as soon as an amount is typed and until a category is chosen
+  const lt = seed || onSaved ? null : h('button', { class: 'btn ghost qa-later', type: 'button', hidden: true, title: '只記金額，類別和帳戶之後再選；對過答案才會算進帳戶和報表', onclick: () => keep() }, '先記著');
+  const acctWas = m.account_id, ltPaint = () => { if (!lt) return; const v = m.fx ? m.fx.a : m.amount; lt.hidden = !((m.type === 'expense' || m.type === 'income') && fxNum(v) > 0 && !String(m.category || '').trim() && (!m.advance || (m.advance === 'friend' && String(m.counterparty || '').trim())) && !(m.parts && m.parts.length)); ns.classList.toggle('off', !lt.hidden); };
+  const keep = async () => {
+    const amt = holder.querySelector('input[name=amount]'); if (amt && typeof amountExprApply === 'function') amountExprApply(amt); lt.disabled = true;
+    try { const a = acct(m.account_id), held = a ? a.currency : S.st.base;
+      await keepLater({ type: m.type, amount: String(fxNum(m.fx ? m.fx.a : m.amount)), ccy: m.fx ? m.fx.c : held === S.st.base ? '' : held, note: [m.advance === 'friend' && `幫${String(m.counterparty).trim()}付`, String(m.note || '').trim()].filter(Boolean).join('　'), account_id: m.account_id !== acctWas ? m.account_id : undefined, time: m.time });
+      Object.assign(m, { amount: '', note: '', advance: '', counterparty: '' }); if (more && lsGet('pw_qa_more') === '1') draw(true); else holder.closest('dialog').close(); refresh().catch(() => {});
+    } catch (e) { fail(e); } finally { lt.disabled = false; ltPaint(); }
+  };
+  const count = h('small', { class: 'till-count num' });
   const drawNow = (focus) => {
+    count.textContent = tillOn() ? tillCount() : '';
     if (typeof m.onRedraw === 'function') setTimeout(m.onRedraw, 0);      // (1.81.67: 今天／昨天／支出↔收入 change what 「這天沒花錢」 says)
     const form = h('div', { class: 'grid2 tx-form' }, txFields(m, draw).map((f) => (f.classList && f.classList.contains('ccy-tag')) ? null : f).filter(Boolean));
     txFormPairs(form);
     const quick = catQuickRow(m, draw);                                // 1.81.4: the most used categories, one tap each (a phone)
     if (quick) { const cf = form.querySelector('.cat-field'); if (cf) { cf.before(quick); form.classList.add('cat-one'); } }      // (1.81.96 cat-one: the 類別 box shows only while the whole grid is open)
-    const bar = templateBar(m, draw);
+    const bar = templateBar(m, draw), till = tillOn() && lookDraw(() => tillForm(holder, form, m, h('span', { class: 'till-acts' }, ns, lt)));
     holder.replaceChildren(bar, form);
     // 1.81.90: 「今天沒花錢」 is about the day: beside 今天／昨天 on a phone (under the keys it made a second row of buttons, over the note)
-    if (isPhone()) { const days = form.querySelector('.day-pick'); if (days) days.append(ns); }
+    if (isPhone() && !till) { const days = form.querySelector('.day-pick'); if (days) days.append(ns, ...(lt ? [lt] : [])); }
+    ltPaint();
     // 1.81.90 (使用者 2026-12-24 15:19): on a phone 存成範本、每月自動記 and 清除帶入資料 stand under the form, beside 更多選項: the note is in sight without scrolling
     if (isPhone()) { const foot = h('div', { class: 'tpl-foot' }); foot.append(...[...bar.children].filter((x) => !x.matches('.tpl-label, .tpl-chips'))); if (foot.childElementCount) form.after(foot); }
     const a = holder.querySelector('input[name=amount]'); if (a && (focus || m.amount === '')) a.focus();
@@ -3963,6 +4005,7 @@ function openQuickAdd({ type = 'expense', category = '', date = '', seed = null,
     } catch (e) { ns.disabled = false; fail(e); }
   });
   m.onRedraw = nsPaint;
+  for (const ev of ['change', 'click', 'input']) holder.addEventListener(ev, () => setTimeout(ltPaint, 0));
   for (const ev of ['change', 'click']) holder.addEventListener(ev, () => setTimeout(nsPaint, 0));      // (a date typed in, 今天／昨天 tapped)
   draw();
   const title = given || `${date ? date.slice(5).replace('-', '/') + ' ' : ''}記一筆${category ? '：' + category : ''}`;
@@ -3974,9 +4017,12 @@ function openQuickAdd({ type = 'expense', category = '', date = '', seed = null,
   const scan = seed || onSaved ? null : h('button', { class: 'btn ghost qa-scan', type: 'button', title: '拍紙本電子發票左邊的 QR code，自動填金額、日期和品項（在這支手機上讀，不用網路）',
     onclick: () => scanInvoice(m, draw) }, '📷 掃發票');
   ns.style.marginRight = '';
-  openDialog({ title, wide: true, body: holder, headAct: plain ? h('span', { class: 'row-inline qa-head' }, lookEntryBtn(type, date), qaLeanBtn()) : qaLeanBtn(), extraFoot: h('div', { class: 'qa-foot-l' }, isPhone() ? null : ns, scan, more),
+  // (on a computer 今天沒花錢 and 先記著 stand left of the buttons; with 收據機 they are on the machine)
+  const footL = h('div', { class: 'qa-foot-l' }), footWant = () => footL.replaceChildren(...[isPhone() || tillOn() ? null : ns, isPhone() || tillOn() ? null : lt, scan, more].filter(Boolean)); footWant();
+  if (lookNew('entry') && typeof tillForm !== 'function') tillNeed().then(() => { if (holder.isConnected && tillOn()) draw(); });
+  openDialog({ title, wide: true, body: holder, headAct: h('span', { class: 'qa-heads' }, count, tillBtn(() => { footWant(); draw(); }), qaLeanBtn()), extraFoot: footL,
     primary: { label: '記下', run: async () => { const amt = holder.querySelector('input[name=amount]'); if (amt && typeof amountExprApply === 'function') amountExprApply(amt);       // (the pad sends no "change": a sum typed on it is worked out here)
-      const acctId = m.account_id; const made = await recordEntry(m, { bg: !onSaved }); S.entry.account_id = acctId; if (made.pending) return; if (onSaved) { try { await onSaved(m, made); } catch (e) { fail(e); } }
+      const acctId = m.account_id; const made = await recordEntry(m, { bg: !onSaved }); S.entry.account_id = acctId; if (tillOn()) lookDraw(() => tillTear(holder)); if (made.pending) return; if (onSaved) { try { await onSaved(m, made); } catch (e) { fail(e); } }
       if (more && lsGet('pw_qa_more') === '1') {
         Object.assign(m, { amount: '', to_amount: '', note: '', category: category || '', tags: pinnedTags(), advance: '', counterparty: '', due: '' });
         nsDay = ''; draw(true); refresh().catch(() => {});
@@ -4174,6 +4220,13 @@ function amountPad(holder, m, { open = true } = {}) {
   const box = holder.querySelector('input[name=amount]');
   if (!box || !padWanted() || m.padOff) return null;
   box.inputMode = 'none'; box.classList.add('pad-on'); box.setAttribute('enterkeyhint', 'done');
+  // 1.81.118 (found while trying 收據機; the ordinary form too): with 備註 being typed in the keys are away and the sheet stands 20–50 px lower; the first tap on any button (幣別、昨天、a category)
+  // took the focus out of the box, the keys came back, the sheet moved up under the finger and the tap landed on nothing. The box keeps the focus until the tap has done its work.
+  if (!holder.pwSteady) {
+    holder.pwSteady = true; const typing = () => { const a = document.activeElement; return a && holder.contains(a) && a !== holder.querySelector('input[name=amount]') && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|button)$/.test(a.type) ? a : null; };
+    holder.addEventListener('mousedown', (e) => { if (typing() && e.target.closest('button') && !e.target.closest('.amt-pad')) e.preventDefault(); });
+    holder.addEventListener('click', (e) => { const a = typing(); if (a && e.target.closest('button')) a.blur(); }, true);      // (before the button's own work, which reads which box is being typed in)
+  }
   const press = (k) => {
     const cur = holder.querySelector('input[name=amount]'); if (!cur) return;
     if (k === 'kb') { m.padOff = true; pad.remove(); cur.inputMode = 'decimal'; cur.classList.remove('pad-on'); cur.focus(); return; }       // the phone's own keyboard for this form
@@ -4654,14 +4707,14 @@ function noteSuggest(input, m, redraw, editing) {
   // the category the book knows for that note, when none is chosen). Offered, never done by itself: 「iPhone 15」 is a note too.
   const line = h('div', { class: 'note-line', hidden: true });
   const paintLine = () => {
-    const ent = !editing && !String(m.amount || '').trim() ? parseEntryLine(input.value) : null;
+    const ent = !editing && !String(m.amount || '').trim() && !(m.fx && String(m.fx.a).trim()) ? parseEntryLine(input.value) : null;
     line.hidden = !ent;
     if (!ent) { line.replaceChildren(); return; }
     const free = (m.type === 'expense' || m.type === 'income') && !String(m.category || '').trim(), g = free ? entryGuess(ent.note, m.type) : {};
-    const cat = g.category && (!g.type || g.type === m.type) ? g.category : '';
+    const cat = g.category && (!g.type || g.type === m.type) ? g.category : '', fx = ent.ccy && fxOne(m);                // (1.81.118: 「拉麵 1200 日圓」)
     line.replaceChildren(h('button', { type: 'button', class: 'btn sm ghost one-fill', onpointerdown: (ev) => ev.preventDefault(),
-      onclick: () => { m.note = ent.note; m.amount = ent.amount; if (cat) m.category = cat; redraw(); } },
-      `金額填 ${ent.amount}，備註留「${ent.note}」${cat ? `，類別 ${cat}` : ''}`));
+      onclick: () => { m.note = ent.note; m.fx = null; m.fxNo = ent.ccy === fxHome(m); if (fx) m.fx = fxNew(ent.ccy, ent.amount, m); m.amount = fx ? '' : ent.amount; if (cat) m.category = cat; redraw(); } },
+      `金額填 ${fx ? `${ent.ccy} ` : ''}${ent.amount}，備註留「${ent.note}」${cat ? `，類別 ${cat}` : ''}`));
   };
   input.addEventListener('input', () => { paint(); paintAgain(); paintLine(); });
   input.addEventListener('focus', () => { paint(); entryHintsLoad().then(() => { if (document.activeElement === input) paint(); paintAgain(); }); });
@@ -4690,6 +4743,10 @@ function parseEntryLine(text) {
   try { t = t.normalize('NFKC'); } catch { /* as typed */ }          // (１２０ and ＄ typed full width, a full-width space)
   t = t.trim();
   if (!t || t.startsWith('/') || t.includes('\n')) return null;
+  const [ccy, rest] = fxSpot(t), got = ccy ? entryLine(rest) : null;                                   // 1.81.118 「拉麵 1200 日圓」「拉麵 JPY 1200」: the currency too
+  return got ? { ...got, ccy } : entryLine(t);
+}
+function entryLine(t) {
   for (let i = 0; i < ENTRY_RES.length; i++) {
     const m = ENTRY_RES[i].exec(t);
     if (!m) continue;
@@ -4718,7 +4775,7 @@ function entryGuess(note, type) {
 function quickAddLine(text) {
   const ent = parseEntryLine(text); if (!ent) return false;
   const g = entryGuess(ent.note, ''), a = g.account_id != null ? acct(g.account_id) : null;
-  openQuickAdd({ type: g.type || 'expense', category: g.category || '', fill: { note: ent.note, amount: ent.amount, ...(a && !a.archived ? { account_id: a.id } : {}) } });
+  openQuickAdd({ type: g.type || 'expense', category: g.category || '', fill: { note: ent.note, ...(ent.ccy ? { fx: fxNew(ent.ccy, ent.amount, { type: g.type || 'expense', account_id: a ? a.id : S.entry.account_id }) } : { amount: ent.amount }), ...(a && !a.archived ? { account_id: a.id } : {}) } });
   return true;
 }
 
@@ -5245,10 +5302,25 @@ function abroadOverBanner() {
    海外手續費. An entry in the account's own currency looks and works as it did.
    m.amount stays what the account pays, in its currency (budgets, 金額異常, the message after 記下 all go on reading it); m.fx is what was typed:
      { c, a, r, fee, src, home, out } — the currency, the amount as typed, the account's money for one of it, the fee in %, where the rate is from
-     ('now' / a bank / 'typed' / 'paid' / 'kept' with the entry), the account's currency, and the m.amount it came to: when m.amount is something else by now
-     (a template, 清除), that is what counts and m.fx goes.
+     ('now' / 'day' the entry's own day / a bank / 'typed' / 'paid' / 'kept' with the entry), the account's currency, and the m.amount it came to: when m.amount is
+     something else by now (a template, 清除), that is what counts and m.fx goes. With 'paid' what the account paid stands: typing another amount changes the rate.
+   1.81.118 (使用者 2026-12-28 07:09): an entry of a day gone by starts on that day's rate (GET /api/fx/day: the boards the book kept); an entry in the book can be given
+   another currency, or its account's again, and says first which of the two numbers stands (fxWays); a rate can be changed for many at once (bulkRate).
    Used by txFields (記一筆, 編輯, the computer's entry bar, 再記一筆, templates, 代墊) and by the 定期交易 editor (fxOptions, fxNow). */
 const FX_NAMES = { TWD: '台幣', JPY: '日圓', USD: '美元', EUR: '歐元', KRW: '韓元', CNY: '人民幣', HKD: '港幣', GBP: '英鎊', AUD: '澳幣', CAD: '加幣', SGD: '新幣', CHF: '瑞郎', THB: '泰銖', MYR: '馬幣', NZD: '紐幣', VND: '越南盾', PHP: '披索' };
+// what a currency is called when it is written beside an amount (the same list as app/fxentry.py WORDS): 「拉麵 1200 日圓」 → JPY and 「拉麵 1200」
+const FX_WORDS = { TWD: ['新台幣', '新臺幣', '台幣', '臺幣', 'NT$', 'NTD', 'TWD'], JPY: ['日圓', '日幣', '日元', '円', 'JP¥', '¥', 'JPY'], USD: ['美元', '美金', 'US$', 'USD'], EUR: ['歐元', '€', 'EUR'], KRW: ['韓元', '韓圜', '韓幣', '₩', 'KRW'],
+  CNY: ['人民幣', 'CN¥', 'RMB', 'CNY'], HKD: ['港幣', '港元', 'HK$', 'HKD'], GBP: ['英鎊', '£', 'GBP'], AUD: ['澳幣', '澳元', 'A$', 'AUD'], CAD: ['加拿大幣', '加幣', '加元', 'CA$', 'CAD'], SGD: ['新加坡幣', '新幣', 'S$', 'SGD'], CHF: ['瑞士法郎', '瑞郎', 'CHF'],
+  THB: ['泰銖', '泰幣', '฿', 'THB'], MYR: ['馬來幣', '馬幣', '令吉', 'MYR'], NZD: ['紐西蘭幣', '紐幣', 'NZ$', 'NZD'], VND: ['越南盾', '₫', 'VND'], PHP: ['菲律賓披索', '披索', '₱', 'PHP'] };
+const FX_SPOT = (() => {
+  const by = {}; Object.entries(FX_WORDS).forEach(([c, l]) => l.forEach((w) => { by[w.toUpperCase()] = c; }));
+  const any = Object.keys(by).sort((a, b) => b.length - a.length).map((w) => w.replace(/[$.*+?^()[\]{}|\\]/g, '\\$&')).join('|'), n = '\\d[\\d,]*(?:\\.\\d+)?[kK千萬万wW]?';
+  return { by, after: new RegExp(`(^|[^A-Za-z\\d.,])(${n})\\s*(${any})(?![A-Za-z])`, 'i'), before: new RegExp(`(^|[^A-Za-z])(${any})\\s*(?=${n}(?![A-Za-z\\d]))`, 'i') };
+})();
+function fxSpot(t) {
+  let m = FX_SPOT.after.exec(t); if (m) return [FX_SPOT.by[m[3].toUpperCase()], `${t.slice(0, m.index)}${m[1]}${m[2]} ${t.slice(m.index + m[0].length)}`.trim()];
+  m = FX_SPOT.before.exec(t); return m ? [FX_SPOT.by[m[2].toUpperCase()], `${t.slice(0, m.index)}${m[1]} ${t.slice(m.index + m[0].length)}`.trim()] : ['', t];
+}
 const fxHome = (m) => (acct(m.account_id) || {}).currency || S.st.base;
 const fxNum = (t) => { const s = String(t == null ? '' : t).normalize('NFKC'), e = amountExpr(s), v = e != null ? e : Number(s.replace(/,/g, '')); return Number.isFinite(v) ? v : 0; };
 const fxRateText = (r) => (r > 0 ? String(Number(Number(r).toPrecision(r >= 1000 ? 8 : 6))) : '');
@@ -5263,7 +5335,9 @@ function fxOptions(home) {
 }
 // what the account pays, from what was typed
 function fxWork(m) {
-  const f = m.fx, v = fxNum(f.a), sum = v * f.r * (1 + (f.fee || 0) / 100);
+  const f = m.fx, v = fxNum(f.a);
+  if (f.src === 'paid') { if (v > 0) f.r = fxNum(f.paid) / v; m.amount = f.out = String(f.paid); return; }              // (what the bank took is a fact: the rate follows)
+  const sum = v * f.r * (1 + (f.fee || 0) / 100);
   m.amount = f.out = v > 0 && f.r > 0 ? String(fxRound(sum, f.home)) : '';
 }
 // m.fx in step with the rest of the form (the account, a trip, a template, the form emptied): called each time the form is drawn
@@ -5274,12 +5348,43 @@ function fxSync(m, editing) {
   if (!m.fx && trip && !m.fxNo && m.type === 'expense' && trip.currency !== home && !m.amount) m.fx = { c: trip.currency, a: '', r: 0, fee: trip.fee, src: 'now', home: '', out: '' };
   if (!m.fx) return;
   if (m.fx.c === home) { m.amount = m.fx.a; m.fx = null; return; }                    // an account that holds it: nothing to convert
-  if (m.fx.home !== home) { Object.assign(m.fx, { home, r: fxNow(m.fx.c, home), src: 'now' }); fxWork(m); }
+  if (m.fx.home !== home) { Object.assign(m.fx, { home, r: fxNow(m.fx.c, home), src: 'now', day: '' }); fxWork(m); }
+}
+// ---- the day an entry is about, when that is not today, and what the book kept of that day's rates: {currency|day: {rate, at, banks} — rate null: nothing kept — or a promise of it}
+const fxDayOf = (m) => { const d = String(m.time || '').slice(0, 10); return d && d < nowLocal().slice(0, 10) ? d : ''; };
+const FX_DAYS = new Map(), fxMd = (at) => `${+String(at).slice(5, 7)}/${+String(at).slice(8, 10)}`;
+function fxDayGet(c, day) {
+  const k = `${c}|${day}`; if (FX_DAYS.has(k)) return Promise.resolve(FX_DAYS.get(k));
+  const p = c === S.st.base ? Promise.resolve({ rate: 1, at: day, banks: [] }) : api('GET', `/api/fx/day?currency=${c}&date=${day}`);
+  FX_DAYS.set(k, p); p.then((d) => FX_DAYS.set(k, d), () => FX_DAYS.delete(k)); return p;
+}
+// the rate of the entry's day put in, where nobody chose one: true when it changed something
+async function fxDaily(m) {
+  const f = m.fx, day = fxDayOf(m); if (!f || (f.src !== 'now' && f.src !== 'day')) return false;
+  if (!day) { if (f.src === 'now' && !f.day) return false; Object.assign(f, { src: 'now', day: '', at: '', r: fxNow(f.c, f.home) }); fxWork(m); return true; }
+  if (f.day === day) return false;
+  let a = null, b = null; try { [a, b] = await Promise.all([fxDayGet(f.c, day), fxDayGet(f.home, day)]); } catch { /* cannot be read now: today's */ }
+  if (m.fx !== f || fxDayOf(m) !== day || (f.src !== 'now' && f.src !== 'day')) return false;
+  if (a && b && a.rate && b.rate) Object.assign(f, { src: 'day', day, at: a.at, r: a.rate / b.rate }); else Object.assign(f, { src: 'now', day, at: '', r: fxNow(f.c, f.home) });
+  fxWork(m); return true;
+}
+// 1200 日圓 for an entry made without the form in sight (一句話記帳, 先記著): in m.fx, at the rate of its day; in an account that holds it, just the amount
+const fxNew = (c, a, m) => ({ c, a: String(a), r: 0, fee: (m && m.type === 'expense' && Number(lsGet(`pw_fx_fee:${m.account_id}`))) || 0, src: 'now', home: '', out: '' });
+async function fxFill(m, c, a) {
+  m.amount = ''; m.fx = fxNew(c, a, m); fxSync(m, true); if (!m.fx) return m;
+  await fxDaily(m); if (!(m.fx.r > 0)) await fxFetch(m, () => {}); return m;
 }
 const fxBody = (m) => (m.fx ? { currency: m.fx.c, amount: String(fxNum(m.fx.a)), rate: m.fx.r, fee: m.fx.fee || 0 } : null);
 const fxFrom = (x, amount, home) => (x ? { c: x.currency, a: String(x.amount), r: home ? x.rate : 0, fee: x.fee || 0, src: home ? 'kept' : 'now', home: home || '', out: String(amount) } : null);
 // an entry taken apart into several categories: each its share of what was paid
 const fxShare = (x, part, total) => (x ? { ...x, amount: String(fxRound(x.amount * part / total, x.currency)) } : undefined);
+// a bill of several people: [what each owes in the currency] -> [{amount: in the account's, fx}], and the amounts come to the whole that was paid, to the smallest unit
+function fxParts(m, list) {
+  const f = m.fx, unit = 10 ** (NO_CENTS.has(f.home) ? 0 : digits(f.home)), whole = Math.round(Number(m.amount) * unit), sum = list.reduce((a, b) => a + b, 0) || 1;
+  const raw = list.map((v) => whole * v / sum), got = raw.map(Math.floor); let left = whole - got.reduce((a, b) => a + b, 0);
+  raw.map((v, i) => [v - got[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i]) => { if (left > 0 && list[i]) { got[i] += 1; left -= 1; } });
+  return list.map((v, i) => ({ amount: String(got[i] / unit), fx: v ? { currency: f.c, amount: String(v), rate: f.r, fee: f.fee || 0 } : undefined }));
+}
 // 「JPY 1,200」 beside the amount an entry came to
 function fxMark(t) {
   if (!t.fx) return null;
@@ -5304,15 +5409,19 @@ function fxControl(m, redraw, editing) {
   let rateIn = null, paidIn = null, srcs = null, banks = null;
   const days = (at) => (Date.now() - Date.parse(String(at || '').slice(0, 19))) / 864e5, saved = () => S.st.rates.rates.find((x) => x.currency === m.fx.c) || {};
   const say = () => {
-    const f = m.fx, v = fxNum(f.a), at = saved().updated_at, old = f.src === 'now' && at && days(at) > 2 ? `（${+at.slice(5, 7)}/${+at.slice(8, 10)} 的匯率）` : '', per = `1 ${f.c} = ${fxRateText(f.r)}${v > 0 ? '' : ` ${f.home}`}`;
+    const f = m.fx, v = fxNum(f.a), at = saved().updated_at, per = `1 ${f.c} = ${fxRateText(f.r)}${v > 0 ? '' : ` ${f.home}`}`;
+    const old = f.src === 'day' ? `（${fxMd(f.at)} 的銀行牌告）` : f.src !== 'now' ? '' : f.day ? `（${fxMd(f.day)} 的沒有存，先用現在的）` : at && days(at) > 2 ? `（${fxMd(at)} 的匯率）` : '';
     line.replaceChildren(...(f.wait ? [h('span', null, `正在找 ${f.c} 的匯率…`)] : !(f.r > 0) ? [h('span', { class: 'neg' }, `還沒有 ${f.c} 的匯率，點這裡自己填`)]
-      : [v > 0 ? h('b', { class: 'num' }, `≈ ${num(Number(m.amount), f.home, false, true)} ${f.home}`) : null, h('span', { class: 'num' }, `${per}${f.fee ? `，含手續費 ${f.fee}%` : ''}${old}`)]), h('i', { 'aria-hidden': 'true' }, '✎'));
+      : [v > 0 ? h('b', { class: 'num' }, `${f.src === 'paid' ? '＝' : '≈'} ${num(Number(m.amount), f.home, false, true)} ${f.home}`) : null, h('span', { class: 'num' }, `${per}${f.fee ? `，含手續費 ${f.fee}%` : ''}${old}`)]), h('i', { 'aria-hidden': 'true' }, '✎'));
   };
   const chip = (words, on, run, title) => h('button', { type: 'button', class: 'fx-chip', 'aria-pressed': String(on), title: title || null, onclick: run }, words);
   const paintSrc = () => {
-    if (!srcs) return; const f = m.fx, put = (src, r) => () => { Object.assign(f, { src, r }); fxWork(m); tick(); }, now = fxNow(f.c, f.home), side = m.type === 'income' ? 'buy' : 'sell';
-    const list = f.home === S.st.base && banks ? banks.filter((b) => b[side] && days(b[side].at) < 7).sort((a, b) => (side === 'sell' ? 1 : -1) * (a[side].rate - b[side].rate)).slice(0, 3) : [];
-    srcs.replaceChildren(...[now ? chip(`市場參考價 ${fxRateText(now)}`, f.src === 'now', put('now', now)) : null, ...list.map((b) => chip(`${b.name}${side === 'sell' ? '賣出' : '買進'} ${fxRateText(b[side].rate)}`, f.src === b.bank, put(b.bank, b[side].rate))),
+    if (!srcs) return; const f = m.fx, put = (src, r, more) => () => { Object.assign(f, { src, r }, more); fxWork(m); tick(); }, now = fxNow(f.c, f.home), side = m.type === 'income' ? 'buy' : 'sell', day = fxDayOf(m);
+    const then = day && f.home === S.st.base ? FX_DAYS.get(`${f.c}|${day}`) : null, past = then && then.rate ? then : null;                    // (an entry of a day gone by: that day's board, not today's)
+    const list = past ? past.banks.filter((b) => b[side]).map((b) => ({ ...b, [side]: { rate: b[side] } })) : f.home === S.st.base && banks ? banks.filter((b) => b[side] && days(b[side].at) < 7) : [];
+    list.sort((a, b) => (side === 'sell' ? 1 : -1) * (a[side].rate - b[side].rate)).splice(3);
+    srcs.replaceChildren(...[past ? chip(`${fxMd(past.at)} 牌告中間 ${fxRateText(past.rate)}`, f.src === 'day', put('day', past.rate, { day, at: past.at })) : null,
+      now ? chip(`${day ? '現在的' : ''}市場參考價 ${fxRateText(now)}`, f.src === 'now', put('now', now, { day })) : null, ...list.map((b) => chip(`${b.name}${side === 'sell' ? '賣出' : '買進'} ${fxRateText(b[side].rate)}`, f.src === b.bank, put(b.bank, b[side].rate))),
       m.type === 'expense' ? chip(`海外手續費 ${f.fee || 1.5}%`, !!f.fee, () => { f.fee = f.fee ? 0 : 1.5; lsSet(`pw_fx_fee:${m.account_id}`, f.fee ? '1.5' : ''); if (f.src === 'paid') f.src = 'typed'; fxWork(m); tick(); }, '信用卡在國外刷，銀行多收的（以帳單為準）') : null].filter(Boolean));
   };
   // what was typed in one box shows in the others; the box being typed in is left alone
@@ -5323,20 +5432,41 @@ function fxControl(m, redraw, editing) {
   const editor = () => {
     const f = m.fx, box1 = (label, name, value, on) => h('label', { class: 'field' }, h('span', null, label), h('input', { name, inputmode: 'decimal', autocomplete: 'off', value, oninput: (e) => { on(fxNum(e.target.value)); tick(); } }));
     const a = box1(`1 ${f.c} 等於多少 ${f.home}`, 'fx_rate', fxRateText(f.r), (v) => { Object.assign(f, { r: v, src: 'typed' }); fxWork(m); });
-    const b = box1(`${m.type === 'income' ? '實際入帳' : '實際扣款'}（${f.home}）`, 'fx_paid', m.amount, (v) => { const n = fxNum(f.a); if (v > 0 && n > 0) { Object.assign(f, { r: v / n, fee: 0, src: 'paid' }); m.amount = f.out = String(v); } });
+    const b = box1(`${m.type === 'income' ? '實際入帳' : '實際扣款'}（${f.home}）`, 'fx_paid', m.amount, (v) => { if (v > 0 && fxNum(f.a) > 0) { Object.assign(f, { fee: 0, src: 'paid', paid: v }); fxWork(m); } });
     rateIn = a.lastChild; paidIn = b.lastChild; srcs = h('div', { class: 'fx-src' }); paintSrc();
     if (!banks && f.home === S.st.base) api('GET', `/api/fx/board?currency=${f.c}`).then((d) => { banks = d.banks || []; if (m.fx === f) paintSrc(); }, () => {});
+    const day = fxDayOf(m); if (day && f.home === S.st.base) fxDayGet(f.c, day).then(() => { if (m.fx === f) paintSrc(); }, () => {});
     return h('div', { class: 'fx-edit' }, a, b, srcs);
   };
-  const pick = (c) => {
-    const typed = m.fx ? m.fx.a : m.amount, home = fxHome(m), trip = typeof abroadTrip === 'function' && abroadTrip(); m.fxPick = m.fxEdit = false; banks = null;
+  // 1.81.118: an entry that is in the book already: which number stands when its currency changes — what left the account (the default), or what is written in the box
+  const ways = () => {
+    const w = m.fxWay, f = m.fx; if (!w || (!f && Number(w.typed) === Number(w.paid))) return null;
+    const home = fxHome(m), one = (k, words) => chip(words, w.k === k, () => { w.k = k; stand(); again(); });
+    return h('div', { class: 'fx-src fx-ways', role: 'group', 'aria-label': '哪個數字不變' }, one('paid', `${m.type === 'income' ? '進帳的' : '扣的'} ${num(Number(w.paid), home, false, true)} ${home} 不變`),
+      one('typed', `${num(fxNum(w.typed), f ? f.c : home, false, true)} 是${f ? FX_NAMES[f.c] || ` ${f.c}` : FX_NAMES[home] || ` ${home}`}`));
+  };
+  const stand = () => {
+    const w = m.fxWay, f = m.fx;
+    if (!f) { m.amount = w.k === 'paid' ? w.paid : w.typed; return; }
+    if (w.k === 'typed') { Object.assign(f, { a: w.typed, src: f.src === 'paid' ? 'now' : f.src, day: f.src === 'paid' ? '' : f.day }); f.r = fxNow(f.c, f.home); fxWork(m); return; }
+    const r = f.auto || f.r; f.a = r > 0 ? String(fxRound(fxNum(w.paid) / r, f.c)) : ''; Object.assign(f, { src: 'paid', paid: w.paid, fee: 0 }); fxWork(m);
+  };
+  const again = () => { paint(); const inp = btn.parentNode && btn.parentNode.querySelector('input'); if (inp) inp.value = m.fx ? m.fx.a : m.amount; if (m.fxTold) m.fxTold(); ask(); };
+  const pick = async (c) => {
+    const f0 = m.fx, typed = f0 ? f0.a : m.amount, paid = m.fxWay ? m.fxWay.paid : m.amount, home = fxHome(m), trip = typeof abroadTrip === 'function' && abroadTrip(), old = editing && Number(paid) > 0; m.fxPick = m.fxEdit = false; banks = null;
+    if (c === (f0 ? f0.c : home)) { paint(); return; }
     if (c === home) { m.fx = null; m.fxNo = true; m.amount = typed; }
     else { m.fxNo = false; lsSet('pw_fx_recent', JSON.stringify([c, ...fxRecent().filter((x) => x !== c)].slice(0, 4)));
-      m.fx = { c, a: typed, r: 0, fee: m.type !== 'expense' ? 0 : trip && trip.currency === c ? trip.fee : Number(lsGet(`pw_fx_fee:${m.account_id}`)) || 0, src: 'now', home: '', out: m.amount }; fxSync(m, editing); ask(); }
+      m.fx = { c, a: typed, r: 0, fee: m.type !== 'expense' || old ? 0 : trip && trip.currency === c ? trip.fee : Number(lsGet(`pw_fx_fee:${m.account_id}`)) || 0, src: 'now', home: '', out: m.amount }; fxSync(m, editing); }
+    if (old) { if (m.fx) { await fxDaily(m); m.fx.auto = m.fx.r; } m.fxWay = { typed, paid, k: 'paid' }; stand(); }
     const rows = btn.closest('.rows'); if (m.parts && m.parts.length) { redraw(); return; }
-    paint(); if (rows && rows.pwRecent) rows.pwRecent(); const amt = btn.parentNode && btn.parentNode.querySelector('input'); if (amt) amt.focus({ preventScroll: true });
+    again(); if (rows && rows.pwRecent) rows.pwRecent(); const amt = btn.parentNode && btn.parentNode.querySelector('input'); if (amt) amt.focus({ preventScroll: true });
   };
-  const ask = () => { const f = m.fx; if (f && f.src === 'now' && (!(f.r > 0) || (!saved().typed && days(saved().updated_at) > 1.2))) fxFetch(m, () => { if (box.isConnected || !btn.isConnected) paint(); }); };
+  const here = () => box.isConnected || !btn.isConnected;
+  const ask = () => {
+    const f = m.fx; if (!f || (f.src !== 'now' && f.src !== 'day')) return; if (fxDayOf(m) || f.day) fxDaily(m).then((yes) => { if (yes && m.fx === f && here()) { if (m.fxTick) m.fxTick(); if (m.fxTold) m.fxTold(); } });
+    if (f.src === 'now' && (!(f.r > 0) || (!saved().typed && days(saved().updated_at) > 1.2))) fxFetch(m, () => { if (here()) { paint(); if (m.fxTold) m.fxTold(); } });
+  };
   const chooser = () => {
     const home = fxHome(m), cur = m.fx ? m.fx.c : home, { top, rest } = fxOptions(home), all = top.includes(cur) ? top : [...top, cur];
     return h('div', { class: 'fx-pick', role: 'group', 'aria-label': '幣別' }, all.map((c) => chip([h('b', null, c), FX_NAMES[c] ? ` ${FX_NAMES[c]}` : ''], c === cur, () => pick(c))),
@@ -5345,11 +5475,11 @@ function fxControl(m, redraw, editing) {
   const paint = () => {
     const f = m.fx, there = f ? activeAccounts().filter((a) => a.currency === f.c && !a.stock).slice(0, 2) : []; rateIn = paidIn = srcs = null;
     btn.replaceChildren(f ? f.c : fxHome(m), h('i', { 'aria-hidden': 'true' }, '▾')); btn.classList.toggle('on', !!f); btn.setAttribute('aria-expanded', String(!!m.fxPick)); if (f) { say(); line.setAttribute('aria-expanded', String(!!m.fxEdit)); }
-    box.replaceChildren(...[m.fxPick ? chooser() : null, f ? line : null, f && m.fxEdit ? editor() : null,
+    box.replaceChildren(...[m.fxPick ? chooser() : null, ways(), f ? line : null, f && m.fxEdit ? editor() : null,
       there.length ? h('div', { class: 'fx-src' }, there.map((a) => chip(`直接記到「${a.name}」`, false, () => { m.account_id = a.id; redraw(); }, '這個帳戶本來就是這個幣別，不用換算'))) : null].filter(Boolean));
     box.hidden = !box.childElementCount;
   };
-  m.fxTick = tick; paint(); if (!editing) setTimeout(ask, 0);
+  m.fxTick = tick; m.fxPaint = paint; m.fxAsk = ask; paint(); setTimeout(ask, 0);
   return [btn, box];
 }
 ;
@@ -5393,8 +5523,24 @@ function closeGo(step, st, done) {
   const label = { inbox: '去確認', uncat: '去分類', recurring: '去看看', cards: '去對帳', owed: '去看代墊', balances: '看帳戶', review: '看回顧', backup: '去備份' }[step.id];
   return h('button', { class: 'btn sm ghost', type: 'button', onclick: go }, label);
 }
+// 1.81.118 (使用者 2026-12-28 07:09「結帳過的月份用結帳當時的匯率」「可以回去更改當時記帳的匯率」): what this month's foreign amounts are converted with — written down when the month
+// was closed, and changed here. Nothing is said in a book with one currency.
+function closeRates(st, save) {
+  const list = st.rates || []; if (!list.length || (!st.closed && !st.rates_kept)) return null;
+  const base = S.st.base, say = (x) => `1 ${x.currency} = ${fxRateText(x.rate || x.now) || '沒有匯率'}`, inputs = {};
+  const btn = (words, run, title) => h('button', { type: 'button', class: 'btn sm ghost', title: title || null, onclick: run }, words);
+  if (!st.rates_kept) return h('div', { class: 'close-rates' }, h('b', null, '這個月的匯率'), h('p', { class: 'hint' }, '結帳時還沒有把匯率存下來，現在用的是最新的匯率，所以這個月的數字會跟著變。'), h('div', { class: 'row-inline' }, btn('用結帳那天的匯率固定', () => save('closed'))));
+  const fold = h('details', { class: 'close-rates', 'data-fold-key': 'close-rates' }, h('summary', null, h('b', null, '這個月的匯率'), h('span', { class: 'hint num' }, list.map(say).join('、'))),
+    h('p', { class: 'hint' }, `${closeLabel(st.month)}的報表、總額和資產走勢都用這裡的匯率換算，之後匯率再變也不會動。自己輸入外幣的那幾筆，用的是那一筆自己的匯率。`),
+    h('div', { class: 'grid2' }, list.map((x) => h('label', { class: 'field' }, h('span', null, `1 ${x.currency} 等於多少 ${base}`, x.now && x.rate && Math.abs(x.now / x.rate - 1) > .0005 ? h('small', { class: 'hint' }, `　現在 ${fxRateText(x.now)}`) : null),
+      inputs[x.currency] = h('input', { name: `close-rate-${x.currency}`, inputmode: 'decimal', autocomplete: 'off', value: fxRateText(x.rate), placeholder: fxRateText(x.now) })))),
+    h('div', { class: 'row-inline' }, h('button', { type: 'button', class: 'btn sm primary', onclick: () => {
+      const got = {}; for (const x of list) { const v = inputs[x.currency].value.trim(); if (v === fxRateText(x.rate)) continue; if (!(fxNum(v) > 0)) { toast(`${x.currency} 的匯率要大於 0`, true); return; } got[x.currency] = String(fxNum(v)); }
+      if (Object.keys(got).length) save(got); else toast('匯率沒有改'); } }, '存這個月的匯率'), btn('不固定，跟著現在的匯率', () => save(null))));
+  summaryTap(fold); return fold;
+}
 async function openCloseDialog(ym) {
-  let st = null;
+  let st = null, seal = null;                                              // 1.81.118 另一種樣子「蓋章」 (app-desk.js): what is still open one card at a time, then a stamp; the list is folded under it
   const box = h('div', { class: 'close-box' }, h('p', { class: 'hint' }, '讀取中…'));
   const title = h('span', { class: 'rv-title' });
   const load = async (m) => {
@@ -5417,20 +5563,25 @@ async function openCloseDialog(ym) {
           s.auto ? h('small', { class: 'muted' }, s.done && !s.count ? '　✓ 自動檢查通過' : s.ticked ? '　（已略過）' : '') : null,
           s.detail && !s.ticked ? h('small', { class: 'close-why' }, s.detail) : null)),
       closeGo(s, st, s.done));
-    box.replaceChildren(
+    const list = [
       h('p', { class: 'hint', style: 'margin:0 0 8px' }, '每個月初把上個月整理一次：有 ✓ 的是 Tallomi 自己檢查過的，其他的看過就勾起來（自動檢查的項目不適用也可以勾「略過」）。'),
-      h('ol', { class: 'close-steps' }, st.steps.map(row)),
+      h('ol', { class: 'close-steps' }, st.steps.map(row))], rest = [
       st.closed ? h('p', { class: 'close-done pos' }, `✓ ${closeLabel(st.month)}已在 ${String(st.closed_at).slice(0, 16).replace('T', ' ')} 結帳完成`)
         : h('p', { class: 'hint close-left' }, st.all_done ? '都完成了，按「結帳完成」。' : `還有 ${st.total - st.done} 項。`),
       st.closed ? h('label', { class: 'row-inline close-lock' }, h('input', { type: 'checkbox', name: 'close-lock', checked: !!st.locked, onchange: (e) => save({ lock: e.target.checked }) }),
-        h('span', null, h('b', null, '🔒 鎖住這個月'), h('small', { class: 'muted' }, '　之後要新增、修改或刪除這個月的交易時，會先問一次'))) : null);
+        h('span', null, h('b', null, '🔒 鎖住這個月'), h('small', { class: 'muted' }, '　之後要新增、修改或刪除這個月的交易時，會先問一次'))) : null,
+      closeRates(st, (rates) => save({ rates }))];
+    if (seal) {
+      seal.set(st); const all = h('details', { class: 'bl-all', open: !!S.slAll }, h('summary', null, h('b', null, `全部 ${st.total} 項`), h('span', { class: 'hint' }, `${st.done} 項完成`)), ...list); all.addEventListener('toggle', () => { S.slAll = all.open; }); summaryTap(all);
+      if (seal.el.parentNode !== box) box.replaceChildren(seal.el, all, ...rest.slice(1)); else { while (seal.el.nextSibling) seal.el.nextSibling.remove(); seal.el.after(all, ...rest.slice(1)); }
+    } else box.replaceChildren(...list, ...rest);
     closeBtn.textContent = st.closed ? '重新打開' : '結帳完成';
     closeBtn.disabled = !st.closed && !st.all_done;
     closeBtn.classList.toggle('primary', !st.closed);
   };
   const prevBtn = h('button', { class: 'btn sm', type: 'button', 'aria-label': '上一個月', onclick: () => load(shiftYm(st.month, -1)) }, '◀');
   const nextBtn = h('button', { class: 'btn sm', type: 'button', 'aria-label': '下一個月', onclick: () => load(shiftYm(st.month, 1)) }, '▶');
-  const closeBtn = h('button', { class: 'btn primary close-finish', type: 'button', disabled: true, onclick: () => { if (st) save({ close: !st.closed }); } }, '結帳完成');
+  const closeBtn = h('button', { class: 'btn primary close-finish', type: 'button', disabled: true, onclick: () => { if (!st) return; if (seal && !st.closed) seal.press(); else save({ close: !st.closed }); } }, '結帳完成');
   // 1.81.55 各月份: the last year at a glance; a month opens its list
   const listBtn = h('button', { class: 'btn sm ghost close-all', type: 'button', 'aria-pressed': 'false', onclick: async () => {
     if (listBtn.getAttribute('aria-pressed') === 'true') { listBtn.setAttribute('aria-pressed', 'false'); listBtn.textContent = '各月份'; paint(); return; }
@@ -5443,7 +5594,14 @@ async function openCloseDialog(ym) {
       h('b', null, `${x.month.slice(0, 4)} 年 ${closeLabel(x.month)}`), h('span', { class: 'num' }, `${x.done}／${x.total} 完成`),
       h('span', { class: 'close-when' + (x.closed ? ' pos' : ' muted') }, x.closed ? `${String(x.closed_at).slice(5, 10).replace('-', '/')} 結帳${x.locked ? ' 🔒' : ''}` : '還沒結帳'))))));
   } }, '各月份');
-  openDialog({ title: '每月結帳', wide: true, body: h('div', null, h('div', { class: 'rv-nav' }, prevBtn, title, nextBtn, listBtn), box), extraFoot: closeBtn });
+  const dress = async () => {                                              // (the shelf: which months are closed, and what each of them cost)
+    seal = null; if (!(await lookDesk('close'))) return;
+    const [m, f] = await Promise.all([api('GET', '/api/month-close/summary').catch(() => null), api('GET', '/api/reports/flow-months').catch(() => null)]), flows = {}; if (!m) return;
+    const total = (l) => l.reduce((t, x) => t + (Number(x.total) || 0), 0); ((f && f.months) || []).forEach((x) => { flows[x.ym] = { out: total(x.expense), in: total(x.income), cats: x.expense.slice(0, 8).map((c) => [c.label, Number(c.total) || 0]) }; });
+    seal = lookDraw(() => sceneSeal({ save, load, months: m.months, flows, go: (s, now) => closeGo(s, now, s.done) }));
+  };
+  openDialog({ title: '每月結帳', wide: true, headAct: lookSwitch('close', async () => { await dress(); listBtn.setAttribute('aria-pressed', 'false'); listBtn.textContent = '各月份'; if (st) paint(); }), body: h('div', null, h('div', { class: 'rv-nav' }, prevBtn, title, nextBtn, listBtn), box), extraFoot: closeBtn });
+  await dress();
   await load(ym || (typeof shiftYm === 'function' ? shiftYm(thisYm(), -1) : ''));
 }
 // 設定 → 帳務: the two 1.81.54 sections
@@ -8415,11 +8573,11 @@ async function goalsBlock() {
         h('button', { class: 'btn sm', type: 'button', onclick: () => openGoalDialog(null, r) }, '設定目標')),
       h('p', { class: 'hint' }, '想存一筆旅行、買車或緊急預備金？設定金額和期限，連到帳戶，這裡會顯示進度和每月該存多少。想買的東西可以記在「願望清單」（按「設定目標」裡的「新增願望」）。'), challengeInvite());
   }
-  const plants = lookNew('goals') && await needScript('app-views.js').then(() => true, () => false), shown = r.goals.slice(0, plants ? 12 : 4);      // 1.81.105 另一種樣子「植物」 (app-views.js)
+  const shown = r.goals.slice(0, 4);
   return h('section', { class: 'section goals-card' },
     h('div', { class: 'section-head' }, h('h2', null, '儲蓄目標'), h('span', { class: 'head-btns' },
-      h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openGoalsManager() }, r.goals.length > shown.length ? `管理（共 ${r.goals.length} 個）` : '管理目標'), lookSwitch('goals'))),
-    plants ? plantRow(shown, (g) => openGoalDialog(g, r)) : h('div', { class: 'goal-list' }, shown.map((g) => goalCard(g))), wishList, challengeInvite());
+      h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openGoalsManager() }, r.goals.length > shown.length ? `管理（共 ${r.goals.length} 個）` : '管理目標'))),
+    h('div', { class: 'goal-list' }, shown.map((g) => goalCard(g))), wishList, challengeInvite());
 }
 
 // ---- 1.81.72 存錢挑戰 (app/challenge.py): 52 週 (week n: n × the amount) or the same amount every day; tick each step when it is put away
@@ -11490,14 +11648,21 @@ function openRecurringEditor(rule, onDone, seed) {
 
 async function openRecurringManager() {
   const box = h('div', { class: 'tpl-manage' });
-  const dlg = openDialog({ title: '定期交易', wide: true, body: box, cancelLabel: '關閉',
+  const dlg = openDialog({ title: '定期交易', wide: true, body: box, cancelLabel: '關閉', headAct: lookSwitch('recurring', () => paint()),      // 1.81.118 另一種樣子「迴轉壽司」 (app-desk.js)
     extraFoot: h('button', { class: 'btn', type: 'button', style: 'margin-right:auto', onclick: () => openRecurringEditor(null, paint) }, '＋ 新增') });
+  let turn = 0;
   const paint = async () => {
-    let items = [], sum = null;
+    const mine = ++turn; let items = [], sum = null;
     try { const got = await api('GET', '/api/recurring'); items = got.items; sum = got.summary || null; } catch (e) { box.replaceChildren(h('p', { class: 'neg' }, e.message || String(e))); return; }
-    const found = recurSuggestList(await recurSuggestions(), paint);                 // 1.81.4 自動找固定扣款
-    if (!items.length) { box.replaceChildren(found, h('p', { class: 'hint' }, '還沒有定期交易。房租、訂閱、保費這類每月固定的，設定一次就會自動入帳。按左下角的「＋ 新增」，或在記帳時勾選「之後每月自動記」。')); return; }
-    box.replaceChildren(found, recurSumBox(sum), recurRiseLine(items), ...items.map((r) => h('div', { class: 'tpl-row saved' + (r.status === 'error' ? ' bad' : '') },
+    const hints = await recurSuggestions(), found = recurSuggestList(hints, paint);                 // 1.81.4 自動找固定扣款
+    let belt = null;
+    if (await lookDesk('recurring')) {
+      const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); }, up = await api('GET', `/api/upcoming?from=${day(0)}&to=${day(45)}`).catch(() => null);
+      if (up) belt = lookDraw(() => sceneBelt({ items, soon: up.items || [], found: hints, reload: paint, edit: (r, seed) => openRecurringEditor(r, paint, seed) }));
+    }
+    if (mine !== turn) return;                                                     // (asked for again meanwhile)
+    if (!items.length) { box.replaceChildren(belt || found, h('p', { class: 'hint' }, '還沒有定期交易。房租、訂閱、保費這類每月固定的，設定一次就會自動入帳。按左下角的「＋ 新增」，或在記帳時勾選「之後每月自動記」。')); return; }
+    const rows = items.map((r) => h('div', { class: 'tpl-row saved' + (r.status === 'error' ? ' bad' : '') },
       h('div', { class: 'tpl-main' },
         h('b', null, r.name, RECUR_STATUS[r.status] ? h('small', { class: r.status === 'error' ? 'neg' : 'muted' }, `　${RECUR_STATUS[r.status]}`) : null),
         h('span', { class: 'hint' }, `${TYPE_LABEL[r.type]}${r.category ? '　' + r.category : ''}　${r.fx ? `${r.fx.currency} ${num(r.fx.amount, r.fx.currency)}（約 ${num(Number(r.amount), r.currency)}${ccyTail(r.currency)}）` : `${num(Number(r.amount), r.currency)}${ccyTail(r.currency)}`}　${r.account}${r.to_account ? ' → ' + r.to_account : ''}`),
@@ -11513,7 +11678,11 @@ async function openRecurringManager() {
           const ok = await confirmBox({ title: `刪除定期交易「${r.name}」？`, message: h('p', null, '之後不會再自動入帳；已經記下的交易不受影響。'), confirmLabel: '刪除', danger: true });
           if (!ok) return;
           try { await api('DELETE', `/api/recurring/${r.id}`); await afterChange('已刪除定期交易'); paint(); } catch (e) { fail(e); }
-        } }, '刪除')))));
+        } }, '刪除'))));
+    if (!belt) { box.replaceChildren(found, recurSumBox(sum), recurRiseLine(items), ...rows); return; }
+    // (the cook holds up what was found, one at a time; the list is folded under the belt — open when something in it has stopped)
+    const all = h('details', { class: 'bl-all', open: !!(S.blAll || items.some((r) => r.status === 'error')) }, h('summary', null, h('b', null, `全部 ${items.length} 個`), h('span', { class: 'hint' }, '編輯、暫停、刪除')), ...rows); all.addEventListener('toggle', () => { S.blAll = all.open; }); summaryTap(all);
+    box.replaceChildren(belt, recurSumBox(sum), recurRiseLine(items), all);
   };
   await paint();
   return dlg;
@@ -12373,7 +12542,7 @@ function openPalette() {
     shown = paletteFilter(items, q);
     // 1.81.96 一句話記帳: 「午餐 120」 (a name and a number) is an entry to record — first in the list, Enter opens 記一筆 with it filled in
     const ent = q && typeof parseEntryLine === 'function' ? parseEntryLine(q) : null;
-    if (ent) { const g = entryGuess(ent.note, ''); shown.unshift(['記帳', `記一筆：${ent.note} ${ent.amount}${g.category ? `（${g.category}）` : ''}`, '', () => quickAddLine(q)]); }
+    if (ent) { const g = entryGuess(ent.note, ''); shown.unshift(['記帳', `記一筆：${ent.note} ${ent.ccy ? `${ent.ccy} ` : ''}${ent.amount}${g.category ? `（${g.category}）` : ''}`, '', () => quickAddLine(q)]); }
     if (q) shown.push(['搜尋', `搜尋交易：${q}`, '', () => goTransactions({ q })]);
     sel = Math.min(sel, Math.max(0, shown.length - 1));
     list.replaceChildren(...(shown.length ? shown : [[null, '沒有符合的項目', '']]).flatMap((it, i) => {
@@ -14015,7 +14184,11 @@ function openBillDialog(seed = {}) {
   const accs = activeAccounts();
   const b = { type: 'expense', title: seed.title || '', account_id: seed.account_id || (accs[0] && accs[0].id), time: seed.time || nowLocal().slice(0, 16), category: seed.category || '',
     mineAmount: '', mineNote: seed.note || '', total: '', withMe: true, due: '', shares: (seed.names && seed.names.length ? seed.names.map((n) => ({ name: n, amount: '', due: '' })) : [{ name: '', amount: '', due: '' }, { name: '', amount: '', due: '' }]), photos: [], receipts: [], dropped: [] };
-  const ccyOf = () => (acct(b.account_id) || {}).currency || S.st.base;
+  // 1.81.118 (使用者 2026-12-28 07:09「分帳也能選幣別」): what is typed in this box can be in another currency than the account's. `fm0` is what fxControl works on: its amount is
+  // the whole bill; recorded, every part is its share of what the account paid (fxParts: the parts come to the whole to the dollar)
+  const fm0 = { type: 'expense', account_id: b.account_id, amount: '', time: b.time, fxTold: () => updateSum() };
+  const homeOf = () => (acct(b.account_id) || {}).currency || S.st.base, ccyOf = () => (fm0.fx ? fm0.fx.c : homeOf());
+  let table = null;                                                        // 1.81.118 另一種樣子「圍一桌」 (app-desk.js): it fills in the same model; the fields are folded under it
   const summary = h('p', { class: 'bill-sum', 'aria-live': 'polite' });
   const list = h('div', { class: 'bill-people' });
   const friends = (S.st.friend_names || {}).friends || [], lastBill = (S.st.friend_names || {}).last_bill || [];
@@ -14056,11 +14229,14 @@ function openBillDialog(seed = {}) {
         empty.length === 1 ? `全部帶給${empty[0].name.trim() || '他'}` : `平分給這 ${empty.length} 位（各約 ${num(tip.each, c)}）`));
   };
   const updateSum = () => {
+    if (table && table.on()) { table.work(); mineAmt.value = b.mineAmount; list.querySelectorAll('.bp-amt').forEach((e, i) => { e.value = b.shares[i].amount; }); }      // (with dishes on the table the amounts come from them)
+    [mineAmt, ...list.querySelectorAll('.bp-amt')].forEach((e) => { e.readOnly = !!(table && table.on()); });
     const mine = toAmount(b.mineAmount), others = b.shares.reduce((s, x) => s + toAmount(x.amount), 0), c = ccyOf();
     summary.replaceChildren(h('b', null, `總共付 ${num(Math.round((mine + others) * 100) / 100, c)} ${c}`),
       h('span', { class: 'hint' }, `　我 ${num(mine, c)}　＋　朋友 ${b.shares.length} 位 ${num(Math.round(others * 100) / 100, c)}`));
     ccyTags.forEach((t) => { t.textContent = c; });
-    paintLeft();
+    if (fm0.fx) { fm0.fx.a = mine + others ? String(Math.round((mine + others) * 100) / 100) : ''; fxWork(fm0); fm0.fxTick(); } else fm0.amount = '';
+    paintLeft(); if (table) table.paint();
     if (headIn && document.activeElement !== headIn) headIn.value = String(b.shares.length + 1);
   };
   const paintPeople = () => {
@@ -14094,6 +14270,7 @@ function openBillDialog(seed = {}) {
     paintPeople(); paintChips(); updateSum();
   };
   const paintChips = () => {
+    chips.hidden = !!table && !friends.length;                             // (at the table a name is written at its seat)
     if (!friends.length) { chips.replaceChildren(h('span', { class: 'hint' }, '第一次分帳：直接在下面填朋友的名字。記過之後，常一起吃飯的人會列在這裡，下次點一下就帶入。')); return; }
     chips.replaceChildren(h('span', { class: 'hint' }, '常一起的朋友，點一下加入：'),
       ...(lastBill.length > 1 ? [h('button', { class: 'btn sm', type: 'button', title: lastBill.join('、'), onclick: () => { lastBill.forEach((n) => { if (!has(n)) toggleFriend(n); }); } }, `上次的 ${lastBill.length} 位`)] : []),
@@ -14113,13 +14290,17 @@ function openBillDialog(seed = {}) {
     paintPeople(); updateSum();
   };
 
+  // (the account or the day changed: the currency and its rate follow)
+  const moved = () => { Object.assign(fm0, { account_id: b.account_id, time: b.time }); fxSync(fm0); fm0.fxPaint(); fm0.fxAsk(); updateSum(); };
+  fxSync(fm0); const ccyCtl = fxControl(fm0, () => { b.account_id = fm0.account_id; body.querySelector('select[name=bill-account]').value = String(b.account_id); moved(); }, false);
   const txt = (label, props) => h('label', { class: 'field' }, h('span', null, label), h('input', { autocomplete: 'off', ...props }));
   const body = h('div', { class: 'rows bill-box', style: 'padding:0;max-width:none' },
     h('div', { class: 'grid2' },
       txt('這一餐／這筆是什麼', { maxlength: 60, placeholder: '例如：週五聚餐、生日聚會', value: b.title, 'aria-label': '帳單名稱', oninput: (e) => { b.title = e.target.value; } }),
-      h('label', { class: 'field' }, h('span', null, '從哪個帳戶付的'), h('select', { onchange: (e) => { b.account_id = +e.target.value; updateSum(); } },
+      h('label', { class: 'field' }, h('span', null, '從哪個帳戶付的'), h('select', { name: 'bill-account', onchange: (e) => { b.account_id = +e.target.value; moved(); } },
         accs.map((a) => h('option', { value: a.id, selected: a.id === b.account_id }, `${a.name}${ccyMark(a.currency)}`)))),
-      h('label', { class: 'field' }, h('span', null, '時間'), h('input', { type: 'datetime-local', value: b.time, oninput: (e) => { b.time = e.target.value; } }))),
+      h('label', { class: 'field' }, h('span', null, '時間'), h('input', { type: 'datetime-local', value: b.time, oninput: (e) => { b.time = e.target.value; moved(); } }))),
+    h('div', { class: 'bill-ccy' }, h('span', { class: 'hint' }, '金額用哪個幣別打'), ...ccyCtl),
     h('fieldset', { class: 'bill-set' }, h('legend', null, '我自己的消費（算我的支出）'),
       h('div', { class: 'grid2' },
         h('label', { class: 'field' }, h('span', null, '金額', h('small', { class: 'ccy-tag hint' }, ` ${ccyOf()}`)), mineAmt),
@@ -14143,19 +14324,35 @@ function openBillDialog(seed = {}) {
   body.querySelectorAll('.ccy-tag').forEach((t) => ccyTags.push(t));
   body.addEventListener('input', syncCat); body.addEventListener('click', () => setTimeout(syncCat, 0)); body.addEventListener('focusout', () => setTimeout(syncCat, 0)); syncCat();
   paintPeople(); paintChips(); updateSum();
+  // the two arrangements of the same fields: the table on top with only what it cannot say beside it, the rest folded — or everything one under the other, as it was
+  const [top, ccyBox, mineSet, friendSet] = body.children, timeBox = top.children[2], mineCat = mineSet.querySelector('.grid2').children[1];
+  const fold = h('details', { class: 'bl-all tb-fold' }, h('summary', null, h('b', null, '其他欄位'), h('span', { class: 'hint' }, '時間、備註、每個人的還錢日'))); summaryTap(fold);
+  const arrange = async () => {
+    const on = await lookDesk('bill'); if (table) table.el.remove();
+    table = on ? lookDraw(() => sceneTable({ b, ccy: ccyOf, friends: [...new Set([...lastBill, ...friends])], sync: () => { paintPeople(); paintChips(); updateSum(); } })) : null;
+    if (table) { top.append(mineCat); fold.append(timeBox, mineSet, friendSet); top.before(table.el, chips); ccyBox.after(fold); }
+    else if (fold.parentNode) { fold.remove(); top.append(timeBox); mineSet.querySelector('.grid2').children[0].after(mineCat); ccyBox.after(mineSet, friendSet); list.before(chips); }
+    body.classList.toggle('tb-on', !!table); paintChips(); updateSum();
+  };
+  arrange();
   let reopening = false;
   const clearAll = () => { reopening = true; dlg.close(); openBillDialog({ account_id: b.account_id, host: seed.host }); };
-  const dlg = openDialog({ title: '分帳：我先付，大家各自還', wide: true, body,
+  const dlg = openDialog({ title: isPhone() ? '分帳：我先付' : '分帳：我先付，大家各自還', wide: true, body, headAct: lookSwitch('bill', arrange),
     extraFoot: h('button', { class: 'btn ghost', type: 'button', style: 'margin-right:auto', onclick: clearAll }, '清除重填'),
     primary: { label: '記下這張帳單', run: async () => {
       const shares = b.shares.filter((s) => s.name.trim() || String(s.amount).trim());
       if (!shares.length) throw new Error('請至少填一位朋友的名字和金額');
       const bad = shares.findIndex((s) => !s.name.trim() || !(toAmount(s.amount) > 0));
+      if (bad >= 0 && table && table.on()) throw new Error(shares[bad].name.trim() ? `${shares[bad].name.trim()}還沒有吃的：點一道菜再點他，或把他的位子拿掉` : '還有位子沒寫名字：點那個位子寫上去，或把它拿掉');
       if (bad >= 0) throw new Error(`${shares[bad].name.trim() || '有一位朋友'}：請填名字和大於 0 的金額`);
+      if (fm0.fx && !(fm0.fx.r > 0)) throw new Error(`還沒有 ${fm0.fx.c} 的匯率：點帳單的幣別下面那一行，自己填一下`);
+      const mineV = toAmount(b.mineAmount), parts = fm0.fx ? fxParts(fm0, [mineV, ...shares.map((s) => toAmount(s.amount))]) : null, put = (i, v) => (parts ? { amount: parts[i].amount, fx: parts[i].fx } : { amount: String(v || '').replace(/,/g, '') });
+      if (parts && parts.some((x, i) => (i || mineV) && !(Number(x.amount) > 0))) throw new Error('有一份換算下來不到最小單位，請合併成一份');
+      const ate = (p) => { const l = table && table.on() ? table.ate(p) : ''; return l ? [b.title.trim(), l].filter(Boolean).join('：').slice(0, 200) : ''; };      // (who ate what goes into the note)
       const res = await api('POST', '/api/bills', { title: b.title, time: b.time || undefined, account_id: b.account_id,
-        mine: { amount: String(b.mineAmount || '').replace(/,/g, ''), category: b.category, note: b.mineNote },
+        mine: { ...(mineV ? put(0, b.mineAmount) : { amount: '' }), category: b.category, note: b.mineNote || (mineV ? ate(b) : '') },
         share_category: fm.category,
-        shares: shares.map((s) => ({ name: s.name.trim(), amount: String(s.amount).replace(/,/g, ''), due: s.due || '' })) });
+        shares: shares.map((s, i) => ({ name: s.name.trim(), ...put(i + 1, s.amount), due: s.due || '', ...(ate(s) ? { note: ate(s) } : {}) })) });
       const lost = await uploadPhotos(res.primary_id, b);
       if (seed.onSaved) { try { await seed.onSaved(res); } catch (e) { fail(e); } }          // 1.77.0: an event links the bill
       S.advTab = 'open';
@@ -14312,7 +14509,7 @@ function nwDraw(d, { compact, parts }) {
   chart.addEventListener('blur', off);
 
   const notes = [];
-  if (d.approx) notes.push(`有 ${d.foreign.join('、')} 的帳戶：匯率用的是現在的，過去的數字只是近似值。`);
+  if (d.approx) notes.push(`有 ${d.foreign.join('、')} 的帳戶：${d.fixed ? '結帳過的月份用當時的匯率，其他' : '匯率'}用的是現在的，過去的數字只是近似值。`);
   if (d.stocks.some((v) => v > 0)) notes.push('股票帳戶以付出成本計算，不含股價漲跌。');
   // (1.80.7: 缺少匯率 is not repeated here: the overview's banner and the ⓘ beside 總資產 say it)
   return [
@@ -14389,7 +14586,7 @@ const HOME_BLOCKS = [
   { id: 'recent', name: '最近的紀錄', hint: '最近 8 筆交易' },
 ];
 // 1.81.114 (使用者 2026-12-27 15:45「總覽最上面加一眼四格」). What this month may spend: the budgets when they hold most of the spending (or nothing came in), else the
-// income — last month's while this month's has not come. One place for it: the first cell here and the water of 「翻頁」 (app-views.js tankOf).
+// income — last month's while this month's has not come.
 function monthCap() {
   const m = S.st.summary.month || {}, t = todayLeft(), out = Number(m.expense) || 0, got = Number(m.income) || 0, was = Number((S.st.summary.prev_month || {}).income) || 0;
   const early = was > 0 && got < was * .1, inc = early ? was : got, byBudget = !!t && t.limit > 0 && (t.spent >= out * .8 || inc <= 0);
@@ -14398,7 +14595,7 @@ function monthCap() {
 // The four cells. The first needs nothing but what the page has; the others come from /api/first-look, asked for with the page's other blocks (without an answer the row still stands,
 // with today's spending). A cell with nothing to say — no goal, no regular income — gives its place to today's spending, then to the days in a row.
 async function firstLook() {
-  const d = await api('GET', '/api/first-look').catch(() => null), base = S.st.base, k = monthCap(), left = k.cap - k.spent, hid = isHidden(), today = (S.st.summary && S.st.summary.today) || {}, md = (iso) => `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}`;
+  const d = await firstLook.data().catch(() => null), base = S.st.base, k = monthCap(), left = k.cap - k.spent, hid = isHidden(), today = (S.st.summary && S.st.summary.today) || {}, md = (iso) => `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}`;
   const em = (t) => `--m:${([...t].reduce((w, ch) => w + (ch.charCodeAt(0) > 255 ? 1 : ch === ' ' ? .3 : .64), 0) + .15).toFixed(2)}`;      // (how wide the words are, in letters: they too get smaller in a narrow cell, 1.81.116)
   const cell = (o) => { const v = String(o.v), bar = o.p == null ? null : h('i', { class: 'fl-bar', 'aria-hidden': 'true', style: `--p:${Math.round(scale01(o.p) * 100)}%` });
     return h('button', { type: 'button', class: `fl-cell fl-${o.id}${o.tone ? ` ${o.tone}` : ''}`, onclick: o.go, title: o.title || null, 'aria-label': `${o.name}：${v}${o.unit || ''}${o.sub ? `，${o.sub}` : ''}` },
@@ -14417,6 +14614,7 @@ async function firstLook() {
   if (cells.length < 4 && today.streak > 1) cells.push(cell({ id: 'run', name: '連續記帳', v: today.streak, unit: '天', sub: '每天都記', go: () => { location.hash = '#/calendar'; } }));
   return h('div', { class: 'fl-row', role: 'group', 'aria-label': '一眼四格', style: `--k:${Math.max(1, cells.length - 1)}` }, cells);          // (1.81.117: three of them fill the row too)
 }
+firstLook.data = () => api('GET', '/api/first-look');
 const scale01 = (v) => Math.max(0, Math.min(1, Number(v) || 0));
 const payPart = (p, today) => { const a = Date.parse(p.since), b = Date.parse(p.date), t = Date.parse(today); return b > a ? (t - a) / (b - a) : 1; };
 const HOME_DEFAULT = () => ({ order: HOME_BLOCKS.map((b) => b.id), hidden: HOME_BLOCKS.filter((b) => b.off).map((b) => b.id) });
@@ -14495,16 +14693,23 @@ function openHomeLayoutDialog() {
 // ------------------------------------------------------------------ 另一種樣子（1.81.105，使用者 2026-12-26 15:11 選的五個；內容在 app-views.js，切過去才讀）
 // A page's other look, chosen with the button in its head and remembered on this device. The look it always had stays the one everybody starts with; if the
 // file cannot be read (no network the first time), or something in it goes wrong, the page is shown the ordinary way.
-const LOOKS = { overview: '翻頁', calendar: '山路', transactions: '時間河', advances: '天平', exchange: '瓶子', invest: '氣球', accounts: '錢包', reports: '天際線', categories: '櫥窗街', tags: '票根', settings: '控制中心', goals: '植物', entry: '先猜' };      // (1.81.111: in the menu's order)
-const LOOK_AT = { overview: '總覽', calendar: '月曆', transactions: '交易', advances: '代墊', exchange: '換匯', invest: '投資', accounts: '帳戶', reports: '報表', categories: '分類', tags: '標籤', settings: '設定', goals: '儲蓄目標', entry: '記一筆' };
-const LOOK_MORE = new Set(['reports', 'tags', 'settings']);                // 1.81.112: drawn by app-scenes2.js
-const lookNew = (page) => lsGet(`pw_view_${page}`) === '1';
-function lookSwitch(page) {
+// 1.81.118 (使用者 2026-12-28 00:26「選定的可以保留」, 07:30 four from the pages he tried): the ones he kept, in the menu's order; the other six (翻頁, 天際線, 票根, 控制中心, 植物, 先猜) are gone, and a device that had one shows the page as it was —
+// which is why 房間, 拍立得, 滴顏色 and 收據機 answer to '2': the '1' some device still has meant the look that is gone.
+const LOOK_ON = { overview: '2', tags: '2', settings: '2', entry: '2' }, lookOn = (page) => LOOK_ON[page] || '1';
+const LOOKS = { overview: '房間', calendar: '山路', transactions: '時間河', entry: '收據機', advances: '天平', exchange: '瓶子', invest: '氣球', accounts: '錢包', categories: '櫥窗街', tags: '拍立得', settings: '滴顏色', bill: '圍一桌', recurring: '迴轉壽司', close: '蓋章', calibrate: '數錢' };
+const LOOK_AT = { overview: '總覽', calendar: '月曆', transactions: '交易', entry: '記一筆', advances: '代墊', exchange: '換匯', invest: '投資', accounts: '帳戶', categories: '分類', tags: '標籤', settings: '設定', bill: '分帳', recurring: '定期交易', close: '每月結帳', calibrate: '校正餘額' };
+const lookNew = (page) => page in LOOKS && lsGet(`pw_view_${page}`) === lookOn(page);
+// (again: what to draw again, for a box that is open over a page; the page itself otherwise)
+function lookSwitch(page, again = null) {
   const on = lookNew(page), name = on ? '原本' : LOOKS[page];
-  return h('button', { class: 'btn sm look-btn', type: 'button', title: on ? '換回原本的樣子' : `換成「${name}」的樣子，隨時可以換回來`, onclick: () => { lsSet(`pw_view_${page}`, on ? '0' : '1'); if (page !== 'goals') window.scrollTo(0, 0); renderRoute(); } }, h('i', { 'aria-hidden': 'true' }, '⇄'), name);
+  return h('button', { class: 'btn sm look-btn', type: 'button', title: on ? '換回原本的樣子' : `換成「${name}」的樣子，隨時可以換回來`, onclick: (e) => { lsSet(`pw_view_${page}`, on ? '0' : lookOn(page)); if (again) { e.currentTarget.replaceWith(lookSwitch(page, again)); again(); return; } window.scrollTo(0, 0); renderRoute(); } }, h('i', { 'aria-hidden': 'true' }, '⇄'), h('span', null, name));
 }
 // 1.81.111: a look that is a picture on the page as it is (app-scenes.js); a browser that cannot draw it keeps the page it had
-const lookScene = async (page) => lookNew(page) && window.CSS && CSS.supports('color', 'oklch(.5 .1 200)') && await needScript('app-scenes.js').then(() => LOOK_MORE.has(page) && needScript('app-scenes2.js')).then(() => true, () => false);
+const lookScene = async (page) => lookNew(page) && window.CSS && CSS.supports('color', 'oklch(.5 .1 200)') && await needScript('app-scenes.js').then(() => true, () => false);
+// (1.81.118: what is drawn with app-play.js needs both files)
+const lookPlay = async (page) => await lookScene(page) && await needScript('app-play.js').then(() => true, () => false);
+// (1.81.118 四張表單: app-desk.js)
+const lookDesk = async (page) => await lookScene(page) && await needScript('app-desk.js').then(() => true, () => false);
 const lookDraw = (fn) => { try { return fn(); } catch (e) { if (window.pwTrail) pwTrail(`scene: ${(e && e.message) || e}`); return null; } };
 async function lookView(page, view, fn) {
   if (!lookNew(page)) return false;
@@ -14513,7 +14718,7 @@ async function lookView(page, view, fn) {
 // 1.81.106 (使用者 2026-12-26 17:16 貼回：一次把樣子都換過去): 設定 → 外觀 →「頁面樣子」 — all of them on one row each, and two buttons for all at once
 const lookSeg = (name, list, cur, pick) => h('div', { class: 'seg', role: 'group', 'aria-label': name }, list.map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(cur === k), onclick: () => pick(k) }, l)));
 function lookField() {
-  const box = h('div', { class: 'field look-set' }), set = (page, on) => lsSet(`pw_view_${page}`, on ? '1' : '0');
+  const box = h('div', { class: 'field look-set' }), set = (page, on) => lsSet(`pw_view_${page}`, on ? lookOn(page) : '0');
   const paint = () => {
     const on = Object.keys(LOOKS).filter(lookNew).length, all = Object.keys(LOOKS);
     box.replaceChildren(h('span', { style: 'font-weight:500' }, '頁面樣子（這台裝置）'),
@@ -14776,7 +14981,7 @@ function inboxAccount(card, pool) {
   const low = card.toLowerCase(), within = pool.filter((a) => a.name.length >= 2 && low.includes(a.name.toLowerCase()));
   return within.length === 1 ? within[0] : null;
 }
-const inboxCcy = (it) => (inboxAccount(it.card, activeAccounts()) || {}).currency || S.st.base;      // 1.81.107: the account that is known already says the currency
+const inboxCcy = (it) => it.ccy || (inboxAccount(it.card, activeAccounts()) || {}).currency || S.st.base;      // 1.81.107: the account that is known already says the currency
 async function inboxArrive(p) {
   const res = await api('POST', '/api/inbox', { cid: newClientId(), amount: p.amountRaw, merchant: p.merchant, card: p.card, note: p.note, source: 'link' });
   await refresh();
@@ -14794,7 +14999,7 @@ function inboxConfirm(it, account = null, more = {}) {
   const pool = activeAccounts(), acc = pool.find((a) => a.id === account) || inboxAccount(it.card, pool);
   const seed = {};
   if (acc) seed.account_id = acc.id;
-  if (it.amount) seed.amount = it.amount;
+  if (it.amount) { if (it.ccy) seed.fx = fxNew(it.ccy, it.amount, { type: it.source === 'later-in' ? 'income' : 'expense', account_id: (acc || {}).id || S.entry.account_id }); else seed.amount = it.amount; }      // (1.81.118: said in another currency)
   if (it.merchant || it.note) seed.note = [it.merchant, it.note].filter(Boolean).join(' ');
   Object.assign(seed, more);                                                      // 1.81.107: 幫○○付, from 對答案
   if (it.guess) seed.category = it.guess;                                       // 1.81.64: the 分類規則 that fits the shop
@@ -15261,6 +15466,30 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.118", items: [
+    { k: "新增", t: "八個新樣子，每一頁右上角的「⇄」就能換過去，隨時可以換回「原本」；設定 → 外觀 → 版面與選單 → 頁面樣子可以一次全部換。顏色跟著你的背景圖、介面顏色和按鈕質感，深色淺色都可以。" },
+    { k: "新增", t: "記一筆「收據機」。金額、類別、備註、日期、帳戶寫在一張收據上，按「記下」或把收據往上拉就撕下來。選幣別、掃發票、範本、先記著都還在；手機上全部看得到，不用往下捲。" },
+    { k: "新增", t: "總覽「房間」。杯子是今天還能花多少，信是兩週內要繳的，小豬是淨資產，牆上有月曆、帳戶的書和存錢目標的相框，窗外的天氣是這個月收支。點一樣東西，下面就寫出細節。" },
+    { k: "新增", t: "標籤「拍立得」。每個標籤是一張掛在繩子上的照片，點一下翻到背面看總共花多少、花在哪些類別。可以換成自己的照片，照片只留在這台裝置，不會上傳。" },
+    { k: "新增", t: "設定「滴顏色」。把顏料拖到小手機上先看樣子：滴在按鈕上只換按鈕，滴在其他地方換介面；喜歡再按「整個介面都換」。" },
+    { k: "新增", t: "定期交易「迴轉壽司」。接下來 45 天要扣的、要進來的，照日子排成一盤一盤，盤子越多錢越多；轉到面前就寫哪一天、扣完戶頭剩多少。看起來每個月都有、還沒設定的，貓會舉給你看，按「放上去」就會自己記。這次不想扣，可以「這次先跳過」。" },
+    { k: "新增", t: "每月結帳「蓋章」。只跳出還要你看的，往右撥是好了、往左撥等一下再看；都看完蓋一個章，那個月就變成一本書放上書架，越厚花越多，點一本就看那個月。" },
+    { k: "新增", t: "分帳「圍一桌」。寫菜名和價錢放上桌，點有吃的人，拖到誰面前就是他一個人的；一起吃的自動平分，可以加一成服務費，每個人要付多少寫在他的位子上。超過 6 個人用原本的欄位。" },
+    { k: "新增", t: "校正餘額「數錢」（現金的帳戶才有）。點鈔票和硬幣放進盤子裡，差多少馬上說，漏記的可以當場補一筆。" },
+    { k: "新增", t: "電腦版的時間河改成橫著流，最新的在右邊，滑鼠滾輪往下就是回到更早；篩選收成一顆按鈕，河的位置多很多。想要往下流的，按「直著流」。手機不變。" },
+    { k: "改善", t: "手機的報表一打開就看得到整個圖。圖表種類和「12 月 ▾」排成一列，只有一種收入時縮成一行，四個數字移到圖的下面，「更多選項」在最底下。" },
+    { k: "改善", t: "代墊用「天平」時，沒有人欠錢也看得到天平，旁邊是最近還清的人，點一下就再幫他記一筆。" },
+    { k: "新增", t: "記過的帳可以回去改幣別和匯率，可以選「扣掉的台幣不變」或「這個數字其實是日圓」。勾選很多筆，也能一次「改匯率」（填一個匯率，或各自用那天的銀行匯率），改錯可以復原。" },
+    { k: "新增", t: "一句話記帳認得外幣，例如「拉麵 1200 日圓」「coffee USD 5」。Telegram、指令面板、快速輸入都可以。" },
+    { k: "新增", t: "搜尋找得到外幣，打「日圓」「JPY」或外幣的金額都可以。" },
+    { k: "改善", t: "補記以前的外幣帳，先帶入那一天的銀行匯率，不是今天的。" },
+    { k: "新增", t: "分帳、「先記著」也能選幣別。記一筆的表單打好金額、還沒選類別時，會多一顆「先記著」。" },
+    { k: "改善", t: "時間河、錢包、分類、代墊的清單，外幣的帳會多寫「JPY 1,200」。" },
+    { k: "改善", t: "結帳過的月份用結帳那時的匯率算，之後匯率再變，那個月的數字也不會動。每月結帳裡看得到用了哪些匯率，可以改。" },
+    { k: "修正", t: "記一筆打完備註後，第一次點幣別、昨天或類別常常沒有反應，要再點一次。" },
+    { k: "說明", t: "沒有選的六種樣子（翻頁、天際線、票根、控制中心、植物、先猜）拿掉了，原本在用的會回到原本的樣子。帳戶的「錢包」沒有改。" },
+    { k: "說明", t: "手機「電腦沒開也能用」和用戶版也一樣，沒有網路時也能用。" },
+  ] },
   { v: "1.81.117", items: [
     { k: "新增", t: "記一筆可以選幣別。金額框右邊的「TWD ▾」點一下，選 JPY、USD 等等，金額就用那種外幣打，下面馬上寫折合多少台幣，匯率先帶入當下的。不換幣別時，畫面和步驟跟以前一樣。" },
     { k: "新增", t: "匯率可以改。點折合那一行，可以打匯率，或直接打帳單上「實際扣款」多少，另一個會自己算；也可以一點就換成市場參考價或銀行牌告，刷卡再加海外手續費 1.5%。" },
@@ -15285,27 +15514,24 @@ const WHATS_NEW = [
     { k: "修正", t: "只有外國股票、沒有那種外幣帳戶時，也會自己抓那種外幣的匯率。" },
     { k: "說明", t: "匯率會變，所以過去月份的外幣換算也會每天小幅變動。沒有網路時用最近一次的匯率，連上後再更新；手機「電腦沒開也能用」和用戶版打開總覽時也會每天更新一次。" },
   ] },
-  { v: "1.81.115", items: [
-    { k: "改善", t: "新增一種外幣的帳戶以後，總覽不再寫「缺少匯率」。市場參考價還沒抓到之前，先用銀行匯率算進總資產和報表（最近讀到的幾家銀行，買進和賣出的中間）。總資產旁邊會寫「JPY 用銀行匯率」，點一下看得到是多少、什麼時候的。" },
-    { k: "改善", t: "新用到的外幣，市場參考價會自己抓一次，不用再到設定按「從網路更新匯率」。你已經有的、自己填的匯率不會動；關掉「自動更新」就不會自己抓。" },
-    { k: "改善", t: "設定 → 幣別與匯率，還沒有匯率的那一格下面，會寫現在先用哪個匯率算。" },
-    { k: "說明", t: "沒有網路時，用最近一次的銀行匯率。用戶版讀不到銀行的網頁，但換過一次匯，就會用那一次的匯率算。" },
-  ] },
 ];
 // WHATS_NEW:end
 const WHATS_NEW_GO = [
   { m: '換匯頁最上面多一排外幣', route: 'exchange', at: { sel: '#view .ex-all, #view .ex-card' }, label: '左右滑，點一種外幣' },
   { m: '「一眼四格」：', route: 'overview', at: { sel: '#view .fl-row, #view .home-edit-btn' }, label: '點一格就到那裡' },
-  { m: '選整年或最近 12 個月也看得到', route: 'reports', at: { sel: '#view .look-btn' }, label: '按「⇄」換過去，期間選整年' },
   { m: '交易「時間河」', route: 'transactions', at: { sel: '#view .look-btn' }, label: '按「⇄」換過去，再按一次換回來' },
   { m: '帳戶「錢包」', route: 'accounts', at: { sel: '#view .look-btn' }, label: '按「⇄」換過去，再按一次換回來' },
-  { m: '報表「天際線」', route: 'reports', at: { sel: '#view .look-btn' }, label: '按「⇄」換過去，再按一次換回來' },
-  { m: '標籤「票根」', route: 'tags', at: { sel: '#view .look-btn' }, label: '按「⇄」換過去，再按一次換回來' },
-  { m: '設定「控制中心」', route: 'settings', at: { sel: '#view .look-btn' }, label: '按「⇄」換過去，再按一次換回來' },
   { m: '月曆「山路」', route: 'calendar', at: { sel: '#view .look-btn' }, label: '按「⇄」換過去，再按一次換回來' },
   { m: '投資「氣球」', route: 'invest', at: { sel: '#view .look-btn' }, label: '按「⇄」換過去，再按一次換回來' },
   { m: '換匯「瓶子」', route: 'exchange', at: { sel: '#view .look-btn' }, label: '按「⇄」換過去，再按一次換回來' },
   { m: '分類「櫥窗街」', route: 'categories', at: { sel: '#view .look-btn' }, label: '按「⇄」換過去，再按一次換回來' },
+  { m: '總覽「房間」', route: 'overview', at: { sel: '#view .look-btn' }, label: '按「⇄」換過去，再按一次換回來' },
+  { m: '標籤「拍立得」', route: 'tags', at: { sel: '#view .look-btn' }, label: '按「⇄」換過去，再按一次換回來' },
+  { m: '設定「滴顏色」', route: 'settings', at: { sel: '#view .look-btn' }, label: '按「⇄」換過去，再按一次換回來' },
+  { m: '定期交易「迴轉壽司」', route: 'settings/money', at: { sel: '#view button', text: '管理定期交易' }, label: '打開後按右上角的「⇄」' },
+  { m: '每月結帳「蓋章」', route: 'settings/money', at: { sel: '#view button', text: '開始結帳' }, label: '打開後按右上角的「⇄」' },
+  { m: '分帳「圍一桌」', route: 'advances', at: { sel: '#view button', text: '＋ 分帳' }, label: '打開後按右上角的「⇄」' },
+  { m: '校正餘額「數錢」', route: 'accounts', at: { sel: '#view button', text: '校正' }, label: '選現金的帳戶，再按右上角的「⇄」' },
   { m: '欣賞背景', route: 'overview', at: [{ sel: 'body > .peek-btn', doc: true }, { sel: '#peek-open', doc: true }], label: '按這裡把畫面藏起來' },
   { m: '全部展開', only: 'phone', route: 'invest', at: { sel: '.inv-all' }, label: '按這裡一次展開或收起全部' },
   { m: '這版有哪些新功能', route: 'settings/about', at: { sel: '.whats-new' }, label: '就是這裡' },
@@ -15671,7 +15897,7 @@ function txAside() {
     (d.items || []).forEach((t) => {
       if (t.type !== 'expense' || !inMonth(String(t.time || '').slice(0, 10)) || t.no_stats) return;
       if (!rt[t.currency]) return;
-      byCat[t.category || '未分類'] = (byCat[t.category || '未分類'] || 0) + inBase(Math.abs(t.amount), t.currency, rt);
+      byCat[t.category || '未分類'] = (byCat[t.category || '未分類'] || 0) + inBase(Math.abs(t.amount), t.currency, rt, t.time);
     });
     const top = Object.entries(byCat).sort((p, q) => q[1] - p[1]).slice(0, 3);
     inner.replaceChildren(
@@ -15875,6 +16101,13 @@ function drawBreakdown(box, data, kind, byCategory = true, opts = {}) {
     };
     // 1.80.9: one item only: a whole ring (or one bar) says nothing — one line with the item and 100% instead
     const one = part.groups.length === 1;
+    // 1.81.118 (使用者 2026-12-28 09:31 選的「報表的圖往上移」): on a phone the side with one item is ONE line over the other side's chart, so that chart is whole when the page opens; a tap opens its entries as before
+    if (one && isPhone() && canDetail && sides.some(([k]) => data[k].groups.length > 1)) {
+      const g = part.groups[0], look = !byCategory || g.label === '其他' ? null : g.label === '轉帳' ? typeChip('transfer') : catChip(g.label, 'sm');
+      box.append(h('div', { class: 'chart-box one-group slim' }, h('button', { type: 'button', class: 'one-line', 'aria-label': `${title}都在「${g.label}」，看明細`, onclick: () => openReportDetail(g, { kind: key, title, year: data.year, month: data.month, from: data.start || '', to: data.end || '', group_by: data.group_by, base, color: colorsFor(part.groups, byCategory)[0], share: 1 }) },
+        h('b', null, title), look, h('span', { class: 'lg-name' }, g.label), totalEl, h('i', { 'aria-hidden': 'true' }, '›'))));
+      continue;
+    }
     box.append(h('div', { class: 'chart-box' + (one ? ' one-group' : '') },
       h('h2', null, title, totalEl), note,
       one ? h('p', { class: 'one-line' }, `這段期間的${title}都在「${part.groups[0].label}」（100%，${part.groups[0].count} 筆）`)
@@ -16042,7 +16275,6 @@ function rpWheel(seg, choose) {
 async function viewReports(view) {
   if (!S.rpLoaded || !S.rpHere) { S.rpLoaded = true; rpLoad(); }        // 1.77.3/1.77.4: last time's choices, as the book has them (or this device) — on
   S.rpHere = true;                                                       // arriving at the report, not on every redraw while choosing
-  if (S.rpWant) { S.rp.kind = S.rpWant; S.rpWant = ''; }                    // 1.81.105: a page that sends here says which report
   const r = S.rp;
   const intro = pageIntro(`金額都換算成 ${S.st.base}（使用目前的匯率）。${S.st.prefs.count_transfers ? '轉帳也算收支：轉出算支出、轉入算收入，類別顯示為「轉帳」；歸零調整不算。' : '轉帳與歸零調整不算收入或支出。'}`);
   // 1.77.4: lost among the choices? one tap back to this month's pie by category
@@ -16050,40 +16282,15 @@ async function viewReports(view) {
   const nowD = new Date();
   const isHome = () => r.kind === 'pie' && r.group === 'category' && !r.span && r.year === nowD.getFullYear() && r.month === nowD.getMonth() + 1;
   const out = h('div');
-  // 1.81.112 另一種樣子「天際線」 (app-scenes2.js): over the pie or the bars of one month by category; the month the tram stops at is the month of everything under it
-  const cityBox = h('div', { class: 'pn-hold' }), cities = lookNew('reports') ? Promise.all([lookScene('reports'), api('GET', '/api/reports/flow-months').catch(() => null)]) : null; let city = null, noCity = false;
-  const cityMonth = () => { if (r.group !== 'category' || (r.kind !== 'pie' && r.kind !== 'bar')) return ''; if (!r.span) return r.month ? `${r.year}-${pad(r.month)}` : ''; const s = rSpan(r), ym = s && s.from.slice(0, 7); return s && s.from.slice(8) === '01' && s.to.slice(0, 7) === ym && +s.to.slice(8) === new Date(+ym.slice(0, 4), +ym.slice(5), 0).getDate() ? ym : ''; };
-  // 1.81.114 (整年的「天際線」): a whole year, or the last twelve months, as twelve buildings; into a month and back to its year
-  const cityYear = () => (r.group !== 'category' || (r.kind !== 'pie' && r.kind !== 'bar') ? '' : r.span === 'l12' ? 'l12' : !r.span && !r.month ? String(r.year) : '');
-  let yearAt = ''; const yrAsk = new Map(), yearOf = (y) => { if (!yrAsk.has(y)) yrAsk.set(y, api('GET', `/api/reports/flow-months?year=${y}`).catch(() => { yrAsk.delete(y); return null; })); return yrAsk.get(y); };
-  const paintYear = async (yr) => {
-    const [can, last] = (cities && await cities) || [], d = !can ? null : yr === 'l12' ? last : await yearOf(yr); if (cityYear() !== yr) return;
-    if (d && d.months.length === 12 && yearAt === yr && cityBox.firstElementChild) return;
-    const one = d && d.months.length > 1 ? lookDraw(() => sceneYear({ d, title: yr === 'l12' ? '最近 12 個月' : `${yr} 年`, go: (m) => { Object.assign(r, { span: '', year: +m.slice(0, 4), month: +m.slice(5) }); if (typeof rpSave === 'function') rpSave(); renderRoute(); } })) : null;
-    city = null; yearAt = one ? yr : ''; cityBox.replaceChildren(...[one].filter(Boolean)); noCity = !one; syncHome();
-  };
-  const paintCity = async () => {
-    { const yr = cityYear(); if (yr) return paintYear(yr); } yearAt = '';
-    let [can, d] = (cities && await cities) || []; const ym = cityMonth();
-    if (can && d && ym && !d.months.some((x) => x.ym === ym)) { d = await yearOf(ym.slice(0, 4)); if (cityMonth() !== ym) return; }      // (longer ago than the last twelve: along the months of its own year)
-    if (!can || !d || !ym || !d.months.some((x) => x.ym === ym)) { cityBox.replaceChildren(); city = null; noCity = !!ym; syncHome(); return; }
-    if (city && city.scGo(ym)) return;
-    city = lookDraw(() => sceneCity({ d, at: ym, open: (g, m) => openReportDetail(g, { kind: 'expense', title: '支出', year: +m.slice(0, 4), month: +m.slice(5), from: '', to: '', group_by: 'category', base: d.base, share: 0 }),
-      go: (m) => { Object.assign(r, { span: '', year: +m.slice(0, 4), month: +m.slice(5) }); rpShowWhen(controls, r); out.style.minHeight = `${out.offsetHeight}px`; draw().finally(() => { out.style.minHeight = ''; }); },
-      year: (y) => { Object.assign(r, { span: '', year: y, month: 0 }); if (typeof rpSave === 'function') rpSave(); renderRoute(); } }));
-    cityBox.replaceChildren(...[city].filter(Boolean)); noCity = !city; syncHome();
-  };
   const kindName = () => ({ pie: '圓餅圖', bar: '長條圖', trend: '收支趨勢', balance: '帳戶餘額', invest: '投資占比', compare: '月比月', vs: '兩段比較', year: '年度回顧', flow: '現金流', fixed: '固定支出' }[r.kind] || '報表');
   const when = () => r.kind === 'year' ? `${r.year} 年` : rSpanOk(r) && r.span ? rSpanText(rSpan(r)) : r.month ? `${r.year} 年 ${r.month} 月` : `${r.year} 年`;
   const imgBtn = h('button', { class: 'btn sm ghost rp-img', type: 'button', title: '把目前的圖表存成一張圖片（手機可以直接分享）',          // 1.81.1 報表存成圖片
     onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { await reportImage(out, `${kindName()}　${when()}`); } catch (err) { fail(err); } finally { b.disabled = false; } } },
     isPhone() && navigator.share ? '分享' : '存成圖片');                    // 1.81.69: a phone that can share says 分享 (the picture goes to the share sheet)
-  const lookBtn = lookSwitch('reports'), headBtns = h('div', { class: 'head-btns' }, imgBtn, lookBtn);
+  const headBtns = h('div', { class: 'head-btns' }, imgBtn);
   let home = null;
   const syncHome = () => {
-    // (1.81.112: under 「天際線」 the tram is the way back, and a third button would push the page down; a phone's head has room for two)
-    const need = !isHome() && !(cities && !noCity && (cityMonth() || cityYear())); if (isPhone()) lookBtn.hidden = need;
-    if (!need) { if (home) { home.remove(); home = null; } return; }
+    if (isHome()) { if (home) { home.remove(); home = null; } return; }
     if (home) return;
     home = h('button', { class: 'btn sm ghost rp-home', type: 'button', id: 'rp-home', title: '回到本月、圓餅圖、依類別',
       onclick: () => { Object.assign(r, { kind: 'pie', group: 'category', span: '', from: '', to: '', year: nowD.getFullYear(), month: nowD.getMonth() + 1 }); renderRoute(); } }, isPhone() ? '↺ 本月' : '↺ 回到本月圓餅圖');
@@ -16092,7 +16299,7 @@ async function viewReports(view) {
   syncHome();
   view.append(h('div', { class: 'page-head pn-head' }, h('div', null, h('h1', null, '報表', eyeButton('reports'), intro.btn), intro.p), headBtns));
   const draw = async () => {
-    rpSave(); syncHome(); if (cities) paintCity();
+    rpSave(); syncHome();
     S.charts.forEach((c) => c.destroy()); S.charts = [];
     out.replaceChildren();
     try {
@@ -16100,7 +16307,7 @@ async function viewReports(view) {
         const d = await api('GET', `/api/reports/breakdown?${rQuery(r)}&group_by=${r.group}&max=8`);
         const box = h('div', { class: 'charts' }); out.append(box);
         const kf = await keyFigures(d, r);
-        drawBreakdown(box, d, r.kind, r.group === 'category', { cmp: kf.cmp }); box.before(kf); kf.before(rpSummary(d, r, kf)); notice(d.missing_rates);
+        drawBreakdown(box, d, r.kind, r.group === 'category', { cmp: kf.cmp }); box.before(rpSummary(d, r, kf)); if (isPhone()) box.after(kf); else box.before(kf); notice(d.missing_rates);      // (1.81.118: on a phone the line of words says the most of it, so the chart comes first and the four figures after it)
         { const ex = reportExcludeBar(d); if (ex) out.prepend(ex); }                 // 1.77.1: categories left out of the reports (difference…)
         if (r.group === 'tag') out.prepend(h('p', { class: 'hint', style: 'margin:10px 0 0' }, '一筆交易有好幾個標籤時，每個標籤各算一次；圖上方的總額每筆只算一次，所以各標籤加起來可能比總額大。沒有標籤的交易歸在「(沒有標籤)」。'));
       } else if (r.kind === 'flow') {                                   // 1.81.62 現金流 (app-insights.js, read now)
@@ -16212,6 +16419,7 @@ async function viewReports(view) {
       onlyBy ? h('span', null, by || '依類別') : h('span', null, (r.kind === 'pie' || r.kind === 'bar' || r.kind === 'trend' || r.kind === 'flow') && isNow ? `${m} 月` : when()), by && (r.kind === 'pie' || r.kind === 'bar') ? h('small', { class: 'muted' }, `・${by}`) : null, h('i', { 'aria-hidden': 'true' }, ' ▾'));
     whenRow.before(btn); btn.after(panel); panel.append(whenRow);
   }
+  let under = null;
   const bmBar = rpBookmarksBar(r);                                         // 1.77.5: 常用報表
   const trSw = (r.kind === 'pie' || r.kind === 'bar' || r.kind === 'trend' || r.kind === 'flow' || r.kind === 'compare' || r.kind === 'vs') ? transfersSwitch('') : null;
   if (isPhone()) {
@@ -16222,7 +16430,7 @@ async function viewReports(view) {
     if (S.rpMoreOpen) more.open = true;
     more.addEventListener('toggle', () => { S.rpMoreOpen = more.open; });
     if (bmBar.children.length) view.append(bmBar);                         // the saved ones stay in sight; only 「＋ 存…」 moved
-    { const wb = controls.querySelector('.rp-when-btn'); if (wb) wb.after(more); else controls.append(more); }                                                 // 1.81.91: beside 「12 月 ▾」, not on a row of its own
+    under = more;                                                      // 1.81.118 (「報表的圖往上移」): 「12 月 ▾」 stands beside the kinds, and 更多選項 under the charts
     view.append(controls);
   } else {
     // 1.81.91 (改進清單：電腦版報表上面的選項佔四排): the kinds on one row; the period, 依, 轉帳也算收支 and 「＋ 存…」 on the next. The saved ones keep a row of their own.
@@ -16237,7 +16445,8 @@ async function viewReports(view) {
     view.append(h('div', { class: 'controls' }, ...balanceControls(r, draw, () => renderRoute())));
     view.append(balanceChips(r, draw));
   }
-  view.append(cityBox, out);
+  view.append(out);
+  if (under) view.append(under);
   rpSwipeMonth(out, r);
   await draw();
 }
@@ -16546,7 +16755,7 @@ function groupSettings(nodes) {
   const show = () => {
     const k = settingsWant();
     layout.classList.toggle('is-searching', !!q);
-    layout.classList.toggle('is-home', !q && !k);
+    layout.classList.toggle('is-home', !q && !k); layout.dataset.k = k || '';
     let any = false;
     for (const d of groups) {
       const secs = [...d.querySelectorAll(':scope > .set-body > section')];
@@ -16601,7 +16810,7 @@ function statusPanel() {
   const row = (tone, title, text, ...acts) => h('div', { class: 'sp-row ' + tone }, h('span', { class: 'dot ' + (tone === 'ok' ? 'ok' : tone === 'bad' ? 'err' : tone === 'warn' ? 'off' : '') }, ''),
     h('div', { class: 'sp-main' }, h('b', null, title), h('span', null, text)), h('div', { class: 'sp-acts' }, ...acts));
   const openGroup = (name, find) => settingsGo(name, find);          // 1.80.4: the group's own page
-  box.rows = (async () => {                                              // (1.81.112: 控制中心's lamps say the same rows)
+  (async () => {
     const rows = [];
     try {
       const [ab, bl] = await Promise.all([api('GET', '/api/autobackup').catch(() => null), api('GET', '/api/backups').catch(() => ({ items: [] }))]);
@@ -16637,16 +16846,15 @@ function statusPanel() {
         h('b', null, rows[0].classList.contains('ok') ? '✓ 都正常' : '目前沒有要處理的'), h('span', { class: 'muted' }, `　${rows.map((r) => r.querySelector('.sp-main b').textContent).join('、')}`), h('i', { 'aria-hidden': 'true' }, '▾'));
       sr.before(t);
     }
-    return rows;
   })();
   return box;
 }
 
 async function viewSettings(view) {
   const tmp = h('div');
-  await settingsBody(tmp);
+  await settingsBody(tmp); const play = await lookPlay('settings');
   // (1.81.112: whatever has to be waited for is waited for here. What is asked for below — 角色圖片's page — is put in as soon as its file is there, and only if this page is up by then)
-  const boards = await lookScene('settings'), nodes = [...tmp.childNodes], head = nodes.shift();
+  const nodes = [...tmp.childNodes], head = nodes.shift();
   const [search, layout] = groupSettings(nodes);
   const panel = statusPanel();
   layout.querySelector('.set-nav').prepend(search);                  // (the search box heads the list of groups)
@@ -16658,11 +16866,10 @@ async function viewSettings(view) {
   // 1.81.61: 角色圖片's page and editors (app-skin-edit.js) are read only now
   if (sg) sg.onShown = () => { const ph = sg.querySelector('.set-lazy'); if (ph) needScript('app-skin-edit.js').then(() => { if (ph.isConnected) ph.replaceWith(skinSettings({ chooseColor: S.setChoose })); }, (e) => { ph.textContent = `角色圖片的設定沒有載到（${e.message}），請重新整理再試一次。`; }); };
   layout.settingsShow();                                             // (again: 角色圖片 may be the one asked for)
-  // 1.81.112 另一種樣子「控制中心」 (app-scenes2.js): over the list; on a phone not over a group's own page
-  const board = boards ? lookDraw(() => sceneControls({ choose: S.setChoose, save: S.setLook, look: () => S.st.prefs.look || {}, rows: panel.rows })) : null;
-  if (board) { const show = layout.settingsShow, only = () => { board.hidden = isPhone() && !!settingsWant(); }; layout.settingsShow = () => { show(); only(); }; only(); }
+  // 1.81.118 滴顏色 (app-play.js scenePaint): a small phone to try colours on, over the list; the settings themselves are as they were
   head.append(h('div', { class: 'head-btns' }, lookSwitch('settings')));
-  view.append(head, ...[board].filter(Boolean), layout);
+  const pt = play ? lookDraw(() => scenePaint({ choose: S.setChoose, save: S.setLook })) : null;
+  view.append(...[head, pt, layout].filter(Boolean));
 }
 
 // 1.81.117 (使用者 2026-12-28 00:13 從建議清單選的「設定的外觀分成幾組」): 24 settings, more than five screens of a phone: four folds, each with a line of what is in it.
@@ -16785,7 +16992,7 @@ async function settingsBody(view) {
         h('span', { class: 'hint' }, '右下角那顆會和「＋ 記一筆」疊在右邊，蓋到靠右的金額時可以收進標題旁的「⋯」。電腦版一律在左邊選單最下面。')),
     );
   };
-  paintLook(); S.setLook = saveLook;
+  paintLook();
   const choose = async (hex, { save = true } = {}) => {
     hex = Theme.normalize(hex);
     preview(hex); S.st.prefs.color = hex; lsSet('pw_color', hex);
@@ -16880,7 +17087,7 @@ async function settingsBody(view) {
       ]),
     )));
   // 1.78.0 風格（動漫風）與角色圖片 — 1.80.4: a page of its own, built when it is opened (viewSettings)
-  S.setChoose = (hex) => choose(hex);
+  S.setChoose = (hex) => choose(hex); S.setLook = saveLook;
   if (typeof ensurePeek === 'function') {                 // (app-skin.js is here; its settings page comes with app-skin-edit.js when opened)
     view.append(h('section', { class: 'section', id: 'set-skin-sec' }, h('div', { class: 'section-head' }, h('h2', null, '角色圖片')),
       h('div', { class: 'set-lazy hint' }, '載入中…')));
@@ -17205,7 +17412,7 @@ function num(v, ccy, sign, force) {
 }
 // 1.81.116 (使用者 2026-12-27 21:58「換算出來的台幣不顯示小數」): what a foreign amount comes to in the main currency; in TWD a whole dollar, as the program's own totals (money.py Rates)
 const wholeIn = (v, ccy) => (NO_CENTS.has(ccy) ? Math.sign(v) * Math.round(Math.abs(v)) : v);
-const inBase = (v, ccy, rates) => (ccy === S.st.base ? v : wholeIn(v * (rates || rateTable())[ccy], S.st.base));
+const inBase = (v, ccy, rates, when) => (ccy === S.st.base ? v : wholeIn(v * (((when && (S.st.rates.months || {})[String(when).slice(0, 7)]) || {})[ccy] || (rates || rateTable())[ccy]), S.st.base));      // (1.81.118: `when`: in a closed month, by that month's own rate)
 // Building an Intl.NumberFormat is slow (tens of microseconds, several times that on a phone) and a page shows hundreds of amounts: one formatter per (digits, sign) is kept.
 const numFmts = new Map();
 function numFmt(min, max, sign, locale = 'zh-TW') {
@@ -19119,6 +19326,7 @@ function ensureFab() {
   fab = h('button', { class: 'fab', type: 'button', 'aria-label': '記一筆', title: '記一筆',
     onclick: () => { const day = S.route === 'calendar' && S.cal && S.cal.sel ? S.cal.sel : ''; openQuickAdd(day ? { date: day } : {}); } }, h('span', { 'aria-hidden': 'true' }, '+'));
   document.body.append(fab);
+  setTimeout(tillNeed, 900);                                                   // (1.81.118: 收據機 is there before ＋ is tapped)
 }
 // 1.81.107 (使用者 2026-12-26 18:31): how many 先記著 still wait for their answer, on every page — by the ＋ on a phone, in the menu on a computer (the overview's own line
 // about it can be hidden or folded away, and what is not answered is in no account). A tap opens 對答案. 設定 → 外觀 can switch it off (this device).
@@ -19453,7 +19661,7 @@ function txFields(m, redraw, { editing = false } = {}) {
   if (!editing && !repay && typeof entrySplitButton === 'function') { const sb = entrySplitButton(m, redraw); if (sb) more.push(sb); }
   if (!repay && typeof warrantyField === 'function') { const wf = warrantyField(m); if (wf) more.push(wf); }           // 1.81.53 保固到期提醒
   more.push(h('label', { class: 'field' }, h('span', null, '時間'),
-    h('input', { type: 'datetime-local', name: 'time', step: editing ? '1' : '60', value: (m.time || nowLocal()).slice(0, editing ? 19 : 16), 'aria-label': '時間', oninput: (e) => { m.time = e.target.value; if (m.dayPaint) m.dayPaint(); } })));
+    h('input', { type: 'datetime-local', name: 'time', step: editing ? '1' : '60', value: (m.time || nowLocal()).slice(0, editing ? 19 : 16), 'aria-label': '時間', oninput: (e) => { m.time = e.target.value; if (m.dayPaint) m.dayPaint(); else if (m.fxAsk) m.fxAsk(); } })));
   if (m.moreOpen == null) m.moreOpen = !!((editing && !simpleOn()) || (lean && m.advance) || (!editing && m.time) || m.warranty || String(m.tags || '').trim() || (m.photos && m.photos.length) || (m.receipts && m.receipts.length));
   const fold = h('details', { class: 'more-fields', ontoggle: () => { m.moreOpen = fold.open; } },
     h('summary', null, m.type === 'adjust' ? '更多選項（時間）' : adv && tuck ? '更多選項（代墊、標籤、收據照片、時間）' : '更多選項（標籤、收據照片、時間）'), h('div', { class: 'more-body' }, more));
@@ -19508,6 +19716,7 @@ function dayPick(m) {
     wrap.classList.toggle('day-lone', lone);
     const t = wrap.querySelector('[data-day=today]'); t.textContent = lean && which === 'today' ? `今天 ${lone ? '▾' : '▴'}` : '今天';
     if (lean && which === 'today') t.setAttribute('aria-expanded', String(!lone)); else t.removeAttribute('aria-expanded');
+    if (m.fxAsk) m.fxAsk();                                                          // (1.81.118: another day, another rate)
     other.textContent = which === 'pick' ? `${+c.slice(5, 7)}/${+c.slice(8, 10)}${c.slice(0, 4) !== dayOf(0).slice(0, 4) ? `（${c.slice(0, 4)}）` : ''} ▾` : '選日期';
   };
   m.dayPaint = paint;
@@ -20212,10 +20421,10 @@ async function noSpendBlock() {
 }
 // The overview is put together from blocks (see app-home.js): the person chooses which ones show and in what order ("自訂首頁").
 // Blocks that are hidden are not even asked for their data. Warnings about the numbers themselves stay on top whatever the layout is.
-// what each block of the overview is made by, one place for both looks (the ordinary page and 翻頁, app-views.js viewDeck)
+// what each block of the overview is made by
 function overviewMake(s, base, ov) {
   return {
-    glance: () => null,                                                              // (always at the top: viewOverview, viewDeck)
+    glance: () => null,                                                              // (always at the top: viewOverview)
     summary: async () => [overviewTop(s, base), await monthEndCard(base)],              // (1.81.0: 月底預估 under the numbers)
     nospend: () => noSpendBlock(),                                                  // 1.81.64 今天沒花錢
     review: () => (typeof reviewBlock === 'function' ? reviewBlock() : null),
@@ -20232,7 +20441,6 @@ function overviewMake(s, base, ov) {
   };
 }
 async function viewOverview(view) {
-  if (await lookView('overview', view, 'viewDeck')) return;                           // 1.81.105 另一種樣子「翻頁的一天」 (app-views.js)
   const s = S.st.summary, base = S.st.base;
   const lay = homeLayout(), simple = simpleOn();
   // 1.81.85 簡單模式 (使用者 2026-12-23 18:07): the numbers (總資產、這個月) and 最近幾筆 come first and show; every other card waits under
@@ -20241,11 +20449,12 @@ async function viewOverview(view) {
   const shown = simple ? first.concat(lay.order.filter((id) => !lay.hidden.has(id) && !first.includes(id))) : lay.order.filter((id) => !lay.hidden.has(id));
   const ov = S.ov || (S.ov = { y: new Date().getFullYear(), m: new Date().getMonth() + 1, edit: false, shut: {} });
   view.append(h('div', { class: 'page-head' }, h('h1', null, '總覽', eyeButton('overview')),
-    h('div', { class: 'head-btns' }, lookSwitch('overview'), h('button', { class: 'btn sm ghost home-edit-btn', type: 'button', title: '選擇總覽要顯示哪些區塊、先後順序', onclick: () => openHomeLayoutDialog() }, '自訂首頁'))));
+    h('div', { class: 'head-btns' }, lookSwitch('overview'), h('button', { class: 'btn sm ghost home-edit-btn', type: 'button', title: '選擇總覽要顯示哪些區塊、先後順序', onclick: () => openHomeLayoutDialog() }, h('span', null, '自訂', h('span', null, '首頁'))))));
   if (S.st.notice) view.append(h('div', { class: 'banner' }, h('span', null, S.st.notice)));
   if (typeof startCard === 'function') { const sc = startCard(); if (sc) view.append(sc); }              // 1.81.88: 開始的幾件事 (a new book only)
-  const lookP = lay.hidden.has('glance') ? null : firstLook().catch(() => null), lookAt = h('div', { class: 'fl-hold' });      // 1.81.114 一眼四格 (app-home.js): says what the line of 今天還可以花 said, and three things more
-  if (!lookP) { const tl = todayLeftLine(); if (tl) view.append(tl); }                     // 1.81.38: 今天還可以花多少, the first line under the title
+  const room = await lookPlay('overview') ? lookDraw(() => sceneRoom()) : null;             // 1.81.118 房間 (app-play.js): in the place of the four cells and the two lines, and it says all they said
+  const lookP = room || lay.hidden.has('glance') ? null : firstLook().catch(() => null), lookAt = h('div', { class: 'fl-hold' });      // 1.81.114 一眼四格 (app-home.js): says what the line of 今天還可以花 said, and three things more
+  if (!lookP && !room) { const tl = todayLeftLine(); if (tl) view.append(tl); }                     // 1.81.38: 今天還可以花多少, the first line under the title
   { const lz = belowZeroBanner(); if (lz) view.append(lz); }                    // 1.81.110: 帳戶低於 0, whatever 自訂首頁 hides
   rateDaily();                                                                    // 1.81.115: a currency without a rate yet gets one (1.81.116: and the others today's)
   if (s.missing_rates.length) {
@@ -20254,7 +20463,8 @@ async function viewOverview(view) {
       h('a', { class: 'btn sm', href: '#/settings/money' }, '去填匯率')));
   }
   if (lookP) { view.append(lookAt); const tl = monthCap().byBudget ? null : todayLeftLine(); if (tl) view.append(tl); }      // (under what needs a look, over everything else; budgets for only a part of the spending keep their own line)
-  const td = todayRow(); if (td) view.append(td);                               // 1.81.68: 今天 N 筆、花了多少
+  if (room) { view.append(room); firstLook.data().then((d) => room.pwFill({ first: d }), () => {}); const to = new Date(); to.setDate(to.getDate() + 14); api('GET', `/api/upcoming?from=${ymd(new Date())}&to=${ymd(to)}`).then((d) => room.pwFill({ soon: d.items || [] }), () => room.pwFill({ soon: [] })); if (s.today) streakParty(s.today); }
+  const td = room ? (simple ? todayRow(true) : null) : todayRow(); if (td) view.append(td);                               // 1.81.68: 今天 N 筆、花了多少
   if (typeof abroadCard === 'function' && abroadTrip()) { const ab = await abroadCard(); if (ab) view.append(ab); }      // 1.81.54 出國模式
   if (typeof closeCard === 'function') { const mc = closeCard(); if (mc) view.append(mc); }                          // 1.81.54 每月結帳
   const make = overviewMake(s, base, ov);
@@ -20905,6 +21115,7 @@ async function viewTransactions(view) {
   const phone = isPhone();
   const nFilters = [f.q, f.type, f.account_id, f.tag, f.category, f.from || f.to].filter(Boolean).length;
   const river = lookNew('transactions') && await needScript('app-views.js').then(() => true, () => false);      // 1.81.105 另一種樣子「時間河」 (app-views.js)
+  const wide = river && f.group === 'day' && riverSide();                    // 1.81.118 橫著流的河: the filters are one button, as on a phone, and the totals stand beside 按日/按月/按年, so the river has the room
   if (phone) {                                  // the list comes first: a filter button, the filters in force as small tags, and a + button for a new entry
     view.append(h('div', { class: 'page-head tx-head' }, h('h1', null, '交易', eyeButton('transactions')),
       h('span', { class: 'head-btns' }, (() => { const b = tidyButton(); b.classList.add('to-dots'); return b; })(), lookSwitch('transactions'),      // (1.81.68: 整理 and 精簡 behind ⋯ on a phone — headTools)
@@ -20915,7 +21126,7 @@ async function viewTransactions(view) {
   } else {
     const eb = entryBar();
     const mark = h('div', { class: 'entry-mark', 'aria-hidden': 'true' });
-    view.append(h('div', { class: 'page-head' }, h('h1', null, '交易', eyeButton('transactions')), h('span', { class: 'head-btns' }, lookSwitch('transactions'), tidyButton())), mark, eb);
+    view.append(h('div', { class: 'page-head' }, h('h1', null, '交易', eyeButton('transactions')), h('span', { class: 'head-btns' }, wide ? h('button', { class: 'btn' + (nFilters ? ' primary' : ''), type: 'button', 'aria-haspopup': 'dialog', onclick: () => openTxFilterDialog(f) }, nFilters ? `篩選（${nFilters}）` : '篩選') : null, lookSwitch('transactions'), tidyButton())), mark, eb);
     entrySlim(mark);
     if (typeof txAside === 'function') txAside();                          // 1.81.44: a wide screen: this month's days on the right
   }
@@ -20952,7 +21163,7 @@ async function viewTransactions(view) {
       paintBar();
       return;
     }
-    if (river) { listBox.replaceChildren(riverList(r.items, days, f.account_id, r.total > r.items.length && !r.exhausted ? more : null), moreBox(r)); paintBar(); return; }
+    if (river) { listBox.replaceChildren(riverList(r.items, days, f.account_id, r.total > r.items.length && !r.exhausted ? more : null), wide && r.items.length ? h('div', { class: 'hint rs-count' }, r.total > r.items.length ? `讀到 ${r.items.length} / ${r.total} 筆，往左走會繼續讀更早的` : `共 ${r.total} 筆`) : moreBox(r)); paintBar(); return; }
     const table = txTable(r.items, true, f.account_id, { changed: paintBar }, days);
     listBox.replaceChildren(table, moreBox(r));
     if (table._virt) table._virt.refresh();
@@ -21011,8 +21222,9 @@ async function viewTransactions(view) {
       h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { f.folded.clear(); paintList(undefined, true); } }, '全部展開')) : null,
     f.back ? h('button', { class: 'btn ghost', type: 'button', onclick: () => {
       const b = f.back; Object.assign(f, { group: b.group, from: b.from, to: b.to, back: null, limit: TX_PAGE }); renderRoute();
-    } }, `‹ 返回按${f.back.group === 'year' ? '年' : '月'}`) : null));
-  if (!phone) view.append(h('div', { class: 'filters' },
+    } }, `‹ 返回按${f.back.group === 'year' ? '年' : '月'}`) : null,
+    river && !phone && f.group === 'day' ? lookSeg('河怎麼流', [['', '橫著流'], ['v', '直著流']], wide ? '' : 'v', (k) => { lsSet('pw_river_dir', k); renderRoute(); }) : null, wide ? tallyBox : null));
+  if (!phone && !wide) view.append(h('div', { class: 'filters' },
     (() => {
       const box = h('input', { type: 'search', value: f.q, placeholder: TX_Q_PH, 'aria-description': TX_Q_HINT, role: 'combobox', 'aria-expanded': 'false', autocomplete: 'off',
         oninput: (e) => { f.q = e.target.value; clearTimeout(timer); timer = setTimeout(() => { f.limit = 100; load(); }, 250); } });
@@ -21039,7 +21251,7 @@ async function viewTransactions(view) {
   if (!river && phone && onTouch() && !hintDone('swipe', 'pw_swipe_hint')) view.append(h('div', { class: 'swipe-hint', role: 'note' }, h('span', null, '小提示：交易往左滑是刪除（可以復原），往右滑是「再記一筆」。'),
     h('button', { class: 'btn sm ghost', type: 'button', onclick: (e) => { markHintDone('swipe', 'pw_swipe_hint'); e.target.closest('.swipe-hint').remove(); } }, '知道了')));
   // (1.81.4: on a phone the tick boxes come with a long press — said here the first few times)
-  view.append(tallyBox, !river && holdSelect() && !view.querySelector('.swipe-hint') ? usageHint('tx-hold', '長按一筆可以多選（改類別、加標籤、刪除）；往左滑刪除、往右滑再記一筆。', 'hint tx-hold-hint') : null, selBox, listBox);
+  view.append(wide ? '' : tallyBox, !river && holdSelect() && !view.querySelector('.swipe-hint') ? usageHint('tx-hold', '長按一筆可以多選（改類別、加標籤、刪除）；往左滑刪除、往右滑再記一筆。', 'hint tx-hold-hint') : null, selBox, listBox);
   if (S.focusAdd) {
     S.focusAdd = false;
     S.afterShow = phone ? () => openQuickAdd({}) : () => { const a = $('input[name=amount]'); if (a) { a.scrollIntoView({ block: 'center' }); if (!onTouch()) a.focus(); } };
@@ -21109,17 +21321,20 @@ function openCalibrateDialog(first) {
   if (!pool.length) return toast('沒有可以校正的帳戶');
   const byId = (id) => pool.find((a) => String(a.id) === String(id)) || pool[0];
   let acct = byId(first && first.id);
-  const sel = h('select', { name: 'account', 'aria-label': '帳戶', onchange: (e) => { acct = byId(e.target.value); paint(); } },
+  const sel = h('select', { name: 'account', 'aria-label': '帳戶', onchange: (e) => { acct = byId(e.target.value); if (count) count.set(); paint(); } },
     pool.map((a) => h('option', { value: a.id, selected: a.id === acct.id }, `${a.name}${ccyMark(a.currency)}`)));
   const nowBox = h('div', { class: 'cal-now' });
-  const actual = h('input', { name: 'actual', autocomplete: 'off', autocapitalize: 'off', placeholder: '帳戶實際顯示的餘額', 'aria-label': '實際餘額', oninput: () => paint() });
+  const actual = h('input', { name: 'actual', autocomplete: 'off', autocapitalize: 'off', placeholder: '帳戶實際顯示的餘額', 'aria-label': '實際餘額', oninput: () => { if (count) count.clear(); paint(); } });
   const preview = h('div', { class: 'cal-preview', role: 'status' });
+  let count = null;                                                        // 1.81.118 現金的另一種樣子「數錢」 (app-desk.js): the money is counted on a tray, what it comes to goes into 「實際餘額」
+  const cash = (a) => /cash|現金|錢包|wallet|零用|零錢/i.test(a.name) || accLook(a).icon === '💵', swap = h('span', null);
   const read = () => {
     const t = actual.value.replace(/[,\s]/g, '').replace('−', '-');
     if (t === '' || !/^-?\d*\.?\d+$/.test(t)) return null;
     return Number(t);
   };
   function paint() {
+    swap.hidden = !cash(acct); if (count && count.sum() == null) count.set(); nowBox.hidden = !!count && !count.el.hidden;      // (the tray says what the book has)
     nowBox.replaceChildren(h('span', { class: 'muted' }, '目前餘額（帳上）'), h('b', { class: 'num' + (acct.balance < 0 ? ' neg' : '') }, num(acct.balance, acct.currency, false, true), h('span', { class: 'ccy' }, acct.currency)));
     const v = read(), d = digits(acct.currency), k = 10 ** d;
     if (actual.value.trim() === '') { preview.className = 'cal-preview'; preview.textContent = '輸入實際餘額，這裡會顯示差額與會記下的內容。'; return; }
@@ -21135,9 +21350,19 @@ function openCalibrateDialog(first) {
     h('label', { class: 'field' }, h('span', null, '帳戶'), sel), nowBox,
     h('label', { class: 'field' }, h('span', null, '實際餘額'), actual), preview,
     h('p', { class: 'hint', style: 'margin:0' }, '漏記帳時用：差額會記成一筆收入（帳上比實際少）或支出（帳上比實際多），之後可以在「交易」頁看到或刪除。'));
-  paint();
+  const tray = async () => {
+    if (count) count.el.remove(); count = null;
+    if (await lookDesk('calibrate')) count = lookDraw(() => sceneCount({ acc: () => acct, cash, input: actual, changed: () => paint(), record: (d, seed = {}) => {      // something forgotten: written down here, then counted against the new balance
+      const back = async () => { await refresh(); acct = S.st.accounts.find((a) => a.id === acct.id) || acct; pool.splice(pool.findIndex((a) => a.id === acct.id), 1, acct); count.set(); paint(); };
+      openQuickAdd({ type: d < 0 ? 'expense' : 'income', title: `「${acct.name}」漏記的一筆`, seed: { type: d < 0 ? 'expense' : 'income', account_id: acct.id, amount: String(Math.abs(d)), ...seed }, onSaved: back });
+    } }));
+    if (count) { nowBox.after(count.el); count.set(); }
+    paint();
+  };
+  swap.append(lookSwitch('calibrate', tray));
+  paint(); tray();
   openDialog({
-    title: '校正帳戶餘額', body,
+    title: '校正帳戶餘額', body, headAct: swap,
     primary: {
       label: '校正',
       run: async () => {
@@ -21487,7 +21712,7 @@ const PW_BUILD = (document.querySelector('meta[name="pw-build"]') || {}).content
 const PW_VERSION = (() => { const v = (document.querySelector('meta[name="pw-version"]') || {}).content || ''; return v.startsWith('__') ? '' : v; })();      // 1.81.68: the version this page is
 // 1.81.61 (使用者 2026-12-18「軟體盡量輕一點」): parts of the program read only when they are used. Each is listed in the offline copy (sw.js SHELL), fetched
 // with the rest before an update is switched to (prepareUpdate), and copied into the phone site as a file of its own (tools/build_phone_site.py).
-const LAZY_JS = ['app-skin-edit.js', 'app-insights.js', 'app-connect.js', 'app-tidy.js', 'app-views.js', 'app-guess.js', 'app-future.js', 'app-scenes.js', 'app-scenes2.js', 'vendor/jsqr.js'];      // (1.81.71 jsqr: 掃發票)
+const LAZY_JS = ['app-skin-edit.js', 'app-insights.js', 'app-connect.js', 'app-tidy.js', 'app-views.js', 'app-guess.js', 'app-future.js', 'app-scenes.js', 'app-play.js', 'app-desk.js', 'vendor/jsqr.js'];      // (1.81.71 jsqr: 掃發票)
 const NEED_JS = {};
 // 1.81.64 交易頁「整理」(app-tidy.js, read when tapped)
 function tidyButton() {
@@ -22310,5 +22535,6 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     setTimeout(() => toast('畫面沒有填滿螢幕，已改成「安全範圍」（設定 → 外觀 → iPhone 畫面範圍 可以改回）', false, { label: '改回滿版', run: () => { lsSet('pw_ios_fit', 'cover'); location.reload(); } }), 1500);
   }
 })();
+if (lookNew('overview')) lookPlay('overview').catch(() => {});       // 1.81.118: the first page is waited for: 房間's files are asked for with the book, not after it
 window.PW_MAIN = true;                                       // 1.81.85: the last file has run (theme.js pwMain(): what is read before it waits for this)
 ;

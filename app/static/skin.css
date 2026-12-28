@@ -790,11 +790,11 @@ html[data-liquid][data-dark="1"] { --lq-rim: rgba(255, 255, 255, .22); --lq-shad
 html[data-liquid]:not([data-glass="thick"]) { --lq-w2: color-mix(in srgb, var(--ink) 92%, var(--surface)); --lq-w3: color-mix(in srgb, var(--ink) 84%, var(--surface));
   --lq-wi: color-mix(in srgb, var(--income) 64%, var(--ink)); --lq-we: color-mix(in srgb, var(--expense) 64%, var(--ink)); --lq-halo: 0 0 2px var(--surface), 0 0 6px var(--surface); }
 html[data-liquid]:not([data-glass="thick"]) :is(#view, .side) { --ink-2: var(--lq-w2); --ink-3: var(--lq-w3); --income: var(--lq-wi); --expense: var(--lq-we); text-shadow: var(--lq-halo); }
-html[data-liquid]:not([data-glass="thick"]) :is(#view, .side) :is(.btn, .seg button, .chip, input, select, textarea, .char-streak, .skin-pool label, .skin-badge, .wt-lay, .nav-badge, .ch-dot, #later-n b) { text-shadow: none; }
+html[data-liquid]:not([data-glass="thick"]) :is(#view, .side) :is(.btn, .seg button, .chip, input, select, textarea, .char-streak, .skin-pool label, .skin-badge, .nav-badge, .ch-dot, #later-n b) { text-shadow: none; }
 /* (1.81.113, 使用者「34 天 那個文字模糊」: a word on a colour of its own never carries the pane's shade — white words in a white halo are a blur. tests/test_upload_181113.py looks for more of them on every page) */
 html[data-liquid][data-dark="1"][data-glass="thin"] { --lq-a1: 74%; --lq-a2: 52%; --lq-a3: 60%; --lq-s1: 80%; --lq-s2: 64%; --lq-c: 32%; }
 /* the big panes of every page */
-html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .worth, .ov-left > .tiles, .todo-box, .today-left, .today-row, .filters, .controls, form.entry, .charts, .kpis, .net-card, .cal, .pn-card, .pn-tile, form.ex-card, .empty-rich, .tally, table.ledger:not(.section table.ledger)) {
+html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .worth, .ov-left > .tiles, .todo-box, .today-left, .today-row, .filters, .controls, form.entry, .charts, .kpis, .net-card, .cal, .pn-card, form.ex-card, .empty-rich, .tally, table.ledger:not(.section table.ledger)) {
   background: var(--lq-fill); border: 1px solid var(--lq-rim); border-radius: var(--lq-r); box-shadow: var(--lq-shadow); }
 /* the small ones: a line, a pill, a link — the same glass, their own shape */
 html[data-liquid] #view :is(.banner, .tr-switch, .month-nav.cal-nav, .fold-btns, .rp-sum, .swipe-hint, .set-subhead, .seg.inv-tabs, .seg.class-switch):not(:is(.section, .tally) .tr-switch) {
@@ -809,7 +809,7 @@ html[data-liquid] #view > p.hint, html[data-liquid] #view p.sub { background: va
   html[data-liquid][data-glass="thin"] { --lq-a1: 48%; --lq-a2: 22%; --lq-a3: 30%; --lq-s1: 72%; --lq-s2: 54%; --lq-d1: 74%; --lq-d2: 56%; }
   html[data-liquid][data-glass="thick"] { --lq-a1: 88%; --lq-a2: 72%; --lq-a3: 78%; --lq-d1: 96%; --lq-d2: 88%; }
   html[data-liquid][data-dark="1"][data-glass="thin"] { --lq-a1: 58%; --lq-a2: 32%; --lq-a3: 40%; --lq-s1: 78%; --lq-s2: 62%; --lq-d1: 80%; --lq-d2: 64%; }
-  html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .worth, .ov-left > .tiles, .todo-box, .filters, .controls, form.entry, .charts, .kpis, .net-card, .pn-card, .pn-tile, form.ex-card, .today-left, .today-row, .set-link), html[data-liquid] .side {
+  html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .worth, .ov-left > .tiles, .todo-box, .filters, .controls, form.entry, .charts, .kpis, .net-card, .pn-card, form.ex-card, .today-left, .today-row, .set-link), html[data-liquid] .side {
     -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
   /* (1.81.101: the settings' list beside a blurred pane looked a shade greyer over a dark picture — .set-link is blurred here too, and keeps its
      fuller fill: the pane beside it is two layers of glass, so the thinner fill of one pane looked darker still when tried) */
