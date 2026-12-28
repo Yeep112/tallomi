@@ -142,6 +142,12 @@ function scalesRow(d, kindF, who, pick) {
       g.even ? null : h('span', { class: 'sc-low' }, h('span', null, g.back > 0 ? `還了 ${m(g.back)}` : '還沒還'), g.late ? h('span', { class: 'due-mark late' }, `${g.late} 筆逾期`) : h('span', { class: 'muted' }, `${ADV_LABEL[g.kind]} ${g.n} 筆`), h('span', null, `共 ${num(g.gave, g.ccy)}`)));
   };
   S.scaleWas = Object.fromEntries(every.map((g) => [g.key, tilt(g)]));
+  // 1.81.120 (使用者 2026-12-28 21:41): the one chosen — or the only one there is — large, to work with by hand (scaleBig, app-toys.js); two currencies are two balances
+  const focus = who || (new Set(list.map((g) => g.who)).size === 1 && !even.length ? list[0].who : ''), mine = focus ? list.filter((g) => g.who === focus) : [];
+  if (mine.length) {
+    const open = [...d.items, ...(d.bills || []).flatMap((b) => b.shares.map((x) => ({ currency: b.currency, ...x })))].filter((x) => x.counterparty === focus && (x.state === 'open' || x.state === 'partial') && (!kindF || (x.advance || 'friend') === kindF));
+    return h('div', { class: 'sb-wrap' }, who && every.length > mine.length ? h('button', { type: 'button', class: 'btn sm ghost sb-back', onclick: () => pick('') }, '‹ 看全部的人') : null, mine.map((g) => scaleBig(g, open.filter((x) => x.currency === g.ccy), was[g.key] != null ? (S.scLean || {})[g.key] : null)));
+  }
   const all = [...even.map(one), ...list.map(one)], box = h('div', { class: 'sc-row', role: 'group', 'aria-label': '待收的人' }, all.slice(0, 6)), rest = all.slice(6);
   if (rest.length) { const b = h('button', { type: 'button', class: 'btn sm ghost sc-rest', onclick: () => { S.scaleAll = true; b.replaceWith(...rest); } }, `還有 ${rest.length} 個`); if (S.scaleAll) box.append(...rest); else box.append(b); }
   return all.length ? box : null;
@@ -166,7 +172,7 @@ function levelRow(done, kindF) {
 // 2026-12-26 19:15「無法知道收入還是支出」: they stood together, told apart by one small ＋): where a thing is says what it is, and its figure says it again with a sign and
 // the income／expense colour. Its area is its money. A transfer is neither — a thin line of words, no round thing. A tap opens the entry. The filters, the totals and
 // 載入更多 are the page's own; ticking many at once is done in the ordinary look. `viewer`: the list is one account's — a transfer then comes in or goes out.
-function riverList(items, days, viewer, older) {
+function riverList(items, days, viewer, older, sel = null) {
   const flow = (t) => (t.type === 'income' ? (Number(t.amount) < 0 ? 'out' : 'in') : t.type === 'expense' ? (Number(t.amount) < 0 ? 'in' : 'out') : viewer && t.type === 'transfer' ? (String(t.account_id) === String(viewer) ? 'out' : 'in') : ''), size = (t) => Math.abs(dayWorth(t));
   const at = (list, part) => list[Math.floor(list.length * part)] || 1, down = (a, b) => b - a, bubble = (t) => t.type === 'income' || t.type === 'expense';
   const byDay = (list, map) => {
@@ -189,7 +195,7 @@ function riverList(items, days, viewer, older) {
       h('i', { 'aria-hidden': 'true' }, pic(look.icon)), h('span', { class: 'rv-t' }, h('span', { class: 'rv-n' }, name), figure(t), fxMark(t), m ? h('em', null, m) : null, phone ? null : h('small', null, [t.note && t.category, t.account].filter(Boolean).join('・'))));
   };
   const line = (t) => h('button', { type: 'button', class: 'rv-move', onclick: () => openTxDialog(t), title: t.note || TYPE_LABEL[t.type] }, h('span', { 'aria-hidden': 'true' }, t.type === 'transfer' ? '⇄' : '⚖'), h('span', { class: 'rv-n' }, t.note || (t.type === 'transfer' ? '轉帳' : '調整')), figure(t));
-  const rows = new Map(); if (groups.length && riverSide()) return riverWide({ box, groups, byDay, rows, now, flow, size, older, days, bubble, round, line, width });
+  const rows = new Map(); if (groups.length && riverSide()) return riverWide({ box, groups, byDay, rows, now, flow, size, older, days, bubble, round, line, width, viewer, sel });
   let strip = groups.length > 2 ? riverDays(groups, rows, now, flow, size, older) : null; if (strip) box.append(strip);
   // (one light across the water, for every piece of it: deep at the banks, bright in the middle)
   box.append(insSvg('svg', { class: 'rv-defs', width: 0, height: 0, 'aria-hidden': 'true' }, insSvg('defs', {}, insSvg('linearGradient', { id: 'rv-g' }, ...[[0, 'deep'], [.24, 'mid'], [.52, 'glint'], [.8, 'mid'], [1, 'deep']].map(([o, c]) => insSvg('stop', { offset: o, class: c }))))));
@@ -225,19 +231,30 @@ function riverList(items, days, viewer, older) {
 // 1.81.118 (使用者 2026-12-28 09:31 選的「電腦版時間河橫著流」): on a computer the river runs from left to right, the latest day at the right end where it opens: what came in stands over the water, what
 // went out under it. The wheel goes back in time (down) and forward (up), as in the list; at either end the page scrolls on. A phone, and whoever presses 「直著流」, has it down the page as before.
 const riverSide = () => !isPhone() && lsGet('pw_river_dir') !== 'v';
-function riverWide({ box, groups, byDay, rows, now, flow, size, older, days, bubble, round, line, width }) {
+function riverWide({ box, groups, byDay, rows, now, flow, size, older, days, bubble, round, line, width, viewer, sel }) {
   const P = insSvg, sig = JSON.stringify(txfPick()), keep = S.rvSide && S.rvSide.nav === PW_NAV_N && S.rvSide.sig === sig ? S.rvSide.back : 0, road = h('div', { class: 'rs-road' }), run = h('div', { class: 'rs-run no-page-swipe', tabindex: '0', role: 'group', 'aria-label': '時間河，滑鼠滾輪往回看' }, road); let list = [...groups].reverse(), put = [];
   const water = (a, b, c) => { const edge = (q) => `M0 ${30 + a * q}C25 ${30 + a * q} 25 ${30 + b * q} 50 ${30 + b * q}S75 ${30 + c * q} 100 ${30 + c * q}`;
     return P('svg', { class: 'rs-w', viewBox: '0 0 100 60', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, P('path', { class: 'rv-body', d: `M0 ${30 - a / 2}C25 ${30 - a / 2} 25 ${30 - b / 2} 50 ${30 - b / 2}S75 ${30 - c / 2} 100 ${30 - c / 2}V${30 + c / 2}C75 ${30 + c / 2} 75 ${30 + b / 2} 50 ${30 + b / 2}S25 ${30 + a / 2} 0 ${30 + a / 2}Z` }), P('path', { class: 'rv-edge', d: edge(-.5) + edge(.5) }), P('path', { class: 'rv-run', d: edge(-.29) }), P('path', { class: 'rv-run b', d: edge(.13) }), P('path', { class: 'rv-run c', d: edge(.33) })); };
   const jump = (el) => { goal = null; const to = el.offsetLeft - (run.clientWidth - el.offsetWidth) / 2; run.scrollTo({ left: to, behavior: Math.abs(to - run.scrollLeft) < run.clientWidth * 3 && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' }); };
-  let strip = groups.length > 2 ? riverDays(groups, rows, now, flow, size, older, jump) : null; if (strip) box.append(strip);
+  // 1.81.120 (使用者 2026-12-28 22:28, 「河下面放那一天的明細」: much of the river's height stood empty, and to tick several entries one had to change to the ordinary look): the entries of one day under it, in the
+  // page's own table — a tap on a day's date, or on the line of days, chooses it (S.rvDay); the newest at first. ✕ gives the river the whole height again and stays so on this device (pw_rs_day)
+  const under = h('section', { class: 'rs-panel', 'aria-label': '那一天的明細' }), shut = () => lsGet('pw_rs_day') === '0';
+  const paintDay = () => {
+    const g = shut() ? null : list.find((x) => x.d === S.rvDay) || list[list.length - 1]; rows.forEach((el, d) => { const on = !!g && d === g.d; el.classList.toggle('on', on); el.querySelector('.rs-date').setAttribute('aria-pressed', String(on)); }); under.hidden = !g; if (!g) { under.replaceChildren(); return; }
+    const dt = new Date(`${g.d}T00:00`), all = g.items.every((t) => S.sel.has(t.id));
+    under.replaceChildren(h('div', { class: 'rs-phead' }, h('h2', null, `${g.d === now ? '今天 ' : ''}${dt.getMonth() + 1}/${dt.getDate()}　週${'日一二三四五六'[dt.getDay()]}`), h('span', { class: 'hint' }, `${g.items.length} 筆`), g.in > 0 ? h('b', { class: 'num pos' }, signed(Math.round(g.in), days.base, true)) : null, g.out > 0 ? h('b', { class: 'num neg' }, signed(Math.round(g.out), days.base)) : null,
+      h('span', { class: 'rs-pacts' }, sel && g.items.length > 1 ? h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { g.items.forEach((t) => (all ? S.sel.delete(t.id) : S.sel.add(t.id))); paintDay(); sel.changed(); } }, all ? '取消全選' : '全選這一天') : null,
+        h('button', { class: 'btn sm ghost', type: 'button', title: '收起明細，河用整個高度；點河上的日期會再打開', onclick: () => { lsSet('pw_rs_day', '0'); paintDay(); tune(); } }, '收起明細'))), txTable(g.items, true, viewer, sel));
+  };
+  const choose = (d) => { const was = shut(); S.rvDay = d; if (was) lsSet('pw_rs_day', '1'); paintDay(); if (was) tune(); };
+  let strip = groups.length > 2 ? riverDays(groups, rows, now, flow, size, older, (el) => { jump(el); choose(el.dataset.day); }) : null; if (strip) box.append(strip);
   box.classList.add('rv-side'); box.append(insSvg('svg', { class: 'rv-defs', width: 0, height: 0, 'aria-hidden': 'true' }, insSvg('defs', {}, insSvg('linearGradient', { id: 'rv-g', x2: 0, y2: 1 }, ...[[0, 'deep'], [.24, 'mid'], [.52, 'glint'], [.8, 'mid'], [1, 'deep']].map(([o, c]) => insSvg('stop', { offset: o, class: c }))))));
   const first = older ? h('button', { type: 'button', class: 'rs-old', onclick: () => { first.disabled = true; older(); } }, h('b', { 'aria-hidden': 'true' }, '‹'), '更早') : null; if (first) road.append(first);
   const parts = new Map(), draw = (n) => list.slice(0, n).flatMap((g, i) => {      // the oldest n days, each with the gap before it
     const w = width(g), up = i ? (width(list[i - 1]) + w) / 2 : w, next = list[i + 1] ? (width(list[i + 1]) + w) / 2 : w, dt = new Date(`${g.d}T00:00`), gap = i ? Math.round((dt - new Date(`${list[i - 1].d}T00:00`)) / 864e5) - 1 : 0, side = (f) => g.items.filter((t) => bubble(t) && flow(t) === f).map((t) => [round(t), t]);
     const none = gap > 0 ? h('div', { class: 'rs-gap' }, water(up, 6, up), h('small', null, `${gap} 天沒有`)) : null;
     const moves = g.items.filter((t) => !bubble(t)), over = h('div', { class: 'rs-in' }), under = h('div', { class: 'rs-out' });
-    const col = h('div', { class: `rs-day${g.d === now ? ' today' : ''}`, role: 'listitem', 'data-day': g.d }, h('div', { class: 'rs-date' }, h('span', null, h('b', null, g.d === now ? '今天' : `${dt.getMonth() + 1}/${dt.getDate()}`), h('small', null, `週${'日一二三四五六'[dt.getDay()]}`)), g.in > 0 ? h('span', { class: 'num pos' }, signed(Math.round(g.in), days.base, true)) : null, g.out > 0 ? h('span', { class: 'num neg' }, signed(Math.round(g.out), days.base, false)) : null), over, water(up, w, next), under);
+    const col = h('div', { class: `rs-day${g.d === now ? ' today' : ''}`, role: 'listitem', 'data-day': g.d }, h('div', { class: 'rs-date', role: 'button', tabindex: '0', title: '看這一天的明細' }, h('span', null, h('b', null, g.d === now ? '今天' : `${dt.getMonth() + 1}/${dt.getDate()}`), h('small', null, `週${'日一二三四五六'[dt.getDay()]}`)), g.in > 0 ? h('span', { class: 'num pos' }, signed(Math.round(g.in), days.base, true)) : null, g.out > 0 ? h('span', { class: 'num neg' }, signed(Math.round(g.out), days.base, false)) : null), over, water(up, w, next), under);
     put.push([over, side('in'), moves.filter((t) => flow(t) === 'in').map(line)], [under, side('out'), moves.filter((t) => flow(t) !== 'in').map(line)]); rows.set(g.d, col); const both = none ? [none, col] : [col]; parts.set(g.d, both); return both;
   });
   road.append(...draw(list.length));
@@ -256,14 +273,15 @@ function riverWide({ box, groups, byDay, rows, now, flow, size, older, days, bub
     if (d < 0 && run.getBoundingClientRect().bottom > innerHeight + 2 && scrollY + innerHeight < document.documentElement.scrollHeight - 2) return;      // (first the page, until the whole of it is in sight)
     e.preventDefault(); goal = Math.max(0, Math.min(max, from + d)); if (matchMedia('(prefers-reduced-motion: reduce)').matches) { run.scrollLeft = goal; goal = null; } else if (!raf) raf = requestAnimationFrame(step);
   }, { passive: false });
-  let pull = null; run.addEventListener('pointerdown', (e) => { goal = null; if (e.pointerType === 'mouse' && !e.button && !e.target.closest('button')) { pull = [e.clientX, run.scrollLeft]; run.setPointerCapture(e.pointerId); } }); run.addEventListener('pointermove', (e) => { if (pull) run.scrollLeft = pull[1] - (e.clientX - pull[0]); }); for (const k of ['pointerup', 'pointercancel']) run.addEventListener(k, () => { pull = null; });
+  let pull = null; run.addEventListener('pointerdown', (e) => { goal = null; if (e.pointerType === 'mouse' && !e.button && !e.target.closest('button, .rs-date')) { pull = [e.clientX, run.scrollLeft]; run.setPointerCapture(e.pointerId); } }); run.addEventListener('pointermove', (e) => { if (pull) run.scrollLeft = pull[1] - (e.clientX - pull[0]); }); for (const k of ['pointerup', 'pointercancel']) run.addEventListener(k, () => { pull = null; });
+  const dated = (e) => { const el = e.target.closest('.rs-date'); if (el) choose(el.closest('.rs-day').dataset.day); return !!el; }; run.addEventListener('click', dated); run.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && dated(e)) e.preventDefault(); });
   // the day in the middle is marked on the line of days; near the old end more of them come by themselves
   let look = 0, asked = false, cols = [...rows]; run.addEventListener('scroll', () => { if (run.clientWidth) at = run.scrollWidth - run.clientWidth - run.scrollLeft; if (look) return; look = requestAnimationFrame(() => { look = 0; seen(); }); }, { passive: true });
   let at = keep;                                                             // how far from the newest end it stands. (1.81.119: remembered, not read back: a page taken away and put in again — shown from what was kept, then drawn anew — starts at 0, which looked like the oldest end: 300 more entries were fetched and the river stood two months back)
   const seen = () => { if (!run.isConnected || !run.clientWidth) return; const back = run.scrollWidth - run.clientWidth - run.scrollLeft; at = back; S.rvSide = { nav: PW_NAV_N, sig, back }; const mid = back < 40 ? 1e9 : run.scrollLeft < 40 ? -1 : run.scrollLeft + run.clientWidth / 2; let a = 0, b = cols.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (cols[m][1].offsetLeft <= mid) a = m; else b = m - 1; } if (strip) strip.rvMark(cols[a][0]); if (older && !asked && run.scrollLeft < 500 && run.scrollWidth > run.clientWidth + 40) { asked = true; older(); } };
   // as high as the window leaves it, so the wheel is for the river and the page need not be moved; the bank over the water only as high as the tallest that came in
   let tall = 0; const roof = (some) => { const t = Math.max(0, ...some.flatMap(([bank, tiles]) => (bank.className === 'rs-in' ? tiles.map(([e]) => { const d = Math.min(64, parseFloat(e.style.getPropertyValue('--d')) || 0); e.style.setProperty('--d', `${d}px`); return Math.max(d, 48) + 14; }) : []))), up = t > tall; if (up) tall = t; run.style.setProperty('--in', `${Math.max(tall, 14)}px`); return up; }; roof(put);
-  const tune = () => { if (!run.isConnected) { removeEventListener('resize', tune); return; } const room = innerHeight - run.getBoundingClientRect().top - scrollY - 46; run.style.height = `${Math.round(room < 370 ? 470 : Math.min(room, 720))}px`; }; addEventListener('resize', tune); requestAnimationFrame(tune);
+  const tune = () => { if (!run.isConnected) { removeEventListener('resize', tune); return; } const room = innerHeight - run.getBoundingClientRect().top - scrollY - 46; run.style.height = `${Math.round(under.hidden ? (room < 370 ? 470 : Math.min(room, 720)) : Math.max(330, Math.min(room * .58, 430)))}px`; }; addEventListener('resize', tune); requestAnimationFrame(tune);
   sizeSoon(run, () => { if (!run.clientWidth) return; const back = at; fit(); run.scrollLeft = run.scrollWidth - run.clientWidth - back; seen(); });
   const live = typeof IntersectionObserver === 'function' ? new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('live', e.isIntersecting)), { root: run, rootMargin: '0px 120px' }) : null; if (live) rows.forEach((el) => live.observe(el));
   // 1.81.119 (使用者 2026-12-28 16:40「往回看不要越來越卡」): older entries go on at the old end; every day there is stays as it was drawn (but for the two oldest: the last one may have been cut in half, and the water of the next runs into it).
@@ -277,9 +295,9 @@ function riverWide({ box, groups, byDay, rows, now, flow, size, older, days, bub
     if (roof(mine)) { high = 0; fit(); } else lay(mine);
     run.scrollLeft = run.scrollWidth - run.clientWidth - at; const by = run.scrollLeft - from; if (goal != null) goal += by; if (pull) pull[1] += by;
     if (live) list.slice(0, n).forEach((g) => live.observe(rows.get(g.d)));
-    const s = riverDays([...list].reverse(), rows, now, flow, size, older, jump); strip.replaceWith(s); strip = s; asked = false; seen(); return true;
+    const s = riverDays([...list].reverse(), rows, now, flow, size, older, (el) => { jump(el); choose(el.dataset.day); }); strip.replaceWith(s); strip = s; asked = false; seen(); if (list.slice(0, n).some((g) => g.d === S.rvDay)) paintDay(); return true;
   };
-  box.append(run); return box;
+  paintDay(); box.append(run, under); return box;
 }
 // 1.81.113: the days of the list in one line over it, oldest to newest — the weekday, the date and a dot for each of the day's biggest categories (the dots are the reference 使用者 sent on 2026-12-27 12:26); a tap goes to that day,
 // and it stays at the top of the screen while the river goes by, with the day in sight marked on it.

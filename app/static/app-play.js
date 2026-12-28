@@ -50,6 +50,21 @@ function tillTear(holder) {
   a.onfinish = end; setTimeout(end, 900);
 }
 
+// 1.81.120 (使用者 2026-12-28 22:39「相框裡也可以每天隨機更換照片」): the picture in the frame of 房間 — drawn at random from the whole library each day (a video by its still picture), never the one of the
+// day before and not what the overview shows already as its background or avatar; 換一張 draws again for today, 固定這張 keeps it. Kept per device (pw_frame), so the day's picture stays the same all day.
+// Pictures unticked from the background's and from the avatar's rotation alike are left out.
+const SKIN_FRAME = 'pw_frame', skinFrameKept = () => { try { return JSON.parse(localStorage.getItem(SKIN_FRAME) || 'null') || {}; } catch { return {}; } };
+function skinFrameFor(sk, { now = new Date(), again = false } = {}) {
+  const all = (sk && sk.images) || []; if (!all.length) return null;
+  const d = now.toDateString(), k = skinFrameKept(), has = k.id && all.some((im) => im.id === k.id);
+  if (has && !again && (k.stay || k.day === d)) return k.id;
+  const bg = skinImageFor(sk, 'overview', now), av = sk.avatar_too ? skinAvatarFor(sk, 'overview', bg, now) : skinImageFor(sk, 'overview', now, true), used = all.filter((im) => !(sk.skip_bg || []).includes(im.id) || skinAvatarIn(sk, im)), rest = (no) => (used.length ? used : all).filter((im) => !no.includes(im.id));
+  const from = [rest([k.id, bg, av]), rest([k.id, av]), rest([k.id]), all].find((l) => l.length), id = from[Math.floor(Math.random() * from.length)].id;
+  try { localStorage.setItem(SKIN_FRAME, JSON.stringify({ day: d, id })); } catch { /* storage full: another one next time */ }
+  return id;
+}
+const skinFrameStay = (id, stay) => { try { localStorage.setItem(SKIN_FRAME, JSON.stringify({ day: new Date().toDateString(), id, stay: stay || undefined })); } catch { /* storage full */ } };
+
 // ------------------------------------------------------------------ 總覽：房間
 // The four numbers and the two lines that stood on top of the overview, as things in a room: a mug (what may still be spent), letters (what is due), a pig (net worth), the calendar (today), books
 // (accounts, thicker for more), the window (this month's money as weather, at the hour it is), a frame (the savings goal, with the avatar's picture) and a cat. Touch one and the card under the
@@ -58,12 +73,18 @@ function tillTear(holder) {
 function sceneRoom() {
   const base = S.st.base, s = S.st.summary, hid = isHidden(), today = s.today || {}, cap = monthCap(), net = Number(s.total) || 0, flow = cap.got - cap.out, md = (iso) => `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}`;
   let first = null, soon = null, month = null, pick = S.scRoom || 'mug', lit = null, pop = ''; const born = performance.now(), wasTea = S.scTea;            // (an entry recorded since: the mug goes down, or fills, to where it is now)
-  const part = cap.byBudget ? null : todayLeft(), left = cap.cap - cap.spent, day = cap.byBudget && cap.t ? cap.t.perDay : null, card = h('div', { class: 'pn-card rm-card' }), pic = typeof emptyChar === 'function' ? emptyChar() : null, frame = h('span', { class: 'rm-pic', 'aria-hidden': 'true' }); if (pic) { pic.className = ''; frame.append(pic); }
+  const part = cap.byBudget ? null : todayLeft(), left = cap.cap - cap.spent, day = cap.byBudget && cap.t ? cap.t.perDay : null, card = h('div', { class: 'pn-card rm-card' }), frame = h('span', { class: 'rm-pic', 'aria-hidden': 'true' });
+  // 1.81.120: another picture every day (skinFrameFor); the small copy kept on this device, so it is there without the computer too
+  let pic = null, shown = ''; const book = () => (document.documentElement.dataset.skin === 'anime' && typeof skinNow === 'function' && skinNow()) || null, hang = () => {
+    const sk = book(), id = sk && typeof skinFrameFor === 'function' ? skinFrameFor(sk) : null, im = id && sk.images.find((x) => x.id === id); if ((id || '') === shown) return; shown = id || ''; pic = im ? h('img', { alt: '', draggable: 'false' }) : null; frame.replaceChildren(...(pic ? [pic] : [])); if (!im) return;
+    const mine = pic, real = (im.kind === 'video' && im.poster) || im.id; skinThumbUrl(real).then((u) => { mine.src = u; }, () => { const c = typeof emptyChar === 'function' ? emptyChar() : null; mine.src = c ? c.getAttribute('src') : skinUrl(real); });      // (the computer away and this one not kept: the avatar's)
+  }; hang();
   const mug = cap.cap <= 0 ? { name: '這個月花了', v: cap.out, fill: .5, sub: '還沒有收入' } : day != null ? { name: day < 0 && !hid ? '預算超過' : '今天還能花', v: day < 0 ? -left : Math.floor(day), fill: day < 0 ? 0 : day / (cap.cap / new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate()), sub: `本月預算 ${num(cap.cap, base)}，花了 ${num(cap.spent, base)}`, bad: day < 0 }
     : { name: left < 0 && !hid ? '多花了' : '這個月還剩', v: Math.abs(left), fill: left / cap.cap, sub: `${cap.early ? '照上個月的收入' : '收入'} ${num(cap.cap, base)}，花了 ${num(cap.spent, base)}`, bad: left < 0 };
   const accs = activeAccounts().filter((a) => !a.stock && a.base_value != null && Math.abs(a.base_value) > 0).sort((a, b) => Math.abs(b.base_value) - Math.abs(a.base_value)).slice(0, 6), most = Math.max(1, ...accs.map((a) => Math.abs(a.base_value)));
   const due = () => (soon || []).filter((x) => x.type === 'expense' || x.kind === 'card'), dueSum = () => due().reduce((t, x) => t + (x.base_amount || 0), 0);
   const el = scBox('pn-room', (box, W, H, P) => {
+    hang();
     const VH = 316, VW = W * VH / H, k = Math.min(VW / 360, 2.3), X = (x) => VW / 2 + (x - 180) * k, n = scN, id = `rm${++scIds}`, now = new Date(), hr = now.getHours() + now.getMinutes() / 60, dayt = hr >= 6 && hr < 18, dusk = (hr >= 5 && hr < 6.5) || (hr >= 17 && hr < 18.7), fine = hid || flow >= 0, lamp = lit == null ? !dayt : lit;
     const paper = P.d ? scK(.9, .015, 80) : scK(.99, .008, 85), ink = scK(.3, .03, 60), wood = P.own(62, P.d ? .44 : .64, .065), woodD = P.own(58, P.d ? .35 : .53, .065), wall = P.d ? P.area(3, .93) : scK(.95, scLim(P.n[1], .01, .035), P.n[0], .9), lo = P.d ? P.area(4) : scK(.88, scLim(P.n[1] * 1.2, .015, .045), P.n[0]), curtain = P.key(P.d ? .6 : .66, .92);
     const sky = dusk ? [scK(.72, .09, 45), scK(.9, .07, 70)] : !dayt ? [scK(.3, .07, 272), scK(.46, .08, 275)] : fine ? [scK(.8, .09, 232), scK(.95, .03, 225)] : [scK(.66, .02, 240), scK(.84, .012, 240)], t = (x, y, size, words, o = {}) => scText(P, x, y, size, words, { a: 'middle', ...o });
@@ -93,6 +114,8 @@ function sceneRoom() {
     const cup = cap.cap <= 0 || mug.bad || hid ? [big(mug.name, num(mug.v, base), mug.bad && !hid ? 'neg' : ''), hint(mug.sub, cap.byBudget ? `，還有 ${cap.t.days} 天` : '')]
       : cap.byBudget ? [big('這個月預算還剩', num(left, base)), hint(mug.sub, `，還有 ${cap.t.days} 天`)]
         : [big(aday < 0 && !hid ? '扣掉要繳的，不夠' : '平均每天還能花', num(aday < 0 ? coming - left : aday, base), aday < 0 && !hid ? 'neg' : ''), hint(`到 ${end.getMonth() + 1}/${end.getDate()} 還有 ${days} 天${coming > 0 ? `，已扣掉月底前要繳的 ${num(coming, base)}` : ''}。${mug.sub}。`)];
+    const photo = () => { const sk = book(), k = shown && sk && sk.images.length > 1 ? skinFrameKept() : null, again = () => { el.scDraw(); say(); }; return k ? [h('div', { class: 'rm-photo' }, h('span', { class: 'hint' }, k.stay ? '相框固定放這張。' : '相框每天隨機換一張照片。'),
+      h('span', { class: 'row-inline' }, btn('換一張', () => { const id = skinFrameFor(sk, { again: true }); if (k.stay) skinFrameStay(id, true); again(); }), btn(k.stay ? '改回每天換' : '固定這張', () => { skinFrameStay(shown, !k.stay); again(); })))] : []; };
     const say1 = {
       mug: () => [...cup, part ? row(`有預算的 ${part.n} 類${part.left < 0 && !hid ? '超過' : '還剩'}`, num(Math.abs(part.left), base), part.left < 0 && !hid ? 'neg' : '') : null, acts(rec, cap.byBudget ? btn('看預算', () => { const c = document.querySelector('#view .bud-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); else location.hash = '#/categories'; }) : btn('看報表', go('#/reports')))],
       win: () => [big('這個月', num(flow, base, true), flow < 0 && !hid ? 'neg' : 'pos'), hint(`收入 ${num(cap.got, base)}，支出 ${num(cap.out, base)}。`, hid ? '' : flow >= 0 ? '收入比較多，外面是晴天。' : '支出比較多，外面在下雨。'), pay ? row(pay.days ? '下次發薪' : '發薪日', pay.days ? `${pay.from === 'habit' ? '大約 ' : ''}${md(pay.date)}（${pay.days} 天後）` : '今天') : null, acts(btn('看報表', go('#/reports')))],
@@ -100,7 +123,7 @@ function sceneRoom() {
       shelf: () => [big(`${activeAccounts().filter((a) => !a.stock).length} 個帳戶`, ''), ...accs.slice(0, 4).map((a) => row(a.name, `${num(a.balance, a.currency)}${ccyTail(a.currency)}`, a.balance < 0 && !hid ? 'neg' : '')), hint(hid ? '' : '書越厚，錢越多。'), acts(btn('看帳戶', go('#/accounts')))],
       post: () => (soon ? due().length ? [big(due().some((x) => x.over) ? `要繳的 ${due().length} 筆，有過期的` : `兩週內要繳 ${due().length} 筆`, num(dueSum(), base)), ...due().slice(0, 4).map((x) => row(h('span', { class: 'rm-day' }, h('i', { class: x.over ? 'neg' : null }, x.over ? `過 ${x.over} 天` : md(x.date)), x.name), x.amount == null ? '還不知道' : `${num(x.amount, x.currency)}${ccyTail(x.currency)}`)), acts(btn('定期交易', () => openRecurringManager()), due().some((x) => x.kind === 'card') ? btn('看信用卡', go('#/accounts')) : null)] : [big('兩週內沒有要繳的', ''), hint('房租、訂閱、信用卡設成定期交易，信箱會先告訴你。'), acts(btn('設定定期交易', () => openRecurringManager()))] : [big('要繳的', '…')]),
       pig: () => [big('淨資產', num(net, base)), hint(hid ? '' : flow > 0 ? `這個月多存了 ${num(flow, base)}。` : flow < 0 ? `這個月少了 ${num(-flow, base)}。` : '這個月收支一樣多。'), acts(btn('看帳戶', go('#/accounts')), btn('看投資', go('#/invest')))],
-      goal: () => (first && first.goals ? [big(first.goals.name || `${first.goals.n} 個目標`, `${Math.floor(first.goals.pct * 100)}%`), h('div', { class: 'pn-gauge', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, first.goals.pct * 100)}%` })), acts(btn('看目標', () => openGoalsManager()))] : [big('想存錢買什麼？', ''), hint('設一個目標，相框下面會跑出進度。'), acts(btn('＋ 新的目標', () => openGoalsManager()))]),
+      goal: () => (first && first.goals ? [big(first.goals.name || `${first.goals.n} 個目標`, `${Math.floor(first.goals.pct * 100)}%`), h('div', { class: 'pn-gauge', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, first.goals.pct * 100)}%` })), acts(btn('看目標', () => openGoalsManager()))] : [big('想存錢買什麼？', ''), hint('設一個目標，相框下面會跑出進度。'), acts(btn('＋ 新的目標', () => openGoalsManager()))]).concat(photo()),
       cat: () => [big(today.count ? `今天記了 ${today.count} 筆` : '貓在睡覺', ''), hint(today.count ? '貓醒著，看著你。' : '今天還沒有記帳，不急。'), acts(rec)],
     };
     card.replaceChildren(...(say1[pick] || say1.mug)().filter(Boolean));
@@ -130,9 +153,9 @@ const RP_ART = {
 const rpArt = (tag) => { const k = Object.keys(RP_ART), at = k.find((x) => new RegExp(RP_ART[x][0]).test(tag)); return RP_ART[at || ['city', 'hill', 'meal', 'book'][[...tag].reduce((t, c) => t + c.codePointAt(0), 0) % 4]][1].replace(/\.500/g, '.5'); };
 const rpKey = (tag) => `pw_tagpic_${tag}`;
 // a photo made small (240 px, about 12 KB) and kept in this browser; at most 40 of them
-async function rpPhoto(file) {
+async function rpPhoto(file, W = 240, H = 192) {
   const im = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => { throw new Error('讀不到這張照片，換一張試試'); });
-  const c = document.createElement('canvas'); c.width = 240; c.height = 192; const k = Math.max(240 / im.width, 192 / im.height), w = im.width * k, hh = im.height * k; c.getContext('2d').drawImage(im, (240 - w) / 2, (192 - hh) / 2, w, hh);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const k = Math.max(W / im.width, H / im.height), w = im.width * k, hh = im.height * k; c.getContext('2d').drawImage(im, (W - w) / 2, (H - hh) / 2, w, hh);
   return c.toDataURL('image/jpeg', .8);
 }
 // k = { tags: [{tag, count}], sel: () => tag, pick: (tag) -> Promise (its numbers, or null) }

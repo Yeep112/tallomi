@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2033],["app-tags.js",2570],["app-compare.js",2727],["app-periods.js",3030],["app-list.js",3101],["app-advance.js",3317],["app-tiles.js",3919],["app-entryhelp.js",4623],["app-refund.js",5081],["app-warranty.js",5131],["app-abroad.js",5190],["app-fxentry.js",5318],["app-close.js",5506],["app-calendar.js",5673],["app-events.js",6047],["app-daybook.js",6413],["app-exchange.js",6515],["app-market.js",7036],["app-invest.js",7239],["app-dividend.js",8368],["app-goals.js",8542],["app-phone.js",8930],["app-onphone.js",9009],["app-import.js",9303],["app-onboard.js",9455],["app-lock.js",9643],["app-mode.js",9766],["app-update.js",10067],["app-offline.js",10507],["app-local.js",10780],["app-recurring.js",11628],["app-withdraw.js",12192],["app-rules.js",12464],["app-palette.js",12534],["app-skin.js",12677],["app-listkeys.js",14024],["app-balance.js",14124],["app-bills.js",14245],["app-networth.js",14568],["app-home.js",14728],["app-quick.js",14904],["app-guide.js",15297],["app-ai.js",15764],["app-txaside.js",16030],["app-reports.js",16131],["app-settings.js",16698],["app.js",17556]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2033],["app-tags.js",2570],["app-compare.js",2727],["app-periods.js",3030],["app-list.js",3101],["app-advance.js",3317],["app-tiles.js",3923],["app-entryhelp.js",4627],["app-refund.js",5085],["app-warranty.js",5135],["app-abroad.js",5194],["app-fxentry.js",5322],["app-close.js",5510],["app-calendar.js",5677],["app-events.js",6051],["app-daybook.js",6417],["app-exchange.js",6519],["app-market.js",7040],["app-invest.js",7243],["app-dividend.js",8372],["app-goals.js",8546],["app-phone.js",8940],["app-onphone.js",9019],["app-import.js",9313],["app-onboard.js",9465],["app-lock.js",9653],["app-mode.js",9776],["app-update.js",10077],["app-offline.js",10517],["app-local.js",10790],["app-recurring.js",11638],["app-withdraw.js",12202],["app-rules.js",12474],["app-palette.js",12544],["app-skin.js",12687],["app-listkeys.js",14035],["app-balance.js",14135],["app-bills.js",14256],["app-networth.js",14579],["app-home.js",14739],["app-quick.js",14917],["app-guide.js",15310],["app-ai.js",15774],["app-txaside.js",16040],["app-reports.js",16141],["app-settings.js",16710],["app.js",17568]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -3413,7 +3413,7 @@ function openSettle(it) {
   // 1.81.69 (改進清單：收款預設全額、上次的帳戶): this person's account, this advance's last one, then the account ANY repayment went to last time
   const pick = [mem, last && last.account_id, repayMemory()['\u0000last'], it.account_id].find((id) => id != null && same.some((a) => a.id === id));
   const m = { amount: String(it.remaining), account_id: pick != null ? pick : (same[0] || {}).id, time: nowLocal().slice(0, 16), note: '' };
-  openDialog({
+  return openDialog({
     title: `${it.advance === 'friend' ? '收回' : '報帳入帳'}：${it.counterparty}`,
     body: h('div', { class: 'rows', style: 'padding:0;max-width:none' },
       h('p', { class: 'hint', style: 'margin:0' }, `${sayTime(it.time)}　${it.note || it.category}　墊了 ${num(it.amount, it.currency)}${ccyTail(it.currency)}，已收 ${num(it.repaid, it.currency)}，還剩 ${num(it.remaining, it.currency)}。`),
@@ -3455,7 +3455,7 @@ async function viewAdvances(view) {
   const who = S.advWho || '';
   // 1.81.69 (改進清單：快到期的排前面、逾期紅色): overdue first, then the ones with a date (soonest first), then the rest as before
   const dueKey = (x) => (x.due_in == null || !(x.state === 'open' || x.state === 'partial') ? 1e9 : x.due_in);
-  const scales = lookNew('advances') && await needScript('app-views.js').then(() => true, () => false);      // 1.81.105 另一種樣子「天平」 (app-views.js)
+  const scales = lookNew('advances') && await Promise.all([needScript('app-views.js'), needScript('app-scenes.js'), needScript('app-toys.js')]).then(() => true, () => false);      // 1.81.105 另一種樣子「天平」 (app-views.js; 1.81.120 one of them to work with, app-toys.js)
   const items = d.items.filter((x) => (!kindF || x.advance === kindF) && (!who || x.counterparty === who))
     .map((x, i) => [x, i]).sort((a, b) => (dueKey(a[0]) - dueKey(b[0])) || (a[1] - b[1])).map(([x]) => x);
   const bills = kindF === 'claim' ? [] : (d.bills || []).filter((b) => !who || b.shares.some((x) => x.counterparty === who))   // split bills are always paid-for-friends
@@ -3513,6 +3513,7 @@ async function viewAdvances(view) {
       h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { all.forEach((id) => S.advSel.add(id)); syncRows(); } }, `全選（${all.length}）`),
       h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { S.advSel.clear(); syncRows(); } }, '取消勾選'),
       tab === 'open' ? h('button', { class: 'btn sm primary adv-settle-many', type: 'button', onclick: settleSelected }, `收款 ${n} 筆`) : null,
+      h('button', { class: 'btn sm', type: 'button', onclick: () => claimSheet([...items, ...bills.flatMap((b) => b.shares.map((x) => ({ currency: b.currency, ...x })))].filter((x) => S.advSel.has(x.id))) }, '報帳單'),
       h('button', { class: 'btn sm danger solid', type: 'button', onclick: deleteSelected }, `刪除 ${n} 筆`));
   };
   // 1.81.74 (改進清單：一次勾好幾筆一起收款): every ticked one that is still owed is received in full, into one account
@@ -3520,6 +3521,8 @@ async function viewAdvances(view) {
     const pool = [...items, ...bills.flatMap((b) => b.shares.map((x) => ({ currency: b.currency, ...x })))];
     openSettleMany(pool.filter((x) => S.advSel.has(x.id) && (x.state === 'open' || x.state === 'partial') && Number(x.remaining) > 0), () => S.advSel.clear());
   };
+  // 1.81.120 報帳單 (app-claim.js): of what is ticked, or of everything on the page that is to be claimed
+  const claims = items.filter((x) => x.advance === 'claim'), claimSheet = async (l) => { try { await needScript('app-claim.js'); openClaimSheet(l); } catch (e) { fail(e); } };
   const syncRows = () => {
     card.querySelectorAll('.adv-row[data-id]').forEach((el) => { const on = S.advSel.has(+el.dataset.id); el.classList.toggle('picked', on); const cb = el.querySelector('.adv-pick input'); if (cb) cb.checked = on; });
     card.querySelectorAll('.bill-pickall input').forEach((cb) => { const ids = cb.dataset.ids.split(',').map(Number); cb.checked = ids.every((id) => S.advSel.has(id)); });
@@ -3588,7 +3591,8 @@ async function viewAdvances(view) {
   const ids = new Set(everyId()); S.advSel.forEach((id) => { if (!ids.has(id)) S.advSel.delete(id); });
   if (d.ever !== false) view.append(card);         // 1.81.89: with nothing ever paid for anyone there is nothing to filter
   card.append(...[h('div', { class: 'section-head' }, h('h2', null, tab === 'open' ? '待收的款項' : '已結清', who ? h('button', { class: 'chip adv-who', type: 'button', title: '看全部的人', onclick: () => { S.advWho = ''; renderRoute(); } }, `只看 ${who} ✕`) : null,
-        who && tab === 'open' && (items.length || bills.length) ? h('button', { class: 'chip adv-ask', type: 'button', title: '把這個人還沒還的列成一段文字，貼到 LINE 或訊息', onclick: () => openAdvAsk(who, items, bills) }, '請款訊息') : null),
+        who && tab === 'open' && (items.length || bills.length) ? h('button', { class: 'chip adv-ask', type: 'button', title: '把這個人還沒還的列成一段文字，貼到 LINE 或訊息', onclick: () => openAdvAsk(who, items, bills) }, '請款訊息') : null,
+        claims.length ? h('button', { class: 'chip adv-ask adv-claim', type: 'button', title: `把${who ? who + '的' : ''}先付待報帳排成一張表，後面附收據照片，存成 PDF 或圖片`, onclick: () => claimSheet(claims) }, `報帳單 ${claims.length} 筆`) : null),
       h('span', { class: 'head-btns' }, seg([['open', '待收'], ['done', '已結清']], tab, (k) => { S.advTab = k; }, '狀態'), seg([['', '全部'], ['friend', '朋友'], ['claim', '報帳']], kindF, (k) => { S.advKind = k; }, '種類'))),
     selBar, holdOn && everyId().length > 1 ? usageHint('adv-hold', '長按一筆可以多選，一次收款或刪除。', 'hint tx-hold-hint') : null,
     bills.length ? h('div', { class: 'bill-list' }, bills.map((b) => billCard(b, row, pickIds))) : null,
@@ -8557,6 +8561,8 @@ const thisYm = () => { const d = new Date(); return `${d.getFullYear()}-${String
 const pctText = (p) => (p == null || !isFinite(p) ? '' : `${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p * 100).toFixed(0)}%`);
 
 // ------------------------------------------------------------------ goals
+// 1.81.120 另一種樣子「擦玻璃」 (fogPane, app-toys.js): the thing one saves for behind a fogged window, over the figures
+const goalToys = () => Promise.all([lookToy('goals'), lookPlay('goals')]).then((x) => x.every(Boolean)), goalPane = (g, own) => (lookNew('goals') && typeof fogPane === 'function' && typeof rpPhoto === 'function' ? lookDraw(() => fogPane(g, own)) : null);
 function goalCard(g, { onEdit } = {}) {
   const [stText, stCls] = GOAL_STATUS[g.status] || ['', ''], c = g.currency;
   const bar = h('div', { class: 'goal-bar ' + (g.done ? 'done' : stCls), role: 'progressbar', 'aria-label': `${g.name} 進度`, 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(g.pct * 100)) },
@@ -8575,7 +8581,7 @@ function goalCard(g, { onEdit } = {}) {
     else if (g.pace_month != null && g.pace_month <= 0) lines.push(h('span', { class: 'muted' }, '近期沒有在增加，無法預估'));
   }
   const where = g.account ? `${g.account}${g.from_now ? '（從設定那天起算）' : ''}` : '手動記錄';
-  return h('div', { class: 'goal-card' + (onEdit ? ' tap' : '') },
+  return h('div', { class: 'goal-card' + (onEdit ? ' tap' : '') }, goalPane(g, !!onEdit),
     h('div', { class: 'goal-top' }, h('b', { class: 'goal-name' }, g.name), stText ? h('span', { class: `goal-st ${stCls}` }, stText) : null,
       h('span', { class: 'goal-nums' }, `${num(g.saved, c)} / ${num(g.target, c)}`, h('span', { class: 'ccy' }, c))),
     bar,
@@ -8594,7 +8600,7 @@ function wishCard(g, { onEdit, onBuy } = {}) {
   const line = b ? h('span', { class: 'pos' }, `${goalDay(String(b.time).slice(0, 10))} 買了，${num(b.amount, b.currency)}${ccyTail(b.currency)}`)
     : g.done ? h('span', { class: 'pos wish-ready' }, '錢夠了，可以買了')
       : h('span', { class: 'wish-left' }, '再存 ', h('b', { class: 'num' }, num(g.left, c)), `${ccyTail(c)} 就能買`);
-  return h('div', { class: 'goal-card wish-card' + (b ? ' bought' : '') },
+  return h('div', { class: 'goal-card wish-card' + (b ? ' bought' : '') }, b ? null : goalPane(g, !!onEdit),
     h('div', { class: 'goal-top' }, h('b', { class: 'goal-name' }, g.name), g.category ? h('span', { class: 'goal-st' }, g.category) : null,
       h('span', { class: 'goal-nums' }, b ? '' : `${num(g.saved, c)} / `, num(g.target, c), h('span', { class: 'ccy' }, c))),
     bar,
@@ -8632,14 +8638,14 @@ function openWishBuy(g, onDone) {
 
 async function goalsBlock() {
   let r;
-  try { r = await api('GET', '/api/goals'); } catch (e) { return null; }        // the home page must still draw when this cannot be read
+  try { [r] = await Promise.all([api('GET', '/api/goals'), goalToys()]); } catch (e) { return null; }        // the home page must still draw when this cannot be read
   const wishes = r.goals.filter((g) => isWish(g) && !g.bought);
   r = { ...r, goals: r.goals.filter((g) => !isWish(g)) };
   const wishList = wishes.length ? h('div', { class: 'wish-home' }, h('h3', { class: 'wish-head' }, '願望清單'),
     h('div', { class: 'goal-list' }, wishes.slice(0, 4).map((g) => wishCard(g, { onBuy: (x) => openWishBuy(x) })))) : null;
   if (!r.goals.length && wishList) {
     return h('section', { class: 'section goals-card' },
-      h('div', { class: 'section-head' }, h('h2', null, '願望清單'), h('span', { class: 'head-btns' },
+      h('div', { class: 'section-head' }, h('h2', null, '願望清單'), h('span', { class: 'head-btns' }, lookSwitch('goals'),
         h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openGoalsManager() }, '管理'))),
       wishList.lastChild);
   }
@@ -8651,7 +8657,7 @@ async function goalsBlock() {
   }
   const shown = r.goals.slice(0, 4);
   return h('section', { class: 'section goals-card' },
-    h('div', { class: 'section-head' }, h('h2', null, '儲蓄目標'), h('span', { class: 'head-btns' },
+    h('div', { class: 'section-head' }, h('h2', null, '儲蓄目標'), h('span', { class: 'head-btns' }, lookSwitch('goals'),
       h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openGoalsManager() }, r.goals.length > shown.length ? `管理（共 ${r.goals.length} 個）` : '管理目標'))),
     h('div', { class: 'goal-list' }, shown.map((g) => goalCard(g))), wishList, challengeInvite());
 }
@@ -8721,7 +8727,7 @@ async function challengeBlock() {
 }
 
 async function openGoalsManager() {
-  let r = await api('GET', '/api/goals');
+  let [r] = await Promise.all([api('GET', '/api/goals'), goalToys()]);
   const list = h('div', { class: 'goal-list' }), wishes = h('div', { class: 'goal-list wish-list' }), bought = h('div', { class: 'goal-list wish-bought' });
   const again = async () => { r = await api('GET', '/api/goals'); paint(); };
   const paint = () => {
@@ -8738,7 +8744,7 @@ async function openGoalsManager() {
     h('h3', { class: 'wish-head' }, '願望清單'), wishes, h('h3', { class: 'wish-head muted' }, '已經買了'), bought);
   paint();
   openDialog({
-    title: '儲蓄目標與願望清單', wide: true, body,
+    title: '儲蓄目標與願望清單', wide: true, body, headAct: r.goals.some((g) => !g.bought) ? lookSwitch('goals', async () => { await goalToys(); paint(); }) : null,
     extraFoot: h('span', { class: 'row-inline', style: 'gap:8px' },
       h('button', { class: 'btn', type: 'button', onclick: () => openGoalDialog(null, r, again) }, '新增目標'),
       h('button', { class: 'btn', type: 'button', onclick: () => openGoalDialog({ kind: 'wish', isNew: true }, r, again) }, '新增願望')),
@@ -8846,31 +8852,35 @@ async function reviewBlock() {
   const now = new Date(), ym = shiftYm(thisYm(), -1);
   if (now.getDate() > 10 || reviewSeen() >= ym) return null;
   let r;
-  try { r = await api('GET', `/api/review?month=${ym}`); } catch (e) { return null; }
+  try { [r] = await Promise.all([api('GET', `/api/review?month=${ym}`), lookToy('review')]); } catch (e) { return null; }
   if (!r.has_data) return null;
+  const paper = reviewPaper(r);
   const card = h('section', { class: 'section review-card' },
-    h('div', { class: 'section-head' }, h('h2', null, `${+ym.slice(5)} 月回顧`), h('span', { class: 'head-btns' },
+    h('div', { class: 'section-head' }, h('h2', null, `${+ym.slice(5)} 月回顧`), h('span', { class: 'head-btns' }, r.paper ? lookSwitch('review') : null,
       h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { reviewMarkSeen(ym); card.remove(); } }, '知道了'),
-      h('button', { class: 'btn sm ghost rv-save', type: 'button', onclick: () => reviewImage(r).catch(fail) }, '存成圖片'),
+      h('button', { class: 'btn sm ghost rv-save', type: 'button', onclick: () => reviewSave(r).catch(fail) }, '存成圖片'),
       h('button', { class: 'btn sm', type: 'button', onclick: () => openReviewDialog(ym) }, '看完整回顧'))),
-    reviewBody(r));
+    paper || reviewBody(r));
   return card;
 }
 
+// 1.81.120 另一種樣子「頭版」 (app-toys.js): the month as a front page, over the figures; what is saved as a picture is then the page
+const reviewPaper = (r) => (r.paper && lookNew('review') && typeof scenePaper === 'function' ? lookDraw(() => scenePaper(r)) : null);
+const reviewSave = (r) => (r.paper && lookNew('review') && typeof paperImage === 'function' ? paperImage(r) : reviewImage(r));
 async function openReviewDialog(ym) {
   ym = ym || shiftYm(thisYm(), -1);
   const box = h('div', { class: 'rv-wrap' }), title = h('span', { class: 'rv-title' });
-  let dlg, shown = null;
+  let dlg, shown = null; const show = () => { const paper = reviewPaper(shown); box.replaceChildren(...[paper, reviewBody(shown, { full: true })].filter(Boolean)); };
   const load = async (to) => {
     ym = to; title.textContent = reviewLabel(ym); box.replaceChildren(h('p', { class: 'hint' }, '讀取中…')); shown = null;
-    try { shown = await api('GET', `/api/review?month=${ym}`); box.replaceChildren(reviewBody(shown, { full: true })); } catch (e) { box.replaceChildren(h('div', { class: 'neg' }, e.message || String(e))); }
+    try { [shown] = await Promise.all([api('GET', `/api/review?month=${ym}`), lookToy('review')]); show(); } catch (e) { box.replaceChildren(h('div', { class: 'neg' }, e.message || String(e))); }
     saveBtn.disabled = !(shown && shown.has_data);
     nextBtn.disabled = ym >= thisYm();
   };
   const prevBtn = h('button', { class: 'btn sm', type: 'button', 'aria-label': '上一個月', onclick: () => load(shiftYm(ym, -1)) }, '◀');
   const nextBtn = h('button', { class: 'btn sm', type: 'button', 'aria-label': '下一個月', onclick: () => load(shiftYm(ym, 1)) }, '▶');
-  const saveBtn = h('button', { class: 'btn sm rv-save', type: 'button', onclick: () => { if (shown) reviewImage(shown).catch(fail); } }, '存成圖片');
-  dlg = openDialog({ title: '月度回顧', wide: true, body: h('div', null, h('div', { class: 'rv-nav' }, prevBtn, title, nextBtn, saveBtn), box) });
+  const saveBtn = h('button', { class: 'btn sm rv-save', type: 'button', onclick: () => { if (shown) reviewSave(shown).catch(fail); } }, '存成圖片');
+  dlg = openDialog({ title: '月度回顧', wide: true, headAct: lookSwitch('review', async () => { await lookToy('review'); if (shown) show(); }), body: h('div', null, h('div', { class: 'rv-nav' }, prevBtn, title, nextBtn, saveBtn), box) });
   await load(ym);
 }
 
@@ -13215,6 +13225,7 @@ function skinWanted(sk) {
     if (skinMotion(im) && im.poster && !out.includes(im.poster)) out.push(im.poster);      // 1.79.1: a video's still picture with it
   };
   add(sk.image); add(sk.avatar_image);
+  if (typeof skinFrameFor === 'function' && lookNew('overview')) add(skinFrameFor(sk));      // (1.81.120: the frame's)
   Object.values(sk.pages || {}).forEach(add);
   // 1.79.2 (asked: 每天第一次打開時下載當天會用到的): today's pictures and videos only — every page's background and avatar, with each
   // video's still picture. Tomorrow's come tomorrow, the first time the app is opened with a connection.
@@ -14863,9 +14874,9 @@ function openHomeLayoutDialog() {
 // file cannot be read (no network the first time), or something in it goes wrong, the page is shown the ordinary way.
 // 1.81.118 (使用者 2026-12-28 00:26「選定的可以保留」, 07:30 four from the pages he tried): the ones he kept, in the menu's order; the other six (翻頁, 天際線, 票根, 控制中心, 植物, 先猜) are gone, and a device that had one shows the page as it was —
 // which is why 房間, 拍立得, 滴顏色 and 收據機 answer to '2': the '1' some device still has meant the look that is gone.
-const LOOK_ON = { overview: '2', tags: '2', settings: '2', entry: '2' }, lookOn = (page) => LOOK_ON[page] || '1';
-const LOOKS = { overview: '房間', calendar: '山路', transactions: '時間河', entry: '收據機', advances: '天平', exchange: '瓶子', invest: '氣球', accounts: '錢包', categories: '櫥窗街', tags: '拍立得', settings: '滴顏色', bill: '圍一桌', recurring: '迴轉壽司', close: '蓋章', calibrate: '數錢' };
-const LOOK_AT = { overview: '總覽', calendar: '月曆', transactions: '交易', entry: '記一筆', advances: '代墊', exchange: '換匯', invest: '投資', accounts: '帳戶', categories: '分類', tags: '標籤', settings: '設定', bill: '分帳', recurring: '定期交易', close: '每月結帳', calibrate: '校正餘額' };
+const LOOK_ON = { overview: '2', tags: '2', settings: '2', entry: '2', reports: '2', goals: '2' }, lookOn = (page) => LOOK_ON[page] || '1';
+const LOOKS = { overview: '房間', calendar: '山路', transactions: '時間河', entry: '收據機', advances: '天平', exchange: '瓶子', invest: '氣球', accounts: '錢包', reports: '拔河', categories: '櫥窗街', tags: '拍立得', settings: '滴顏色', bill: '圍一桌', recurring: '迴轉壽司', close: '蓋章', calibrate: '數錢', goals: '擦玻璃', review: '頭版' };
+const LOOK_AT = { overview: '總覽', calendar: '月曆', transactions: '交易', entry: '記一筆', advances: '代墊', exchange: '換匯', invest: '投資', accounts: '帳戶', reports: '報表', categories: '分類', tags: '標籤', settings: '設定', bill: '分帳', recurring: '定期交易', close: '每月結帳', calibrate: '校正餘額', goals: '儲蓄目標', review: '月度回顧' };
 const lookNew = (page) => page in LOOKS && lsGet(`pw_view_${page}`) === lookOn(page);
 // (again: what to draw again, for a box that is open over a page; the page itself otherwise)
 function lookSwitch(page, again = null) {
@@ -14878,6 +14889,8 @@ const lookScene = async (page) => lookNew(page) && window.CSS && CSS.supports('c
 const lookPlay = async (page) => await lookScene(page) && await needScript('app-play.js').then(() => true, () => false);
 // (1.81.118 四張表單: app-desk.js)
 const lookDesk = async (page) => await lookScene(page) && await needScript('app-desk.js').then(() => true, () => false);
+// (1.81.120: app-toys.js, on the colours of app-scenes.js)
+const lookToy = async (page) => await lookScene(page) && await needScript('app-views.js').then(() => needScript('app-toys.js')).then(() => true, () => false);
 const lookDraw = (fn) => { try { return fn(); } catch (e) { if (window.pwTrail) pwTrail(`scene: ${(e && e.message) || e}`); return null; } };
 async function lookView(page, view, fn) {
   if (!lookNew(page)) return false;
@@ -15635,6 +15648,17 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.120", items: [
+    { k: "新增", t: "代墊的天平可以用手操作。點一個人，他欠的東西會畫在右盤（越貴越大），拖到左盤就是收款，拖到下面的虛線框就是不收了，兩種都會先問你再記。東西太多會收進袋子，點袋子打開。" },
+    { k: "新增", t: "報表多一種樣子「拔河」。收入在左邊拉、每一類支出在右邊拉，旗子停在哪裡就是存下多少。拉日期看整個月怎麼變，點一個人他就放手，看少了那一項會怎樣。原本的圖和數字都在下面。" },
+    { k: "新增", t: "儲蓄目標和願望清單多一種樣子「擦玻璃」。想買的東西在起霧的玻璃後面，存多少就能擦多少，存滿才會整片清楚。可以放自己的照片，照片只留在這台裝置。不想用手擦就按「一次擦好」。" },
+    { k: "新增", t: "月度回顧多一種樣子「頭版」。上個月變成一張報紙，標題由你的帳照規則算出來（不用 AI、不連網）。點一則新聞看是哪幾筆，可以存成圖片，也可以選不寫金額。" },
+    { k: "新增", t: "總覽「房間」的相框每天隨機換一張你圖庫裡的照片，不會連兩天一樣，也不會和背景、頭像重複。點相框可以「換一張」或「固定這張」。" },
+    { k: "新增", t: "代墊頁一鍵做「報帳單」。把待收的報帳整理成 A4：日期、品項、類別、金額、合計，後面附收據照片，存成 PDF 或圖片。" },
+    { k: "新增", t: "電腦版交易頁的時間河，下面直接列出你點的那一天的每一筆，可以在那裡改、刪、全選，不用再往下捲。不想看可以按「收起明細」。" },
+    { k: "新增", t: "電腦版左邊選單加上「定期」和「結帳」，視窗比較矮時會自動排緊。不想要可以在設定 → 外觀 → 版面與選單關掉。" },
+    { k: "改善", t: "電腦版投資頁點氣球後，下面的數字靠近名稱，不用從左邊看到右邊。" },
+  ] },
   { v: "1.81.119", items: [
     { k: "新增", t: "分帳記下以後可以整張修改。代墊頁的帳單多了「修改這張」，用「圍一桌」記的會回到那一桌，菜和誰吃了都還在，可以加菜、換人、加人、改日期、改幣別，改完可以復原。從交易頁點其中一筆，也可以按「修改整張分帳」。" },
     { k: "新增", t: "分帳裡已經還錢的人會先標出來。改到他的份時會先問你：照新的改，還是讓他照舊、差的算你的。" },
@@ -15697,20 +15721,6 @@ const WHATS_NEW = [
     { k: "修正", t: "記一筆打完備註後，第一次點幣別、昨天或類別常常沒有反應，要再點一次。" },
     { k: "說明", t: "沒有選的六種樣子（翻頁、天際線、票根、控制中心、植物、先猜）拿掉了，原本在用的會回到原本的樣子。帳戶的「錢包」沒有改。" },
     { k: "說明", t: "手機「電腦沒開也能用」和用戶版也一樣，沒有網路時也能用。" },
-  ] },
-  { v: "1.81.117", items: [
-    { k: "新增", t: "記一筆可以選幣別。金額框右邊的「TWD ▾」點一下，選 JPY、USD 等等，金額就用那種外幣打，下面馬上寫折合多少台幣，匯率先帶入當下的。不換幣別時，畫面和步驟跟以前一樣。" },
-    { k: "新增", t: "匯率可以改。點折合那一行，可以打匯率，或直接打帳單上「實際扣款」多少，另一個會自己算；也可以一點就換成市場參考價或銀行牌告，刷卡再加海外手續費 1.5%。" },
-    { k: "新增", t: "記好以後，那一筆會留著「JPY 1,200」和當時的匯率，之後匯率怎麼變都不會跟著變，打開還能改。修改、再記一筆、範本、代墊、拆成幾個類別、電腦的輸入列都一樣。有那種外幣的帳戶時，可以一點就直接記到那個帳戶，不用換算。" },
-    { k: "新增", t: "定期交易也能選幣別，例如用美元扣款的訂閱，每次入帳用當天的匯率換算。" },
-    { k: "改善", t: "出國模式開著時，金額框一打開就是當地幣別，不用再多填一格；外幣金額改成記在那一筆裡，不再寫進備註。" },
-    { k: "改善", t: "月曆「山路」的底色再調淺，日期更清楚。" },
-    { k: "修正", t: "深色又選了按鈕質感時，頁面上方的「⇄」和月曆的「‹ ›」看不清楚。" },
-    { k: "改善", t: "手機總覽有負債時，總資產下面多一行「淨資產」和負債多少，不用點開就看得到。沒有負債就不顯示。" },
-    { k: "改善", t: "設定的「外觀」分成四組：顏色與質感、版面與選單、文字與輸入、提醒與隱藏，每一組寫著裡面有什麼。手機一開始是收起來的，一個畫面就看得完；電腦照舊全部打開。用上面的搜尋找，會自動打開那一組。" },
-    { k: "修正", t: "總覽的「一眼四格」只有三格有內容時，右邊不再空一塊。" },
-    { k: "改善", t: "收更新前的安全檢查多認得一種：會打開別的 App、把資料一起帶過去的連結。" },
-    { k: "說明", t: "手機「電腦沒開也能用」和用戶版也一樣。沒有網路時，外幣用最近一次存下來的匯率，超過兩天會寫是哪一天的；從來沒抓過的外幣，可以自己填。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -16501,7 +16511,8 @@ async function viewReports(view) {
   const imgBtn = h('button', { class: 'btn sm ghost rp-img', type: 'button', title: '把目前的圖表存成一張圖片（手機可以直接分享）',          // 1.81.1 報表存成圖片
     onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { await reportImage(out, `${kindName()}　${when()}`); } catch (err) { fail(err); } finally { b.disabled = false; } } },
     isPhone() && navigator.share ? '分享' : '存成圖片');                    // 1.81.69: a phone that can share says 分享 (the picture goes to the share sheet)
-  const headBtns = h('div', { class: 'head-btns' }, imgBtn);
+  const tugs = () => (r.kind === 'pie' || r.kind === 'bar') && r.group === 'category';
+  const headBtns = h('div', { class: 'head-btns' }, tugs() ? lookSwitch('reports') : null, imgBtn);      // 1.81.120 另一種樣子「拔河」 (app-toys.js)
   let home = null;
   const syncHome = () => {
     if (isHome()) { if (home) { home.remove(); home = null; } return; }
@@ -16520,8 +16531,9 @@ async function viewReports(view) {
       if (r.kind === 'pie' || r.kind === 'bar') {
         const d = await api('GET', `/api/reports/breakdown?${rQuery(r)}&group_by=${r.group}&max=8`);
         const box = h('div', { class: 'charts' }); out.append(box);
-        const kf = await keyFigures(d, r);
-        drawBreakdown(box, d, r.kind, r.group === 'category', { cmp: kf.cmp }); box.before(rpSummary(d, r, kf)); if (isPhone()) box.after(kf); else box.before(kf); notice(d.missing_rates);      // (1.81.118: on a phone the line of words says the most of it, so the chart comes first and the four figures after it)
+        const kf = await keyFigures(d, r), tug = tugs() && await lookToy('reports') ? await api('GET', `/api/reports/tug?${rQuery(r)}`).catch(() => null) : null;
+        drawBreakdown(box, d, r.kind, r.group === 'category', { cmp: kf.cmp }); box.before(rpSummary(d, r, kf)); if (isPhone()) box.after(kf); else box.before(kf); notice(d.missing_rates);
+        if (tug && (tug.income.length || tug.expense.length)) { const pic = lookDraw(() => sceneTug(tug, (g) => openReportDetail(d.expense.groups.concat(d.income.groups).find((x) => x.label === g.name) || { label: g.name, total: 0 }, { kind: g.kind, title: g.kind === 'income' ? '收入' : '支出', year: d.year, month: d.month, from: d.start || '', to: d.end || '', group_by: 'category', base: d.base, share: 0 }))); if (pic) out.prepend(pic); }      // (1.81.118: on a phone the line of words says the most of it, so the chart comes first and the four figures after it)
         { const ex = reportExcludeBar(d); if (ex) out.prepend(ex); }                 // 1.77.1: categories left out of the reports (difference…)
         if (r.group === 'tag') out.prepend(h('p', { class: 'hint', style: 'margin:10px 0 0' }, '一筆交易有好幾個標籤時，每個標籤各算一次；圖上方的總額每筆只算一次，所以各標籤加起來可能比總額大。沒有標籤的交易歸在「(沒有標籤)」。'));
       } else if (r.kind === 'flow') {                                   // 1.81.62 現金流 (app-insights.js, read now)
@@ -17199,7 +17211,7 @@ async function settingsBody(view) {
         navOrderEditor(lk, (order) => saveLook({ nav: order })),
         h('div', { class: 'row-inline' }, h('span', null, '頁名'),
           segBtns('下方選單的頁名', [['switch', '只在換頁時浮出來'], ['always', '一直顯示目前那頁']], navLabel(lk), (v) => saveLook({ nav_label: v }))),
-        h('label', { class: 'row-inline nav-acts-on' }, h('input', { type: 'checkbox', checked: lsGet('pw_nav_acts') !== '0', onchange: (e) => { lsSet('pw_nav_acts', e.target.checked ? '1' : '0'); applyNav(); } }), h('span', null, '最後一組空著的兩格放「定期」和「結帳」')),      // (this device; 1.81.119)
+        h('label', { class: 'row-inline nav-acts-on' }, h('input', { type: 'checkbox', checked: lsGet('pw_nav_acts') !== '0', onchange: (e) => { lsSet('pw_nav_acts', e.target.checked ? '1' : '0'); applyNav(); } }), h('span', null, '選單放「定期」和「結帳」（手機在最後一組空著的兩格，電腦在「分類」下面）')),      // (this device; 1.81.119)
         h('div', null, h('button', { class: 'btn sm ghost', type: 'button', onclick: () => saveLook({ nav: NAV_DEFAULT }) }, '恢復原本的順序'))),
       lookField(),                                                       // 1.81.106 頁面樣子 (app-home.js)
       // 1.81.60: on a phone 欣賞背景 can leave the corner (it sat over the amounts on the right)
@@ -18524,7 +18536,8 @@ function applyNav(look) {
   nav.classList.toggle('nav-names', navLabel(look) === 'always');
   // (1.81.33: the last four are filled up with empty room, so every group of four starts at the bar's left end)
   const shown = [...nav.querySelectorAll('a[data-route]')].filter((x) => !x.hidden && !x.classList.contains('nav-simple-off')).length;
-  const room = (NAV_PER - (shown % NAV_PER)) % NAV_PER, acts = navActs(nav), use = room >= acts.length && !simpleOn() && lsGet('pw_nav_acts') !== '0'; acts.forEach((a) => { a.hidden = !use; });
+  const room = (NAV_PER - (shown % NAV_PER)) % NAV_PER, acts = navActs(nav), use = room >= acts.length && !simpleOn() && lsGet('pw_nav_acts') !== '0';
+  acts.forEach((a) => { a.hidden = simpleOn() || lsGet('pw_nav_acts') === '0'; a.classList.toggle('no-room', !use); });      // (1.81.120: the list at the left of a computer has room for them always, under 分類)
   nav.style.setProperty('--nav-fill', String(room - (use ? acts.length : 0)));
   // 1.81.30 (使用者 2026-12-15 00:23，傳了 LINE 的影片：把更多刪掉、全部介面都顯示出來): no 更多 any more — every page is in the bar (icons;
   // its name floats up) and the bar is scrubbed with a finger (navScrub below)
@@ -21419,7 +21432,7 @@ async function viewTransactions(view) {
     }
     if (river) {
       const old = r.total > r.items.length && !r.exhausted ? more : null, foot = wide && r.items.length ? h('div', { class: 'hint rs-count' }, r.total > r.items.length ? `讀到 ${r.items.length} / ${r.total} 筆，往左走會繼續讀更早的` : `共 ${r.total} 筆`) : moreBox(r);
-      if (drawn && drawn._grow && drawn._grow(r.items, days, old)) listBox.children[1].replaceWith(foot); else listBox.replaceChildren(riverList(r.items, days, f.account_id, old), foot);
+      if (drawn && drawn._grow && drawn._grow(r.items, days, old)) listBox.children[1].replaceWith(foot); else listBox.replaceChildren(riverList(r.items, days, f.account_id, old, { changed: paintBar }), foot);
       paintBar(); return;
     }
     const table = txTable(r.items, true, f.account_id, { changed: paintBar }, days);
@@ -21986,7 +21999,7 @@ const PW_BUILD = (document.querySelector('meta[name="pw-build"]') || {}).content
 const PW_VERSION = (() => { const v = (document.querySelector('meta[name="pw-version"]') || {}).content || ''; return v.startsWith('__') ? '' : v; })();      // 1.81.68: the version this page is
 // 1.81.61 (使用者 2026-12-18「軟體盡量輕一點」): parts of the program read only when they are used. Each is listed in the offline copy (sw.js SHELL), fetched
 // with the rest before an update is switched to (prepareUpdate), and copied into the phone site as a file of its own (tools/build_phone_site.py).
-const LAZY_JS = ['app-skin-edit.js', 'app-insights.js', 'app-connect.js', 'app-tidy.js', 'app-views.js', 'app-guess.js', 'app-future.js', 'app-scenes.js', 'app-play.js', 'app-desk.js', 'vendor/jsqr.js'];      // (1.81.71 jsqr: 掃發票)
+const LAZY_JS = ['app-skin-edit.js', 'app-insights.js', 'app-connect.js', 'app-tidy.js', 'app-views.js', 'app-guess.js', 'app-future.js', 'app-scenes.js', 'app-play.js', 'app-desk.js', 'app-claim.js', 'app-toys.js', 'vendor/jsqr.js'];      // (1.81.71 jsqr: 掃發票)
 const NEED_JS = {};
 // 1.81.64 交易頁「整理」(app-tidy.js, read when tapped)
 function tidyButton() {
