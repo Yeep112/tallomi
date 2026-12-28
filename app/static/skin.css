@@ -703,10 +703,10 @@ html[data-gloss="bubble"] .btn, html[data-gloss="bubble"] .seg button[aria-press
     linear-gradient(180deg, color-mix(in srgb, var(--g) 14%, #fff), color-mix(in srgb, var(--g) 34%, #fff));
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 -5px 10px color-mix(in srgb, var(--g) 30%, transparent), 0 3px 8px color-mix(in srgb, var(--g) 28%, transparent); }
 html[data-gloss="bubble"] .btn.primary, html[data-gloss="bubble"] .seg button[aria-pressed="true"], html[data-gloss="bubble"] body > .fab {
-  color: #fff; border-color: color-mix(in srgb, #fff 55%, var(--g));
+  color: var(--g-on, #fff); border-color: color-mix(in srgb, #fff 55%, var(--g));
   background: radial-gradient(60% 50% at 30% 20%, rgba(255, 255, 255, .85) 0 15%, rgba(255, 255, 255, 0) 55%),
     radial-gradient(120% 100% at 50% 100%, color-mix(in srgb, var(--g) 70%, #fff), var(--g) 70%);
-  text-shadow: 0 1px 2px color-mix(in srgb, var(--g) 60%, #000); }
+  text-shadow: 0 1px 2px var(--g-shade, color-mix(in srgb, var(--g) 60%, #000)); }
 html[data-gloss="bubble"] .seg { border-radius: 999px; border-color: color-mix(in srgb, #fff 60%, var(--g)); background: color-mix(in srgb, var(--g) 8%, var(--surface)); }
 /* 果凍: fuller colour, a thick soft rim, squeezes when pressed */
 html[data-gloss="jelly"] .btn, html[data-gloss="jelly"] .seg button[aria-pressed="true"], html[data-gloss="jelly"] body > .fab {
@@ -724,10 +724,17 @@ html[data-gloss="frost"] .btn, html[data-gloss="frost"] .seg button[aria-pressed
   background: linear-gradient(160deg, rgba(255, 255, 255, .82), color-mix(in srgb, var(--g) 16%, rgba(255, 255, 255, .6)));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 2px 10px rgba(0, 0, 0, .08); }
 html[data-gloss="frost"] .btn.primary, html[data-gloss="frost"] .seg button[aria-pressed="true"], html[data-gloss="frost"] body > .fab {
-  color: #fff; background: linear-gradient(160deg, color-mix(in srgb, var(--g) 70%, #fff), color-mix(in srgb, var(--g) 90%, #000)); }
+  color: var(--g-on, #fff); background: linear-gradient(160deg, color-mix(in srgb, var(--g) 70%, #fff), color-mix(in srgb, var(--g) 90%, #000)); }
 /* 1.81.117: on a dark page the gloss is still a light pane with dark words; a button in the page's head stands on dark glass over the picture and needs light words, the month's ‹ › the other way round */
-html[data-dark="1"][data-gloss]:is([data-skin="anime"], [data-cards])[data-art="background"] #view :is(.page-head, .period-bar) .btn:not(.primary, .danger) { color: var(--ink); text-shadow: none; }
-html[data-dark="1"][data-gloss] #view .cal-nav .btn.ghost.ghost:not(.primary, .danger) { color: var(--g-ink); text-shadow: none; }
+html[data-dark="1"][data-gloss]:is([data-skin="anime"], [data-cards])[data-art="background"] #view :is(.page-head .btn, .period-bar > .btn, .head-btns > .btn.ghost):not(.primary, .danger) { color: var(--ink); text-shadow: none; }
+/* (1.81.119: every plain button of a page, not only the calendar's: over a background picture they took the pale ink of the dark page on their own pale face) */
+html[data-dark="1"][data-gloss] #view .btn.ghost.ghost:not(.primary, .danger) { color: var(--g-ink); text-shadow: none; }
+/* (1.81.119, 使用者 2026-12-28 15:09: 果凍 in 動漫風 keeps the page's own main colour as its face — pale on a dark page, and white words on it measured 2.8 : 1) */
+html[data-dark="1"][data-skin="anime"][data-gloss="jelly"] .btn.primary { color: var(--on-primary); text-shadow: none; }
+/* (1.81.119: the amount chosen under the exchange's bottles looked like the others with 果凍) */
+html[data-gloss] #view .pn-quick > .btn[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); text-shadow: none; }
+/* (1.81.119: the ⋯ beside a page's name is pale on a dark page, and a pale picture behind it swallowed it: it stands on a small dark disc, as 👁 and ? do on a computer) */
+html[data-dark="1"][data-art="background"] .head-tools > summary { color: var(--ink); background: radial-gradient(circle closest-side, color-mix(in srgb, var(--surface) 82%, transparent) 78%, transparent 82%); }
 /* the phone's bar and its lens in the same glass */
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html[data-gloss] .side { background: color-mix(in srgb, var(--g) 18%, var(--side)); border-color: color-mix(in srgb, #fff 45%, var(--g)); }

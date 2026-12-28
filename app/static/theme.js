@@ -65,6 +65,14 @@ pwSound(false);
     const [r, g, b] = toRgb(hex); return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
   }
   function contrast(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  // 1.81.119 (使用者 2026-12-28 16:05「泡泡、霧面按鈕的字，照底色自動選深或淺」): the words on a glass button in the colour `c` — white or a very dark shade of it, whichever reads
+  // better on the palest and the darkest part of its face (white on the pale corner of 焦糖 measured 2.4 : 1). Set on `el` as --g-on and --g-shade (skin.css).
+  function glossOn(el, c) {
+    if (!isHex(c || '')) { el.style.removeProperty('--g-on'); el.style.removeProperty('--g-shade'); return; }
+    c = normalize(c); const face = [mix(c, '#FFFFFF', 0.3), c, mix(c, '#000000', 0.1)], dark = mix(c, '#000000', 0.86), worst = (ink) => Math.min(...face.map((f) => contrast(ink, f)));
+    const pale = worst('#FFFFFF') >= worst(dark);
+    el.style.setProperty('--g-on', pale ? '#FFFFFF' : dark); if (pale) el.style.removeProperty('--g-shade'); else el.style.setProperty('--g-shade', 'transparent');
+  }
   // Move lightness (darker on light pages, lighter on dark pages) until `fg` reads on `bg`.
   function readable(h, s, l, bg, min, dir) {
     let L = l, c = hsl(h, s, L);
@@ -174,6 +182,7 @@ pwSound(false);
       let c = isHex(lastLook.gloss_c || '') ? normalize(lastLook.gloss_c) : '';
       if (!c) { try { c = (typeof localStorage !== 'undefined' && localStorage.getItem('pw_gloss_auto')) || ''; } catch (e) { c = ''; } }
       if (isHex(c)) de.style.setProperty('--gloss-c', normalize(c)); else de.style.removeProperty('--gloss-c');
+      glossOn(de, isHex(c) ? c : de.style.getPropertyValue('--primary').trim());
     }
   }
   try {
@@ -184,7 +193,7 @@ pwSound(false);
     }
   } catch (e) { /* old browser */ }
 
-  const api = { DEFAULT_COLOR, PRESETS, DARK_PRESETS, DEFAULT_DARK, isHex, normalize, vars, apply, applyLook, effective, sysDark, contrast };
+  const api = { DEFAULT_COLOR, PRESETS, DARK_PRESETS, DEFAULT_DARK, isHex, normalize, vars, apply, applyLook, effective, sysDark, contrast, glossOn };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else {
     root.Theme = api;
