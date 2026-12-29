@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2033],["app-tags.js",2570],["app-compare.js",2727],["app-periods.js",3030],["app-list.js",3101],["app-advance.js",3317],["app-tiles.js",3923],["app-entryhelp.js",4627],["app-refund.js",5085],["app-warranty.js",5135],["app-abroad.js",5194],["app-fxentry.js",5322],["app-close.js",5510],["app-calendar.js",5677],["app-events.js",6051],["app-daybook.js",6417],["app-exchange.js",6519],["app-market.js",7040],["app-invest.js",7243],["app-dividend.js",8372],["app-goals.js",8546],["app-phone.js",8940],["app-onphone.js",9019],["app-import.js",9313],["app-onboard.js",9465],["app-lock.js",9653],["app-mode.js",9776],["app-update.js",10077],["app-offline.js",10517],["app-local.js",10790],["app-recurring.js",11638],["app-withdraw.js",12202],["app-rules.js",12474],["app-palette.js",12544],["app-skin.js",12687],["app-listkeys.js",14035],["app-balance.js",14135],["app-bills.js",14256],["app-networth.js",14579],["app-home.js",14739],["app-quick.js",14917],["app-guide.js",15310],["app-ai.js",15774],["app-txaside.js",16040],["app-reports.js",16141],["app-settings.js",16710],["app.js",17568]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2033],["app-tags.js",2570],["app-compare.js",2727],["app-periods.js",3030],["app-list.js",3101],["app-advance.js",3317],["app-tiles.js",3923],["app-entryhelp.js",4627],["app-refund.js",5085],["app-warranty.js",5135],["app-abroad.js",5194],["app-fxentry.js",5322],["app-close.js",5510],["app-calendar.js",5677],["app-events.js",6051],["app-daybook.js",6417],["app-exchange.js",6519],["app-market.js",7040],["app-invest.js",7243],["app-dividend.js",8372],["app-goals.js",8546],["app-phone.js",8955],["app-onphone.js",9034],["app-import.js",9328],["app-onboard.js",9480],["app-lock.js",9668],["app-mode.js",9791],["app-update.js",10092],["app-offline.js",10532],["app-local.js",10805],["app-recurring.js",11653],["app-withdraw.js",12217],["app-rules.js",12489],["app-palette.js",12559],["app-skin.js",12702],["app-listkeys.js",14050],["app-balance.js",14150],["app-bills.js",14271],["app-networth.js",14594],["app-home.js",14754],["app-quick.js",14932],["app-guide.js",15325],["app-ai.js",15775],["app-txaside.js",16041],["app-reports.js",16142],["app-settings.js",16711],["app.js",17569]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -8636,6 +8636,14 @@ function openWishBuy(g, onDone) {
   });
 }
 
+// 1.81.121: on the overview one window at a time — four of them, one under another, were two and a half screens of a phone. The names in a row above it, each with how far it is; the one chosen is remembered
+// on this device, else the one with something new to wipe or the nearest to its end
+function goalWindow(list) {
+  const kept = Number(lsGet('pw_fog_on')) || 0, near = (g) => (g.done ? -1 : g.pct); let on = list.find((g) => g.id === kept) || [...list].sort((a, b) => near(b) - near(a))[0];
+  const hold = h('div'), first = [on, ...list.filter((g) => g !== on)], chips = first.map((g) => h('button', { type: 'button', class: 'chip', onclick: () => { on = g; lsSet('pw_fog_on', String(g.id)); paint(); } }, g.name, h('span', { class: 'num' }, `${Math.floor(Math.min(1, g.pct) * 100)}%`)));      // (the one chosen first, so it is in sight without sliding the row)
+  const row = h('div', { class: 'fg-tabs tag-tabs no-page-swipe', role: 'group', 'aria-label': '看哪一個目標' }, chips), paint = () => { hold.replaceChildren(isWish(on) ? wishCard(on, { onBuy: (x) => openWishBuy(x) }) : goalCard(on)); chips.forEach((b, i) => b.setAttribute('aria-pressed', String(first[i] === on))); };
+  paint(); return h('div', { class: 'fg-one' }, list.length > 1 ? row : null, hold);
+}
 async function goalsBlock() {
   let r;
   try { [r] = await Promise.all([api('GET', '/api/goals'), goalToys()]); } catch (e) { return null; }        // the home page must still draw when this cannot be read
@@ -8643,6 +8651,13 @@ async function goalsBlock() {
   r = { ...r, goals: r.goals.filter((g) => !isWish(g)) };
   const wishList = wishes.length ? h('div', { class: 'wish-home' }, h('h3', { class: 'wish-head' }, '願望清單'),
     h('div', { class: 'goal-list' }, wishes.slice(0, 4).map((g) => wishCard(g, { onBuy: (x) => openWishBuy(x) })))) : null;
+  if (r.goals.length + wishes.length && lookNew('goals') && typeof fogPane === 'function') {
+    const all = [...r.goals, ...wishes];
+    return h('section', { class: 'section goals-card' },
+      h('div', { class: 'section-head' }, h('h2', null, r.goals.length ? '儲蓄目標' : '願望清單'), h('span', { class: 'head-btns' }, lookSwitch('goals'),
+        h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openGoalsManager() }, all.length > 1 ? `管理（共 ${all.length} 個）` : '管理'))),
+      goalWindow(all), challengeInvite());
+  }
   if (!r.goals.length && wishList) {
     return h('section', { class: 'section goals-card' },
       h('div', { class: 'section-head' }, h('h2', null, '願望清單'), h('span', { class: 'head-btns' }, lookSwitch('goals'),
@@ -13805,7 +13820,7 @@ window.addEventListener('hashchange', () => skinApply());
 document.addEventListener('DOMContentLoaded', () => {
   const view = document.getElementById('view');
   // (1.81.82: at once, before the page is painted)
-  if (view) new MutationObserver(() => { if (SKIN_AVATAR) skinAvatar(); }).observe(view, { childList: true });
+  if (view) new MutationObserver(() => { if (SKIN_AVATAR) { skinAvatar(); if (typeof charBadge === 'function') charBadge(); } }).observe(view, { childList: true });      // (1.81.121 使用者 2026-12-29 錄影：「36 天」每次換頁只閃一下: the page drawn anew has its days too)
 });
 window.addEventListener('tallomi:refreshed', () => { skinApply(); setTimeout(() => skinKeep(), 4000); });
 // 1.78.7: 每天隨機換 turns over at midnight (local time) even when the app stays open, and when the phone comes back to the app on a new day
@@ -15648,6 +15663,16 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.121", items: [
+    { k: "修正", t: "頭像下面的「連續記帳幾天」每次換頁只閃一下就不見，現在每一頁都一直在。" },
+    { k: "修正", t: "正在往上滑時，頁面如果剛好更新（例如股價回來），會自己跳回剛才的位置，選單也會空一下。現在等你滑完、停下來才更新，停在哪裡就是哪裡。" },
+    { k: "修正", t: "手機下方選單，亮塊停在最左或最右時有一半變淡、邊緣像被切掉。現在是完整的一塊，晃過頭時會貼著邊彈回來。" },
+    { k: "修正", t: "交易頁有篩選時，標題旁的小圓點掉到第二行。" },
+    { k: "修正", t: "定期交易的迴轉壽司，輸送帶右邊沒有接到底。" },
+    { k: "改善", t: "總覽的「擦玻璃」一次只顯示一個目標，上面點名字切換。以前有四個目標時，手機上要滑兩個多畫面。" },
+    { k: "改善", t: "電腦版代墊的天平和待收清單並排，捲動清單時天平留在旁邊。手機橫著拿也看得到整個天平。" },
+    { k: "改善", t: "報表的拔河在中等寬度的視窗，圖和數字左右並排，不再佔滿整個畫面。" },
+  ] },
   { v: "1.81.120", items: [
     { k: "新增", t: "代墊的天平可以用手操作。點一個人，他欠的東西會畫在右盤（越貴越大），拖到左盤就是收款，拖到下面的虛線框就是不收了，兩種都會先問你再記。東西太多會收進袋子，點袋子打開。" },
     { k: "新增", t: "報表多一種樣子「拔河」。收入在左邊拉、每一類支出在右邊拉，旗子停在哪裡就是存下多少。拉日期看整個月怎麼變，點一個人他就放手，看少了那一項會怎樣。原本的圖和數字都在下面。" },
@@ -15696,30 +15721,6 @@ const WHATS_NEW = [
     { k: "修正", t: "手機「電腦沒開也能用」時記的分帳，收據照片和之後的修改有可能送到別的帳上。" },
     { k: "改善", t: "收更新時會把已經不用的舊程式檔移到備份資料夾，不再一直留在電腦上。" },
     { k: "說明", t: "以前記的分帳沒有存當時的菜，所以只能改每個人的金額。菜只存在你的帳本裡，不會給 AI、Yeep Hub 或 Telegram。" },
-    { k: "說明", t: "手機「電腦沒開也能用」和用戶版也一樣，沒有網路時也能用。" },
-  ] },
-  { v: "1.81.118", items: [
-    { k: "新增", t: "八個新樣子，每一頁右上角的「⇄」就能換過去，隨時可以換回「原本」；設定 → 外觀 → 版面與選單 → 頁面樣子可以一次全部換。顏色跟著你的背景圖、介面顏色和按鈕質感，深色淺色都可以。" },
-    { k: "新增", t: "記一筆「收據機」。金額、類別、備註、日期、帳戶寫在一張收據上，按「記下」或把收據往上拉就撕下來。選幣別、掃發票、範本、先記著都還在；手機上全部看得到，不用往下捲。" },
-    { k: "新增", t: "總覽「房間」。杯子是今天還能花多少，信是兩週內要繳的，小豬是淨資產，牆上有月曆、帳戶的書和存錢目標的相框，窗外的天氣是這個月收支。點一樣東西，下面就寫出細節。" },
-    { k: "新增", t: "標籤「拍立得」。每個標籤是一張掛在繩子上的照片，點一下翻到背面看總共花多少、花在哪些類別。可以換成自己的照片，照片只留在這台裝置，不會上傳。" },
-    { k: "新增", t: "設定「滴顏色」。把顏料拖到小手機上先看樣子：滴在按鈕上只換按鈕，滴在其他地方換介面；喜歡再按「整個介面都換」。" },
-    { k: "新增", t: "定期交易「迴轉壽司」。接下來 45 天要扣的、要進來的，照日子排成一盤一盤，盤子越多錢越多；轉到面前就寫哪一天、扣完戶頭剩多少。看起來每個月都有、還沒設定的，貓會舉給你看，按「放上去」就會自己記。這次不想扣，可以「這次先跳過」。" },
-    { k: "新增", t: "每月結帳「蓋章」。只跳出還要你看的，往右撥是好了、往左撥等一下再看；都看完蓋一個章，那個月就變成一本書放上書架，越厚花越多，點一本就看那個月。" },
-    { k: "新增", t: "分帳「圍一桌」。寫菜名和價錢放上桌，點有吃的人，拖到誰面前就是他一個人的；一起吃的自動平分，可以加一成服務費，每個人要付多少寫在他的位子上。超過 6 個人用原本的欄位。" },
-    { k: "新增", t: "校正餘額「數錢」（現金的帳戶才有）。點鈔票和硬幣放進盤子裡，差多少馬上說，漏記的可以當場補一筆。" },
-    { k: "新增", t: "電腦版的時間河改成橫著流，最新的在右邊，滑鼠滾輪往下就是回到更早；篩選收成一顆按鈕，河的位置多很多。想要往下流的，按「直著流」。手機不變。" },
-    { k: "改善", t: "手機的報表一打開就看得到整個圖。圖表種類和「12 月 ▾」排成一列，只有一種收入時縮成一行，四個數字移到圖的下面，「更多選項」在最底下。" },
-    { k: "改善", t: "代墊用「天平」時，沒有人欠錢也看得到天平，旁邊是最近還清的人，點一下就再幫他記一筆。" },
-    { k: "新增", t: "記過的帳可以回去改幣別和匯率，可以選「扣掉的台幣不變」或「這個數字其實是日圓」。勾選很多筆，也能一次「改匯率」（填一個匯率，或各自用那天的銀行匯率），改錯可以復原。" },
-    { k: "新增", t: "一句話記帳認得外幣，例如「拉麵 1200 日圓」「coffee USD 5」。Telegram、指令面板、快速輸入都可以。" },
-    { k: "新增", t: "搜尋找得到外幣，打「日圓」「JPY」或外幣的金額都可以。" },
-    { k: "改善", t: "補記以前的外幣帳，先帶入那一天的銀行匯率，不是今天的。" },
-    { k: "新增", t: "分帳、「先記著」也能選幣別。記一筆的表單打好金額、還沒選類別時，會多一顆「先記著」。" },
-    { k: "改善", t: "時間河、錢包、分類、代墊的清單，外幣的帳會多寫「JPY 1,200」。" },
-    { k: "改善", t: "結帳過的月份用結帳那時的匯率算，之後匯率再變，那個月的數字也不會動。每月結帳裡看得到用了哪些匯率，可以改。" },
-    { k: "修正", t: "記一筆打完備註後，第一次點幣別、昨天或類別常常沒有反應，要再點一次。" },
-    { k: "說明", t: "沒有選的六種樣子（翻頁、天際線、票根、控制中心、植物、先猜）拿掉了，原本在用的會回到原本的樣子。帳戶的「錢包」沒有改。" },
     { k: "說明", t: "手機「電腦沒開也能用」和用戶版也一樣，沒有網路時也能用。" },
   ] },
 ];
@@ -18652,7 +18653,7 @@ function navPlace(p, a, x, say) {           // the bubble under link a (or centr
     if (seen.length) { lo = Math.min(...seen.map((q) => q.left + q.width / 2)) - nr.left; hi = Math.max(...seen.map((q) => q.left + q.width / 2)) - nr.left; }
   }
   const vx = x == null ? r.left + w / 2 - nr.left : Math.max(lo, Math.min(hi, x - nr.left));                                  // in the strip as seen
-  navLensTo(p, vx + sl, w, x != null, x == null ? 0 : x - nr.left - vx);                                                       // (in the strip's own content)
+  navLensTo(p, vx + sl, w - 2 * NAV_WALL, x != null, x == null ? 0 : x - nr.left - vx);                                                       // (in the strip's own content)
   p.tip.textContent = say || a.textContent.trim();
   p.tip.style.left = `${navTipX(sr, vx + nr.left - sr.left, Math.max(30, p.tip.textContent.length * 7 + 16))}px`;      // (its width reckoned from its letters: not measured on every frame)
 }
@@ -18663,6 +18664,8 @@ function navPlace(p, a, x, say) {           // the bubble under link a (or centr
 function navLensTo(p, cx, w, live, over) {
   const b = p.blob, L = b._lens || (b._lens = { x: cx, w, v: 0, vw: 0, raf: 0, seen: false });
   L.tx = cx; L.tw = w; L.live = live; L.over = over || 0; L.nav = p.nav;
+  L.gw = navPaged() ? p.nav.clientWidth : p.nav.scrollWidth;                                  // (1.81.121: the four it is among, to stay inside of; read here, not on every frame)
+  { const g = L.gw ? Math.floor(cx / L.gw) : 0; if (g !== L.g) { L.g = g; L.in = L.x >= g * L.gw && L.x <= (g + 1) * L.gw; } }
   if (!L.seen || b.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     L.seen = !b.hidden; L.x = cx; L.w = w; L.v = 0; L.vw = 0; navLensPaint(b, L); return;
   }
@@ -18681,12 +18684,18 @@ function navLensStep(b, t) {
   navLensPaint(b, L);
   if (!rest) L.raf = requestAnimationFrame((tt) => navLensStep(b, tt));
 }
+const NAV_WALL = 5;
 function navLensPaint(b, L) {
   const st = Math.min(0.3, Math.abs(L.v) / 40);                                // stretched along the way it moves
   const sq = Math.min(0.22, Math.abs(L.over) / 120);                            // pulled past the end: squeezed against it
   const sc = L.live ? 1.1 : 1;                                                    // (wider under a finger, never taller than the bar: it is not cut off)
+  // 1.81.121 (使用者 2026-12-29 錄影：最左、最右的亮塊被切出一條直邊): the strip clips what is outside it, so at either end of the four the lens (stretched, or swinging past its place) pushes against the wall
+  // instead of through it, and NAV_WALL px stay free for its glow. Coming from another four it slides in first
+  const lo = L.g * L.gw + NAV_WALL, hi = (L.g + 1) * L.gw - NAV_WALL, least = L.w * 0.6, cx = L.x + Math.sign(L.over) * sq * L.w * 0.5, half = L.w * sc * (1 + st - sq) / 2;
+  let l = cx - half, r = cx + half; if (L.gw && cx > lo && cx < hi) L.in = true;
+  if (L.gw && L.in) { if (l < lo - .5) l = lo; if (r > hi + .5) r = hi; if (r - l < least) { if (cx > (lo + hi) / 2) l = r - least; else r = l + least; } }
   b.style.width = `${L.w}px`;
-  b.style.transform = `translateX(${L.x - L.w / 2 + Math.sign(L.over) * sq * L.w * 0.5}px) scale(${sc * (1 + st - sq)}, ${Math.min(1, 1 - st * 0.4 + sq * 0.5)})`;
+  b.style.transform = `translateX(${(l + r - L.w) / 2}px) scale(${(r - l) / L.w}, ${Math.min(1, 1 - st * 0.4 + sq * 0.5)})`;
   if (!L.nav) return;
   for (const a of L.nav.querySelectorAll(':scope > :is(a[data-route], .nav-act)')) {            // the icons under the lens a little bigger while a finger slides
     let g = 1;
@@ -18898,7 +18907,7 @@ function scrollHints() {
   for (const root of roots) {
     let list; try { list = root.querySelectorAll(sel); } catch { SX_SEL = '[style*="overflow"]'; list = root.querySelectorAll(SX_SEL); }
     for (const el of list) {
-      if (el.closest('svg') || el.classList.contains('ms-track') || el.classList.contains('rp-wheel') || el.classList.contains('cq-pin')) continue;          // (1.81.88: 「這個月的錢」 shows whole cards; its fade hid the amounts at the edge)
+      if (el.closest('svg') || el.classList.contains('ms-track') || el.classList.contains('rp-wheel') || el.classList.contains('cq-pin') || el.classList.contains('bl-row')) continue;          // (1.81.88: 「這個月的錢」 shows whole cards; its fade hid the amounts at the edge)
       const cs = getComputedStyle(el), ox = cs.overflowX;
       if (ox === 'auto' || ox === 'scroll') { el.classList.toggle('sx-flex', /flex/.test(cs.display)); scrollHintOne(el); }
       else if (el.classList.contains('sx-l') || el.classList.contains('sx-r')) el.classList.remove('sx-l', 'sx-r', 'sx-flex');
@@ -18918,7 +18927,7 @@ function scrollHints() {
       if (window.requestIdleCallback) requestIdleCallback(() => scrollHints(), { timeout: 400 }); else scrollHints();
     }, wait);
   };
-  document.addEventListener('scroll', (e) => { const el = e.target; if (el && el.nodeType === 1 && !el.classList.contains('ms-track') && !el.classList.contains('rp-wheel') && !el.classList.contains('cq-pin') && el.scrollWidth > el.clientWidth + 2) scrollHintOne(el); }, { capture: true, passive: true });
+  document.addEventListener('scroll', (e) => { const el = e.target; if (el && el.nodeType === 1 && el.closest('#view, dialog') && !el.classList.contains('ms-track') && !el.classList.contains('rp-wheel') && !el.classList.contains('cq-pin') && !el.classList.contains('bl-row') && el.scrollWidth > el.clientWidth + 2) scrollHintOne(el); }, { capture: true, passive: true });
   window.addEventListener('resize', later);
   window.addEventListener('load', () => { const v = document.getElementById('view'); if (v) new MutationObserver(later).observe(v, { childList: true, subtree: true }); new MutationObserver(later).observe(document.body, { childList: true }); later(); });
   // a tap on the ‹ / › of a row slides it by most of its width (the arrow is drawn by the row itself, so the tap lands on the row)
@@ -19278,6 +19287,14 @@ const GRIP = { at: 0, wait: [] };
   for (const k of ['pointerup', 'pointercancel']) window.addEventListener(k, (e) => { if (k !== 'pointercancel' || e.pointerType !== 'touch') off(); }, true);
   for (const k of ['touchend', 'touchcancel']) window.addEventListener(k, (e) => { if (!e.touches.length) off(); }, { capture: true, passive: true });
 }
+// 1.81.121 (使用者 2026-12-29 00:20 錄影：在投資頁往上滑到頂，頁面自己跳回中間、選單空了一格): a page drawn anew is not put in while the page is being scrolled or is still sliding after the finger has
+// left — an iPhone goes on from where it was when the swap began. Waits for a quiet moment (0.14 s without a scroll), 3 seconds at the most; nothing at all when the page is still
+// Only for a hand that slides it (a finger, a wheel), not for a scroll the program makes itself
+const SLIDE = { at: -1e9, hand: false };
+for (const ev of ['touchmove', 'wheel']) document.addEventListener(ev, () => { SLIDE.hand = true; SLIDE.at = performance.now(); }, { passive: true, capture: true });
+window.addEventListener('scroll', () => { const t = performance.now(); if (SLIDE.hand && t - SLIDE.at < 400) SLIDE.at = t; else SLIDE.hand = false; }, { passive: true });
+const sliding = () => SLIDE.hand && performance.now() - SLIDE.at < 140;
+async function slideDone() { for (const t0 = performance.now(); sliding() && performance.now() - t0 < 3000;) await new Promise((r) => setTimeout(r, 40)); }
 function letGo() { return GRIP.at && Date.now() - GRIP.at < 5000 ? new Promise((r) => { GRIP.wait.push(r); setTimeout(r, 5000); }) : Promise.resolve(); }
 async function renderRoute() {
   if (!S.st) return;
@@ -19353,6 +19370,7 @@ async function renderRoute() {
   if (keptFrom && S.noteBy === my) { S.noteBy = 0; staleNote(null); }
   if (!stage) return;                                          // the person moved on to another page meanwhile
   if (GRIP.at) { await letGo(); if (my !== S.renderSeq) { stage.remove(); return; } }
+  if (sliding()) { stage.remove(); await slideDone(); if (my !== S.renderSeq) return; }              // (out of the document while it waits: never two of everything)
   const netFailed = (S.netFails || 0) > fails0;                // (a page may show "連不上" inside itself instead of failing)
   if (keptFrom && (stage.failed || netFailed)) {               // 1.72.8: the computer did not answer: the kept page stays, saying when it is from (tap: try again)
     stage.remove(); S.charts.forEach((c) => c.destroy()); S.charts = oldCharts;
@@ -21388,7 +21406,7 @@ async function viewTransactions(view) {
       h('span', { class: 'head-btns' }, (() => { const b = tidyButton(); b.classList.add('to-dots'); return b; })(), lookSwitch('transactions'),      // (1.81.68: 整理 and 精簡 behind ⋯ on a phone — headTools)
         h('button', { class: 'btn to-dots tx-compact-btn' + (lsGet('pw_tx_compact') === '1' ? ' primary' : ''), type: 'button', 'aria-pressed': String(lsGet('pw_tx_compact') === '1'), title: '一筆一行，一個畫面看更多筆',
           onclick: () => { lsSet('pw_tx_compact', lsGet('pw_tx_compact') === '1' ? '0' : '1'); renderRoute(); } }, '精簡'),
-        h('button', { class: 'btn' + (nFilters ? ' primary' : ''), type: 'button', 'aria-haspopup': 'dialog', onclick: () => openTxFilterDialog(f) }, nFilters ? `篩選（${nFilters}）` : '篩選'))));
+        h('button', { class: 'btn' + (nFilters ? ' primary' : ''), type: 'button', 'aria-haspopup': 'dialog', onclick: () => openTxFilterDialog(f) }, nFilters ? `篩選 ${nFilters}` : '篩選'))));
     if (nFilters) view.append(filterChips(f));
   } else {
     const eb = entryBar();
@@ -21986,8 +22004,7 @@ async function applyRemoteChange() {
   for (let i = 0; i < 400 && S.pendingChange; i++) {                   // never pull the page out from under a half-typed entry
     if (document.visibilityState === 'visible' && !busyTyping()) {
       S.pendingChange = false;
-      const y = window.scrollY;
-      try { await refresh(); window.scrollTo(0, y); } catch { /* computer unreachable: the next poll will say so */ }
+      try { await refresh(); } catch { /* computer unreachable: the next poll will say so */ }      // (1.81.121: where the page is belongs to renderRoute: put back here to where it was before the refresh, it undid every scroll made meanwhile)
       return;
     }
     await sleep(1500);
