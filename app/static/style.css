@@ -2384,7 +2384,7 @@ html.is-scrolling #skin-petals :is(i, b) { animation-play-state: paused; }
 .me-card .me-line { margin: 4px 0 8px; line-height: 1.6; }
 .me-card .me-left { font-size: 1.15em; }
 .me-items { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 4px; }
-.me-items li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; font-size: 14px; }
+.me-items li { display: grid; grid-template-columns: minmax(44px, max-content) minmax(0, 1fr) auto; gap: 8px; align-items: baseline; font-size: 14px; }
 .me-items .me-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 1.81.0 算式按鍵 above a phone's number pad */
 .calc-keys { position: fixed; left: 0; right: 0; top: auto; bottom: auto; z-index: 60; display: flex; box-sizing: border-box; gap: 6px; padding: 6px 8px; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -4px 12px -6px rgba(0, 0, 0, .25); }
@@ -3547,7 +3547,7 @@ html[data-dense] table.ledger td, html[data-dense] table.ledger th { padding-top
 .upd-bar.ver-hint { white-space: normal; max-width: min(520px, calc(100vw - 24px)); gap: 8px; }
 .ob-more { padding: 10px; border: 1px solid var(--line); border-radius: var(--r-2); }
 /* 1.81.77 預算：還沒分配多少；定期交易：金額變了 */
-.bud-free { margin: 6px 0 2px; font-size: 13.5px; color: var(--ink-2); line-height: 1.5; }
+.bud-free { display: flex; align-items: center; justify-content: space-between; gap: 4px 10px; margin: 6px 0 2px; font-size: 13.5px; color: var(--ink-2); line-height: 1.5; } .bud-free > .btn { flex: none; }
 .bud-free.over b { color: var(--neg, #c0392b); }
 .recur-chg { display: block; font-size: 12.5px; line-height: 1.45; }
 /* 1.81.78 定期交易：這一年漲價的合計；預算：分配 */
@@ -4346,3 +4346,22 @@ dialog .pn-card { background: color-mix(in srgb, var(--hover) 55%, var(--surface
   .ledger.stack.dv-list tr:not(.open) > td:is([data-label='每股'], [data-label='入帳帳戶']) { display: none; }
 }
 @media (max-width: 350px) { .ledger.stack.inv-hist tr:not(.open) td.t-sh { display: none; } }
+
+/* 1.81.125 一年結算 (app-dividend.js yearBox): one line under 股利, opened stock by stock */
+.iy { margin-top: 14px; border-top: 1px solid var(--line-2); } .iy > summary { display: flex; align-items: baseline; gap: 4px 12px; min-height: 44px; padding: 11px 2px; cursor: pointer; list-style: none; } .iy > summary::-webkit-details-marker { display: none; }
+.iy > summary::after { content: '▾'; margin-left: auto; font-size: 13px; color: var(--ink-3); } .iy[open] > summary::after { content: '▴'; color: var(--primary); }
+.iy > summary > b { white-space: nowrap; } .iy-sum { display: flex; flex-wrap: wrap; flex: 1; gap: 0 10px; min-width: 0; } .iy-sum > span { white-space: nowrap; }      /* (a long figure goes under the other, never cut) */
+.iy-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; } .iy-years { max-width: 100%; overflow-x: auto; }
+.iy-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 9em); gap: 0 8px; padding: 9px 2px; border-bottom: 1px solid var(--line-2); } .iy-row > :not(:first-child) { text-align: right; white-space: nowrap; } .iy-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.iy-h { padding: 0 2px 4px; color: var(--ink-3); } .iy-h > span { font-size: 12px; } .iy-all { font-weight: 600; border-bottom: 0; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .iy-row { grid-template-columns: minmax(0, 1fr) 4.7em 5.3em 4.9em; font-size: 15px; } }
+/* 1.81.125 最近的紀錄 in the right-hand column of a wide overview: what it was and how much over which account and when, as on a phone */
+@media (min-width: 1180px) {
+  .ov-right .recent-tx, .ov-right .recent-tx tbody { display: block; } .ov-right .recent-tx thead { display: none; }
+  .ov-right .ledger.tx.recent-tx tr.tx-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "cat amt amt" "note when acct"; gap: 2px 12px; align-items: center; padding: 8px 6px; border-bottom: 1px solid var(--line-2); }
+  .ov-right .ledger.tx.recent-tx tr.tx-row:nth-child(n+7) { display: none; }      /* (six there: the two columns end nearer to each other) */
+  .ov-right .ledger.tx.recent-tx tr.tx-row > td { width: auto; padding: 0; border: 0; } .ov-right .ledger.tx.recent-tx td.c-cat { grid-area: cat; } .ov-right .ledger.tx.recent-tx td.c-amt { grid-area: amt; text-align: right; }
+  .ov-right .ledger.tx.recent-tx td.note { grid-area: note; font-size: 14px; color: var(--ink-2); } .ov-right .ledger.tx.recent-tx td.when { grid-area: when; font-size: 13px; } .ov-right .ledger.tx.recent-tx td.c-acct { grid-area: acct; font-size: 13px; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+/* 1.81.125 (tools: every page looked through for a last line of one or two letters): a line is broken a little earlier instead (where the browser knows how: Chrome 117, Safari 26; elsewhere as before) */
+@supports (text-wrap: pretty) { #view, dialog { text-wrap: pretty; } }

@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2033],["app-tags.js",2570],["app-compare.js",2727],["app-periods.js",3068],["app-list.js",3139],["app-advance.js",3355],["app-tiles.js",4003],["app-entryhelp.js",4707],["app-refund.js",5165],["app-warranty.js",5215],["app-abroad.js",5274],["app-fxentry.js",5402],["app-close.js",5590],["app-calendar.js",5757],["app-events.js",6131],["app-daybook.js",6497],["app-exchange.js",6599],["app-market.js",7120],["app-invest.js",7323],["app-dividend.js",8457],["app-goals.js",8632],["app-phone.js",9044],["app-onphone.js",9123],["app-import.js",9417],["app-onboard.js",9569],["app-lock.js",9757],["app-mode.js",9880],["app-update.js",10181],["app-offline.js",10621],["app-local.js",10894],["app-recurring.js",11743],["app-withdraw.js",12307],["app-rules.js",12579],["app-palette.js",12649],["app-skin.js",12792],["app-listkeys.js",14140],["app-balance.js",14240],["app-bills.js",14361],["app-networth.js",14684],["app-home.js",14844],["app-quick.js",15022],["app-guide.js",15415],["app-ai.js",15828],["app-txaside.js",16094],["app-reports.js",16195],["app-settings.js",16789],["app.js",17647]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2033],["app-tags.js",2570],["app-compare.js",2727],["app-periods.js",3068],["app-list.js",3139],["app-advance.js",3355],["app-tiles.js",4003],["app-entryhelp.js",4707],["app-refund.js",5165],["app-warranty.js",5215],["app-abroad.js",5274],["app-fxentry.js",5402],["app-close.js",5590],["app-calendar.js",5757],["app-events.js",6131],["app-daybook.js",6497],["app-exchange.js",6599],["app-market.js",7120],["app-invest.js",7323],["app-dividend.js",8457],["app-goals.js",8663],["app-phone.js",9076],["app-onphone.js",9155],["app-import.js",9449],["app-onboard.js",9601],["app-lock.js",9789],["app-mode.js",9912],["app-update.js",10213],["app-offline.js",10653],["app-local.js",10926],["app-recurring.js",11775],["app-withdraw.js",12339],["app-rules.js",12611],["app-palette.js",12681],["app-skin.js",12824],["app-listkeys.js",14172],["app-balance.js",14272],["app-bills.js",14393],["app-networth.js",14716],["app-home.js",14876],["app-quick.js",15054],["app-guide.js",15447],["app-ai.js",15864],["app-txaside.js",16130],["app-reports.js",16231],["app-settings.js",16825],["app.js",17683]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -8533,11 +8533,12 @@ function dividendSection(board, inv, repaint) {
   const stat = (label, value, tip) => h('div', { class: 'dv-stat', title: tip || null }, h('span', { class: 'label muted' }, label), h('b', { class: 'num' }, value));
   const head = h('div', { class: 'section-head' }, h('h2', null, '股利與年化報酬'),
     h('button', { class: 'btn sm primary', type: 'button', onclick: () => openDividendDialog(null, board, repaint) }, '記錄股利'));
-  if (!divs.length && !board.positions.some((p) => p.shares > 0)) return null;
+  if (!divs.length && !board.positions.some((p) => p.shares > 0)) { const old = yearBox(board, inv); return old && h('section', { class: 'section dv-card' }, old); }      // (everything sold: its year is still there)
   const kids = [head];
+  // 1.81.125 (使用者 2026-12-28 16:40「同一個數字不要一直重複」: in a first year of dividends the same sum stood on this page six times): the last twelve months only when they are not all there ever was
   kids.push(h('div', { class: 'dv-stats' },
     stat('累計股利', `${num(t.dividends, base)}${ccyTail(base)}`, '每一筆記錄下來的實收股利，換算成主要幣別後加總'),
-    stat('近一年股利', `${num(t.dividends_ttm, base)}${ccyTail(base)}`),
+    t.dividends_ttm === t.dividends ? null : stat('近一年股利', `${num(t.dividends_ttm, base)}${ccyTail(base)}`),
     stat('殖利率（近一年）', dvPct(t.yield), '近一年收到的股利 ÷ 目前持股市值'),
     stat('含股利總報酬', t.total_ret_div == null ? '—' : dvYear(t.total_ret_div), '（損益試算 ＋ 已實現損益 ＋ 股利）÷（持股成本 ＋ 已賣出股數的成本）'),
     stat('年化報酬（XIRR）', dvYear(t.xirr), '把每筆買進、賣出、股利和目前市值當成現金流，算出一年約幾 %。持有不到 30 天算不出來')));
@@ -8565,7 +8566,37 @@ function dividendSection(board, inv, repaint) {
         h('td', { class: 'act' }, h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openDividendDialog(d, board, repaint) }, '編輯'))))))));
     if (divs.length > 8) kids.push(h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { inv.divAll = !inv.divAll; repaint(); } }, inv.divAll ? '只顯示最近 8 筆' : `顯示全部 ${divs.length} 筆`));
   } else kids.push(h('p', { class: 'hint' }, '收到配息後按「記錄股利」，填實際入帳的金額；它會算進入帳帳戶的餘額與本月收入，並用來計算殖利率和年化報酬。'));
+  { const y = yearBox(board, inv); if (y) kids.push(y); }
   return h('section', { class: 'section dv-card' }, ...kids);
+}
+
+// 1.81.125 (使用者 2026-12-29 16:47「繼續完善」, 建議 2): one calendar year of the stocks on one line — the dividends that arrived, what the sales made, the fees and the tax; a tap opens it stock by stock,
+// with the other years and a CSV of every record. In January the newest year with a record is the one before. Read once the page is up, kept as long as the book has not changed.
+const IY_KEEP = { rev: -1, got: new Map() };
+const IY_COLS = [['dividends', '股利', false], ['realized', '已實現損益', true], ['costs', '手續費和稅', false]];
+function yearBox(board, inv) {
+  if (!board.trades.length && !(board.dividends || []).length) return null;
+  const rev = S.rev || 0; if (IY_KEEP.rev !== rev) { IY_KEEP.rev = rev; IY_KEEP.got.clear(); }
+  const sum = h('summary', null, h('b', null, '一年結算')), body = h('div', { class: 'iy-body' }), el = h('details', { class: 'iy', 'data-fold-key': 'invest-year' }, sum, body);
+  const put = (d) => {
+    const t = d.totals, base = d.base, tone = (v, k) => (k ? ` tw${twTone(v)}` : ''), all = { dividends: t.dividends, realized: t.realized, costs: t.fee + t.tax };
+    sum.replaceChildren(h('b', null, `${d.year} 年結算`), h('span', { class: 'iy-sum muted' }, h('span', null, '股利 ', h('span', { class: 'num' }, num(t.dividends, base))), t.sells ? h('span', null, '已實現 ', h('span', { class: `num${tone(t.realized, 1)}` }, num(t.realized, base, true))) : null));
+    const seg = d.years.length > 1 ? h('div', { class: 'seg iy-years', role: 'group', 'aria-label': '哪一年' }, d.years.map((y) => h('button', { type: 'button', 'aria-pressed': String(y === d.year), onclick: () => { inv.year = y; load(); } }, String(y)))) : null;
+    const cell = (v, ccy, k) => h('span', { class: `num${v ? tone(v, k) : ' muted'}` }, v ? num(v, ccy, k) : '—');
+    body.replaceChildren(...[h('div', { class: 'iy-top' }, seg, h('button', { class: 'btn sm', type: 'button', onclick: save }, '存成 CSV')),
+      h('div', { class: 'iy-grid', role: 'table', 'aria-label': `${d.year} 年各檔的股利、已實現損益、手續費和稅` },
+        h('div', { class: 'iy-row iy-h', role: 'row' }, h('span', { role: 'columnheader' }, '股票'), IY_COLS.map(([, l]) => h('span', { role: 'columnheader' }, l))),
+        d.rows.map((r) => h('div', { class: 'iy-row', role: 'row' }, h('span', { class: 'iy-name' }, r.name || r.symbol, h('small', { class: 'muted' }, r.currency === base ? '' : ` ${r.currency}`)), cell(r.dividends, r.currency), cell(r.realized, r.currency, true), cell(r.fee + r.tax, r.currency))),
+        d.rows.length > 1 ? h('div', { class: 'iy-row iy-all', role: 'row' }, h('span', null, `合計${ccyTail(base)}`), IY_COLS.map(([k, , sign]) => cell(all[k], base, sign))) : null),
+      h('p', { class: 'hint' }, `${d.year} 年買進 ${t.buys} 筆、賣出 ${t.sells} 筆。照你記的紀錄算，先買的先賣${d.converted ? '，外幣用現在的匯率換算' : ''}。${d.missing_rates.length ? `缺 ${d.missing_rates.join('、')} 的匯率，那幾筆沒有算進去。` : ''}報稅請以國稅局和券商的資料為準。`)].filter(Boolean));
+  };
+  const save = async () => { try { const y = (IY_KEEP.got.get(inv.year || 0) || {}).year; await exported(S.st.remote || S.st.phone ? await api('GET', `/api/invest/year?year=${y}&csv=1`) : await api('POST', '/api/export/invest-year', { year: y })); } catch (e) { fail(e); } };
+  const load = async () => {
+    const want = inv.year || 0, had = IY_KEEP.got.get(want); if (had) return put(had);
+    try { const d = await api('GET', `/api/invest/year${want ? `?year=${want}` : ''}`); if (IY_KEEP.rev === rev) IY_KEEP.got.set(want, d); if ((inv.year || 0) === want) put(d); } catch (e) { body.replaceChildren(h('p', { class: 'hint' }, '讀不到這一年的資料。')); }
+  };
+  load();
+  return el;
 }
 
 // 1.81.71 (改進清單：股利行事曆): the dividends expected in the next 12 months, guessed from the ones recorded a year before (the same day,
@@ -8955,6 +8986,7 @@ async function reviewBlock() {
   let r;
   try { [r] = await Promise.all([api('GET', `/api/review?month=${ym}`), lookToy('review')]); } catch (e) { return null; }
   if (!r.has_data) return null;
+  if (S.ovRoom && r.paper && lookNew('review')) return null;                  // 1.81.125: the room has this very paper on its desk (app-play.js roomNews)
   const paper = reviewPaper(r);
   const card = h('section', { class: 'section review-card' },
     h('div', { class: 'section-head' }, h('h2', null, `${+ym.slice(5)} 月回顧`), h('span', { class: 'head-btns' }, r.paper ? lookSwitch('review') : null,
@@ -14848,7 +14880,7 @@ function netWorthTrend({ compact = false } = {}) {
    Keep HOME_BLOCKS in step with Book.HOME_BLOCKS / HOME_OFF (book.py): a test compares them. */
 // 1.78.6: the blocks that go in the right-hand column of a wide overview (1.78.7: the person can choose them in 自訂首頁; this is the usual choice)
 // 1.81.5 (asked: 右欄很短，下面空一大片): 帳戶 goes there too, so the two columns are about as long
-const HOME_SIDE_BLOCKS = new Set(['events', 'reminders', 'budget', 'goals', 'savings', 'networth']);      // 1.81.92: 帳戶 on the left (the right column ran on for a screen after the left one had ended)
+const HOME_SIDE_BLOCKS = new Set(['events', 'reminders', 'budget', 'goals', 'savings', 'networth', 'recent']);      // 1.81.125: 最近的紀錄 on the right (with the room over both, the left one ran on for 800 px after the right had ended); 1.81.92: 帳戶 on the left (the right column ran on for a screen after the left one had ended)
 function homeSide() {
   const saved = S.st && S.st.prefs && S.st.prefs.home;
   return saved && Array.isArray(saved.side) ? new Set(saved.side) : HOME_SIDE_BLOCKS;
@@ -14857,7 +14889,7 @@ const HOME_BLOCKS = [
   { id: 'glance', name: '一眼四格', hint: '最上面一排：這個月還剩多少、幾天沒有支出、目標存到幾成、幾天後發薪；點一格就到那裡（一直在最上面，不能換位置）' },      // 1.81.114
   { id: 'summary', name: '總資產與本月結餘', hint: '總資產、淨資產的組成、本月收入與支出' },
   { id: 'nospend', name: '今天沒花錢', hint: '今天還沒有支出時一按就記下；連續幾天、這個月幾天沒花錢（有支出的日子不出現）' },      // 1.81.64
-  { id: 'review', name: '月度回顧', hint: '每月初一張卡片：上個月花最多的類別、和前一個月比、比平常大的支出（只在 1～10 日出現）' },
+  { id: 'review', name: '月度回顧', hint: '每月初一張卡片：上個月花最多的類別、和前一個月比、比平常大的支出（只在 1～10 日出現；總覽是「房間」時改成桌上的報紙）' },
   { id: 'networth', name: '淨資產走勢', hint: '淨資產隨時間的變化，手指劃過可看每一天', off: true },
   { id: 'events', name: '接下來的行程', hint: '今天和接下來 7 天的行程、預計花費' },
   { id: 'reminders', name: '提醒', hint: '該記的定期收支、待收回的代墊' },
@@ -14867,7 +14899,7 @@ const HOME_BLOCKS = [
   { id: 'challenge', name: '存錢挑戰', hint: '52 週或每天固定存一筆：存好了打勾，看進度和連續幾次（在「儲蓄目標」開始一個）', off: true },      // 1.81.72
   { id: 'savings', name: '儲蓄率與預備金', hint: '每月存下收入的幾成、和目標比；現金與銀行夠付幾個月；未來 3 個月的月底估計' },      // 1.81.62
   { id: 'accounts', name: '帳戶', hint: '各帳戶的餘額磚塊，可拖曳換位置' },
-  { id: 'recent', name: '最近的紀錄', hint: '最近 8 筆交易' },
+  { id: 'recent', name: '最近的紀錄', hint: '最近 8 筆交易（寬螢幕放在右邊那一欄時 6 筆）' },
 ];
 // 1.81.114 (使用者 2026-12-27 15:45「總覽最上面加一眼四格」). What this month may spend: the budgets when they hold most of the spending (or nothing came in), else the
 // income — last month's while this month's has not come.
@@ -15753,6 +15785,17 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.125", items: [
+    { k: "新增", t: "投資頁的股利下面多一行「2026 年結算」，寫著那一年領的股利和賣股票的賺賠。點開看每一檔的股利、已實現損益、手續費和稅，可以換年份、存成 CSV（裡面有每一筆）。照你記的紀錄算，報稅請以國稅局和券商的資料為準。" },
+    { k: "改善", t: "每月 1～10 日總覽的「回顧」卡片，和房間桌上的報紙是同一份，用房間時就不再放卡片，看報紙就好。房間或月度回顧選「原本」時，卡片照舊。" },
+    { k: "新增", t: "一月時桌上先放去年的年度特刊，點開看過之後換成 12 月的月報。" },
+    { k: "改善", t: "電腦版總覽的「最近的紀錄」移到右邊那一欄，左右兩欄差不多長，下面不會空一大塊。自己在「自訂首頁」排過左右欄的不會動。" },
+    { k: "修正", t: "這個月（或今年）還沒過完時，報表寫「比上月少 55%」，其實是和上個月的同幾天比，現在寫「比上月同期」「比去年同期」。" },
+    { k: "修正", t: "電腦版總覽「月底預估」的「已過 1 天」折成兩行；預算那句的「分配」按鈕跟文字放在同一排。" },
+    { k: "改善", t: "投資頁的「近一年股利」和「累計股利」一樣時只寫一次。" },
+    { k: "修正", t: "已經賣光、或還沒有股價的股票，近一年領的股利沒有算進「近一年股利」。" },
+    { k: "改善", t: "說明文字換行時，盡量不會最後一行只剩一兩個字（iPhone 要 iOS 26 以上）。" },
+  ] },
   { v: "1.81.124", items: [
     { k: "改善", t: "手機的投資頁短了三成。買賣紀錄、各檔的股利、股利紀錄都收成一行，點那一行的任何地方就展開，看得到成交價、手續費、帳戶、實現損益，也能編輯、刪除。買賣紀錄超過 12 筆時先放最近 10 筆，按「顯示全部」再看其他的。" },
     { k: "改善", t: "買賣紀錄的勾選框平常收起來，長按一筆才出現，和交易頁一樣。左右滑買進、賣出照舊；以前點一下是再買一次，現在展開後按「再買」或「再賣」。電腦版沒有變。" },
@@ -15768,13 +15811,6 @@ const WHATS_NEW = [
     { k: "改善", t: "「月比月」有一類特別高時也會截短，其他類別就看得清楚了。" },
     { k: "改善", t: "月報的標題不再每個月都是房租。每個月都有的大筆支出不算新聞，會換成那個月真正不一樣的事。" },
     { k: "修正", t: "電腦沒開時記的收款，現在可以在手機上直接刪除或復原，不用等電腦回來。" },
-  ] },
-  { v: "1.81.122", items: [
-    { k: "新增", t: "報帳單存好後會問「交出去了嗎」。按「標成已送出」，那幾筆在代墊頁會寫「已送出 12 天」，下一張報帳單也不會再放進去；想放可以勾回來。滿 30 天還沒收到會加框提醒。勾選清單上的報帳也能直接標，或改回還沒送。" },
-    { k: "新增", t: "年度回顧多一張「年度特刊」。照你的帳用固定規則挑出花最兇的月份、變最多的類別、最常記的、連續幾天沒花錢，中間印著 12 個月的長條。可以存成圖片，也可以不寫金額。不想看按「原本」。" },
-    { k: "改善", t: "某一天或某一個月特別高時，那一根會截短、留一個缺口，上面直接寫金額，其他的就看得清楚了。用在報表的「每天花多少」和年度回顧的「每個月」。" },
-    { k: "改善", t: "電腦版的年度回顧，特刊和數字、圖表左右並排。" },
-    { k: "注意", t: "「已送出」存在帳本裡，手機和電腦都要更新到這一版。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -16512,7 +16548,7 @@ async function keyFigures(d, r) {
       }
       if (!(prev_v > 0)) return fill('—', now_v > 0 ? '之前沒有支出可比' : '沒有支出', '');
       const pct = (now_v - prev_v) / prev_v * 100, r1 = Math.round(Math.abs(pct) * 10) / 10;
-      const vs = sp ? '前一段' : r.month ? '上月' : '去年';
+      const vs = sp ? '前一段' : r.month ? (running ? '上月同期' : '上月') : running ? '去年同期' : '去年';      // (1.81.125: 「比上月少 55%」 on the 2nd was against the first two days of it)
       const less = prev_v - now_v;
       return fill(num(prev_v, base), [note, less ? `這次${less > 0 ? '少' : '多'}花 ${num(Math.abs(less), base)}` : '一樣多'].filter(Boolean).join('・'), '', { pct, r1, vs, text: `${pct > 0 ? '▲' : pct < 0 ? '▼' : ''} ${r1}% 比${vs}` });
     } catch (e) { return fill('—', '讀不到比較資料', ''); }
@@ -20555,8 +20591,8 @@ function budUnassigned(list, base) {
   if (!(income > 0) || !list.length || isHidden()) return null;
   const planned = list.reduce((a, b) => a + (Number(b.base_limit != null ? b.base_limit : b.limit) || 0), 0), free = income - planned;
   return h('div', { class: 'bud-free ' + (free < 0 ? 'over' : 'ok') },
-    `本月收入 ${num(income, base)}，預算合計 ${num(planned, base)}：`,
-    free >= 0 ? h('span', null, '還有 ', h('b', { class: 'num' }, num(free, base)), ' 沒有分配') : h('span', null, '預算比收入多 ', h('b', { class: 'num' }, num(-free, base))),
+    h('span', null, `本月收入 ${num(income, base)}，預算合計 ${num(planned, base)}：`,
+      free >= 0 ? h('span', null, '還有 ', h('b', { class: 'num' }, num(free, base)), ' 沒有分配') : h('span', null, '預算比收入多 ', h('b', { class: 'num' }, num(-free, base)))),
     free > 0 ? h('button', { class: 'btn sm ghost bud-assign', type: 'button', onclick: () => openBudAssign(free, base) }, '分配') : null);
 }
 // 1.81.78 (改進清單：「還沒分配」旁邊一顆「分配」): the amount with no budget goes onto one category's monthly budget (a new budget when
@@ -20806,7 +20842,7 @@ async function viewOverview(view) {
     h('div', { class: 'head-btns' }, lookSwitch('overview'), h('button', { class: 'btn sm ghost home-edit-btn', type: 'button', title: '選擇總覽要顯示哪些區塊、先後順序', onclick: () => openHomeLayoutDialog() }, h('span', null, '自訂', h('span', null, '首頁'))))));
   if (S.st.notice) view.append(h('div', { class: 'banner' }, h('span', null, S.st.notice)));
   if (typeof startCard === 'function') { const sc = startCard(); if (sc) view.append(sc); }              // 1.81.88: 開始的幾件事 (a new book only)
-  const room = await lookPlay('overview') ? lookDraw(() => sceneRoom()) : null;             // 1.81.118 房間 (app-play.js): in the place of the four cells and the two lines, and it says all they said
+  const room = await lookPlay('overview') ? lookDraw(() => sceneRoom()) : null; S.ovRoom = !!room;             // 1.81.118 房間 (app-play.js): in the place of the four cells and the two lines, and it says all they said
   const lookP = room || lay.hidden.has('glance') ? null : firstLook().catch(() => null), lookAt = h('div', { class: 'fl-hold' });      // 1.81.114 一眼四格 (app-home.js): says what the line of 今天還可以花 said, and three things more
   if (!lookP && !room) { const tl = todayLeftLine(); if (tl) view.append(tl); }                     // 1.81.38: 今天還可以花多少, the first line under the title
   { const lz = belowZeroBanner(); if (lz) view.append(lz); }                    // 1.81.110: 帳戶低於 0, whatever 自訂首頁 hides
@@ -20821,7 +20857,7 @@ async function viewOverview(view) {
   const td = room ? (simple ? todayRow(true) : null) : todayRow(); if (td) view.append(td);                               // 1.81.68: 今天 N 筆、花了多少
   if (typeof abroadCard === 'function' && abroadTrip()) { const ab = await abroadCard(); if (ab) view.append(ab); }      // 1.81.54 出國模式
   if (typeof closeCard === 'function') { const mc = closeCard(); if (mc) view.append(mc); }                          // 1.81.54 每月結帳
-  { const yr = yearLine(); if (yr) view.append(yr); }
+  { const yr = room && lookNew('review') ? null : yearLine(); if (yr) view.append(yr); }                         // (1.81.125: with the room its special issue is the paper on the desk)
   const lateP = cardsLate();                                                      // 1.81.119 卡費過期: over everything, whatever 自訂首頁 hides
   const make = overviewMake(s, base, ov);
   const weekP = weekCardWanted() ? weekCard(base) : null;                     // 1.81.0 每週摘要 (asked side by side with the blocks)
