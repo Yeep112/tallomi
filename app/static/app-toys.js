@@ -174,7 +174,7 @@ const ppWeather = (when, inc, net, sky, M) => (inc <= 0 ? `${when}沒有收入�
 function paperNews(r, blind) {
   const p = r.paper, base = r.base, M = (v) => (blind ? '○○○' : num(Math.abs(v) >= 100 ? Math.round(v) : v, base)), md = (d) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`, last = `${+r.prev_month.slice(5)} 月`, mon = +r.month.slice(5), all = [], up = (x) => (x >= .95 ? `是上個月的 ${(1 + x).toFixed(1).replace('.0', '')} 倍` : `多了${ppTens(x)}`);
   const put = (key, weight, head, short, text, items, o = {}) => all.push({ key, weight, head, short, text, items, ...o }), e = r.expense, d = p.day, going = p.going, tops = `花最多的：${r.top.map((x) => `${x.category} ${M(x.total)}`).join('、')}。`;      // (a month still going is not held against a whole one: only what has gone over it already)
-  if (d && d.share >= .28) put('day', d.share + .3, `一天花掉${ppFrac(d.share)}`, `最貴的一天：${md(d.date)}`, `${+d.date.slice(5, 7)} 月 ${+d.date.slice(8, 10)} 日花了 ${M(d.total)}，${d.n > 1 ? `一共 ${d.n} 筆，最大的是${d.items[0].name}` : `是${d.items[0].name}`}。整個月的支出有 ${Math.round(d.share * 100)}% 在這一天。`, d.items, { pic: `${d.items[0].name} ${d.category}`, from: d.date, to: d.date });
+  if (d && d.share >= .28) put('day', d.usual ? .22 : d.share + .3, `一天花掉${ppFrac(d.share)}`, `最貴的一天：${md(d.date)}`, `${+d.date.slice(5, 7)} 月 ${+d.date.slice(8, 10)} 日花了 ${M(d.total)}，${d.n > 1 ? `一共 ${d.n} 筆，最大的是${d.items[0].name}` : `是${d.items[0].name}`}。整個月的支出有 ${Math.round(d.share * 100)}% 在這一天。`, d.items, { pic: `${d.items[0].name} ${d.category}`, from: d.date, to: d.date });
   if (p.record) put('record', .62, `${p.record.category}，${p.record.months >= 6 ? '半年' : `${p.record.months + 1} 個月`}來最多`, `${p.record.category}創新高`, `${mon} 月在${p.record.category}花了 ${M(p.record.total)}，比之前 ${p.record.months} 個月都多。之前最多的一個月是 ${M(p.record.best)}。`, p.record.items, { pic: p.record.category, category: p.record.category });
   if (!going && r.has_prev && e.pct != null && e.pct <= -.15) put('less', .5 - e.pct * .5, `比 ${last}少花${ppTens(-e.pct)}`, `少花了${ppTens(-e.pct)}`, `${mon} 月花了 ${M(e.total)}，${last}是 ${M(e.prev)}。${p.fall ? `減少最多的是${p.fall.category}。` : ''}`, [], { note: tops, pic: p.fall ? p.fall.category : '存款' });
   if (r.has_prev && e.pct != null && e.pct >= .2) put('more', .5 + Math.min(.3, e.pct * .4), e.pct >= .95 ? `花了 ${last}的 ${(1 + e.pct).toFixed(1).replace('.0', '')} 倍` : `比 ${last}多花${ppTens(e.pct)}`, '花得比較多', `${mon} 月花了 ${M(e.total)}，${last}是 ${M(e.prev)}。${p.rise ? `增加最多的是${p.rise.category}。` : ''}`, r.biggest ? [{ name: r.biggest.note || r.biggest.category, day: r.biggest.time.slice(0, 10), amount: r.biggest.amount }] : [], { pic: p.rise ? p.rise.category : r.top[0].category });
@@ -240,6 +240,28 @@ function scenePaper(r) {
 function paperGo(r, s) {                                                   // the entries themselves, on 交易
   if (!s.category && !s.q && !s.from) return null; const ym = s.month || r.month || '', end = ym && new Date(+ym.slice(0, 4), +ym.slice(5), 0).getDate();
   return h('button', { type: 'button', class: 'btn sm ghost', onclick: () => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); S.txf = { ...(S.txf || {}), ...TXF_CLEAR, type: 'expense', category: s.category || '', q: s.q || '', from: s.from || `${ym}-01`, to: s.to || `${ym}-${end}`, limit: TX_PAGE, back: null }; if (location.hash === '#/transactions') renderRoute(); else location.hash = '#/transactions'; } }, '去交易看這幾筆');
+}
+// 1.81.123 過期月報的書報架 (使用者 2026-12-29 12:51, 建議 3): the front pages of the months stand in a rack, each showing its month and its headline; slid sideways, a tap takes one out. The year's special issue stands before its months.
+// o: { upto 'YYYY-MM', n, years: with the special issues, asc: oldest first, pick(ym), year(y) } -> a rack that fills itself; .mark(ym) says which one is open. Read once per rack (/api/reviews); 更早的 reads the year before
+function paperRack(o) {
+  const row = h('div', { class: 'pr-row no-page-swipe', role: 'group', 'aria-label': '過期的月報' }), el = h('div', { class: 'pr-rack' }, row, h('div', { class: 'pr-lip', 'aria-hidden': 'true' })), had = new Map(); let on = '', busy = null, more = '';
+  const issue = (key, cls, top, sub, words, pic, run) => { const paper = ppPaper(); return h('button', { type: 'button', class: `pr-issue ${cls}`, 'data-k': key, style: `--pp:${paper}`, 'aria-label': `${sub} ${top}：${words}`, onclick: run }, h('span', { class: 'pr-top' }, h('b', null, top), h('small', null, sub)), h('span', { class: 'pr-h' }, words), h('img', { alt: '', loading: 'lazy', decoding: 'async', src: `data:image/svg+xml,${encodeURIComponent(paperArt(pic || '', paper))}` })); };
+  const mark = (ym, show = true) => { on = ym; row.querySelectorAll('.pr-issue').forEach((b) => { const me = b.dataset.k === ym; b.classList.toggle('on', me); if (me) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); if (me && show) row.scrollTo({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: 'auto' }); }); };
+  const paint = () => {
+    const out = [...had.values()].sort((a, b) => (a.k < b.k ? 1 : -1) * (o.asc ? -1 : 1)).map((x) => x.el); el.classList.toggle('few', out.length < 2);
+    row.replaceChildren(...out, ...(more ? [h('button', { type: 'button', class: 'btn sm ghost pr-more', onclick: () => load(more).catch(fail) }, '更早的')] : [])); mark(on, false);
+  };
+  const load = (upto, n = o.n || 12) => busy || (busy = (async () => {
+    try {
+      const d = await api('GET', `/api/reviews?upto=${upto}&n=${n}${o.years ? '&years=1' : ''}`);
+      for (const r of d.items) { const n = paperNews(r, true); had.set(r.month, { k: r.month, el: issue(r.month, '', `${+r.month.slice(5)} 月`, r.month.slice(0, 4), n.lead.head, n.lead.pic, () => o.pick(r.month)) }); }
+      for (const r of d.years || []) { const n = yearNews(r, true); had.set(`${r.year}-99`, { k: `${r.year}-99`, el: issue(`${r.year}-99`, 'special', `${r.year}`, '年度特刊', n.lead.head, n.lead.pic, () => o.year(r.year)) }); }      // (sorts before December)
+      more = !o.asc && d.first && d.first < d.from ? shiftYm(d.from, -1) : ''; paint();
+    } finally { busy = null; }
+  })());
+  el.mark = async (ym) => { mark(ym); while (more && ym <= more && !had.has(ym) && on === ym && el.isConnected) { const was = more; await load(more, 24); if (more === was) break; } if (on === ym) mark(ym); };
+  el.ready = load(o.upto).then(() => el.mark(on)).catch((e) => { el.classList.add('few'); if (window.pwTrail) pwTrail(`rack: ${(e && e.message) || e}`); });
+  return el;
 }
 // the page as a picture, 1080 wide: drawn from the same words
 async function paperImage(r) {

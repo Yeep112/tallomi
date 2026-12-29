@@ -13,6 +13,8 @@
     .replace(/(\/[^\s?)]*)\?[^\s)]*/g, '$1')                // and so is a query string: it may hold what was typed into a search box
     .replace(/\s+/g, ' ').slice(0, 240);
   let longs = 0, made = 0;
+  // 1.81.124 (his log, 2026-12-29: 「你按了立即更新 ×25」 read as 25 times in one second; it is one press for each of 25 updates): a count says since when
+  const times = (e) => (e.n > 1 ? ` ×${e.n}（${e.a ? `${new Date(e.a).getMonth() + 1}/${new Date(e.a).getDate()} 起` : '累計'}）` : '');
   const note = (kind, text, extra) => {
     if (made >= 200) return;                                                                   // a page stuck in an error loop does not turn the log into the thing that slows it down
     made += 1;
@@ -20,7 +22,7 @@
     let hit = -1;
     const base = (x) => String(x).replace(/；之前：.*$/, '');                                   // (1.81.5: what was done before it differs every time, the thing itself does not)
     for (let i = v.length - 1; i >= 0 && i >= v.length - 12; i -= 1) if (v[i].k === kind && base(v[i].t) === base(t)) { hit = i; break; }          // the same thing again: one line with a count
-    if (hit >= 0) { const e = v.splice(hit, 1)[0]; e.n = (e.n || 1) + 1; e.at = Date.now(); e.t = t; v.push(e); } else v.push({ at: Date.now(), k: kind, t, ...(extra || {}) });
+    if (hit >= 0) { const e = v.splice(hit, 1)[0]; if (!e.n) e.a = e.at; e.n = (e.n || 1) + 1; e.at = Date.now(); e.t = t; v.push(e); } else v.push({ at: Date.now(), k: kind, t, ...(extra || {}) });
     write(v);
   };
   // 1.81.5 (asked: 停住前最後做了什麼): the last few things done — a tap (the button's own words, never one with digits), a page change, a question to the
@@ -231,7 +233,7 @@
   };
   const bootText = (n) => { const v = bootRead().slice(-(n || BOOT_MAX)).reverse(); return v.length ? ['開啟時間（最近的在上面，秒）：', ...v.map(bootLine)] : []; };
 
-  window.pwDiag = {
+  window.pwDiag = { times,
     send,
     read, note, bootRun, bootRead, bootLine, bootText,
     // 1.81.49: drop = only the notes it says yes to (one kind); none = everything
@@ -257,7 +259,7 @@
         const sw = window.pwSwInfo, swt = !sw ? '還沒問' : sw.none ? '沒回答（1.81.70 以前的）' : `${sw.version}・${String(sw.build || '').slice(0, 6)}${sw.old && sw.old.length ? `・給了舊版本的 ${sw.old.length} 個檔` : ''}`;
         lk = `\n外觀 ${de.dataset.skin || '-'}・按鈕質感 ${de.dataset.gloss || '無'}・背景圖 ${de.dataset.art || '-'}・skin.css ${v}・動漫風選單規則 ${typeof barRuleKept === 'function' ? barRuleKept() : '?（舊的 app.js）'}${side ? `・選單底色 ${rgbOf(getComputedStyle(side).backgroundColor)}${side.dataset.barFix ? '（自動改過）' : ''}・選單位置 ${(() => { const c = getComputedStyle(side), r = side.getBoundingClientRect(); return c.display === 'none' ? '沒有顯示' : `${Math.round(r.top)}～${Math.round(r.bottom)}／頁面高 ${innerHeight}${c.visibility === 'hidden' ? '（藏起來）' : ''}`; })()}` : ''}・service worker ${swt}`;
       } catch { lk = ''; }
-      return [`Tallomi ${build()}　${new Date().toLocaleString('zh-TW', { hour12: false })}${tb}${lk}`, ua, ...v.map((e) => `${new Date(e.at).toLocaleString('zh-TW', { hour12: false })}　${e.k}${e.p ? '@' + e.p : ''}${e.n > 1 ? ' ×' + e.n : ''}　${e.t}`),
+      return [`Tallomi ${build()}　${new Date().toLocaleString('zh-TW', { hour12: false })}${tb}${lk}`, ua, ...v.map((e) => `${new Date(e.at).toLocaleString('zh-TW', { hour12: false })}　${e.k}${e.p ? '@' + e.p : ''}${times(e)}　${e.t}`),
         ...(keep ? [] : bootText(8))].join('\n');              // (1.81.55: the last starts, so a copy of the log carries them)
     },
   };
@@ -302,7 +304,7 @@ function diagSection() {
       h('p', { class: 'hint', style: 'margin:0' }, '程式遇到錯誤、畫面被中斷（閃退或記憶體不足）、停住超過半秒，或開啟太慢時，會在這支裝置上留一行記錄，方便找出原因。只存在這支裝置上、不會傳出去；只記錄錯誤訊息、發生的頁面和時間，不會主動記金額或備註。'),
       v.length ? h('ul', { class: 'diag-list' }, v.slice(0, 40).map((e) => h('li', { class: e.t && e.t.length > 70 ? 'diag-long' : null, onclick: (ev) => { const li = ev.currentTarget; if (li.classList.contains('diag-long')) li.classList.toggle('open'); } },
         h('span', { class: 'diag-when' }, new Date(e.at).toLocaleString('zh-TW', { hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })),
-        h('b', { class: 'diag-kind ' + e.k }, KIND[e.k] || e.k), e.p ? h('span', { class: 'muted' }, ` ${e.p}`) : null, e.n > 1 ? h('span', { class: 'muted' }, ` ×${e.n}`) : null, h('span', null, `　${e.t}`))))
+        h('b', { class: 'diag-kind ' + e.k }, KIND[e.k] || e.k), e.p ? h('span', { class: 'muted' }, ` ${e.p}`) : null, e.n > 1 ? h('span', { class: 'muted' }, pwDiag.times(e)) : null, h('span', null, `　${e.t}`))))
         : h('p', { class: 'muted', style: 'margin:0' }, kind() && recent.length ? `這段時間沒有「${GROUPS.find(([g]) => g === kind())[1]}」的紀錄（其他類別 ${recent.length} 筆）。`
           : days() && allV.length ? `最近 ${days()} 天沒有紀錄（更早的 ${allV.length} 筆在「全部」）。` : '目前沒有紀錄，一切正常。'),
       h('div', { class: 'row-inline' },
