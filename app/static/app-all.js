@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2033],["app-tags.js",2570],["app-compare.js",2727],["app-periods.js",3030],["app-list.js",3101],["app-advance.js",3317],["app-tiles.js",3923],["app-entryhelp.js",4627],["app-refund.js",5085],["app-warranty.js",5135],["app-abroad.js",5194],["app-fxentry.js",5322],["app-close.js",5510],["app-calendar.js",5677],["app-events.js",6051],["app-daybook.js",6417],["app-exchange.js",6519],["app-market.js",7040],["app-invest.js",7243],["app-dividend.js",8372],["app-goals.js",8546],["app-phone.js",8955],["app-onphone.js",9034],["app-import.js",9328],["app-onboard.js",9480],["app-lock.js",9668],["app-mode.js",9791],["app-update.js",10092],["app-offline.js",10532],["app-local.js",10805],["app-recurring.js",11653],["app-withdraw.js",12217],["app-rules.js",12489],["app-palette.js",12559],["app-skin.js",12702],["app-listkeys.js",14050],["app-balance.js",14150],["app-bills.js",14271],["app-networth.js",14594],["app-home.js",14754],["app-quick.js",14932],["app-guide.js",15325],["app-ai.js",15775],["app-txaside.js",16041],["app-reports.js",16142],["app-settings.js",16711],["app.js",17569]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2033],["app-tags.js",2570],["app-compare.js",2727],["app-periods.js",3033],["app-list.js",3104],["app-advance.js",3320],["app-tiles.js",3938],["app-entryhelp.js",4642],["app-refund.js",5100],["app-warranty.js",5150],["app-abroad.js",5209],["app-fxentry.js",5337],["app-close.js",5525],["app-calendar.js",5692],["app-events.js",6066],["app-daybook.js",6432],["app-exchange.js",6534],["app-market.js",7055],["app-invest.js",7258],["app-dividend.js",8387],["app-goals.js",8561],["app-phone.js",8970],["app-onphone.js",9049],["app-import.js",9343],["app-onboard.js",9495],["app-lock.js",9683],["app-mode.js",9806],["app-update.js",10107],["app-offline.js",10547],["app-local.js",10820],["app-recurring.js",11668],["app-withdraw.js",12232],["app-rules.js",12504],["app-palette.js",12574],["app-skin.js",12717],["app-listkeys.js",14065],["app-balance.js",14165],["app-bills.js",14286],["app-networth.js",14609],["app-home.js",14769],["app-quick.js",14947],["app-guide.js",15340],["app-ai.js",15758],["app-txaside.js",16024],["app-reports.js",16125],["app-settings.js",16717],["app.js",17575]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -2884,7 +2884,7 @@ async function drawCompareCustom(out, r) {
 // A year in one page: what came in, went out and was kept against the same days of the year before, each month (a tap on a month opens its
 // pie), the categories that took the most, the biggest entries, the notes written most often and the days with no spending.
 async function drawYearReview(out, r) {
-  const d = await api('GET', `/api/reports/year?year=${r.year}`);
+  const [d] = await Promise.all([api('GET', `/api/reports/year?year=${r.year}`), lookToy('review').catch(() => null)]);
   const base = d.base, now = new Date(), last = r.year - 1;
   // 1.81.112: in January the year to look back on is the one that has just ended
   if (r.year === now.getFullYear() && now.getMonth() === 0 && S.st.years.includes(last)) out.append(h('p', { class: 'yr-last' }, h('button', { class: 'btn', type: 'button', onclick: () => { r.year = last; renderRoute(); } }, `看 ${last} 年整年 ›`)));
@@ -2898,8 +2898,11 @@ async function drawYearReview(out, r) {
   };
   const tone = (pct, upIsGood) => (pct == null || !d.has_prev || !pct ? '' : (pct > 0) === upIsGood ? 'pos' : 'neg');
   const cell = (label, value, sub, cls, subCls) => h('div', { class: 'kpi' }, h('span', { class: 'kpi-label' }, label), h('b', { class: 'kpi-val num ' + (cls || '') }, value), sub ? h('small', { class: 'kpi-sub ' + (subCls || '') }, sub) : null);
-  out.append(h('p', { class: 'hint yr-when' }, `${when}・轉帳和代墊不算${!d.has_prev ? '・去年沒有紀錄可比' : d.going ? '・和去年同一段日子比' : ''}`));
-  out.append(h('div', { class: 'kpis', role: 'group', 'aria-label': '這一年的重點數字' },
+  // 1.81.122 年度特刊: the year as a front page (app-toys.js), with 原本／頭版 like the month's; its picture is saved from over it. On a wide computer the figures and charts stand beside it
+  const paper = d.paper && lookNew('review') && typeof scenePaper === 'function' ? lookDraw(() => scenePaper(d)) : null, side = paper ? h('div', { class: 'yr-side' }) : out;
+  out.append(h('div', { class: 'yr-when-row' }, h('p', { class: 'hint yr-when' }, `${when}・轉帳和代墊不算${!d.has_prev ? '・去年沒有紀錄可比' : d.going ? '・和去年同一段日子比' : ''}`), d.paper && !paper ? lookSwitch('review') : null));
+  if (paper) out.append(h('div', { class: 'yr-two' }, h('section', { class: 'section yr-paper' }, h('div', { class: 'section-head' }, h('h2', null, '年度特刊'), h('span', { class: 'head-btns' }, lookSwitch('review'), h('button', { class: 'btn sm', type: 'button', onclick: () => paperImage(d).catch(fail) }, '特刊存成圖片'))), paper), side));
+  side.append(h('div', { class: 'kpis', role: 'group', 'aria-label': '這一年的重點數字' },
     cell('收入', num(d.income, base), vsPrev(d.pct.income), 'pos', tone(d.pct.income, true)),
     cell('支出', num(d.expense, base), vsPrev(d.pct.expense), 'neg', tone(d.pct.expense, false)),
     cell('存下來', num(d.net, base, true), d.keep != null ? `收入的 ${Math.round(d.keep * 1000) / 10}%` : '這段期間沒有收入', d.net >= 0 ? 'pos' : 'neg'),
@@ -2909,20 +2912,20 @@ async function drawYearReview(out, r) {
   const lines = [];
   if (d.top_month) lines.push(h('li', null, '花最多的月份：', h('b', null, `${d.top_month} 月`), `（${num(d.months.expense[d.top_month - 1], base)}${ccyTail(base)}）`));
   if (d.low_month) lines.push(h('li', null, '最省的月份：', h('b', null, `${d.low_month} 月`), `（${num(d.months.expense[d.low_month - 1], base)}${ccyTail(base)}）`));
-  out.append(h('div', { class: 'chart-box yr-months' }, h('h2', null, '每個月'), h('p', { class: 'hint' }, '點一個月，看那個月依類別的圓餅圖'),
+  side.append(h('div', { class: 'chart-box yr-months' }, h('h2', null, '每個月'), h('p', { class: 'hint' }, '點一個月，看那個月依類別的圓餅圖'),
     h('div', { class: 'chart-wrap' }, cv), lines.length ? h('ul', { class: 'yr-lines' }, lines) : null));
   // 1.81.93 (改進清單：年度回顧的圖從開始記帳那個月畫起): a book begun this year has no bars before that month, nor after the month still going
-  const m0 = d.since ? +d.since.slice(5, 7) - 1 : 0, m1 = d.since && d.going ? +d.until.slice(5, 7) : 12, cut = (v) => v.slice(m0, m1);
-  mkChart(cv, { type: 'bar', data: { labels: Array.from({ length: m1 - m0 }, (_, i) => `${m0 + i + 1}${isPhone() && m1 - m0 > 6 ? '' : '月'}`), datasets: [
+  const m0 = d.since ? +d.since.slice(5, 7) - 1 : 0, m1 = d.since && d.going ? +d.until.slice(5, 7) : 12, cut = (v) => v.slice(m0, m1), tall = cutBars([d.months.income, d.months.expense]); if (tall) cv.closest('.chart-box').querySelector('.hint').after(cutLine(tall));
+  mkChart(cv, { type: 'bar', plugins: tall ? [cutMarks(tall)] : [], data: { labels: Array.from({ length: m1 - m0 }, (_, i) => `${m0 + i + 1}${isPhone() && m1 - m0 > 6 ? '' : '月'}`), datasets: [
     { label: '收入', data: cut(d.months.income), maxBarThickness: 40, backgroundColor: css('--income'), borderRadius: 3 },
     { label: '支出', data: cut(d.months.expense), maxBarThickness: 40, backgroundColor: css('--expense'), borderRadius: 3 }] },
-    options: { maintainAspectRatio: false, scales: { y: yAxis(), x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: false } } },
+    options: { maintainAspectRatio: false, scales: { y: cutScale(tall), x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: false } } },
       onClick: (e, els) => { const el = els && els[0]; if (!el) return; Object.assign(r, { kind: 'pie', group: 'category', span: '', month: m0 + el.index + 1 }); renderRoute(); },
       onHover: (e, els) => { const t = e && e.native && e.native.target; if (t) t.style.cursor = els && els.length ? 'pointer' : ''; },
       plugins: { tooltip: { callbacks: { title: (c) => (c.length ? `${m0 + c[0].dataIndex + 1} 月` : ''), label: (c) => ` ${c.dataset.label}：${num(c.parsed.y, base)}${ccyTail(base)}` } } } } });
   // the categories that took the most
   if (d.top.length) {
-    out.append(h('section', { class: 'section yr-top' }, h('div', { class: 'section-head' }, h('h2', null, '花最多的類別')),
+    side.append(h('section', { class: 'section yr-top' }, h('div', { class: 'section-head' }, h('h2', null, '花最多的類別')),
       h('div', { class: 'rows' }, d.top.map((c) => h('div', { class: 'yr-row' },
         catChip(c.category), h('div', { class: 'yr-name' }, h('b', null, c.category),
           h('span', { class: 'yr-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.max(2, Math.round(c.share * 100))}%` }))),
@@ -2936,8 +2939,8 @@ async function drawYearReview(out, r) {
       h('b', { class: 'num' }, `${num(b.amount, base)}${ccyTail(base)}`))))));
   if (d.notes.length) facts.push(h('div', { class: 'chart-box yr-facts' }, h('h2', null, '最常記的'), h('ol', { class: 'yr-list' }, d.notes.map((n) =>
     h('li', null, h('span', null, h('b', null, n.note), `　${n.count} 次`), h('span', { class: 'num' }, `共 ${num(n.total, base)}${ccyTail(base)}`))))));
-  if (facts.length) out.append(h('div', { class: 'yr-grid' }, facts));
-  out.append(h('p', { class: 'hint' }, `這${d.going ? '段期間' : '一年'}記了 ${d.entries.toLocaleString('zh-TW')} 筆收支。`));
+  if (facts.length) side.append(h('div', { class: 'yr-grid' }, facts));
+  side.append(h('p', { class: 'hint' }, `這${d.going ? '段期間' : '一年'}記了 ${d.entries.toLocaleString('zh-TW')} 筆收支。`));
   return d.missing_rates;
 }
 
@@ -3377,6 +3380,15 @@ function dueText(t) {
   if (t.due_in === 0) return '今天到期';
   return `${t.due.slice(5).replace('-', '/')} 到期`;
 }
+// 1.81.122 (使用者 2026-12-29「1-3」, 建議 1「報帳單送出後標已送出」): a claim whose sheet was handed in says so instead of 待收, and for how long; a month without an answer is worth asking about
+const sentSays = (t) => (t.claimed_days ? `已送出 ${t.claimed_days} 天` : '今天送出');
+const advSays = (t) => (t.claimed_days == null ? ADV_STATE[t.state] || '' : t.state === 'partial' ? `${sentSays(t)}·${ADV_STATE.partial}` : sentSays(t));
+async function markClaimed(list, sent) {
+  const before = list.map((x) => [x.id, x.claimed || '']);
+  await api('POST', '/api/advances/claimed', { ids: list.map((x) => x.id), on: sent ? ymd(new Date()) : '' });
+  const back = async () => { try { for (const day of new Set(before.map(([, d]) => d))) await api('POST', '/api/advances/claimed', { ids: before.filter(([, d]) => d === day).map(([id]) => id), on: day }); await afterChange('已復原'); } catch (e) { fail(e); } };
+  await afterChange(`${list.length} 筆已標成${sent ? '已送出' : '還沒送出'}`, { label: '復原', run: back });
+}
 function dueMark(t, inline) {
   const txt = dueText(t); if (!txt) return null;
   return h('span', { class: `due-mark ${t.due_in < 0 ? 'late' : t.due_in <= 3 ? 'soon' : ''}${inline ? ' inline' : ''}` }, inline ? `・${txt}` : txt);
@@ -3400,7 +3412,7 @@ function advBadge(t) {
   const left = t.remaining != null && t.state !== 'done' && t.state !== 'off' ? `　${num(t.remaining, t.currency)}` : '';
   const late = t.due_in != null && t.due_in < 0;
   return h('span', { class: `adv-badge ${t.state || ''}${late ? ' late' : ''}`, title: `${ADV_LABEL[t.advance]}　${ADV_STATE[t.state] || ''}${t.due ? '　預計 ' + t.due.slice(5).replace('-', '/') + ' 收回' : ''}` },
-    `${t.advance === 'friend' ? '代墊' : '待報帳'}·${t.counterparty} ${ADV_STATE[t.state] || ''}${left}`, t.due_in != null ? dueMark(t, true) : null);
+    `${t.advance === 'friend' ? '代墊' : '待報帳'}·${t.counterparty} ${advSays(t)}${left}`, t.due_in != null ? dueMark(t, true) : null);
 }
 
 // ---- record a payment that came back
@@ -3509,12 +3521,13 @@ async function viewAdvances(view) {
   const paintBar = () => {
     const n = S.advSel.size, all = everyId(); card.classList.toggle('selecting', n > 0);
     selBar.hidden = !n;
-    selBar.replaceChildren(h('b', null, `已勾選 ${n} 筆`),
+    selBar.replaceChildren(...[h('b', null, `已勾選 ${n} 筆`),
       h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { all.forEach((id) => S.advSel.add(id)); syncRows(); } }, `全選（${all.length}）`),
       h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { S.advSel.clear(); syncRows(); } }, '取消勾選'),
       tab === 'open' ? h('button', { class: 'btn sm primary adv-settle-many', type: 'button', onclick: settleSelected }, `收款 ${n} 筆`) : null,
       h('button', { class: 'btn sm', type: 'button', onclick: () => claimSheet([...items, ...bills.flatMap((b) => b.shares.map((x) => ({ currency: b.currency, ...x })))].filter((x) => S.advSel.has(x.id))) }, '報帳單'),
-      h('button', { class: 'btn sm danger solid', type: 'button', onclick: deleteSelected }, `刪除 ${n} 筆`));
+      tab === 'open' && claims.some((x) => S.advSel.has(x.id)) ? (waiting.some((x) => S.advSel.has(x.id)) ? h('button', { class: 'btn sm adv-sent', type: 'button', title: '報帳單已經交出去了，等錢下來', onclick: () => markSelected(true) }, '標成已送出') : h('button', { class: 'btn sm adv-sent', type: 'button', onclick: () => markSelected(false) }, '改回還沒送')) : null,
+      h('button', { class: 'btn sm danger solid', type: 'button', onclick: deleteSelected }, `刪除 ${n} 筆`)].filter(Boolean));
   };
   // 1.81.74 (改進清單：一次勾好幾筆一起收款): every ticked one that is still owed is received in full, into one account
   const settleSelected = () => {
@@ -3522,7 +3535,9 @@ async function viewAdvances(view) {
     openSettleMany(pool.filter((x) => S.advSel.has(x.id) && (x.state === 'open' || x.state === 'partial') && Number(x.remaining) > 0), () => S.advSel.clear());
   };
   // 1.81.120 報帳單 (app-claim.js): of what is ticked, or of everything on the page that is to be claimed
-  const claims = items.filter((x) => x.advance === 'claim'), claimSheet = async (l) => { try { await needScript('app-claim.js'); openClaimSheet(l); } catch (e) { fail(e); } };
+  // (1.81.122: the ones handed in already are left off the next sheet, and can be ticked onto it)
+  const claims = items.filter((x) => x.advance === 'claim'), waiting = claims.filter((x) => x.claimed_days == null), claimSheet = async (l, also) => { try { await needScript('app-claim.js'); openClaimSheet(l, also); } catch (e) { fail(e); } };
+  const markSelected = async (sent) => { const l = claims.filter((x) => S.advSel.has(x.id) && (x.claimed_days != null) !== sent); try { await markClaimed(l, sent); S.advSel.clear(); } catch (e) { fail(e); } };
   const syncRows = () => {
     card.querySelectorAll('.adv-row[data-id]').forEach((el) => { const on = S.advSel.has(+el.dataset.id); el.classList.toggle('picked', on); const cb = el.querySelector('.adv-pick input'); if (cb) cb.checked = on; });
     card.querySelectorAll('.bill-pickall input').forEach((cb) => { const ids = cb.dataset.ids.split(',').map(Number); cb.checked = ids.every((id) => S.advSel.has(id)); });
@@ -3551,7 +3566,7 @@ async function viewAdvances(view) {
       h('label', { class: 'adv-pick', title: '勾選' }, h('input', { type: 'checkbox', checked: S.advSel.has(it.id), 'aria-label': `勾選 ${it.counterparty} ${num(it.amount, it.currency)}`,
         onchange: (e) => { if (e.target.checked) S.advSel.add(it.id); else S.advSel.delete(it.id); syncRows(); } })),
       h('div', { class: 'adv-main', role: 'button', tabindex: '0', title: '點一下編輯這筆', onclick: edit, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); edit(); } } },
-        h('div', null, h('b', null, it.counterparty), brief && open ? null : h('span', { class: `adv-badge ${it.state}` }, brief ? ADV_STATE[it.state] : `${ADV_LABEL[it.advance]}·${ADV_STATE[it.state]}`), sameDue ? null : dueMark(it), receiptMark(it)),
+        h('div', null, h('b', null, it.counterparty), brief && open ? null : h('span', { class: `adv-badge ${it.state}${it.claimed_days == null ? '' : it.claimed_days >= 30 ? ' sent long' : ' sent'}`, title: it.claimed_days == null ? '' : `報帳單在 ${it.claimed} 送出` }, brief ? ADV_STATE[it.state] : `${ADV_LABEL[it.advance]}·${advSays(it)}`), sameDue ? null : dueMark(it), receiptMark(it)),
         brief ? (own.length ? metaLine(own) : null) : metaLine([sayTime(it.time), it.category, it.note, it.account])),                     // (1.80.8: breaks between the facts, not inside a word)
       h('div', { class: 'adv-nums num', onclick: edit }, 
         h('div', null, `${num(it.amount, it.currency)}${ccyTail(it.currency)}`), it.fx ? h('div', null, fxMark(it)) : null,
@@ -3592,7 +3607,7 @@ async function viewAdvances(view) {
   if (d.ever !== false) view.append(card);         // 1.81.89: with nothing ever paid for anyone there is nothing to filter
   card.append(...[h('div', { class: 'section-head' }, h('h2', null, tab === 'open' ? '待收的款項' : '已結清', who ? h('button', { class: 'chip adv-who', type: 'button', title: '看全部的人', onclick: () => { S.advWho = ''; renderRoute(); } }, `只看 ${who} ✕`) : null,
         who && tab === 'open' && (items.length || bills.length) ? h('button', { class: 'chip adv-ask', type: 'button', title: '把這個人還沒還的列成一段文字，貼到 LINE 或訊息', onclick: () => openAdvAsk(who, items, bills) }, '請款訊息') : null,
-        claims.length ? h('button', { class: 'chip adv-ask adv-claim', type: 'button', title: `把${who ? who + '的' : ''}先付待報帳排成一張表，後面附收據照片，存成 PDF 或圖片`, onclick: () => claimSheet(claims) }, `報帳單 ${claims.length} 筆`) : null),
+        claims.length ? h('button', { class: 'chip adv-ask adv-claim', type: 'button', title: `把${who ? who + '的' : ''}先付待報帳排成一張表，後面附收據照片，存成 PDF 或圖片${claims.length > waiting.length ? `（另外 ${claims.length - waiting.length} 筆已送出）` : ''}`, onclick: () => (waiting.length ? claimSheet(waiting, claims.filter((x) => x.claimed_days != null)) : claimSheet(claims)) }, waiting.length ? `報帳單 ${waiting.length} 筆` : '報帳單') : null),
       h('span', { class: 'head-btns' }, seg([['open', '待收'], ['done', '已結清']], tab, (k) => { S.advTab = k; }, '狀態'), seg([['', '全部'], ['friend', '朋友'], ['claim', '報帳']], kindF, (k) => { S.advKind = k; }, '種類'))),
     selBar, holdOn && everyId().length > 1 ? usageHint('adv-hold', '長按一筆可以多選，一次收款或刪除。', 'hint tx-hold-hint') : null,
     bills.length ? h('div', { class: 'bill-list' }, bills.map((b) => billCard(b, row, pickIds))) : null,
@@ -10868,7 +10883,7 @@ async function locCounts() {
 // 'local' only meaningful on this phone (colours, rates, prices, the lock): done on the copy, never sent
 // else    not available until the computer is back (photos, imports, backups, Google Sheets ...)
 const LOC_LOG = [['POST', /^\/api\/transactions$/], ['PUT', /^\/api\/transactions\/\d+$/], ['DELETE', /^\/api\/transactions\/\d+$/], ['POST', /^\/api\/transactions\/bulk$/],
-  ['POST', /^\/api\/advances\/\d+\/(settle|write-off|reopen)$/], ['POST', /^\/api\/advances\/delete$/], ['POST', /^\/api\/undo$/],
+  ['POST', /^\/api\/advances\/\d+\/(settle|write-off|reopen)$/], ['POST', /^\/api\/advances\/(delete|claimed)$/], ['POST', /^\/api\/undo$/],
   ['POST', /^\/api\/accounts$/], ['PUT', /^\/api\/accounts\/order$/], ['PUT', /^\/api\/accounts\/\d+$/], ['DELETE', /^\/api\/accounts\/\d+$/], ['POST', /^\/api\/accounts\/\d+\/(calibrate|reset)$/],
   ['POST', /^\/api\/categories$/], ['PUT', /^\/api\/categories$/], ['DELETE', /^\/api\/categories$/], ['PUT', /^\/api\/budgets$/], ['PUT', /^\/api\/category-icons$/],
   ['PUT', /^\/api\/categories\/parent$/], ['PUT', /^\/api\/tag-budgets$/], ['POST', /^\/api\/fx\/alert-hits\/seen$/], ['POST', /^\/api\/installments$/],                                          // 1.80.9: 子類別, 標籤預算
@@ -11007,7 +11022,7 @@ async function locTouchesAutoMade(method, path, data) {
   let ids = [];
   const m = /^\/api\/(?:transactions|advances)\/(\d+)$/.exec(path);
   if (m && method !== 'POST') ids = [Number(m[1])];
-  else if (/^\/api\/(transactions\/bulk|advances\/delete)$/.test(path) && data && Array.isArray(data.ids)) ids = data.ids.map(Number);
+  else if (/^\/api\/(transactions\/bulk|advances\/(delete|claimed))$/.test(path) && data && Array.isArray(data.ids)) ids = data.ids.map(Number);
   else if (/^\/api\/advances\/\d+\/(settle|write-off|reopen)$/.test(path)) ids = [Number(path.split('/')[3])];
   if (!ids.length) return false;
   const max = (await kvGet('dbmax')) || 0;
@@ -11403,7 +11418,7 @@ function locLabel(it) {
   const rules = [
     [/^\/api\/transactions$/, m === 'POST' ? '記帳' : '交易'], [/^\/api\/transactions\/bulk$/, '批次修改交易'], [/^\/api\/transactions\/\d+$/, `${verb}交易`],
     [/^\/api\/transactions\/\d+\/receipts$/, '收據照片'], [/^\/api\/receipts\/\d+$/, '刪除收據照片'],
-    [/^\/api\/advances\/\d+\/settle$/, '代墊收款'], [/^\/api\/advances\/\d+\/write-off$/, '代墊沖銷'], [/^\/api\/advances\/\d+\/reopen$/, '代墊重新打開'], [/^\/api\/advances\/delete$/, '刪除代墊'],
+    [/^\/api\/advances\/\d+\/settle$/, '代墊收款'], [/^\/api\/advances\/\d+\/write-off$/, '代墊沖銷'], [/^\/api\/advances\/\d+\/reopen$/, '代墊重新打開'], [/^\/api\/advances\/delete$/, '刪除代墊'], [/^\/api\/advances\/claimed$/, '報帳標成已送出'],
     [/^\/api\/advances\/count-friends$/, '代墊計入設定'], [/^\/api\/undo$/, '復原'],
     [/^\/api\/accounts\/order$/, '帳戶排序'], [/^\/api\/accounts\/\d+\/(calibrate|reset)$/, '帳戶校正'], [/^\/api\/accounts/, `${verb}帳戶`],
     [/^\/api\/categories$/, `${verb}類別`], [/^\/api\/budgets$/, '預算'], [/^\/api\/category-icons$/, '類別圖示'], [/^\/api\/icon-library$/, '圖示庫'],
@@ -15663,6 +15678,13 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.122", items: [
+    { k: "新增", t: "報帳單存好後會問「交出去了嗎」。按「標成已送出」，那幾筆在代墊頁會寫「已送出 12 天」，下一張報帳單也不會再放進去；想放可以勾回來。滿 30 天還沒收到會加框提醒。勾選清單上的報帳也能直接標，或改回還沒送。" },
+    { k: "新增", t: "年度回顧多一張「年度特刊」。照你的帳用固定規則挑出花最兇的月份、變最多的類別、最常記的、連續幾天沒花錢，中間印著 12 個月的長條。可以存成圖片，也可以不寫金額。不想看按「原本」。" },
+    { k: "改善", t: "某一天或某一個月特別高時，那一根會截短、留一個缺口，上面直接寫金額，其他的就看得清楚了。用在報表的「每天花多少」和年度回顧的「每個月」。" },
+    { k: "改善", t: "電腦版的年度回顧，特刊和數字、圖表左右並排。" },
+    { k: "注意", t: "「已送出」存在帳本裡，手機和電腦都要更新到這一版。" },
+  ] },
   { v: "1.81.121", items: [
     { k: "修正", t: "頭像下面的「連續記帳幾天」每次換頁只閃一下就不見，現在每一頁都一直在。" },
     { k: "修正", t: "正在往上滑時，頁面如果剛好更新（例如股價回來），會自己跳回剛才的位置，選單也會空一下。現在等你滑完、停下來才更新，停在哪裡就是哪裡。" },
@@ -15683,45 +15705,6 @@ const WHATS_NEW = [
     { k: "新增", t: "電腦版交易頁的時間河，下面直接列出你點的那一天的每一筆，可以在那裡改、刪、全選，不用再往下捲。不想看可以按「收起明細」。" },
     { k: "新增", t: "電腦版左邊選單加上「定期」和「結帳」，視窗比較矮時會自動排緊。不想要可以在設定 → 外觀 → 版面與選單關掉。" },
     { k: "改善", t: "電腦版投資頁點氣球後，下面的數字靠近名稱，不用從左邊看到右邊。" },
-  ] },
-  { v: "1.81.119", items: [
-    { k: "新增", t: "分帳記下以後可以整張修改。代墊頁的帳單多了「修改這張」，用「圍一桌」記的會回到那一桌，菜和誰吃了都還在，可以加菜、換人、加人、改日期、改幣別，改完可以復原。從交易頁點其中一筆，也可以按「修改整張分帳」。" },
-    { k: "新增", t: "分帳裡已經還錢的人會先標出來。改到他的份時會先問你：照新的改，還是讓他照舊、差的算你的。" },
-    { k: "新增", t: "朋友多還的錢可以記「退給他」。改分帳後他的份比還過的少，按「照新的改，退給他 340」、選從哪個帳戶退，帳單就對得起來；收入和帳戶餘額會跟著扣掉，可以復原，也可以之後單獨改或刪。" },
-    { k: "新增", t: "信用卡過了繳款日還沒繳，總覽最上面會一直提醒，寫已過幾天，旁邊可以直接「記繳款」，或按「已經繳了，不用再提醒」。兩週內要繳的、定期交易、帳戶、月底預估、Telegram 提醒也都會算進去（以前過了那天就不見了）。" },
-    { k: "改善", t: "月初打開報表，這個月還沒有紀錄時先給你看上個月，圖的上面會寫是哪個月，按一下就看這個月。年初的年度回顧也一樣，先看去年。" },
-    { k: "新增", t: "1 月 1～10 日，總覽有一行「去年的年度回顧」，點一下直接看，看過就收起來。" },
-    { k: "改善", t: "電腦版交易頁的河橫著流時，記帳的表單先縮成一行（類型、金額、日期、帳戶），河的位置多很多。類別和備註按「更多」打開；沒選類別就按「記下」會先問一次。視窗沒有開很寬時也排成一行，「選日期」變成日曆圖示。" },
-    { k: "新增", t: "每月結帳可以把以前的月份一次補蓋章。先列出每個月有幾筆、哪幾個月還有沒分類的交易，你按了才蓋，蓋完可以復原。那些月份的外幣用當天的匯率固定，之後可以到那個月裡改。" },
-    { k: "改善", t: "結帳過的月份以前只記得最近 24 個月，現在記得 10 年。" },
-    { k: "修正", t: "手機報表的「分享」「存成圖片」按鈕變得很高，改回和旁邊一樣。" },
-    { k: "修正", t: "總覽的「房間」，頁面正在更新的那一下點東西，更新完會跳回上次點的。" },
-    { k: "修正", t: "深色又選了按鈕質感、有背景圖時，頁面裡很多小按鈕（改日期、對帳、全部展開…）的字和底色一樣淺，看不到。" },
-    { k: "改善", t: "深色選「果凍」按鈕時，主要按鈕（記繳款、買進／賣出、儲存）改成深色的字，比較好認。淺色不變。" },
-    { k: "新增", t: "換匯選好金額（按 100、500 或拉水面）後，瓶子下面多一顆「換 500 USD」，寫明匯率和從哪個帳戶付，按了再確認一次就記好，不用捲到下面的表單。" },
-    { k: "新增", t: "手機下方選單最後一組空著的兩格放「定期」（迴轉壽司）和「結帳」（蓋章），點了直接打開。不想要可以在設定 → 外觀 → 版面與選單關掉。" },
-    { k: "改善", t: "電腦版交易頁的時間河往回看不會越來越卡。以前每多讀一批舊帳就整條重畫（一千筆時慢的電腦要兩秒），現在只畫新的那幾天。" },
-    { k: "改善", t: "同一個數字不再重複好幾次。總覽房間的卡片改寫「平均每天還能花多少」（已扣掉月底前要繳的）；報表的四個數字改成日均、最花錢的一天、結餘、上月同期；投資用氣球時，下面只寫今日漲跌、成本、已實現和累計報酬。" },
-    { k: "改善", t: "電腦版報表收入只有一種時縮成一行，支出的圖用整個寬度，明細排在圖旁邊。" },
-    { k: "改善", t: "分類頁這個月沒用到的類別超過 5 個時先收成一列，點一下展開，會記住你的選擇。" },
-    { k: "改善", t: "帳戶最前面那張信用卡，下面改寫「今天到期」「還有幾天」，不再把要繳的金額寫兩次。" },
-    { k: "改善", t: "「泡泡」「霧面」按鈕的字會照你選的顏色自動用深色或白色（以前一律白色，顏色淺的時候看不清楚）。" },
-    { k: "改善", t: "手機的時間河排緊了。沒有記帳的日子只佔窄窄一條，只有一筆的日子把金額和類別排在圖旁邊，一個畫面看得到的天數多了一半以上。" },
-    { k: "改善", t: "手機代墊頁的勾選框平常收起來，文字用滿整個寬度。長按一筆就會出現，接著點其他筆，可以一次收款或刪除；取消勾選就收回去。電腦版不變。" },
-    { k: "改善", t: "手機的分帳，每個人縮成一列（名字、金額、收款）。日期、類別、帳單名稱和帳戶跟標題一樣的就不再重複，不一樣的才寫；四個人本來要半個畫面以上，現在不到三分之一。「不收了」改到點開那個人，或按「收款」之後的最下面。已經還清的人也是一列，點一下才展開收款紀錄。" },
-    { k: "改善", t: "今年的時間不再寫年份，寫「12/28 20:17」；以前年份的寫「2025/12/28 20:17」。代墊、分帳、換匯、投資、同步和備份的時間都一樣。匯出的檔案不變。" },
-    { k: "改善", t: "手機換匯用瓶子時，下面的表單收成一列「自己填金額、匯率、帳戶」，點整列打開，會記住你的選擇。沒有匯率、沒有帳戶或帳戶沒錢時會自己打開。最上面那一排可以選全部的幣別，還沒有匯率的寫「—」。" },
-    { k: "修正", t: "代墊頁按「全選」，每一筆其實都選到了，畫面上卻只有一筆打勾。" },
-    { k: "改善", t: "設定的「滴顏色」，自己調的顏色改成寫「自己調的」加一個色點，不再顯示 #4A6FA5 這種代碼。" },
-    { k: "改善", t: "手機代墊頁的收款紀錄，「Cash →」和還到的帳戶排在同一行；退給他的寫「從」哪個帳戶。" },
-    { k: "修正", t: "電腦比較慢時，交易頁橫著流的時間河有時候會自己跳回兩個月前，還多讀好幾百筆。" },
-    { k: "修正", t: "手機標籤頁的四顆按鈕擠在一邊、字貼到邊；深色又有淺色背景圖時，頁面名字旁的「⋯」看不到。" },
-    { k: "修正", t: "設定裡的匯率說明還寫著「改匯率，過去月份也會跟著變」，改成現在的做法。" },
-    { k: "修正", t: "總覽每週摘要的「看上週的圓餅圖」有時候打開的不是上週。" },
-    { k: "修正", t: "手機「電腦沒開也能用」時記的分帳，收據照片和之後的修改有可能送到別的帳上。" },
-    { k: "改善", t: "收更新時會把已經不用的舊程式檔移到備份資料夾，不再一直留在電腦上。" },
-    { k: "說明", t: "以前記的分帳沒有存當時的菜，所以只能改每個人的金額。菜只存在你的帳本裡，不會給 AI、Yeep Hub 或 Telegram。" },
-    { k: "說明", t: "手機「電腦沒開也能用」和用戶版也一樣，沒有網路時也能用。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -16168,6 +16151,29 @@ function axisNum(v) {
   return sg + a.toLocaleString('en-US', { maximumFractionDigits: 2 });
 }
 const yAxis = () => ({ beginAtZero: true, ticks: { callback: (v) => axisNum(v) } });
+// 1.81.122 (使用者 2026-12-29「1-3」, 建議 3「一個月特別多時，其他月份看不到」): bars so much higher than the rest that the rest are flat are cut short, with a gap in them and their own figure on top; the others keep one true scale.
+// -> { top: the axis's end, over: bars above this are cut, n: how many } or null when the chart reads well as it is. At most three, and only when what is left can then be read. series: the colours of the chart, each a list
+function cutBars(series, floor = 0) {
+  const sets = series.map((s) => s.map(Number).filter((x) => x > 0).sort((a, b) => b - a)).filter((s) => s.length), v = sets.flat().sort((a, b) => b - a); if (v.length < 4) return null;
+  const mid = (k) => Math.min(...sets.map((s) => s.filter((x) => x <= v[k])).filter((s) => s.length > 2).map((s) => s[(s.length - 1) >> 1] / v[k]), 1); if (mid(0) >= .16) return null;      // (the bar in the middle of a colour, against the highest one left)
+  let best = 0; for (let k = 1; k <= Math.min(3, v.length - 3); k++) { if (v[k - 1] < v[k] * 2) continue; if (mid(k) >= .16) { best = k; break; } if (v[k - 1] >= v[k] * 3 && (!best || v[k - 1] / v[k] > v[best - 1] / v[best])) best = k; }
+  if (!best) return null;
+  const want = Math.max(v[best] * 1.3, floor * 1.15), e = 10 ** Math.floor(Math.log10(want)), top = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((x) => x * e).find((x) => x >= want * .999);
+  return top < v[best - 1] * .8 ? { top, over: v[best], n: best } : null;
+}
+// the gap and the figure, drawn over the bars (also while they grow: only on a bar that has reached the end)
+// (the figures need a place: under the legend, or above the chart where there is none)
+const cutRoom = (cut) => (cut ? cut.n > 1 ? 34 : 20 : 0);
+const cutMarks = (cut) => ({ id: 'cutMarks', beforeInit(chart) { const L = chart.legend; if (!L || chart.options.plugins.legend.display === false) return; const fit = L.fit; L.fit = function () { fit.call(this); this.height += cutRoom(cut) - 10; }; }, afterDatasetsDraw(chart) {
+  const g = chart.ctx, a = chart.chartArea, put = []; g.save(); g.font = `600 ${isPhone() ? 11 : 12}px ${chartDefaults.font}`; g.textBaseline = 'alphabetic'; g.textAlign = 'center';
+  chart.data.datasets.forEach((s, d) => { const meta = chart.getDatasetMeta(d); if (meta.type !== 'bar' || meta.hidden || !chart.isDatasetVisible(d)) return; meta.data.forEach((el, i) => {
+    if (!(s.data[i] > cut.over) || el.y > a.top) return; const w = el.width, x = el.x - w / 2, y = a.top + 13, t = Math.min(5, w * .3);
+    g.fillStyle = css('--surface'); g.beginPath(); g.moveTo(x - 1, y + t); g.lineTo(x + w + 1, y - t); g.lineTo(x + w + 1, y - t + 5); g.lineTo(x - 1, y + t + 5); g.closePath(); g.fill();
+    const words = isHidden() ? '•••' : axisNum(s.data[i]), W = g.measureText(words).width, at = Math.max(a.left + W / 2 - 4, Math.min(a.right - W / 2 + 4, el.x)), row = put.some(([l, r]) => at - W / 2 - 4 < r && at + W / 2 + 4 > l) ? 1 : 0; put.push([at - W / 2, at + W / 2]);
+    g.fillStyle = css('--ink'); g.fillText(words, at, a.top - 6 - row * 14); }); });
+  g.restore(); } });
+const cutLine = (cut) => (cut ? h('p', { class: 'hint cut-note' }, `有缺口的那一根高很多，所以截短了${isHidden() ? '' : '，上面寫的是真的金額'}。`) : null);
+const cutScale = (cut) => (cut ? { ...yAxis(), max: cut.top } : yAxis());
 function mkChart(canvas, cfg) { chartDefaults(); const c = new Chart(canvas, cfg); S.charts.push(c); return c; }
 function groupTooltip(groups, base, total) {
   return {
@@ -16355,11 +16361,11 @@ function drawDays(out, d, title, withMonth) {
     h('p', { class: 'hint tr-hint' }, '日均 ', h('b', { class: 'num' }, num(Math.round(avg), base)), `・最多的是 ${day(most)}${withMonth ? '' : ' 日'}（`, h('b', { class: 'num' }, num(d.expense[most], base)), '）・點一天看每一筆'),
     h('div', { class: 'chart-wrap days' }, cv),
     inc.length ? h('div', { class: 'days-in' }, h('span', { class: 'muted' }, '進帳'), inc.map(([v, i]) => h('button', { type: 'button', class: 'chip', onclick: () => openTrendPoint(d, i) }, `${day(i)}${withMonth ? '' : ' 日'} `, h('b', { class: 'num pos' }, num(v, base, true))))) : null));
-  const col = css('--expense');
-  mkChart(cv, { data: { labels: d.labels.map((_, i) => day(i)), datasets: [
+  const col = css('--expense'), cut = cutBars([d.expense], avg); if (cut) cv.closest('.chart-box').querySelector('.tr-hint').after(cutLine(cut));
+  mkChart(cv, { plugins: cut ? [cutMarks(cut)] : [], data: { labels: d.labels.map((_, i) => day(i)), datasets: [
     { type: 'line', label: '日均', data: d.labels.map(() => avg), borderColor: css('--ink-3'), borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, pointHitRadius: 0 },
     { type: 'bar', label: '支出', data: d.expense, backgroundColor: d.expense.map((v) => (v > avg ? col : `color-mix(in srgb, ${col} 45%, ${css('--surface')})`)).map(cssColor), borderRadius: 4, maxBarThickness: 26 }] },
-    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: yAxis(), x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 10 } } },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, layout: { padding: { top: cutRoom(cut) } }, scales: { y: cutScale(cut), x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 10 } } },
       onClick: (e, els, chart) => { const at = chart.getElementsAtEventForMode(e, 'index', { intersect: false }, false); if (at.length) openTrendPoint(d, at[0].index); },
       onHover: (e, els) => { const t = e && e.native && e.native.target; if (t) t.style.cursor = els && els.length ? 'pointer' : ''; },
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}：${num(Math.round(c.parsed.y), base)}${ccyTail(base)}` } } } } });
@@ -20805,7 +20811,7 @@ function todoBox(pairs) {
 const YEAR_SEEN = 'pw_year_seen';
 function yearLine(now = new Date()) {
   const last = now.getFullYear() - 1; if (now.getMonth() || now.getDate() > 10 || !(S.st.years || []).includes(last) || lsGet(YEAR_SEEN) === String(last)) return null;
-  return h('button', { type: 'button', class: 'section year-line', onclick: () => { lsSet(YEAR_SEEN, String(last)); rpGo({ kind: 'year', span: '' }, last); } }, h('b', null, `${last} 年度回顧`), h('span', { class: 'muted' }, '一整年的收支、花最多的和每個月'), h('i', { 'aria-hidden': 'true' }, '›'));
+  return h('button', { type: 'button', class: 'section year-line', onclick: () => { lsSet(YEAR_SEEN, String(last)); rpGo({ kind: 'year', span: '' }, last); } }, h('b', null, `${last} 年度回顧`), h('span', { class: 'muted' }, '年度特刊：花最多的月份、變最多的類別、最常記的'), h('i', { 'aria-hidden': 'true' }, '›'));
 }
 // 1.81.0 每週摘要: from Monday, a card at the top of the overview about last week — what was spent against the usual week (the four before it)
 // and where it went up. 「知道了」 puts it away until next Monday (this device). Nothing spent last week, or nothing known before it: no card.

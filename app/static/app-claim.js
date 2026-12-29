@@ -59,14 +59,16 @@ async function claimOut(files, title) {
   files.forEach((f) => saveBlob(f.name, f)); toast(files.length > 1 ? `已下載 ${files.length} 張圖片` : `已下載 ${files[0].name}`); return true;
 }
 
-function openClaimSheet(items) {
-  const list = [...items].sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : a.id - b.id)), whos = [...new Set(list.map((x) => x.counterparty))], y = String(new Date().getFullYear()), day = (t) => { const d = String(t).slice(0, 10).replace(/-/g, '/'); return list.every((x) => String(x.time).startsWith(y)) ? d.slice(5) : d; };
-  const m = { title: '報帳單', name: lsGet('pw_claim_name') || '', cats: lsGet('pw_claim_cats') !== '0', photos: true }, got = new Map(), all = list.flatMap((x) => x.receipts || []);
+// also (1.81.122): claims handed in before, off the sheet until they are ticked onto it
+function openClaimSheet(items, also = []) {
+  const byTime = (l) => l.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : a.id - b.id)), y = String(new Date().getFullYear()); let list = byTime([...items]), whos = [...new Set(list.map((x) => x.counterparty))], all = list.flatMap((x) => x.receipts || []);
+  const day = (t) => { const d = String(t).slice(0, 10).replace(/-/g, '/'); return list.every((x) => String(x.time).startsWith(y)) ? d.slice(5) : d; };
+  const m = { title: '報帳單', name: lsGet('pw_claim_name') || '', cats: lsGet('pw_claim_cats') !== '0', photos: true, sent: false }, got = new Map();
   const rows = () => list.map((x) => ({ day: day(x.time), what: `${x.note || x.category || '沒有備註'}${whos.length > 1 ? `（${x.counterparty}）` : ''}`, cat: x.category, ccy: x.currency, amt: Number(x.state === 'partial' ? x.remaining : x.amount), part: x.state === 'partial' ? `共 ${claimNum(x.amount, x.currency, isHidden())}，已收 ${claimNum(x.repaid, x.currency, isHidden())}` : '',
     fx: x.fx && !isHidden() ? `${num(fxNum(x.fx.a), x.fx.c, false, true)} ${x.fx.c}` : '', n: (x.receipts || []).length, pics: (x.receipts || []).map((id) => got.get(id)).filter(Boolean) }));
-  const span = list.length > 1 ? `${day(list[0].time)}～${day(list[list.length - 1].time)}` : '';
-  const sheets = (veil) => claimSheets({ ...m, today: ymd(new Date()).replace(/-/g, '/'), who: whos.length === 1 ? whos[0] : '', rows: rows(), span, many: new Set(list.map((x) => x.currency)).size > 1, veil });
-  const pages = h('div', { class: 'cl-pages', role: 'img', 'aria-label': `報帳單的樣子，${list.length} 筆` }), note = h('p', { class: 'hint cl-note', role: 'status' }); let soon = 0, reading = all.length > 0;
+  const span = () => (list.length > 1 ? `${day(list[0].time)}～${day(list[list.length - 1].time)}` : '');
+  const sheets = (veil) => claimSheets({ ...m, today: ymd(new Date()).replace(/-/g, '/'), who: whos.length === 1 ? whos[0] : '', rows: rows(), span: span(), many: new Set(list.map((x) => x.currency)).size > 1, veil });
+  const pages = h('div', { class: 'cl-pages', role: 'img', 'aria-label': `報帳單的樣子，${list.length} 筆` }), note = h('p', { class: 'hint cl-note', role: 'status' }); let soon = 0, reading = false;
   const paint = () => { soon = 0; pages.replaceChildren(...sheets(isHidden())); const bare = list.filter((x) => !(x.receipts || []).length), lost = reading ? 0 : all.filter((id) => !got.get(id)).length;
     note.replaceChildren([reading ? '正在讀收據照片…' : '', bare.length ? `${bare.length} 筆沒有照片：${bare.slice(0, 4).map((x) => x.note || x.category || '沒有備註').join('、')}${bare.length > 4 ? '…' : ''}（點那一筆可以補）。` : '', lost ? `${lost} 張照片現在讀不到${window.PW_PHONE || S.st.remote ? '，連上電腦後再做一次就有' : ''}。` : '', isHidden() ? '金額現在是藏起來的，只有這裡的預覽不寫；存下來的報帳單會寫。' : ''].filter(Boolean).join('　')); };
   const again = () => { if (!soon) soon = setTimeout(paint, 180); }, tick = (key, words, keep) => h('label', { class: 'tally-toggle' }, h('input', { type: 'checkbox', name: `cl-${key}`, checked: m[key], onchange: (e) => { m[key] = e.target.checked; if (keep) lsSet(keep, m[key] ? '1' : '0'); again(); } }), h('span', null, words));
@@ -75,13 +77,19 @@ function openClaimSheet(items) {
     if (kind === 'pdf') return claimOut([new File([await claimPdf(q)], `${base}.pdf`, { type: 'application/pdf' })], m.title);
     const out = []; for (let i = 0; i < q.length; i++) out.push(new File([await new Promise((ok) => q[i].toBlob(ok, 'image/png'))], `${base}${q.length > 1 ? `_${i + 1}` : ''}.png`, { type: 'image/png' })); return claimOut(out, m.title);
   };
-  const ready = Promise.all(all.map(async (id) => { got.set(id, await claimPhoto(id)); })).then(() => { reading = false; if (pages.isConnected) paint(); });
-  const dlg = openDialog({ title: `報帳單（${list.length} 筆）`, wide: true, body: h('div', { class: 'rows', style: 'padding:0;max-width:none' },
+  let ready = null; const read = () => { reading = all.some((id) => !got.has(id)); ready = Promise.all(all.filter((id) => !got.has(id)).map(async (id) => { got.set(id, await claimPhoto(id)); })).then(() => { reading = false; if (pages.isConnected) paint(); }); }; read();
+  const title = () => `報帳單（${list.length} 筆）`, put = (e) => { m.sent = e.target.checked; list = byTime([...items, ...(m.sent ? also : [])]); whos = [...new Set(list.map((x) => x.counterparty))]; all = list.flatMap((x) => x.receipts || []); read(); dlg.querySelector('.dlg-head h3').textContent = title(); dlg.setAttribute('aria-label', title()); again(); };
+  // kept: was the paper handed in? Asked once a sheet, only about those not marked yet; 先不要 leaves them as they are
+  const asked = async () => { const fresh = list.filter((x) => x.advance === 'claim' && x.claimed_days == null && (x.state === 'open' || x.state === 'partial')); if (!fresh.length) return false;
+    if (!await confirmBox({ title: '這張報帳單交出去了嗎？', confirmLabel: '標成已送出', cancelLabel: '還沒', message: h('p', null, `存好了。標成「已送出」後，這 ${fresh.length} 筆在清單上會寫送出幾天，下一張報帳單也不會再放進去。之後可以改回來。`) })) return false;
+    await markClaimed(fresh, true); return true; };
+  const dlg = openDialog({ title: title(), wide: true, body: h('div', { class: 'rows', style: 'padding:0;max-width:none' },
     h('div', { class: 'cl-set' }, h('label', { class: 'field' }, h('span', null, '標題'), h('input', { name: 'cl-title', maxlength: 40, autocomplete: 'off', value: m.title, oninput: (e) => { m.title = e.target.value; again(); } })),
       h('label', { class: 'field' }, h('span', null, '申請人（這台裝置會記住）'), h('input', { name: 'cl-name', maxlength: 40, autocomplete: 'off', value: m.name, oninput: (e) => { m.name = e.target.value; lsSet('pw_claim_name', m.name.trim()); again(); } })),
-      h('div', { class: 'cl-checks' }, all.length ? tick('photos', `後面附收據照片（${all.length} 張）`) : null, tick('cats', '寫類別', 'pw_claim_cats'))),
+      h('div', { class: 'cl-checks' }, all.length || also.some((x) => (x.receipts || []).length) ? tick('photos', '後面附收據照片') : null, tick('cats', '寫類別', 'pw_claim_cats'),
+      also.length ? h('label', { class: 'tally-toggle' }, h('input', { type: 'checkbox', name: 'cl-sent', onchange: put }), h('span', null, `也放已送出的 ${also.length} 筆`)) : null)),
     note, pages, h('p', { class: 'hint', style: 'margin:0' }, '在這台裝置上做的，不會自己傳出去。')),
-    extraFoot: h('button', { class: 'btn', type: 'button', style: 'margin-right:auto', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { await file('png'); } catch (err) { fail(err); } finally { b.disabled = false; } } }, '存成圖片'),
-    cancelLabel: '關閉', primary: { label: '存成 PDF', run: async () => { await file('pdf'); return false; } } });
+    extraFoot: h('button', { class: 'btn', type: 'button', style: 'margin-right:auto', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { if (await file('png') && await asked()) dlg.close(); } catch (err) { fail(err); } finally { b.disabled = false; } } }, '存成圖片'),
+    cancelLabel: '關閉', primary: { label: '存成 PDF', run: async () => (await file('pdf') ? asked() : false) } });
   paint(); return dlg;
 }
