@@ -872,3 +872,58 @@ html[data-liquid] dialog::backdrop { background: rgba(10, 16, 27, .4); }
   html[data-liquid] dialog { border-radius: var(--lq-r) var(--lq-r) 0 0; border-width: 1px 1px 0; }
 }
 html:not([data-liquid]) .glass-pick { display: none; }
+
+/* ---------- 1.81.133 質感 (使用者 2026-12-31 12:46, a video of words for design: 「挑可以使用者進行優化」) ----------
+   Each has its number here, so a change is a change of a number:
+   edge fade 112 px over the bar, 24 px over a sheet's buttons · hairline 1 px of 10 % ink · grain 64 px, about 3 % · elevation: a pane 22 px, the bar 40 px, a sheet 80 px · scrim 70 % down to nothing ·
+   balanced text · bento: one big figure beside the small ones · stagger is in app.js (stagger). Nothing here blurs what is behind it: a phone draws the page anew at every step of a scroll (1.78.3). */
+:root { --hair: color-mix(in srgb, var(--ink) 10%, transparent); --edge: var(--paper); --foot: var(--sab, env(safe-area-inset-bottom, 0px)); }
+html[data-dark="1"] { --hair: color-mix(in srgb, #fff 13%, transparent); }
+html[data-art="background"] { --edge: var(--surface); }
+html[data-contrast] { --hair: var(--line); }
+.section-head, .chart-box h2 { border-bottom-color: var(--hair); } .ledger tfoot td { border-top-color: var(--line); }
+/* words that take two or three lines take them evenly: a last line of two characters was in half of the notes. (text-wrap-style, not text-wrap: that one also says that words may wrap, and undid every `white-space: nowrap` of
+   a line meant to end in …) */
+@supports (text-wrap-style: balance) { :is(#view, dialog, #toasts, #toasts-top) :is(h1, h2, h3, p, .hint, .banner > span, .empty b, .rp-sum, .set-sub-t) { text-wrap-style: balance; } }
+/* short ones break where a sentence does, at its comma (measured on the real words: a long note would take 5 lines for 3 that way, so not those) */
+:is(#view, dialog) :is(h1, h2, h3, .banner > span, .empty b) { word-break: keep-all; overflow-wrap: anywhere; }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  /* what scrolls down behind the bar is gone before it gets there: its words stood among the names of the pages. Under the ＋ (25) and the bar (30), over the page */
+  .app::after { content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: calc(112px + var(--foot)); z-index: 24; pointer-events: none;
+    background: linear-gradient(to top, color-mix(in srgb, var(--edge) var(--edge-a, 86%), transparent) calc(26px + var(--foot)), color-mix(in srgb, var(--edge) var(--edge-b, 60%), transparent) calc(66px + var(--foot)), transparent); }
+  html[data-liquid][data-glass="thin"] { --edge-a: 74%; --edge-b: 46%; } html[data-liquid][data-glass="thick"] { --edge-a: 94%; --edge-b: 70%; }
+  html.kb-open .app::after, html.mini .app::after { content: none; }
+  html[data-liquid] .side { background: linear-gradient(160deg, color-mix(in srgb, var(--surface) 95%, transparent), color-mix(in srgb, var(--surface) 88%, transparent)); }
+  html[data-liquid][data-glass="thin"] .side { background: linear-gradient(160deg, color-mix(in srgb, var(--surface) 90%, transparent), color-mix(in srgb, var(--surface) 80%, transparent)); }
+  /* a sheet: the same over its buttons and under its title, instead of a line of words cut through the middle */
+  dialog > form > :is(.dlg-head, .dlg-foot) { position: relative; z-index: 1; }
+  dialog > form > .dlg-head::after, dialog > form > .dlg-foot::before { content: ''; position: absolute; left: 0; right: 0; pointer-events: none; }
+  dialog > form > .dlg-head::after { top: 100%; height: 12px; background: linear-gradient(to bottom, var(--surface), transparent); }
+  dialog > form > .dlg-foot::before { bottom: 100%; height: 24px; background: linear-gradient(to top, var(--surface), transparent); }
+  dialog > form > .dlg-body { padding-top: 12px; padding-bottom: 20px; }
+}
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .app::after { height: calc(72px + var(--foot)); } }
+/* (a computer's sheet is glass over a blurred page: a band of its colour would show, so there the words themselves fade) */
+@media (min-width: 721px) and (hover: hover) { dialog > form > .dlg-body { padding-bottom: 20px; -webkit-mask-image: linear-gradient(to top, transparent, #000 18px); mask-image: linear-gradient(to top, transparent, #000 18px); } }
+.rv-strip { background: color-mix(in srgb, var(--surface) 97%, transparent); }
+/* what is higher throws a wider, softer shadow: pane < bar < sheet (they all had the same one) */
+html[data-liquid] { --lq-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .9), inset 0 -1px 0 rgba(255, 255, 255, .3), 0 1px 2px rgba(24, 40, 72, .07), 0 8px 22px rgba(24, 40, 72, .11);
+  --lq-float: inset 0 1.5px 0 rgba(255, 255, 255, .9), 0 2px 6px rgba(24, 40, 72, .12), 0 16px 40px rgba(24, 40, 72, .24); }
+html[data-liquid][data-dark="1"] { --lq-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 1px 2px rgba(0, 0, 0, .3), 0 8px 22px rgba(0, 0, 0, .28); --lq-float: inset 0 1px 0 rgba(255, 255, 255, .22), 0 2px 6px rgba(0, 0, 0, .4), 0 16px 40px rgba(0, 0, 0, .55); }
+html[data-liquid] .side { box-shadow: var(--lq-float); }
+/* the glass has a grain, as frosted glass has: on a phone nothing is blurred behind a pane, and without it a pane was only a paler patch of the picture */
+html[data-liquid] { --lq-grain: url("data:image/png;base64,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") 0 0 / 64px 64px;
+  --lq-fill: var(--lq-grain), linear-gradient(145deg, color-mix(in srgb, var(--surface) var(--lq-a1), transparent), color-mix(in srgb, var(--surface) var(--lq-a2), transparent) 60%, color-mix(in srgb, var(--surface) var(--lq-a3), transparent)); }
+/* a title that stands on a picture: the picture grows paler behind it, down to nothing (the words had a white glow of their own) */
+html[data-art="background"] .app::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(124px + env(safe-area-inset-top, 0px)); z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--surface) 70%, transparent), color-mix(in srgb, var(--surface) 48%, transparent) 52%, transparent); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] .page-head h1 { text-shadow: 0 0 1px var(--surface); }
+/* one figure is what the page is about; the others stand beside it, smaller, a line each */
+@media (max-width: 720px) {
+  .kpis, .tag-page > .tally { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); gap: 0 14px; align-items: stretch; }
+  :is(.kpis > .kpi, .tag-page > .tally > .tally-cell) { grid-column: 2; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--hair); }
+  :is(.kpis > .kpi:first-child, .tag-page > .tally > .tally-cell:nth-child(2)) { border-top: 0; }
+  :is(.kpi, .tag-page .tally-cell) > :is(.kpi-val, .tally-val) { font-size: 16px; text-align: right; } :is(.kpi, .tag-page .tally-cell) > :is(.kpi-sub, .hint) { grid-column: 1 / -1; text-align: right; }
+  :is(.kpis > .kpi:nth-child(3), .tag-page > .tally > .tally-cell:first-child) { grid-column: 1; grid-row: 1 / span 6; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; border-top: 0; border-right: 1px solid var(--hair); padding: 4px 12px 4px 0; }
+  :is(.kpis > .kpi:nth-child(3) > .kpi-val, .tag-page > .tally > .tally-cell:first-child > .tally-val) { font-size: clamp(22px, 8vw, 31px); line-height: 1.15; text-align: left; overflow-wrap: anywhere; } .kpis > .kpi:nth-child(3) > .kpi-sub { text-align: left; font-size: 13px; }
+}

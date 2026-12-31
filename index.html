@@ -27,7 +27,7 @@
   #qr svg { width:100%; height:auto; display:block; }
   .center { text-align:center; }
   code { background:#eeeef9; padding:1px 6px; border-radius:4px; font-size:14px; }
-  .small { font-size:13px; color:#6a6a8e; word-break:break-all; }
+  .small { font-size:13px; color:#5a5a7c; word-break:break-all; }
   ul.notes { margin:8px 0 0; padding-left:20px; font-size:14.5px; }
   a { color:#2c2c9c; }
 </style>
@@ -35,7 +35,7 @@
 <body>
 <header><div class="wrap">
   <div class="brand">Tallomi</div>
-  <p>個人帳本　資料只存在你自己的裝置，不會傳給任何人</p>
+  <p>個人帳本　帳本只存在你自己的裝置</p>
 </div></header>
 <main><div class="wrap">
   <div class="grid">
@@ -53,7 +53,7 @@
           <li>第一次開啟要下載約 15 MB，等畫面出現「總覽」。之後沒有網路也能記帳。</li>
           <li><b>加到主畫面</b>：iPhone 按 Safari 下方的「分享」→「加入主畫面」；Android 按瀏覽器選單的「安裝應用程式」。之後都從主畫面的圖示開啟。</li>
           <li>到「設定 → PIN 鎖」可以設定 PIN，也可以再開啟 Face ID／指紋解鎖，都能隨時關閉。</li>
-          <li>帳本只存在你的手機裡，不會傳給任何人。請定期到「設定 → 備份與匯出」按「下載備份檔」，存到「檔案」或雲端硬碟。</li>
+          <li>帳本只存在你的手機裡。請定期到「設定 → 備份與匯出」按「下載備份檔」，存到「檔案」或雲端硬碟。</li>
         </ol>
         <p class="note">換手機、清除瀏覽資料，或 iPhone 長時間沒開（沒有加到主畫面時），帳本都可能消失，所以備份很重要。有新版本時，畫面下方會出現「立即更新」，按一下就好，帳本不受影響。</p>
         <p class="note">匯率與股價需要網路，而且手機瀏覽器擋掉了部分資料來源，查不到時請手動輸入；Google 試算表同步只有電腦版有。</p>
@@ -79,7 +79,18 @@
       </section>
     </div>
   </div>
+  <section class="card" style="margin-top:18px">
+    <h2>誰看得到你的資料</h2>
+    <p>沒有帳號、沒有統計，做 Tallomi 的人不會收到任何東西；帳本不會離開你的裝置。會連到網路的只有：</p>
+    <ul class="notes">
+      <li><b>查股價</b>：證交所、櫃買中心、Yahoo、Stooq、永豐金看得到查了哪幾檔的代號，看不到幾股、多少錢。</li>
+      <li><b>查匯率、發票號碼、檢查更新</b>：只是去讀，沒有送出你的資料。</li>
+      <li><b>你自己打開的</b>（電腦版）：Google 試算表、Google 日曆、Telegram、AI 連線。你選的那些會到那個服務。</li>
+    </ul>
+    <p class="note">不想用了：先存一份備份，再刪掉主畫面的圖示和瀏覽器的網站資料；電腦版到 Windows 的「設定 → 應用程式」解除安裝，它會問要不要連帳本一起刪。同步到 Google 的、存出去的備份檔要自己刪。</p>
+  </section>
   <p class="small" id="sha" style="margin-top:22px"></p>
+  <p class="small">由 GitHub 上的 <a href="https://github.com/Yeep112" rel="noopener">Yeep112</a> 製作。遇到問題：<a href="https://github.com/Yeep112/tallomi/issues" rel="noopener">回報在這裡</a>（公開的，不要貼上帳本內容），或用軟體裡的「設定 → 關於 → 意見回饋」。</p>
   <p class="small">Tallomi 以 <a href="LICENSE">MIT 授權</a>釋出：可以自由使用、修改、再發布，請保留版權聲明。</p>
 </div></main>
 <script src="qrcode.js"></script>

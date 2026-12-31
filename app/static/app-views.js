@@ -228,7 +228,7 @@ function riverList(items, days, viewer, older, sel = null) {
   // 1.81.113 (使用者 2026-12-27 12:01「都可以再優化的更好」: a flat strip of blue): water the page's own background shows through, with a bank on either side and light running down it
   const water = rvWater;
   const pic = (icon) => (String(icon).startsWith('data:') ? h('img', { src: icon, alt: '' }) : icon), figure = (t) => { const f = flow(t); return h('b', { class: 'num' + (f === 'in' ? ' pos' : f === 'out' ? ' neg' : '') }, `${isHidden() ? '' : f === 'in' ? '+' : f === 'out' ? '−' : ''}${num(Math.abs(t.amount), t.currency)}${ccyTail(t.currency)}`); };
-  const mark = (t) => (t.settle_of ? (t.amount < 0 ? '退給他' : '還款') : t.refund_of ? '退款' : isOwe(t) ? '朋友先付' : t.advance === 'claim' ? '報帳' : t.advance ? '代墊' : '');
+  const mark = (t) => (t.settle_back ? '拿回來' : t.settle_of ? (t.amount < 0 ? '退給他' : '還款') : t.refund_of ? '退款' : isOwe(t) ? '朋友先付' : t.advance === 'claim' ? '報帳' : t.advance === 'back' ? '寄放' : t.advance ? '代墊' : '');
   const round = (t) => {
     const d = hid ? 46 : Math.round(least + (most - least) * Math.sqrt(Math.min(1, size(t) / big))), look = catLook(t.category), name = t.note || t.category || '沒有備註', m = mark(t);
     return h('button', { type: 'button', class: `rv-b ${flow(t)}${aside(t) ? ' aside' : ''}`, style: `--d:${d}px;--c:${look.color}`, onclick: () => openTxDialog(t), title: name, 'aria-label': `${t.time.slice(0, 10)} ${flow(t) === 'in' ? '收入' : '支出'} ${name} ${num(Math.abs(t.amount), t.currency)}${m ? `，${m}` : ''}` },

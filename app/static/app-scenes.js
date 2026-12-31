@@ -42,7 +42,7 @@ function scPal() {
   return { d, a, n, veil: veil < .04 ? '' : d ? scK(.2, .03, n[0], veil) : scK(.985, .012, n[0], veil), earth, area: (i, al = 1) => (d ? scK(Ls[i], n[1] * (i > 1 ? 1.15 : .8), n[0], al) : mist(Ls[i], .018 + i * .008, al)), key: (L, al = 1) => scK(L, a[1], a[0], al), light: (al = 1) => scK(.985, .012, n[0], al),
     sea: (i, al = 1) => scK((d ? [.5, .36, .24] : [.84, .68, .5])[i], a[1] * (d ? .62 : [.5, .75, .85][i]), a[0], al), haze: (i, al = 1) => scK((d ? [.6, .48, .36] : [.95, .9, .83])[i], d ? .045 : .03 + i * .008, a[0], al),
     own: (h, L = d ? .72 : .68, c = .085, al = 1) => { const x = ((n[0] - h + 540) % 360) - 180; return scK(L, c, h + x * .22, al); },
-    ink: d ? scK(.96, .015, n[0]) : scK(.27, .03, n[0]), soft: d ? scK(.85, .02, n[0]) : scK(.4, .03, n[0]), halo: d ? scK(.16, .04, n[0], .75) : scK(.99, .01, n[0], .82), K: d ? scK(.8, a[1], a[0]) : scK(.47, a[1], a[0]), bad: scK(d ? .74 : .52, .15, 24), lamp: scK(.94, .07, 85) };
+    ink: d ? scK(.96, .015, n[0]) : scK(.27, .03, n[0]), soft: d ? scK(.85, .02, n[0]) : scK(.4, .03, n[0]), halo: d ? scK(.16, .04, n[0], .75) : scK(.99, .01, n[0], .82), K: d ? scK(.8, a[1], a[0]) : scK(.47, a[1], a[0]), bad: scK(d ? .76 : .47, .15, 24), lamp: scK(.94, .07, 85) };
 }
 // ------------------------------------------------------------------ drawing
 // (half an emoji or a control character would stop a drawing from being read)
