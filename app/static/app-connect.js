@@ -23,7 +23,7 @@ async function tgSection(box) {
         h('select', { name: 'tg-hour', disabled: !d.remind, onchange: (e) => save({ hour: Number(e.target.value) }) },
           Array.from({ length: 24 }, (_, k) => h('option', { value: k, selected: k === d.hour }, `${k}:00`)))),
       h('label', { class: 'row-inline tg-row', ...hide }, h('input', { type: 'checkbox', name: 'tg-entry', checked: d.entry, onchange: (e) => save({ entry: e.target.checked }) }),
-        h('span', null, h('b', null, '傳訊息記帳'), '：對 bot 傳「午餐 120」或「120 午餐」，會進「待確認」，選好類別才記下')),
+        h('span', null, h('b', null, '傳訊息記帳'), '：對 bot 傳「午餐 120」或「昨天 早餐 45、午餐 120」，會進「待確認」，選好類別才記下')),
       h('div', { class: 'row-inline', ...hide }, h('button', { class: 'btn sm', type: 'button', disabled: !ready, onclick: async (e) => {
         e.target.disabled = true;
         try { const r = await api('POST', '/api/telegram/test'); toast(r.how === 'queued' ? '現在沒有網路：測試訊息等網路回來再傳' : '已傳測試訊息，看一下 Telegram'); } catch (er) { fail(er); }
@@ -65,7 +65,7 @@ function einvoiceDialog() {
   const dlg = openDialog({ title: '匯入電子發票',
     body: h('div', { class: 'rows', style: 'padding:0;max-width:none' },
       h('p', { style: 'margin:0' }, '到「財政部電子發票整合服務平台」登入 → 載具 → 消費明細 → 選日期 → 下載 CSV，再在這裡選那個檔。'),
-      h('div', { class: 'row-inline' }, pick, input), out),
+      h('div', { class: 'row-inline' }, pick, input, lotteryButton('btn sm ghost')), out),
     primary: { label: '把勾選的加到待確認', run: async () => {
       const want = new Set([...out.querySelectorAll('input[type=checkbox][data-no]:checked')].map((x) => x.dataset.no));
       const r = await api('POST', '/api/einvoice/add', { items: items.filter((v) => want.has(v.no)) });

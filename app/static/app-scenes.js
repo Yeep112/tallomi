@@ -286,10 +286,10 @@ function sceneTown(k) {
   const at = () => k.list.findIndex((x) => x.name === S.scShop), stand = (walk) => { const b = shops[at()]; man.hidden = !b; if (!b) return; man.style.transition = walk ? '' : 'none'; man.style.transform = `translate3d(${scN(b.offsetLeft + b.offsetWidth - 30)}px,0,0)`; };
   const say = () => {
     const c = k.list[at()]; if (!c) { card.replaceChildren(h('p', { class: 'hint' }, '這個月還沒有花錢。記一筆之後，街上會開第一間店。')); return; }
-    const two = k.list.filter((x) => x.cap > 0).length > 1, now = h('div', { class: 'pn-last' }), pct = c.limit > 0 && !hid ? Math.round(c.spent / c.limit * 100) : 0;
+    const two = k.list.filter((x) => x.cap > 0).length > 1, now = h('div', { class: 'pn-last' }), pct = c.limit > 0 && !hid ? Math.round(c.spent / c.limit * 100) : 0, tone = c.limit > 0 && !hid ? budToneFor(c.name, c.spent, c.limit) : 'ok', bud = budHere(c.name), says = bud && !hid && !over(c) ? budSays(bud) : '';      // (1.81.127: by its speed, as everywhere)
     card.replaceChildren(h('div', { class: 'pn-row pn-big' }, h('b', null, c.name), h('span', { class: 'num' }, num(c.spent, base), c.limit > 0 ? h('small', null, ` / ${num(c.limit, base)}`) : null)),
-      c.limit > 0 ? h('div', { class: `pn-gauge${over(c) ? ' over' : pct >= 80 ? ' warn' : ''}`, 'aria-hidden': 'true' }, h('i', { style: `width:${hid ? 0 : Math.min(100, pct)}%` })) : null,
-      c.limit > 0 && !hid ? h('div', { class: 'pn-row' }, h('span', { class: over(c) ? 'neg' : '' }, `${left(c) < 0 ? '超過' : '還有'} ${num(Math.abs(left(c)), base)}`), h('span', { class: 'hint' }, `用了預算的 ${pct}%`)) : null,
+      c.limit > 0 ? h('div', { class: `pn-gauge${tone === 'ok' ? '' : ` ${tone}`}`, 'aria-hidden': 'true' }, h('i', { style: `width:${hid ? 0 : Math.min(100, pct)}%` })) : null,
+      c.limit > 0 && !hid ? h('div', { class: 'pn-row' }, h('span', { class: over(c) ? 'neg' : '' }, `${left(c) < 0 ? '超過' : '還有'} ${num(Math.abs(left(c)), base)}`), h('span', { class: 'hint' }, `用了預算的 ${pct}%${says ? `，${says}` : ''}`)) : null,
       now, h('div', { class: 'row-inline pn-acts' }, k.open(c.name, c.n)), two ? h('p', { class: 'hint' }, `按住一間有預算的店，拖到另一間，可以搬 ${hid ? '一些' : num(step, base)} 的每月預算。`) : null);
     if (c.n && k.last) Promise.resolve(k.last(c.name)).then((list) => { if (now.isConnected) now.replaceChildren(...(list || []).slice(0, 3).map((t) => h('button', { type: 'button', class: 'pn-line', onclick: () => openTxDialog(t) }, h('span', { class: 'hint' }, `${+t.time.slice(5, 7)}/${+t.time.slice(8, 10)}`), h('span', null, t.note || t.category || '—', fxMark(t)), amountCell(t)))); }).catch(() => {});
   };

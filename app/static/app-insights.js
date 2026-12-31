@@ -28,7 +28,7 @@ async function insightsCard(base) {
       h('span', null, `${insMonth(m.ym)}底`), h('b', { class: 'num ' + (m.short ? 'neg' : '') }, `${num(m.end, base)}${ccyTail(base)}`),
       h('small', { class: 'muted' }, [m.income ? `定期進帳 +${num(m.income, base)}` : '', m.recurring ? `定期支出 −${num(m.recurring, base)}` : '', m.usual ? `平常花 −${num(m.usual, base)}` : ''].filter(Boolean).join('　'))))),
     h('p', { class: 'hint' }, `從現金與銀行 ${num(d.ahead.cash, base)}`, d.ahead.cards ? `，先扣信用卡現在欠的 ${num(d.ahead.cards, base)}` : '',
-      `，再加減定期交易，和不是定期的平常花費（過去 6 個月的中位數扣掉定期支出，一個月約 ${num(d.ahead.variable, base)}）。只是估計。`));
+      `，再加減定期交易，和不是定期的平常花費（過去 6 個月的中位數扣掉定期支出，一個月約 ${num(Math.round(d.ahead.variable), base)}）。只是估計。`));
   if (typeof summaryTap === 'function') summaryTap(fold);
   return h('section', { class: 'section ins-card' },
     h('div', { class: 'section-head' }, h('h2', null, '儲蓄率與預備金'),
@@ -42,9 +42,9 @@ async function insightsCard(base) {
         h('small', { class: 'muted' }, goal != null ? `目標 ${goal}%` : '收入存下的比例'))),
     insBars(months, goal),
     h('p', { class: 'ins-em' }, em.months == null ? '還沒有足夠的支出紀錄，算不出預備金夠用幾個月。'
-      : ['預備金：現金與銀行夠付 ', h('b', { class: 'num ' + (em.months < 3 ? 'neg' : em.months >= 6 ? 'pos' : '') }, `${em.months} 個月`), `的平常支出（平常一個月約 ${num(em.usual, base)}${ccyTail(base)}）。`,
+      : ['預備金：現金與銀行夠付 ', h('b', { class: 'num ' + (em.months < 3 ? 'neg' : em.months >= 6 ? 'pos' : '') }, `${em.months} 個月`), `的平常支出（平常一個月約 ${num(Math.round(em.usual), base)}${ccyTail(base)}）。`,
         em.months < 3 ? h('span', { class: 'muted' }, '一般建議至少 3～6 個月。') : null]),
-    short ? h('p', { class: 'ins-warn', role: 'note' }, `照現在的定期交易和平常花費，${insMonth(short.ym)}底現金與銀行可能會不夠（約 ${num(short.end, base)}${ccyTail(base)}）。`) : null,
+    short ? h('p', { class: 'ins-warn', role: 'note' }, `照現在的定期交易和平常花費，${insMonth(short.ym)}底現金與銀行可能會不夠（約 ${num(Math.round(short.end), base)}${ccyTail(base)}）。`) : null,
     fold,
     d.missing_rates.length ? h('p', { class: 'hint' }, `缺 ${d.missing_rates.join('、')} 的匯率，那些帳戶沒有算進去。`) : null);
 }
@@ -425,7 +425,7 @@ async function drawFixed(out) {
     h('div', { class: 'flow-top' }, h('span', { class: 'flow-top-l' }, '一年固定要付'), h('b', { class: 'num neg' }, num(Math.round(all), base)), h('span', { class: 'flow-top-s' }, `每個月平均 ${num(Math.round(all / 12), base)}${tail}`)));
   const wrap = h('div', { class: 'fix-wrap' }), info = h('div', { class: 'flow-info', 'aria-live': 'polite' }), list = h('div', { class: 'fix-list' }); box.append(wrap, info, list);
   let picked = null, wide = 0;
-  const each = (r) => `${{ weekly: '每週', monthly: '每月', yearly: '每年' }[r.freq] || ''} ${num(Number(r.amount), r.currency)}${ccyTail(r.currency)}`, edit = (r) => openRecurringEditor(r, () => renderRoute());
+  const each = (r) => `${recurOften(r)} ${num(Number(r.amount), r.currency)}${ccyTail(r.currency)}`, edit = (r) => openRecurringEditor(r, () => renderRoute());
   const say = () => {
     const r = items.find((x) => x.id === picked);
     info.replaceChildren(...(r ? [h('div', { class: 'flow-say' }, h('b', null, r.name), h('span', null, each(r)), h('span', { class: 'num' }, `一年 ${num(Math.round(r.year), base)}`), h('span', null, `占 ${Math.round(r.year / all * 100)}%`), h('span', null, `下次 ${+r.next_due.slice(5, 7)}/${+r.next_due.slice(8, 10)}`)),
@@ -453,4 +453,48 @@ async function drawFixed(out) {
     h('button', { class: 'btn sm', type: 'button', onclick: () => openRecurringManager() }, '管理定期交易'));
   paint(true);
   sizeSoon(wrap, () => { const w = Math.round(wrap.clientWidth); if (w && Math.abs(w - wide) > 3) paint(false); });
+}
+
+// ------------------------------------------------------------------ 常買的東西漲了多少
+// 1.81.129 (使用者 2026-12-30 13:19 選的第 8 項): everything written down often is a price tag on a shelf — what it cost, crossed out, and what it costs now (app/prices.py). A tap: that price month by month,
+// and the entries. The one that weighs most on a month is open first.
+const ptMonth = (ym) => { const n = new Date(), y = +ym.slice(0, 4), m = +ym.slice(5); return `${y === n.getFullYear() ? '' : y === n.getFullYear() - 1 ? '去年 ' : `${y} 年 `}${m} 月`; };
+async function drawPrices(out) {
+  const d = await api('GET', '/api/reports/prices'), base = d.base, pane = h('div', { class: 'charts flow-pane' }), box = h('div', { class: 'chart-box px-box' }), pct = (v) => `${Math.abs(v * 100) < 9.95 ? +Math.abs(v * 100).toFixed(1) : Math.round(Math.abs(v * 100))}%`, flat = (v) => Math.abs(v) < .005;
+  out.append(pane); pane.append(box);
+  if (!d.things.length) {
+    box.append(h('h2', null, '常買的東西漲了多少'), emptyState('🏷️', '還不夠比', `同一個備註（例如「早餐」）最近三個月和更早以前都記過兩次以上，這裡就會寫以前多少、現在多少。${d.soon ? `已經有 ${d.soon} 樣在等，再記一陣子就有。` : '記帳時順手寫備註就會有。'}`));
+    return;
+  }
+  const all = d.things, up = d.avg > 0, few = isPhone() ? 8 : 12; let picked = all[0], every = false;
+  const old = all.filter((x) => !x.year).map((x) => x.when).sort()[0], than = d.year ? '比去年這時候' : `比剛開始記的時候（${ptMonth(old)}）`;
+  const info = h('div', { class: 'px-info', 'aria-live': 'polite' }), shelf = h('div', { class: 'px-shelf' }), more = h('button', { type: 'button', class: 'btn sm ghost', onclick: () => { every = true; shelve(); } });
+  const price = (v, c) => `${num(v, c)}${ccyTail(c)}`;
+  const go = (x) => { const n = new Date(), last = ymd(n); openReportDetail({ label: x.note, total: 0 }, { kind: 'expense', title: '支出', year: n.getFullYear(), month: 0, from: `${x.months[0][0]}-01`, to: last, group_by: 'note', base, share: 0 }); };
+  const line = (x) => {                                                       // the price as steps: it stays what it was until it is another
+    const at = (ym) => +ym.slice(0, 4) * 12 + +ym.slice(5) - 1, a0 = at(x.months[0][0]), a1 = Math.max(a0 + 1, at(x.months[x.months.length - 1][0])), W = Math.max(240, Math.round(info.clientWidth || (isPhone() ? 326 : 640))), H = 96, vs = x.months.map((m) => m[1]), lo = Math.min(...vs), hi = Math.max(...vs), pad = Math.max((hi - lo) * .25, hi * .04);
+    const X = (ym) => 10 + (at(ym) - a0) / (a1 - a0) * (W - 20), Y = (v) => 16 + (hi + pad - v) / (hi - lo + 2 * pad) * (H - 40), pts = x.months.map(([ym, v]) => [X(ym), Y(v)]);
+    const path = pts.map(([px, py], i) => (i ? `H${px.toFixed(1)}V${py.toFixed(1)}` : `M${px.toFixed(1)} ${py.toFixed(1)}`)).join('');
+    const svg = insEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'px-line', role: 'img', 'aria-label': `${x.note}每個月的價格，從 ${ptMonth(x.months[0][0])}到 ${ptMonth(x.months[x.months.length - 1][0])}` });
+    svg.append(insEl('path', { d: path, class: 'px-path' }), ...pts.map(([px, py]) => insEl('circle', { cx: px, cy: py, r: 3 })));
+    const say = (i, anchor) => insEl('text', { x: pts[i][0], y: Math.max(11, pts[i][1] - 8), 'text-anchor': anchor }, num(vs[i], x.currency)), foot = (ym, xx, anchor) => insEl('text', { x: xx, y: H - 4, 'text-anchor': anchor, class: 'px-when' }, ptMonth(ym));
+    svg.append(say(0, 'start')); if (vs[vs.length - 1] !== vs[0]) svg.append(say(vs.length - 1, 'end')); svg.append(foot(x.months[0][0], 10, 'start'), foot(x.months[x.months.length - 1][0], W - 10, 'end')); return svg;
+  };
+  const tell = () => {
+    const x = picked; shelf.querySelectorAll('.px-tag').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.key === `${x.category}|${x.note}|${x.currency}`)));
+    info.replaceChildren(h('div', { class: 'flow-info' }, h('div', { class: 'flow-say' }, h('b', null, x.note), h('span', { class: 'num' }, flat(x.pct) ? `一直是 ${price(x.now, x.currency)}` : `${ptMonth(x.when)} ${price(x.then, x.currency)} → 現在 ${price(x.now, x.currency)}`),
+      h('span', null, `每月約 ${x.times < 1.5 ? '1' : Math.round(x.times)} 次`), Math.abs(x.extra) >= 1 ? h('span', null, `一個月${x.extra > 0 ? '多' : '少'}花 ${num(Math.round(Math.abs(x.extra)), base)}`) : null), h('button', { class: 'btn sm flow-go', type: 'button', onclick: () => go(x) }, '看每一筆 ›')), x.months.length > 1 ? line(x) : null);
+  };
+  const shelve = () => {
+    shelf.replaceChildren(...(every ? all : all.slice(0, few)).map((x) => { const tone = flat(x.pct) ? '' : x.pct > 0 ? ' up' : ' down';
+      return h('button', { type: 'button', class: `px-tag${tone}`, 'data-key': `${x.category}|${x.note}|${x.currency}`, style: `--tc:${groupColor(x.category, true)}`, onclick: () => { picked = x; tell(); } },
+        h('span', { class: 'px-name' }, x.note), h('span', { class: 'px-price num' }, tone ? [h('s', null, num(x.then, x.currency)), h('span', { class: 'px-to' }, ' → ')] : null, h('b', null, price(x.now, x.currency))),
+        h('span', { class: 'px-pct' }, tone ? `${x.pct > 0 ? '▲' : '▼'} ${pct(x.pct)}` : '沒變')); }));
+    more.hidden = every || all.length <= few; more.textContent = `全部 ${all.length} 樣`; tell();
+  };
+  box.append(h('h2', null, '常買的東西漲了多少', h('span', { class: 'total' }, `${all.length} 樣`)),
+    h('div', { class: 'flow-top' }, h('span', { class: 'flow-top-l' }, than), h('b', { class: `num ${flat(d.avg) ? '' : up ? 'neg' : 'pos'}` }, flat(d.avg) ? '沒什麼變' : `${up ? '貴了' : '便宜了'} ${pct(d.avg)}`),
+      Math.abs(d.extra) >= 1 ? h('span', { class: 'flow-top-s' }, `照現在買的次數，一個月${d.extra > 0 ? '多' : '少'}花約 ${num(Math.round(Math.abs(d.extra)), base)}${ccyTail(base)}`) : null),
+    info, shelf, h('div', { class: 'px-foot' }, more, h('p', { class: 'hint' }, '同一個類別、同一個備註算同一樣，取中間的價格來比。每次金額差很多的（例如超市）不列；備註寫法不同會算成兩樣，可以到「設定 → 帳務 → 備註整理」合併。')));
+  shelve(); let wide = info.clientWidth; sizeSoon(info, () => { if (info.clientWidth && Math.abs(info.clientWidth - wide) > 3) { wide = info.clientWidth; tell(); } }); requestAnimationFrame(() => { if (info.clientWidth && Math.abs(info.clientWidth - wide) > 3) { wide = info.clientWidth; tell(); } });
 }

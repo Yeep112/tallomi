@@ -58,7 +58,7 @@ async function tidyDialog() {
         h('button', { class: 'tidy-row', type: 'button', onclick: () => openTxDialog(t) }, line(t, h('small', { class: 'tidy-times' }, `平常的 ${t.times} 倍`))),
         h('button', { class: 'btn sm ghost', type: 'button', onclick: () => act(() => ok([`big:${t.id}`])) }, '沒問題'))))]));
   };
-  const dlg = openDialog({ title: '整理交易', body, wide: true });
+  const dlg = openDialog({ title: '整理交易', body, wide: true, headAct: lotteryButton('btn sm ghost') });
   dlg.addEventListener('close', () => { if (changed && typeof refresh === 'function') refresh(); });
   await reload();
   return dlg;

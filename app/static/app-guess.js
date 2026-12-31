@@ -93,7 +93,7 @@ function openAnswers() {
   const once = async (run) => { if (busy) return; busy = true; dlg.classList.add('gs-busy'); try { await run(); } catch (e) { fail(e); } finally { busy = false; dlg.classList.remove('gs-busy'); } };
   const draw = () => {
     const it = all[i]; if (!it) { body.replaceChildren(h('div', { class: 'an-now' }, h('b', null, '✓'), h('span', null, '都對完了'), rest ? h('span', { class: 'hint' }, `還有 ${rest} 筆沒有帶入金額的，在待確認裡。`) : null)); refresh().catch(() => {}); setTimeout(() => { if (dlg.open) dlg.close(); }, 1400); return; }
-    const kind = it.source === 'later-in' ? 'income' : 'expense', v = numOf(it.amount), known = inboxAccount(it.card, activeAccounts()), asked = FOR_WHO.exec(it.note || ''), note = String(it.note || '').replace(FOR_WHO, ''), hint = [it.merchant, note].filter(Boolean).join(' '); if (st.account == null && known) st.account = known.id; if (asked && !st.who) st.who = asked[1];
+    const kind = inboxIn(it) ? 'income' : 'expense', v = numOf(it.amount), known = inboxAccount(it.card, activeAccounts()), asked = FOR_WHO.exec(it.note || ''), note = String(it.note || '').replace(FOR_WHO, ''), hint = [it.merchant, note].filter(Boolean).join(' '); if (st.account == null && known) st.account = known.id; if (asked && !st.who) st.who = asked[1];
     const mine = () => it.ccy || (acct(st.account) || {}).currency || S.st.base;                  // (an account already chosen says the currency; 1.81.107)
     const near = it.ccy ? fxRound(v * fxNow(it.ccy, S.st.base), S.st.base) || v : v;                    // (1.81.118: JPY 1,200 — the habits are about what it comes to)
     const go = (g, card) => once(async () => {

@@ -515,7 +515,7 @@ html[data-skin="anime"] #skin-art.place-background::after { content: ''; positio
 /* the lists and bars that sat straight on the photo get the same soft card as the sections */
 html:is([data-skin="anime"], [data-cards])[data-art="background"] #view table.ledger { background: var(--glass); border-radius: 18px; border-collapse: separate; border-spacing: 0; box-shadow: var(--shadow-soft); overflow: hidden; }
 html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .filters { background: var(--glass); border-radius: 18px; padding: 12px 14px 14px; margin-top: 14px; box-shadow: var(--shadow-soft); }
-html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .fold-btns, html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .cal-top .cal-nav { background: var(--glass); border-radius: 999px; padding: 2px 8px; box-shadow: 0 0 0 1px var(--line-2); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"] #view :is(.fold-btns, .tx-find), html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .cal-top .cal-nav { background: var(--glass); border-radius: 999px; padding: 2px 8px; box-shadow: 0 0 0 1px var(--line-2); }
 html:is([data-skin="anime"], [data-cards])[data-art="background"] #view .cal-top .cal-nav { display: inline-flex; align-items: center; }
 html:is([data-skin="anime"], [data-cards])[data-art="background"] .set-group > summary { background: var(--glass); border-radius: 16px; padding-left: 14px; padding-right: 14px; margin: 8px 0; box-shadow: 0 0 0 1px var(--line-2); }
 html:is([data-skin="anime"], [data-cards])[data-art="background"] .set-group { border-bottom: 0; }
@@ -804,12 +804,12 @@ html[data-liquid][data-dark="1"][data-glass="thin"] { --lq-a1: 74%; --lq-a2: 52%
 html[data-liquid] #view :is(.section:not(.section .section, .charts .section), .worth, .ov-left > .tiles, .todo-box, .today-left, .today-row, .filters, .controls, form.entry, .charts, .kpis, .net-card, .cal, .pn-card, form.ex-card, .empty-rich, .tally, table.ledger:not(.section table.ledger)) {
   background: var(--lq-fill); border: 1px solid var(--lq-rim); border-radius: var(--lq-r); box-shadow: var(--lq-shadow); }
 /* the small ones: a line, a pill, a link — the same glass, their own shape */
-html[data-liquid] #view :is(.banner, .tr-switch, .month-nav.cal-nav, .fold-btns, .rp-sum, .swipe-hint, .set-subhead, .seg.inv-tabs, .seg.class-switch):not(:is(.section, .tally) .tr-switch) {
+html[data-liquid] #view :is(.banner, .tr-switch, .month-nav.cal-nav, .fold-btns, .tx-find, .rp-sum, .swipe-hint, .set-subhead, .seg.inv-tabs, .seg.class-switch):not(:is(.section, .tally) .tr-switch) {
   background: var(--lq-fill-s); border: 1px solid var(--lq-rim); box-shadow: var(--lq-shadow-s); }
 html[data-liquid] #view :is(.banner, .rp-sum, .swipe-hint, .set-subhead, .tr-switch):not(:is(.section, .tally) .tr-switch) { border-radius: var(--lq-r2); }
 html[data-liquid] #view .set-subhead { padding: 6px 14px; }                         /* (1.81.112: the classic style had none: the words stood on the pane's rim) */
 html[data-liquid] #view .set-link { background: var(--lq-fill-s); border: 1px solid var(--lq-rim); box-shadow: var(--lq-shadow-s); border-radius: var(--lq-r2); }
-html[data-liquid] #view :is(.month-nav.cal-nav, .fold-btns) { border-radius: 999px; }
+html[data-liquid] #view :is(.month-nav.cal-nav, .fold-btns, .tx-find) { border-radius: 999px; }
 html[data-liquid] #view > p.hint, html[data-liquid] #view p.sub { background: var(--lq-fill-s); border: 1px solid var(--lq-rim); border-radius: 12px; }
 @media (hover: hover) and (min-width: 721px) {
   html[data-liquid] { --lq-a1: 66%; --lq-a2: 36%; --lq-a3: 46%; --lq-d1: 86%; --lq-d2: 70%; }
