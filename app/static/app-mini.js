@@ -13,26 +13,27 @@ async function miniStart() {
   if (st.prefs) { S.prefsApplied = true; applyPrefs(st.prefs); }
   const main = h('main', { class: 'mini-page' }); document.body.replaceChildren(main, h('div', { id: 'toasts', 'aria-live': 'polite' })); if (typeof skinApply === 'function') skinApply();
   await Promise.all([needScript('app-lines.js'), entryHintsLoad().catch(() => {})]);
-  const pick = { cat: '', acc: '' }, name = (r) => (acct(r.account_id) || {}).name || '';
+  const pick = { cat: '', acc: '', to: '' }, name = (r) => (acct(r.account_id) || {}).name || '';
   const rows = () => {
-    const l = parseEntries(input.value).map((e) => { const g = entryGuess(e.note, e.type || ''); return { type: e.type || g.type || 'expense', note: e.note, amount: e.amount, ccy: e.ccy || '', category: g.category || '', date: e.date || nowLocal().slice(0, 10), at: e.at || '', account_id: e.account_id || g.account_id || S.entry.account_id }; });
-    if (l.length === 1) { if (pick.cat) l[0].category = pick.cat; if (pick.acc) l[0].account_id = Number(pick.acc); }
+    const l = parseEntries(input.value).map((e) => { if (e.move) { const f = moveFill(e); return { type: 'transfer', note: e.note, amount: e.amount, ccy: '', category: '', date: e.date || nowLocal().slice(0, 10), at: e.at || '', account_id: f.account_id, to_account_id: f.to_account_id }; }      // 1.81.135
+      const g = entryGuess(e.note, e.type || ''); return { type: e.type || g.type || 'expense', note: e.note, amount: e.amount, ccy: e.ccy || '', category: g.category || '', date: e.date || nowLocal().slice(0, 10), at: e.at || '', account_id: e.account_id || g.account_id || S.entry.account_id }; });
+    if (l.length === 1) { if (pick.cat && l[0].type !== 'transfer') l[0].category = pick.cat; if (pick.acc) l[0].account_id = Number(pick.acc); if (pick.to && l[0].type === 'transfer') l[0].to_account_id = Number(pick.to); }
     return l;
   };
-  const input = h('input', { class: 'mini-in', name: 'mini', maxlength: 400, autocomplete: 'off', spellcheck: 'false', placeholder: '午餐 120', 'aria-label': '名稱和金額', oninput: () => { pick.cat = pick.acc = ''; paint(); } });
+  const input = h('input', { class: 'mini-in', name: 'mini', maxlength: 400, autocomplete: 'off', spellcheck: 'false', placeholder: '午餐 120', 'aria-label': '名稱和金額', oninput: () => { pick.cat = pick.acc = pick.to = ''; paint(); } });
   const said = h('div', { class: 'mini-said', 'aria-live': 'polite' }), go = h('button', { class: 'btn primary', type: 'submit' }, '記下');
   const choose = (what, label, opts) => h('select', { name: `mini-${what}`, 'aria-label': label, onchange: (e) => { pick[what] = e.target.value; paint(); said.querySelector(`[name=mini-${what}]`).focus(); } }, opts);
   const paint = () => {
-    const l = rows(), one = l.length === 1 ? l[0] : null; go.disabled = !l.length; go.textContent = l.length > 1 ? `記下 ${l.length} 筆` : '記下';
+    const l = rows(), one = l.length === 1 ? l[0] : null; go.disabled = !l.length || l.some((r) => r.type === 'transfer' && r.account_id === r.to_account_id); go.textContent = l.length > 1 ? `記下 ${l.length} 筆` : '記下';
     if (!l.length) { said.replaceChildren(h('p', { class: 'hint' }, input.value.trim() ? '名稱和金額都要，例如「午餐 120」。' : '一次可以寫好幾筆：「昨天 早餐 45、午餐 120」。')); return; }
     said.replaceChildren(...l.map((r) => h('div', { class: 'mini-row' }, h('b', null, r.note || r.category || '一筆'),
-      h('span', { class: `num ${r.type === 'income' ? 'pos' : 'neg'}` }, `${r.type === 'income' ? '+' : '−'}${r.ccy ? `${r.ccy} ` : ''}${num(Number(r.amount), r.ccy || (acct(r.account_id) || {}).currency || S.st.base)}`),
-      h('small', { class: 'muted' }, [lineDay(r.date), r.at, ...(one ? [] : [r.category || '未分類', name(r)])].filter(Boolean).join('・')))),
-    ...(one ? [h('div', { class: 'mini-pick' }, choose('cat', '類別', ['', ...catOptions('', one.type).filter((c) => c !== one.category)].map((c) => h('option', { value: c }, c || one.category || '未分類'))),
+      h('span', { class: `num ${r.type === 'transfer' ? '' : r.type === 'income' ? 'pos' : 'neg'}` }, `${r.type === 'transfer' ? '' : r.type === 'income' ? '+' : '−'}${r.ccy ? `${r.ccy} ` : ''}${num(Number(r.amount), r.ccy || (acct(r.account_id) || {}).currency || S.st.base)}`),
+      h('small', { class: 'muted' }, [lineDay(r.date), r.at, ...(r.type === 'transfer' ? [moveSay(r.account_id, r.to_account_id)] : one ? [] : [r.category || '未分類', name(r)])].filter(Boolean).join('・')))),
+    ...(one && one.type === 'transfer' ? [h('div', { class: 'mini-pick' }, ...[['acc', '從哪個帳戶', one.account_id], ['to', '到哪個帳戶', one.to_account_id]].map(([k, label, id]) => choose(k, label, accs.filter((a) => !a.stock).map((a) => h('option', { value: a.id, selected: a.id === id }, `${k === 'to' ? '到 ' : '從 '}${a.name}`)))))] : one ? [h('div', { class: 'mini-pick' }, choose('cat', '類別', ['', ...catOptions('', one.type).filter((c) => c !== one.category)].map((c) => h('option', { value: c }, c || one.category || '未分類'))),
       choose('acc', '帳戶', accs.map((a) => h('option', { value: a.id, selected: a.id === one.account_id }, a.name))))] : []));
   };
   const shut = () => { window.close(); setTimeout(again, 400); };                    // (a window the browser will not close by itself is empty again)
-  const again = () => { input.value = ''; pick.cat = pick.acc = ''; main.replaceChildren(form); paint(); input.focus(); };
+  const again = () => { input.value = ''; pick.cat = pick.acc = pick.to = ''; main.replaceChildren(form); paint(); input.focus(); };
   const send = async (e) => {
     e.preventDefault(); const l = rows(); if (!l.length || go.disabled) return; go.disabled = true;
     try {
@@ -42,7 +43,7 @@ async function miniStart() {
     } catch (x) { go.disabled = false; fail(x); }
   };
   const form = h('form', { class: 'mini-form', onsubmit: send }, h('h1', null, '記一筆'), input, said, h('div', { class: 'mini-acts' }, h('button', { class: 'btn ghost', type: 'button', onclick: () => {
-    const [r] = rows(), q = new URLSearchParams(); if (r) for (const [k, v] of [['type', r.type], ['account', name(r)], ['category', r.category], ['amount', r.ccy ? '' : r.amount], ['note', r.note], ['date', r.date]]) if (v) q.set(k, v);
+    const [r] = rows(), q = new URLSearchParams(); if (r) for (const [k, v] of [['type', r.type], ['account', name(r)], ['to', r.type === 'transfer' ? (acct(r.to_account_id) || {}).name : ''], ['category', r.category], ['amount', r.ccy ? '' : r.amount], ['note', r.note], ['date', r.date]]) if (v) q.set(k, v);
     whole(`#/add${r ? `?${q}` : ''}`);
   } }, '完整的表單'), go));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) shut(); });

@@ -63,3 +63,42 @@ async function tidyDialog() {
   await reload();
   return dlg;
 }
+
+// ------------------------------------------------------------------ 收據照片一覽
+// 1.81.135 (使用者 2026-12-31 19:46, 建議 17): every photo kept with an entry, by month, the newest first; one tapped is shown large with what it was for, and from there its entry opens. A photo is 1280 px: a page of
+// them would fill a phone's memory, so each is read only as it comes into sight, three at a time, drawn small, and let go of. Nothing is kept beside the book.
+function openReceipts() {
+  const box = h('div', { class: 'rcg' }), more = h('button', { class: 'btn rcg-more', type: 'button', hidden: true, onclick: () => read().catch(fail) }, '看更早的'), wait = [];
+  let got = 0, month = '', grid = null, sum = null, on = 0, turn = 0;
+  const away = h('p', { class: 'hint rcg-away', hidden: true }, '電腦沒開，這裡只有剛才在手機上加的。其他的收據照片在電腦上，連上就看得到。');
+  const dlg = openDialog({ title: '收據照片', wide: true, body: h('div', null, away, box, more) });
+  const pump = () => {
+    while (on < 3 && wait.length) {
+      const c = wait.shift(); if (!c.isConnected) continue; on += 1;
+      const im = new Image(), next = () => { on -= 1; pump(); };
+      im.onload = () => { const s = Math.min(im.naturalWidth, im.naturalHeight), g = c.getContext('2d'); if (s) g.drawImage(im, (im.naturalWidth - s) / 2, 0, s, s, 0, 0, c.width, c.height); c.classList.add('in'); next(); };      // (a receipt is tall: its top says whose it is)
+      im.onerror = () => { c.replaceWith(h('span', { class: 'rcg-no' }, '電腦開著時才看得到')); next(); }; im.src = `/api/receipts/${c.dataset.id}`;
+    }
+  };
+  const see = new IntersectionObserver((l) => { l.forEach((e) => { if (e.isIntersecting) { see.unobserve(e.target); wait.push(e.target); } }); pump(); }, { root: dlg.querySelector('.dlg-body'), rootMargin: '220px 0px' });
+  const show = (t, id) => openDialog({ title: t.note || t.category || '收據照片', wide: true,
+    body: h('div', { class: 'rc-view' }, h('p', { class: 'hint', style: 'margin:0' }, `${sayTime(t.time)}　${num(Math.abs(t.amount), t.currency)}${ccyTail(t.currency)}　${t.account}`), h('img', { src: `/api/receipts/${id}`, alt: '收據' })),
+    cancelLabel: '回去', primary: { label: '打開這一筆', run: () => { setTimeout(() => openTxDialog(t), 0); } } });
+  const tile = (t, id) => { const c = h('canvas', { width: 240, height: 240, 'data-id': String(id), 'aria-hidden': 'true' }), name = t.note || t.category || '沒有備註', cost = `${num(Math.abs(t.amount), t.currency)}${ccyTail(t.currency)}`; see.observe(c);
+    return behind(t, 'button', { type: 'button', class: 'rcg-i', 'aria-label': `${t.time.slice(0, 10)} ${name} ${cost} 的收據`, onclick: () => show(t, id) }, h('span', { class: 'rcg-p' }, c), h('span', { class: 'rcg-t' }, name), h('small', null, `${+t.time.slice(8, 10)} 日`, h('b', { class: 'num' }, cost))); };
+  const read = async (n = 120) => {
+    const my = turn, r = await api('GET', `/api/transactions?q=${encodeURIComponent('有照片')}&limit=${n}&offset=${got}`); if (my !== turn || !dlg.isConnected) return;
+    for (const t of r.items) {
+      const k = t.time.slice(0, 7);
+      if (k !== month) { month = k; grid = h('div', { class: 'rcg-g' }); sum = h('small', { class: 'hint' }); sum.pwN = 0; box.append(h('h4', null, `${k.slice(0, 4)} 年 ${+k.slice(5)} 月`, sum), grid); }
+      for (const id of t.receipts) grid.append(tile(t, id)); sum.pwN += t.receipts.length; sum.textContent = `${sum.pwN} 張`;
+    }
+    got += r.items.length; more.hidden = got >= r.total;
+    away.hidden = !photosAway(); if (!got && away.hidden) box.replaceChildren(h('p', { class: 'hint' }, '還沒有收據照片。記一筆或編輯時按「＋ 收據照片」，之後都會排在這裡。'));
+  };
+  // (an entry changed or a photo taken off in the sheet on top: read again, at the same place)
+  const again = async () => { const at = dlg.querySelector('.dlg-body').scrollTop, n = Math.max(120, got); turn += 1; got = 0; month = ''; wait.length = 0; const was = [...box.children]; try { await read(n); was.forEach((e) => e.remove()); dlg.querySelector('.dlg-body').scrollTop = at; } catch { /* as it was */ } };
+  window.addEventListener('tallomi:refreshed', again); dlg.addEventListener('close', () => { window.removeEventListener('tallomi:refreshed', again); see.disconnect(); });
+  read().catch((e) => box.replaceChildren(h('p', { class: 'neg' }, e.message)));
+  return dlg;
+}

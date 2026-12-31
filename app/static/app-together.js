@@ -64,10 +64,12 @@ function trpWho(m) {
 }
 // a new one: what it is called and who is in it. What is already written down under that tag belongs to it
 function openTripNew(seed) {
-  const m = { tag: (seed && seed.tag) || '', who: [...((seed && seed.who) || [])] }, cid = trpCid();
+  // 1.81.135 (建議 13「行程寫了和誰，一鍵開輪流付」): begun from an event (seed.ev) its name and people are here already; seed.had: how many entries are written down in it
+  const m = { tag: (seed && seed.tag) || '', who: [...((seed && seed.who) || [])], take: true }, cid = trpCid(), had = (seed && seed.had) || 0;
   return openDialog({ title: '一群人輪流付', body: h('div', { class: 'rows', style: 'padding:0;max-width:none' }, h('p', { class: 'hint', style: 'margin:0' }, '一起出去，這次你付、下次他付。記下每一筆是誰付的、誰要分，最後會算出最少轉幾次就結清。'),
-    h('label', { class: 'field' }, h('span', null, '這一趟叫什麼（也是標籤）'), h('input', { name: 'trip-tag', autocomplete: 'off', maxlength: 30, value: m.tag, placeholder: '例如：花蓮三天', oninput: (e) => { m.tag = e.target.value; } })), trpWho(m)),
-  primary: { label: '開始', run: async () => { m.put(); if (!m.tag.trim()) throw new Error('這一趟叫什麼？'); if (!m.who.length) throw new Error('點一下還有誰，或打名字加進來'); const r = await api('POST', '/api/together', { tag: m.tag, who: m.who, cid }); await afterChange(''); setTimeout(() => openTrip(r.id).catch(fail), 60); } } });
+    h('label', { class: 'field' }, h('span', null, '這一趟叫什麼（也是標籤）'), h('input', { name: 'trip-tag', autocomplete: 'off', maxlength: 30, value: m.tag, placeholder: '例如：花蓮三天', oninput: (e) => { m.tag = e.target.value; } })), trpWho(m),
+    had ? h('label', { class: 'tally-toggle trp-take' }, h('input', { type: 'checkbox', checked: true, onchange: (e) => { m.take = e.target.checked; } }), h('span', null, `這個行程已經記的 ${had} 筆也加上這個標籤，其中的分帳、代墊會一起算`)) : null),
+  primary: { label: '開始', run: async () => { m.put(); if (!m.tag.trim()) throw new Error('這一趟叫什麼？'); if (!m.who.length) throw new Error('點一下還有誰，或打名字加進來'); const r = await api('POST', '/api/together', { tag: m.tag, who: m.who, cid, ...(seed && seed.ev ? { ev: seed.ev, take: m.take && had > 0 } : {}) }); await afterChange(''); setTimeout(() => openTrip(r.id).catch(fail), 60); } } });
 }
 
 // equal parts to the smallest unit; what does not divide goes to whoever paid (or the first)

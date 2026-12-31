@@ -88,12 +88,6 @@ function planTypeRow(m, dlgOf) {
   return h('div', { class: 'seg type-seg four', role: 'group', 'aria-label': '要記什麼' }, [['expense', TYPE_LABEL.expense], ['income', TYPE_LABEL.income], ['transfer', TYPE_LABEL.transfer], ['plan', '行程']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(k === 'plan'),
     onclick: () => { if (k === 'plan') return; const old = dlgOf(), day = m.date && m.date !== evToday() && m.date < evToday() ? m.date : ''; planSwap(() => openQuickAdd({ type: k, date: day, fill: m.title ? { note: m.title } : null }), old); } }, l)));
 }
-// one sheet for another without the page showing between them
-function planSwap(open, old) {
-  document.documentElement.classList.add('dlg-swap'); const r = open(); if (old && old.open) old.close();
-  setTimeout(() => document.documentElement.classList.remove('dlg-swap'), 260); return r;
-}
-
 // ------------------------------------------------------------------ the form
 async function planForm(o = null, { date = '', to = '', title = '', onChange = null, people: withWho = '', add = false, week = false } = {}) {
   let mode = 'all';

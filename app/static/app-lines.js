@@ -9,26 +9,29 @@
 function openEntryLines(ents, { onDone = null, title = '', box = null } = {}) {
   const base = { type: 'expense', account_id: S.entry.account_id || (activeAccounts()[0] || {}).id, tags: pinnedTags() }, today = nowLocal().slice(0, 10);
   if (typeof abroadEntry === 'function') abroadEntry(base);
-  const rows = ents.map((e) => { const g = entryGuess(e.note, e.type || ''); return { type: e.type || g.type || 'expense', note: e.note, amount: e.amount, ccy: e.ccy || '', category: e.category || g.category || '', date: e.date || today, at: e.at || '', account_id: e.account_id || base.account_id, it: e.it || null }; });
-  const one = (k) => (new Set(rows.map((r) => String(r[k]))).size === 1 ? rows[0][k] : ''), list = h('div', { class: 'ln-rows' }), sum = h('p', { class: 'hint ln-sum', 'aria-live': 'polite' });
+  const rows = ents.map((e) => { if (e.type === 'transfer') { const f = moveFill(e); return { type: 'transfer', note: e.note, amount: e.amount, ccy: '', category: '', date: e.date || today, at: e.at || '', account_id: f.account_id, to_account_id: f.to_account_id, it: e.it || null }; }      // 1.81.135 「領錢 3000、午餐 120」
+    const g = entryGuess(e.note, e.type || ''); return { type: e.type || g.type || 'expense', note: e.note, amount: e.amount, ccy: e.ccy || '', category: e.category || g.category || '', date: e.date || today, at: e.at || '', account_id: e.account_id || base.account_id, it: e.it || null }; });
+  const paid = () => rows.filter((r) => r.type !== 'transfer'), one = (k) => { const l = k === 'account_id' ? paid() : rows; return new Set(l.map((r) => String(r[k]))).size === 1 ? l[0][k] : ''; }, list = h('div', { class: 'ln-rows' }), sum = h('p', { class: 'hint ln-sum', 'aria-live': 'polite' });
   const day = h('input', { type: 'date', name: 'ln-day', max: '2100-12-31', 'aria-label': '日期', onchange: () => { if (day.value) { rows.forEach((r) => { r.date = day.value; }); paint(); } } });
-  const from = h('select', { name: 'ln-acct', 'aria-label': '帳戶', onchange: () => { if (from.value) { rows.forEach((r) => { r.account_id = Number(from.value); }); paint(); } } });
+  const from = h('select', { name: 'ln-acct', 'aria-label': '帳戶', onchange: () => { if (from.value) { paid().forEach((r) => { r.account_id = Number(from.value); }); paint(); } } });
   const cats = (r) => { const opt = (kind, c) => h('option', { value: `${kind}:${c}`, selected: r.type === kind && r.category === c }, c);
     return [h('option', { value: '', selected: !r.category }, '類別'), h('optgroup', { label: '支出' }, catOptions(r.type === 'expense' ? r.category : '', 'expense').map((c) => opt('expense', c))), h('optgroup', { label: '收入' }, catOptions(r.type === 'income' ? r.category : '', 'income').map((c) => opt('income', c)))]; };
   const total = () => {
-    const by = {}; rows.forEach((r) => { const c = r.ccy || (acct(r.account_id) || {}).currency || S.st.base, v = parseNum(r.amount) || 0; by[c] = (by[c] || 0) + (r.type === 'income' ? v : -v); });
-    sum.textContent = `合計 ${Object.entries(by).map(([c, v]) => `${num(v, c)}${ccyTail(c)}`).join('、')}`;
+    const by = {}; paid().forEach((r) => { const c = r.ccy || (acct(r.account_id) || {}).currency || S.st.base, v = parseNum(r.amount) || 0; by[c] = (by[c] || 0) + (r.type === 'income' ? v : -v); });
+    const moved = rows.length - paid().length; sum.textContent = !paid().length ? '都是自己帳戶之間的，不算收支。' : `合計 ${Object.entries(by).map(([c, v]) => `${num(v, c)}${ccyTail(c)}`).join('、')}${moved ? `（另有 ${moved} 筆轉帳，不算收支）` : ''}`;
     const n = box ? rows.filter((r) => parseNum(r.amount) > 0).length : rows.length, go = dlg && dlg.querySelector('button[type=submit]'); if (go) { go.textContent = `記下 ${n} 筆`; go.disabled = !n; }
   };
   const paint = () => {
     const d = one('date'), a = one('account_id'); day.value = d;
+    from.closest('.field').hidden = !paid().length;
     from.replaceChildren(...(a ? [] : [h('option', { value: '', selected: true }, '各自的')]), ...activeAccounts().map((x) => h('option', { value: x.id, selected: String(x.id) === String(a) }, `${x.name}${ccyTail(x.currency)}`)));
-    list.replaceChildren(...rows.map((r, i) => h('div', { class: 'ln-row', 'data-i': i },
-      h('select', { class: `ln-cat${r.category ? '' : ' none'}`, 'aria-label': `第 ${i + 1} 筆的類別`, onchange: (e) => { const [k, ...c] = e.target.value.split(':'); const shop = r.it && r.it.merchant, was = r.category; if (c.length) r.type = k; r.category = c.join(':'); if (shop) rows.forEach((x) => { if (x !== r && x.it && x.it.merchant === shop && x.category === was) { x.type = r.type; x.category = r.category; } }); paint(); } }, cats(r)),      // (the other payments at that shop with it)
+    const ends = (r, i) => h('span', { class: 'ln-move' }, ['account_id', 'to_account_id'].flatMap((k, n) => [n ? h('i', { 'aria-hidden': 'true' }, '→') : null, h('select', { 'aria-label': `第 ${i + 1} 筆${n ? '轉到哪個帳戶' : '從哪個帳戶'}`, onchange: (e) => { r[k] = Number(e.target.value); } }, activeAccounts().filter((x) => !x.stock).map((x) => h('option', { value: x.id, selected: x.id === r[k] }, x.name)))]).filter(Boolean));
+    list.replaceChildren(...rows.map((r, i) => h('div', { class: 'ln-row' + (r.type === 'transfer' ? ' moves' : ''), 'data-i': i },
+      r.type === 'transfer' ? ends(r, i) : h('select', { class: `ln-cat${r.category ? '' : ' none'}`, 'aria-label': `第 ${i + 1} 筆的類別`, onchange: (e) => { const [k, ...c] = e.target.value.split(':'); const shop = r.it && r.it.merchant, was = r.category; if (c.length) r.type = k; r.category = c.join(':'); if (shop) rows.forEach((x) => { if (x !== r && x.it && x.it.merchant === shop && x.category === was) { x.type = r.type; x.category = r.category; } }); paint(); } }, cats(r)),      // (the other payments at that shop with it)
       h('input', { class: 'ln-note', value: r.note, maxlength: 80, placeholder: '備註', autocomplete: 'off', 'aria-label': `第 ${i + 1} 筆的備註`, oninput: (e) => { r.note = e.target.value; } }),
       h('input', { class: `ln-amt num ${r.type === 'income' ? 'pos' : ''}`, value: r.amount, inputmode: 'decimal', autocomplete: 'off', 'aria-label': `第 ${i + 1} 筆的金額`, oninput: (e) => { r.amount = e.target.value; total(); } }),
       h('button', { class: 'ln-x', type: 'button', 'aria-label': `第 ${i + 1} 筆不記`, onclick: () => { rows.splice(i, 1); if (!rows.length) { dlg.close(); return; } paint(); } }, '×'),
-      (() => { const own = [r.type === 'income' ? '收入' : '', r.ccy, d ? '' : lineDay(r.date), r.at, a ? '' : (acct(r.account_id) || {}).name].filter(Boolean).join('・'); return own ? h('small', { class: 'ln-own muted' }, own) : null; })())));
+      (() => { const own = [r.type === 'income' ? '收入' : '', r.ccy, d ? '' : lineDay(r.date), r.at, a || r.type === 'transfer' ? '' : (acct(r.account_id) || {}).name].filter(Boolean).join('・'); return own ? h('small', { class: 'ln-own muted' }, own) : null; })())));
     total();
   };
   let dlg = null;
@@ -36,6 +39,7 @@ function openEntryLines(ents, { onDone = null, title = '', box = null } = {}) {
     primary: { label: `記下 ${rows.length} 筆`, run: async () => {
       if (box) { const r = await box(rows.filter((x) => parseNum(x.amount) > 0).map((x) => ({ ...x, amount: String(parseNum(x.amount)) })), base.tags); if (r && onDone) onDone(); return; }
       const bad = rows.find((r) => !(parseNum(r.amount) > 0)); if (bad) throw new Error(`「${bad.note || '沒有備註的那筆'}」的金額要大於 0`);
+      const round = rows.find((r) => r.type === 'transfer' && r.account_id === r.to_account_id); if (round) throw new Error(`「${round.note}」的兩個帳戶是同一個`);
       const n = await recordLines(rows.map((r) => ({ ...r, amount: String(parseNum(r.amount)) })), base.tags); if (n && onDone) onDone();
     } } });
   dlg.classList.add('ln-dlg'); paint(); return dlg;
@@ -45,7 +49,7 @@ async function recordAll(rows, tags) {
   const made = [], now = nowLocal(), said = [], done = []; let waiting = 0;
   const all = [];
   for (const r of rows) {                                                     // (a rate that is not there is said before anything is recorded)
-    const m = { type: r.type, account_id: r.account_id, amount: r.amount, category: r.category, note: r.note.trim(), tags, time: `${r.date || now.slice(0, 10)}T${r.at || now.slice(11, 16)}` };
+    const m = { type: r.type, account_id: r.account_id, ...(r.type === 'transfer' ? { to_account_id: r.to_account_id, to_amount: '' } : {}), amount: r.amount, category: r.category, note: r.note.trim(), tags, time: `${r.date || now.slice(0, 10)}T${r.at || now.slice(11, 16)}` };
     if (r.ccy && r.ccy !== (acct(r.account_id) || {}).currency) { await fxFill(m, r.ccy, r.amount); if (!m.fx || !(m.fx.r > 0)) throw new Error(`還沒有 ${r.ccy} 的匯率：「${r.note}」請單獨記，可以自己填`); }
     all.push([m, r]);
   }
@@ -73,7 +77,8 @@ function inboxGuess(it) {
 const INBOX_LINES = 40;                                                       // (so many at a time: each line has the whole list of categories in it)
 async function openInboxLines() {
   await entryHintsLoad().catch(() => null); const all = (S.st.inbox || []).filter((x) => !x.rec), items = all.slice(0, INBOX_LINES); if (!items.length) { openInbox(); return null; }
-  const pool = activeAccounts(), ents = items.map((it) => { const g = inboxGuess(it), a = inboxAccount(it.card, pool), at = String(it.created_at);
+  const pool = activeAccounts(), ents = items.map((it) => { const mv = inboxMove(it); if (mv) return { ...mv, note: it.merchant, amount: it.amount, date: String(it.created_at).slice(0, 10), at: String(it.created_at).slice(11, 16), it };
+    const g = inboxGuess(it), a = inboxAccount(it.card, pool), at = String(it.created_at);
     return { type: g.type || (inboxIn(it) ? 'income' : 'expense'), note: [it.merchant, it.note].filter(Boolean).join(' '), amount: it.amount || '', ccy: it.ccy || '', category: g.category || '', date: at.slice(0, 10), at: at.slice(11, 16), account_id: a ? a.id : g.account_id && pool.some((x) => x.id === g.account_id) ? g.account_id : null, it }; });
   const dlg = openEntryLines(ents, { title: `待確認：一次整理 ${items.length} 筆`, box: async (rows, tags) => {
     const r = await recordAll(rows, tags), kept = [];

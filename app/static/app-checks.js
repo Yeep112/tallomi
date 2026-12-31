@@ -179,8 +179,15 @@ async function openLottery(key) {
     try { await api('POST', '/api/lottery/fetch', { key: p.key }); await load(); } catch (e) { why[p.key] = e.message || String(e); if (!quiet) toast(why[p.key], true); }
     busy = ''; paint();
   };
-  const winLine = (w) => h('li', { class: 'lot-win' }, h('b', { class: 'lot-prize' }, `${w.prize} ${invMoney(w.worth)}`), h('span', { class: 'num' }, invNo(w.no)),
-    h('span', { class: 'muted' }, `${invDay(w.time)} ${String(w.note || w.category || '').replace(/（?(電子)?發票 ?[A-Z]{2}-?\d{8}）?：?/, '').trim() || w.category || ''}`));
+  // 1.81.135 (建議 14): collected: 記一筆 with the prize and the invoice's number filled in (a big one is paid less its tax: the amount can be changed); an income with that number is how it is known
+  const collect = (w) => { const cats = (S.st.cat_info && S.st.cat_info.income) || [], was = (((entryHints() || {}).notes) || []).find((x) => x.type === 'income' && x.category && /^發票中獎/.test(x.note));
+    openQuickAdd({ type: 'income', title: '發票中獎', fill: { amount: String(w.worth), note: `發票中獎 ${invNo(w.no)}`, category: (was && was.category) || cats.find((c) => /中獎|發票|獎金/.test(c)) || '' }, onSaved: () => load().then(paint).catch(fail) }); };
+  const openGot = async (w) => {                                                             // (the way back, with this sheet in front: the entry itself, to be changed or taken out)
+    const t = (await api('GET', `/api/transactions?${new URLSearchParams({ q: invNo(w.no), limit: 20 })}`)).items.find((x) => x.id === w.got.id); if (!t) { await load(); paint(); return; }
+    openTxDialog(t).addEventListener('close', () => setTimeout(() => load().then(paint).catch(fail), 300));
+  };
+  const winLine = (w, p) => h('li', { class: 'lot-win' + (w.got || p.open ? ' lot-pay' : '') + (w.got ? ' got' : '') }, h('b', { class: 'lot-prize' }, `${w.prize} ${invMoney(w.worth)}`), h('span', { class: 'lot-of' }, h('span', { class: 'num' }, invNo(w.no)), h('span', { class: 'muted' }, `${invDay(w.time)} ${String(w.note || w.category || '').replace(/（?(電子)?發票 ?[A-Z]{2}-?\d{8}）?：?/, '').trim() || w.category || ''}`)),
+    w.got ? h('button', { class: 'btn sm ghost lot-got', type: 'button', title: '打開這一筆收入', onclick: () => openGot(w).catch(fail) }, `✓ ${invDay(w.got.time)} 領了 ${num(w.got.amount, w.got.currency)}`) : p.open ? h('button', { class: 'btn sm lot-take', type: 'button', title: '記成一筆收入', onclick: () => collect(w) }, '領到了') : null);
   const form = (p) => {
     const f = typing, inp = (k, label, hint, n) => h('label', { class: 'field' }, h('span', null, label), h('input', { name: `lot-${k}`, inputmode: 'numeric', autocomplete: 'off', value: f[k], placeholder: hint, oninput: (e) => { f[k] = e.target.value; } }), n ? h('span', { class: 'hint' }, n) : null);
     return h('div', { class: 'lot-form' }, h('div', { class: 'grid2' }, inp('special', '特別獎', '8 個數字'), inp('grand', '特獎', '8 個數字'), inp('first', '頭獎', '用空格隔開', '通常有 3 組'), inp('extra', '增開六獎（可不填）', '3 個數字')),
@@ -213,7 +220,7 @@ async function openLottery(key) {
     const link = h('a', { class: 'btn sm ghost', href: p.url, target: '_blank', rel: 'noopener noreferrer' }, '財政部的網頁'), hand = h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { const n = p.numbers || {}; typing = { special: (n.special || []).join(' '), grand: (n.grand || []).join(' '), first: (n.first || []).join(' '), extra: (n.extra || []).join(' ') }; paint(); } }, p.numbers ? '改號碼' : '自己輸入號碼');
     const top = !p.drawn ? [h('b', { class: 'lot-big' }, `${invDay(p.draw_day)} 開獎`), h('p', { class: 'hint' }, p.count ? `帳本裡有 ${p.count} 張這一期的發票，開獎後會自動對。` : '這一期還沒有發票。記一筆時按「掃發票」，號碼會自己寫進備註。')]
       : p.numbers ? [p.wins.length ? h('b', { class: 'lot-big pos' }, `中了 ${p.wins.length} 張，共 ${num(p.wins.reduce((t, w) => t + w.worth, 0), 'TWD')} 元`) : h('b', { class: 'lot-big' }, p.count ? `${p.count} 張都沒中` : '帳本裡沒有這一期的發票'),
-        p.wins.length ? h('ul', { class: 'lot-wins' }, p.wins.map(winLine)) : null, p.wins.length ? h('p', { class: 'hint' }, p.over ? `領獎時間到 ${p.claim_to.replace(/-/g, '/')}，已經過了。` : `${invDay(p.claim_from)}～${p.claim_to.replace(/-/g, '/')} 可以領。這裡是照號碼比對的，領獎以財政部公告為準。`) : null, typing ? form(p) : [p.over ? null : quick(p), numbers(p.numbers)]].flat()
+        p.wins.length ? h('ul', { class: 'lot-wins' }, p.wins.map((w) => winLine(w, p))) : null, p.wins.length ? h('p', { class: 'hint' }, p.over ? `領獎時間到 ${p.claim_to.replace(/-/g, '/')}，已經過了。` : `${invDay(p.claim_from)}～${p.claim_to.replace(/-/g, '/')} 可以領。這裡是照號碼比對的，領獎以財政部公告為準。`) : null, typing ? form(p) : [p.over ? null : quick(p), numbers(p.numbers)]].flat()
         : [h('b', { class: 'lot-big' }, busy === p.key ? '正在讀中獎號碼…' : '還沒有這一期的號碼'), why[p.key] ? h('p', { class: 'neg lot-why' }, why[p.key]) : window.PW_PHONE ? h('p', { class: 'hint' }, '開獎後的下一次更新會把號碼帶進來，也可以現在自己輸入。') : null, typing ? form(p) : null];
     if (coated(p) && !typing) {                                              // what it came to, and the lines of the prizes, go under the coat; the rest stays in reach
       const n = p.wins.length ? 3 : 1, under = h('div', { class: `lot-under${p.wins.length ? ' won' : ''}`, 'aria-hidden': 'true' }, ...top.slice(0, n).filter(Boolean)), coat = lotCoat(under, () => { lotScratched(p.key); told(); paint(); });

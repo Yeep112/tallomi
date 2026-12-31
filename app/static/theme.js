@@ -228,6 +228,10 @@ pwSound(false);
   if (typeof document === 'undefined') return;
   var fit = null;
   try { fit = localStorage.getItem('pw_ios_fit'); } catch (e) { /* no storage */ }
+  // 1.81.135 (使用者 2026-12-31 21:52「其他人的手機也有遇到記帳的時候，按數字會按到別的地方去」): from iOS 18 on a full-screen page is made short and tall again while it is in use, and everything held to the
+  // bottom edge — the number pad — goes up and down with it. It was changed to the safe area only after that had been seen twice, with the page opened again in the middle of whatever was being done. Now an
+  // iPhone of iOS 18 and later is in the safe area from the first start, unless 滿版 was chosen by hand
+  try { var os = /iPhone OS (\d+)_/.exec(navigator.userAgent || ''); if (!fit && navigator.standalone && os && +os[1] >= 18) fit = 'safe'; } catch (e) { /* as chosen */ }
   var meta = document.querySelector('meta[name=viewport]');
   if (fit !== 'safe' || !meta) return;
   document.documentElement.setAttribute('data-ios-fit', 'safe');
@@ -253,11 +257,13 @@ pwSound(false);
     try { k = localStorage.getItem('pw_text'); } catch (e) { /* no storage */ }
     var z = TEXT_SCALE[k] || 1, meta = document.querySelector('meta[name=viewport]');
     document.documentElement.setAttribute('data-text-size', TEXT_SCALE[k] ? k : 'm');
+    window.pwTextZ = 1;
     if (!meta) return;
     if (!meta.getAttribute('data-base')) meta.setAttribute('data-base', meta.getAttribute('content'));
     var base = meta.getAttribute('data-base'), sw = screen.width || 0, sh = screen.height || 0;
     var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches, small = Math.min(sw, sh) > 0 && Math.min(sw, sh) <= 820;
     if (z === 1 || !touch || !small) { if (meta.getAttribute('content') !== base) meta.setAttribute('content', base); return; }
+    window.pwTextZ = z;                                              // (1.81.135: the page's own points are that much bigger than the screen's)
     var land = window.matchMedia('(orientation: landscape)').matches, dw = land ? Math.max(sw, sh) : Math.min(sw, sh);
     var c = base.replace(/width=device-width/, 'width=' + Math.round(dw / z)).replace(/initial-scale=[\d.]+/, 'initial-scale=' + z);
     c = /maximum-scale=/.test(c) ? c.replace(/maximum-scale=[\d.]+/, 'maximum-scale=' + z) : c;
@@ -278,6 +284,9 @@ pwSound(false);
 (function () {
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
   var root = document.documentElement, last = -1;
+  // 1.81.135: with 文字大小 大 or 特大 the page counts in bigger points than the screen does: 874 read as 780, 「94 short」 — a page with nothing wrong was asked to measure itself again every few seconds (and moved
+  // under the finger each time), then switched to the safe area without the room for the home bar. The page's height in the screen's own points:
+  function tall() { return Math.round(window.innerHeight * (window.pwTextZ || 1)); }
   function measure() {
     var gap = 0;
     // 1.81.46 (使用者 23:35 錄影＋紀錄，安全範圍：頁面高 812、安全區底 0 — the page now ends at the very bottom of the screen, as the
@@ -288,13 +297,13 @@ pwSound(false);
       try {
         var sb = 0, t2 = document.createElement('div'); t2.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)';
         root.appendChild(t2); sb = parseFloat(getComputedStyle(t2).paddingBottom) || 0; root.removeChild(t2);
-        var reach = screen.height >= 812 && screen.height - window.innerHeight < 70 && !root.classList.contains('kb-open');
+        var reach = screen.height >= 812 && screen.height - tall() < 70 && !root.classList.contains('kb-open');
         // 1.81.47 (使用者 2026-12-17：34 點是寫死的，改成依機型的實際數值): the room iOS gave this phone's home bar while laid out
         // full-screen (remembered then, pw_sab_seen), 34 when never seen (every iPhone with a home bar, upright)
         var seenB = 0;
         try { seenB = parseFloat(localStorage.getItem('pw_sab_seen')) || 0; } catch (e) { seenB = 0; }
         var keep = seenB >= 10 && seenB <= 60 ? Math.round(seenB) : 34;
-        if (sb < 1 && reach) root.style.setProperty('--sab', keep + 'px'); else if (!root.classList.contains('kb-open')) root.style.removeProperty('--sab');
+        if (sb < 1 && reach) root.style.setProperty('--sab', Math.round(keep / (window.pwTextZ || 1)) + 'px'); else if (!root.classList.contains('kb-open')) root.style.removeProperty('--sab');
         // 1.81.47 (使用者：安全範圍頂端那條跟著動漫風的配色): the window's own colour behind the status bar follows the palette.
         // 1.81.48: the clock and battery there are white (status bar black-translucent), so a light page colour would hide them: the first
         // of the palette's colours (page, accent, primary, accent ink) that white reads well on (contrast 3:1 and more), else the accent
@@ -308,7 +317,7 @@ pwSound(false);
       var meta = document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]');
       var upright = window.matchMedia && window.matchMedia('(orientation: portrait)').matches;
       if (navigator.standalone && meta && meta.getAttribute('content') === 'black-translucent' && upright && screen.width <= 500 && !root.classList.contains('kb-open')) {
-        var g = Math.round(screen.height - window.innerHeight);
+        var g = screen.height - tall();
         if (g >= 20 && g <= 140) gap = g;
       } else if (root.classList.contains('kb-open')) return;          // (keyboard up: keep what was measured)
     } catch (e) { gap = 0; }
@@ -328,6 +337,7 @@ pwSound(false);
       if (navigator.standalone && !root.classList.contains('kb-open') && window.matchMedia('(orientation: portrait)').matches) {
         var t3 = document.createElement('div'); t3.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)';
         root.appendChild(t3); var sb3 = parseFloat(getComputedStyle(t3).paddingBottom) || 0; root.removeChild(t3);
+        sb3 *= window.pwTextZ || 1;
         if (sb3 >= 10 && sb3 <= 60) localStorage.setItem('pw_sab_seen', String(Math.round(sb3)));
       }
     } catch (e) { /* not kept */ }
@@ -412,11 +422,15 @@ pwSound(false);
   // 2 s, 30 times a visit), each time with the other of two equal viewports (with and without minimum-scale=1, which the page has anyway at
   // scale 1), kept — not put back — so every ask is a real change for iOS. The page is also looked at every 4 s while on screen (iOS does
   // not always say when it makes the page shorter).
+  // 1.81.135: never while a sheet is open or a finger is (or just was) on the screen: the page growing by 62 pt in the middle of an amount put every key somewhere else. It is asked again a few seconds later.
+  // `kept`: after the phone's keyboard the page stayed short by a good part of it (app.js pwPage): then the sheet itself hangs in the middle of the screen, and it is asked at once
   var nudged = { tries: 0, at: 0, before: 0, after: 0, ok: 0 };
   window.pwIosNudge = nudged;
-  function nudge(gap) {
+  window.pwRemeasure = function () { nudge(0, true); };
+  function nudge(gap, kept) {
     var now = Date.now();
     if (nudged.tries >= 30 || now - nudged.at < 2000) return;
+    if (window.pwFingers || (!kept && (now - (window.pwTouchAt || 0) < 1500 || document.querySelector('dialog[open]')))) return;
     var vp = document.querySelector('meta[name=viewport]');
     if (!vp) return;
     var c = vp.getAttribute('content') || '';
@@ -425,7 +439,7 @@ pwSound(false);
       vp.setAttribute('content', /, minimum-scale=1$/.test(c) ? c.replace(/, minimum-scale=1$/, '') : c + ', minimum-scale=1');
       requestAnimationFrame(function () {
         window.scrollTo(window.scrollX, window.scrollY);
-        setTimeout(function () { nudged.after = window.innerHeight; if (screen.height - nudged.after < 20) nudged.ok += 1; measure(); }, 400);
+        setTimeout(function () { nudged.after = window.innerHeight; if (screen.height - tall() < 20) nudged.ok += 1; measure(); }, 400);
       });
     } catch (e) { /* the page as it was */ }
   }
