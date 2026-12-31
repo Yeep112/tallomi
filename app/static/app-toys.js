@@ -171,7 +171,7 @@ function ppPick(all, most) {
   for (const s of all) { if (two.length === most) break; if ((same[lead.key] || []).includes(s.key) || [lead, ...two].some((x) => (x.category && x.category === s.category) || (most > 2 && one(x) && one(x) === one(s)))) continue; two.push(s); }
   if (two.length === 3) two.pop(); return { lead, two };                                        // (whole rows of two)
 }
-const ppWeather = (when, inc, net, sky, M) => (inc <= 0 ? `${when}沒有收入紀錄，天氣不明。` : net < 0 ? `收支有雨，花的比賺的多 ${M(-net)}。` : `收支${sky === 'sun' ? '放晴' : '多雲'}，存下 ${M(net)}，是收入的 ${Math.round(net / inc * 100)}%。`);
+const ppWeather = (when, inc, net, sky, M, blind) => (inc <= 0 ? `${when}沒有收入紀錄，天氣不明。` : net < 0 ? `收支有雨，花的比賺的多${blind ? '' : ` ${M(-net)}`}。` : `收支${sky === 'sun' ? '放晴' : '多雲'}，存下${blind ? '' : ` ${M(net)}，是`}收入的 ${Math.round(net / inc * 100)}%。`);
 function paperNews(r, blind) {
   const p = r.paper, base = r.base, M = (v) => (blind ? '○○○' : num(Math.abs(v) >= 100 ? Math.round(v) : v, base)), md = (d) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`, last = `${+r.prev_month.slice(5)} 月`, mon = +r.month.slice(5), all = [], up = (x) => (x >= .95 ? `是上個月的 ${(1 + x).toFixed(1).replace('.0', '')} 倍` : `多了${ppTens(x)}`);
   const put = (key, weight, head, short, text, items, o = {}) => all.push({ key, weight, head, short, text, items, ...o }), e = r.expense, d = p.day, going = p.going, tops = `花最多的：${r.top.map((x) => `${x.category} ${M(x.total)}`).join('、')}。`;      // (a month still going is not held against a whole one: only what has gone over it already)
@@ -186,7 +186,7 @@ function paperNews(r, blind) {
   if (p.quiet >= 3) put('quiet', .3 + Math.min(.2, p.quiet * .012), `有 ${p.quiet} 天一毛沒花`, `${p.quiet} 天沒有支出`, `${mon} 月有 ${r.days_with_spending} 天花了錢，其他 ${p.quiet} 天沒有任何支出。`, [], { note: `有花錢的日子，平均一天 ${M(e.total / Math.max(1, r.days_with_spending))}。`, pic: '存款' });
   const t = r.top[0]; if (t) put('top', .2, `最多花在${t.category}`, `最多花在${t.category}`, `${t.category}花了 ${M(t.total)}，占整個月支出的 ${Math.round(t.share * 100)}%。`, [], { note: tops, pic: t.category, category: t.category });
   const { lead, two } = ppPick(all, 2), inc = r.income.total, net = r.net.total, sky = inc <= 0 ? 'cloud' : net < 0 ? 'rain' : net / inc >= .2 ? 'sun' : 'cloud';
-  return { mast: 'Tallomi 月報', file: `${reviewLabel(r.month)}頭版`, lead, two, sky, foot: ppWeather(`${mon} 月`, inc, net, sky, M), title: [`${r.month.slice(0, 4)} 年 ${mon} 月號`, `第 ${p.issue} 期`], M, md };
+  return { mast: 'Tallomi 月報', file: `${reviewLabel(r.month)}頭版`, lead, two, sky, foot: ppWeather(`${mon} 月`, inc, net, sky, M, blind), title: [`${r.month.slice(0, 4)} 年 ${mon} 月號`, `第 ${p.issue} 期`], M, md };
 }
 // the picture in the middle, printed in one ink: the thing itself in greys over a screen of dots
 const PP_INK = '#1d1a16', PP_SKY = { sun: '<circle cx="26" cy="26" r="10.5"/><path d="M26 3v8M26 41v8M3 26h8M41 26h8M10 10l6 6M36 36l6 6M42 10l-6 6M16 36l-6 6" stroke-width="3.5" stroke-linecap="round"/>', cloud: '<path d="M14 40a10 10 0 0 1 1-20 13 13 0 0 1 25 3 9 9 0 0 1-1 17z"/>', rain: '<path d="M14 32a9 9 0 0 1 1-18 12 12 0 0 1 23 3 8 8 0 0 1-1 15z"/><path d="M16 38l-3 8M26 38l-3 8M36 38l-3 8" stroke-width="3.5" stroke-linecap="round"/>' };
@@ -213,7 +213,7 @@ function yearNews(r, blind) {
   if (p.low && p.low.ratio <= .8 && (!m || p.low.month !== m.month)) put('low', .33, `${p.low.month} 月最省`, `${p.low.month} 月最省`, `${p.low.month} 月只花了 ${M(p.low.total)}，其他月份平均 ${M(p.low.usual)}。`, p.low.items, { pic: '存款', from: over(p.low.month)[0], to: over(p.low.month)[1] });
   if (t) put('top', .32, `最多花在${t.category}`, `最多花在${t.category}`, `${t.category}花了 ${M(t.total)}，占支出的 ${Math.round(t.share * 100)}%。`, [], { note: tops, pic: t.category, category: t.category });
   const { lead, two } = ppPick(all, 4), inc = r.income, net = r.net, sky = inc <= 0 ? 'cloud' : net < 0 ? 'rain' : net / inc >= .2 ? 'sun' : 'cloud', m0 = r.since ? +r.since.slice(5, 7) - 1 : 0, m1 = p.going ? +r.until.slice(5, 7) : 12;
-  return { mast: 'Tallomi 年度特刊', file: `${y}年度特刊`, lead, two, sky, bars: r.months.expense.slice(m0, m1), m0, foot: `${ppWeather('這一年', inc, net, sky, M)}一共記了 ${r.entries.toLocaleString('zh-TW')} 筆。`, title: [p.going ? `${y} 年（到 ${md(r.until)}）` : `${y} 年`, `第 ${p.issue} 年`], M, md };
+  return { mast: 'Tallomi 年度特刊', file: `${y}年度特刊`, lead, two, sky, bars: r.months.expense.slice(m0, m1), m0, foot: `${ppWeather('這一年', inc, net, sky, M, blind)}一共記了 ${r.entries.toLocaleString('zh-TW')} 筆。`, title: [p.going ? `${y} 年（到 ${md(r.until)}）` : `${y} 年`, `第 ${p.issue} 年`], M, md };
 }
 // the months of the year in one ink: the dearest one solid, one far higher than the rest cut short (cutBars)
 function ppBars(n, paper) {
@@ -264,9 +264,11 @@ function paperRack(o) {
   el.ready = load(o.upto).then(() => el.mark(on)).catch((e) => { el.classList.add('few'); if (window.pwTrail) pwTrail(`rack: ${(e && e.message) || e}`); });
   return el;
 }
-// the page as a picture, 1080 wide: drawn from the same words
-async function paperImage(r) {
-  const n = ppNews(r, ppBlind()), W = 1080, X = 64, IN = W - X * 2, paper = ppPaper(), font = getComputedStyle(document.body).fontFamily, serif = `"Songti TC","Noto Serif TC","Source Han Serif TC",${font}`, c = document.createElement('canvas'), g = c.getContext('2d');
+// the page as a picture, 1080 wide: drawn from the same words. (1.81.132: `bare` = for the year's book without its figures: the sentences that have one in them are left out instead of being blacked out)
+const ppBare = (n) => { const cut = (t) => (t.match(/[^。]+。?/g) || []).filter((x) => x.trim() && !x.includes('○○○')).join(''); return { ...n, lead: { ...n.lead, text: cut(n.lead.text) }, two: n.two.map((x) => ({ ...x, text: cut(x.text) })) }; };
+async function paperImage(r) { const { c, n } = await paperCanvas(r, ppBlind()); return imageOut(await new Promise((ok) => c.toBlob(ok, 'image/png')), n.file); }
+async function paperCanvas(r, blind, bare, sheet) {
+  const n = bare ? ppBare(ppNews(r, true)) : ppNews(r, blind), W = 1080, X = 64, IN = W - X * 2, paper = sheet || ppPaper(), font = getComputedStyle(document.body).fontFamily, serif = `"Songti TC","Noto Serif TC","Source Han Serif TC",${font}`, c = document.createElement('canvas'), g = c.getContext('2d');
   const lines = (text, w, f) => { g.font = f; const out = []; let l = ''; for (const ch of text.match(/[\d,.]*\d%?|./gsu) || []) { if (l && g.measureText(l + ch).width > w && !'，。、：」）%'.includes(ch)) { out.push(l); l = ch.trim(); } else l += ch; } if (l) out.push(l); return out; };
   const big = `900 88px ${serif}`, mid = `900 46px ${serif}`, body = `400 30px ${font}`, HL = lines(n.lead.head, IN, big), LP = lines(n.lead.text, IN, body), cw = (IN - 60) / 2, rowsOf = [n.two.slice(0, 2), n.two.slice(2, 4)].filter((x) => x.length).map((x) => x.map((s) => [lines(s.short, cw, mid), lines(s.text, cw, body)])), tall = (cols) => Math.max(...cols.map(([a, b]) => a.length * 58 + 12 + b.length * 46)) + 70, bars = n.bars && n.bars.length > 2, foot = lines(n.foot, IN - 110, body);
   const imH = Math.round(IN / 3), H = 64 + 110 + 30 + HL.length * 102 + 20 + imH + 30 + LP.length * 48 + 30 + (bars ? Math.round(IN * .192) + 74 : 0) + rowsOf.reduce((s, x) => s + tall(x), 0) + 40 + Math.max(84, foot.length * 46) + 60; c.width = W; c.height = H; g.fillStyle = paper; g.fillRect(0, 0, W, H); g.fillStyle = g.strokeStyle = PP_INK; g.textBaseline = 'top'; let y = 64;
@@ -277,5 +279,5 @@ async function paperImage(r) {
   if (bars) { rule(y, 2); g.font = `400 26px ${font}`; g.fillText('每個月花多少', X, y + 14); const high = Math.round(IN * .192); await stamp(ppBars(n, paper), X, y + 54, IN, high); y += high + 74; }
   for (const cols of rowsOf) { const colH = tall(cols); rule(y, 2); cols.forEach(([a, b], i) => { const x = X + i * (cw + 60); put(b, x, put(a, x, y + 30, mid, 58) + 12, body, 46); }); if (cols.length > 1) { g.globalAlpha = .3; g.beginPath(); g.moveTo(W / 2, y + 30); g.lineTo(W / 2, y + colH - 20); g.stroke(); g.globalAlpha = 1; } y += colH; }
   rule(y, 2); y += 40; await stamp(`<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84" viewBox="0 0 52 52" fill="${PP_INK}" stroke="${PP_INK}">${PP_SKY[n.sky]}</svg>`, X, y, 84, 84); put(foot, X + 110, y + (foot.length > 1 ? 0 : 24), body, 46);
-  return imageOut(await new Promise((ok) => c.toBlob(ok, 'image/png')), n.file);
+  return { c, n };
 }

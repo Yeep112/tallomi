@@ -153,6 +153,23 @@ async function openBudgetsAll() {
 // ------------------------------------------------------------------ 統一發票對獎
 const invNo = (n) => `${n.slice(0, 2)}-${n.slice(2)}`, invMoney = (v) => (v >= 10000 ? `${v / 10000} 萬` : num(v, 'TWD'));
 const invDay = (iso) => `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}`;
+// 1.81.132 刮刮卡 (使用者 2026-12-31 09:43 選的第 9 項「發票開獎用刮的」): what the last draw came to lies under a silver coat; a finger rubs it off. Half of it gone, the rest goes by itself. `box` is what lies under it
+function lotCoat(box, done) {
+  const c = h('canvas', { class: 'lot-coat no-sheet-swipe no-pull no-page-swipe', 'aria-hidden': 'true' }), g = c.getContext('2d'), C = 22, R = 9, hit = new Set(); let W = 0, H = 0, last = null, off = false;
+  const draw = () => {
+    const z = Math.min(2, window.devicePixelRatio || 1); W = box.clientWidth; H = box.clientHeight; if (!W || !H) return; c.width = Math.round(W * z); c.height = Math.round(H * z); g.setTransform(z, 0, 0, z, 0, 0); const s = g.createLinearGradient(0, 0, W, H); [[0, '#bcc3ce'], [.3, '#eceff4'], [.55, '#c6ccd6'], [.8, '#f1f3f7'], [1, '#b4bbc7']].forEach(([a, k]) => s.addColorStop(a, k)); g.fillStyle = s; g.fillRect(0, 0, W, H);
+    const font = getComputedStyle(document.body).fontFamily; g.save(); g.translate(W / 2, H / 2); g.rotate(-.21); g.fillStyle = 'rgba(70, 82, 104, .17)'; g.font = `700 15px ${font}`; g.textAlign = 'center'; for (let y = -8; y <= 8; y++) for (let x = -6; x <= 6; x++) if (y) g.fillText('統一發票', x * 92 + (y % 2) * 46, y * 30); g.restore(); g.fillStyle = '#4a5468'; g.font = `700 20px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(onTouch() ? '用手指刮開' : '按住滑鼠刮開', W / 2, H / 2);
+  };
+  const open = () => { if (off) return; off = true; c.classList.add('off'); setTimeout(() => { c.remove(); done(); }, 380); };
+  const rub = (e) => {
+    const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, [a, b] = last || [x, y], n = Math.max(1, Math.ceil(Math.hypot(x - a, y - b) / 8)); g.globalCompositeOperation = 'destination-out'; g.lineWidth = 38; g.lineCap = 'round'; g.beginPath(); g.moveTo(a, b); g.lineTo(x + .01, y); g.stroke(); last = [x, y];
+    for (let i = 0; i <= n; i++) { const px = a + (x - a) * i / n, py = b + (y - b) * i / n; for (let k = Math.floor((px - 19) / W * C); k <= (px + 19) / W * C; k++) for (let j = Math.floor((py - 19) / H * R); j <= (py + 19) / H * R; j++) if (k >= 0 && k < C && j >= 0 && j < R) hit.add(k * R + j); }
+    if (hit.size >= C * R * .55) open();
+  };
+  c.addEventListener('pointerdown', (e) => { if (off || (e.pointerType === 'mouse' && e.button)) return; e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch { /* gone already */ } last = null; rub(e); });
+  c.addEventListener('pointermove', (e) => { if (last && !off) rub(e); }); for (const k of ['pointerup', 'pointercancel']) c.addEventListener(k, () => { last = null; });
+  return { el: c, draw: () => { if (!hit.size) draw(); }, open };
+}
 async function openLottery(key) {
   let d = null, busy = '', why = {}, typing = null; const on = { key }, tried = {};
   const body = h('div', { class: 'lot-box' }, h('p', { class: 'hint' }, '讀取中…'));
@@ -188,19 +205,25 @@ async function openLottery(key) {
       let t = box.value.normalize('NFKC').replace(/\D/g, ''); if (t.length > 3) t = t.slice(3, 6); if (box.value !== t) box.value = t; if (t.length === 3) { l.unshift(tail(p, t)); show(); } } });
     show(); return h('div', { class: 'lot-quick' }, h('label', { class: 'field' }, h('span', null, '紙本發票'), box), h('div', null, said, row));
   };
+  // (only the newest draw, once on each device; with 減少動態效果 there is no coat)
+  const coated = (x) => x && x.drawn && x.numbers && x.count > 0 && !x.over && x === d.periods.find((y) => y.drawn) && lotCoated(x.key), told = async () => { if (S.st.lottery && S.st.lottery.win && d.periods.some((x) => x.wins.length && !coated(x))) { try { await api('POST', '/api/lottery/seen'); S.st.lottery.win = null; } catch { /* said again next time */ } } };
   const paint = () => {
-    const list = d.periods, p = list.find((x) => x.key === on.key) || list.find((x) => x.drawn && x.wins.length && !x.over) || list.find((x) => x.drawn) || list[0]; on.key = p.key;
-    const tabs = h('div', { class: 'seg lot-tabs', role: 'group', 'aria-label': '哪一期' }, [...list].reverse().map((x) => h('button', { type: 'button', 'aria-pressed': String(x.key === p.key), onclick: () => { on.key = x.key; typing = null; paint(); } }, `${+x.key.slice(5)}–${+x.key.slice(5) + 1} 月`, x.wins.length ? h('i', { class: 'lot-dot', title: '有中獎' }) : null)));
+    const list = d.periods, p = list.find((x) => x.key === on.key) || list.find(coated) || list.find((x) => x.drawn && x.wins.length && !x.over) || list.find((x) => x.drawn) || list[0]; on.key = p.key;
+    const tabs = h('div', { class: 'seg lot-tabs', role: 'group', 'aria-label': '哪一期' }, [...list].reverse().map((x) => h('button', { type: 'button', 'aria-pressed': String(x.key === p.key), onclick: () => { on.key = x.key; typing = null; paint(); } }, `${+x.key.slice(5)}–${+x.key.slice(5) + 1} 月`, x.wins.length && !coated(x) ? h('i', { class: 'lot-dot', title: '有中獎' }) : null)));
     const link = h('a', { class: 'btn sm ghost', href: p.url, target: '_blank', rel: 'noopener noreferrer' }, '財政部的網頁'), hand = h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { const n = p.numbers || {}; typing = { special: (n.special || []).join(' '), grand: (n.grand || []).join(' '), first: (n.first || []).join(' '), extra: (n.extra || []).join(' ') }; paint(); } }, p.numbers ? '改號碼' : '自己輸入號碼');
     const top = !p.drawn ? [h('b', { class: 'lot-big' }, `${invDay(p.draw_day)} 開獎`), h('p', { class: 'hint' }, p.count ? `帳本裡有 ${p.count} 張這一期的發票，開獎後會自動對。` : '這一期還沒有發票。記一筆時按「掃發票」，號碼會自己寫進備註。')]
       : p.numbers ? [p.wins.length ? h('b', { class: 'lot-big pos' }, `中了 ${p.wins.length} 張，共 ${num(p.wins.reduce((t, w) => t + w.worth, 0), 'TWD')} 元`) : h('b', { class: 'lot-big' }, p.count ? `${p.count} 張都沒中` : '帳本裡沒有這一期的發票'),
         p.wins.length ? h('ul', { class: 'lot-wins' }, p.wins.map(winLine)) : null, p.wins.length ? h('p', { class: 'hint' }, p.over ? `領獎時間到 ${p.claim_to.replace(/-/g, '/')}，已經過了。` : `${invDay(p.claim_from)}～${p.claim_to.replace(/-/g, '/')} 可以領。這裡是照號碼比對的，領獎以財政部公告為準。`) : null, typing ? form(p) : [p.over ? null : quick(p), numbers(p.numbers)]].flat()
         : [h('b', { class: 'lot-big' }, busy === p.key ? '正在讀中獎號碼…' : '還沒有這一期的號碼'), why[p.key] ? h('p', { class: 'neg lot-why' }, why[p.key]) : window.PW_PHONE ? h('p', { class: 'hint' }, '開獎後的下一次更新會把號碼帶進來，也可以現在自己輸入。') : null, typing ? form(p) : null];
+    if (coated(p) && !typing) {                                              // what it came to, and the lines of the prizes, go under the coat; the rest stays in reach
+      const n = p.wins.length ? 3 : 1, under = h('div', { class: `lot-under${p.wins.length ? ' won' : ''}`, 'aria-hidden': 'true' }, ...top.slice(0, n).filter(Boolean)), coat = lotCoat(under, () => { lotScratched(p.key); told(); paint(); });
+      top.splice(0, n, h('div', { class: 'lot-card' }, h('div', { class: 'lot-card-top' }, h('b', null, `${+p.key.slice(5)}–${+p.key.slice(5) + 1} 月，${p.count} 張`), h('button', { class: 'btn sm ghost', type: 'button', onclick: () => coat.open() }, '直接看')), h('div', { class: 'lot-ticket' }, under, coat.el))); if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => { if (coat.el.isConnected) coat.draw(); else if (body.isConnected) ro.disconnect(); }); ro.observe(under); } else requestAnimationFrame(coat.draw);
+    }
     body.replaceChildren(...[tabs, ...top, p.drawn && !typing ? h('div', { class: 'row-inline lot-acts' }, p.numbers || window.PW_PHONE ? null : h('button', { class: 'btn sm primary', type: 'button', disabled: busy === p.key, onclick: () => get(p) }, '讀中獎號碼'), hand, link) : null,
       h('p', { class: 'hint lot-foot' }, '只對備註裡有發票號碼的支出（掃發票、匯入電子發票會自動寫上）。比對在你的裝置上做，發票號碼不會送出去；雲端發票專屬獎不在這裡，請用財政部的 App 對。')].filter(Boolean));
   };
   openDialog({ title: '統一發票對獎', body });
   try { await load(); paint(); } catch (e) { body.replaceChildren(h('p', { class: 'neg' }, e.message)); return; }
   const p = d.periods.find((x) => x.key === on.key); if (p && p.drawn && !p.numbers && p.count && !window.PW_PHONE) get(p, true);
-  if (d.periods.some((x) => x.wins.length) && S.st.lottery && S.st.lottery.win) { try { await api('POST', '/api/lottery/seen'); S.st.lottery.win = null; } catch { /* said again next time */ } }
+  await told();
 }

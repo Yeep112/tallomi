@@ -779,7 +779,7 @@ html[data-skin="anime"][data-dark="1"] .section { box-shadow: inset 0 1.5px 0 rg
    instead — blurring six panes over a picture or a video while the page scrolls costs frames there (the reason 按鈕質感 draws no blur).
    The colours all come from --surface, so a dark page gives dark glass. */
 html[data-liquid] { --lq-r: 22px; --lq-r2: 16px; --lq-rim: rgba(255, 255, 255, .78);
-  --lq-a1: 80%; --lq-a2: 56%; --lq-a3: 64%; --lq-s1: 84%; --lq-s2: 68%; --lq-d1: 97%; --lq-d2: 92%; --lq-c: 38%;      /* how solid the glass is: 玻璃透明度 changes only these numbers (below) */
+  --lq-a1: 80%; --lq-a2: 56%; --lq-a3: 64%; --lq-s1: 84%; --lq-s2: 68%; --lq-d1: 99.6%; --lq-d2: 98.8%; --lq-c: 38%;      /* how solid the glass is: 玻璃透明度 changes only these numbers (below) */
   --lq-fill: linear-gradient(145deg, color-mix(in srgb, var(--surface) var(--lq-a1), transparent), color-mix(in srgb, var(--surface) var(--lq-a2), transparent) 60%, color-mix(in srgb, var(--surface) var(--lq-a3), transparent));
   --lq-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .9), inset 0 -1px 0 rgba(255, 255, 255, .3), 0 14px 34px rgba(24, 40, 72, .16), 0 2px 6px rgba(24, 40, 72, .08);
   --lq-shadow-s: inset 0 1px 0 rgba(255, 255, 255, .85), 0 4px 12px rgba(24, 40, 72, .10);
@@ -787,7 +787,7 @@ html[data-liquid] { --lq-r: 22px; --lq-r2: 16px; --lq-rim: rgba(255, 255, 255, .
   --lq-fill-d: linear-gradient(160deg, color-mix(in srgb, var(--surface) var(--lq-d1), transparent), color-mix(in srgb, var(--surface) var(--lq-d2), transparent)); }
 /* 1.81.101 玻璃透明度 (設定 → 外觀; theme.js puts data-glass on <html>): 透 / 實 around the middle one above. A phone blurs nothing, so its 透 keeps
    more of the pane than a computer's (the floor that keeps words readable over a busy picture); a phone's sheet stays nearly solid at every setting. */
-html[data-liquid][data-glass="thin"] { --lq-a1: 66%; --lq-a2: 44%; --lq-a3: 52%; --lq-s1: 74%; --lq-s2: 58%; --lq-d1: 95%; --lq-d2: 90%; --lq-c: 26%; }
+html[data-liquid][data-glass="thin"] { --lq-a1: 66%; --lq-a2: 44%; --lq-a3: 52%; --lq-s1: 74%; --lq-s2: 58%; --lq-d1: 99.2%; --lq-d2: 98.2%; --lq-c: 26%; }      /* (1.81.132: a sheet on a phone has no blur behind it, so the page's own words stood faintly among the form's: 97 and 92 before) */
 html[data-liquid][data-glass="thick"] { --lq-a1: 94%; --lq-a2: 84%; --lq-a3: 88%; --lq-s1: 95%; --lq-s2: 88%; --lq-d1: 100%; --lq-d2: 98%; --lq-c: 62%; }
 html[data-liquid][data-dark="1"] { --lq-rim: rgba(255, 255, 255, .22); --lq-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 14px 34px rgba(0, 0, 0, .4); --lq-shadow-s: inset 0 1px 0 rgba(255, 255, 255, .18), 0 4px 12px rgba(0, 0, 0, .3); }
 /* 1.81.102–1.81.103 (使用者 2026-12-26): small words over a picture of the opposite brightness — a dark page over a bright sky, a light page over dark

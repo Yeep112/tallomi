@@ -179,6 +179,32 @@ function levelRow(done, kindF) {
 // 2026-12-26 19:15「無法知道收入還是支出」: they stood together, told apart by one small ＋): where a thing is says what it is, and its figure says it again with a sign and
 // the income／expense colour. Its area is its money. A transfer is neither — a thin line of words, no round thing. A tap opens the entry. The filters, the totals and
 // 載入更多 are the page's own; ticking many at once is done in the ordinary look. `viewer`: the list is one account's — a transfer then comes in or goes out.
+const rvWater = (a, b, c) => { const P = insSvg, edge = (q) => `M${30 + a * q} 0C${30 + a * q} 25 ${30 + b * q} 25 ${30 + b * q} 50S${30 + c * q} 75 ${30 + c * q} 100`;
+  return P('svg', { class: 'rv-w', viewBox: '0 0 60 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, P('path', { class: 'rv-body', d: `M${30 - a / 2} 0 C${30 - a / 2} 25 ${30 - b / 2} 25 ${30 - b / 2} 50 S${30 - c / 2} 75 ${30 - c / 2} 100 H${30 + c / 2} C${30 + c / 2} 75 ${30 + b / 2} 75 ${30 + b / 2} 50 S${30 + a / 2} 25 ${30 + a / 2} 0 Z` }), P('path', { class: 'rv-edge', d: edge(-.5) + edge(.5) }), P('path', { class: 'rv-run', d: edge(-.29) }), P('path', { class: 'rv-run b', d: edge(.13) }), P('path', { class: 'rv-run c', d: edge(.33) })); };
+const rsWater = (a, b, c) => { const P = insSvg, edge = (q) => `M0 ${30 + a * q}C25 ${30 + a * q} 25 ${30 + b * q} 50 ${30 + b * q}S75 ${30 + c * q} 100 ${30 + c * q}`;
+  return P('svg', { class: 'rs-w', viewBox: '0 0 100 60', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, P('path', { class: 'rv-body', d: `M0 ${30 - a / 2}C25 ${30 - a / 2} 25 ${30 - b / 2} 50 ${30 - b / 2}S75 ${30 - c / 2} 100 ${30 - c / 2}V${30 + c / 2}C75 ${30 + c / 2} 75 ${30 + b / 2} 50 ${30 + b / 2}S25 ${30 + a / 2} 0 ${30 + a / 2}Z` }), P('path', { class: 'rv-edge', d: edge(-.5) + edge(.5) }), P('path', { class: 'rv-run', d: edge(-.29) }), P('path', { class: 'rv-run b', d: edge(.13) }), P('path', { class: 'rv-run c', d: edge(.33) })); };
+const rvPart = (name, v, cls, base) => h('span', { class: 'rv-part' }, h('small', null, name), h('span', { class: `num ${cls}` }, num(Math.round(v), base)));
+const rvNet = (g, trips, base) => { const v = Math.round(g.in - g.out), said = num(v, base, true); return !g.in && !g.out && trips ? rvPart('轉帳', g.moved, '', base) : g.in || g.out ? h('span', { class: `rv-net${said.length > 7 ? ' long' : ''}` }, h('small', null, '淨'), h('b', { class: `num ${v < 0 ? 'neg' : 'pos'}` }, said)) : h('span', { class: 'rv-none' }, '沒有收支'); };
+// (one light across the water, for every piece of it: deep at the banks, bright in the middle)
+const rvLight = (side) => insSvg('svg', { class: 'rv-defs', width: 0, height: 0, 'aria-hidden': 'true' }, insSvg('defs', {}, insSvg('linearGradient', { id: 'rv-g', ...(side ? { x2: 0, y2: 1 } : {}) }, ...[[0, 'deep'], [.24, 'mid'], [.52, 'glint'], [.8, 'mid'], [1, 'deep']].map(([o, c]) => insSvg('stop', { offset: o, class: c })))));
+// 1.81.132 點河上的橋，看一整年 (使用者 2026-12-31 09:43 選的第 6 項: the bridge of August stood 11.6 screens down a phone): 按月 on the river. Every month is one bridge with what it came to, a year on one screen, the newest
+// first — down the page as the days are, or a strip from January to December on a computer; the river as wide as what the month cost. A tap on one goes to its days (`pick`), a tap on a bridge among the days comes here
+const riverYear = (key) => { const f = S.txf; S.rvYear = key; Object.assign(f, { group: 'month', limit: TX_PAGE }, f.back ? { from: f.back.from, to: f.back.to } : {}, { back: null }); renderRoute(); };
+function riverMonths(groups, base, pick) {
+  const by = new Map(groups.map((g) => [g.key, { in: Number(g.income) || 0, out: Number(g.expense) || 0, moved: Number(g.moved) || 0, n: g.count }])), keys = [...by.keys()].sort(), side = riverSide(), hid = isHidden(), me = S.rvYear; S.rvYear = null;
+  if (!keys.length) return h('div', { class: 'empty' }, '沒有符合的交易。');
+  const most = Math.max(1, ...[...by.values()].map((g) => g.out)), width = (g) => (hid ? 26 : g && g.out > 0 ? 7 + 47 * Math.sqrt(g.out / most) : 6), first = keys[0], last = keys[keys.length - 1], years = []; for (let y = +last.slice(0, 4); y >= +first.slice(0, 4); y--) years.push(y);
+  const figures = (g) => h('span', { class: 'rv-mfig' }, rvNet(g, g.moved > 0, base), g.in > 0 && g.out > 0 ? [rvPart('收', g.in, 'pos', base), rvPart('支', g.out, 'neg', base)] : null, (g.in || g.out) && g.moved > 0 && !side ? rvPart('轉帳', g.moved, '', base) : null), box = h('div', { class: `rv ry${side ? ' ry-wide' : ''}`, role: 'list' }, rvLight(side)); let mine = null;
+  for (const y of years) {
+    const list = Array.from({ length: 12 }, (_, i) => `${y}-${pad(side ? i + 1 : 12 - i)}`).filter((k) => k >= first && k <= last), all = { in: 0, out: 0, moved: 0 }; list.forEach((k) => { const g = by.get(k); if (g) for (const x in all) all[x] += g[x]; });
+    const cells = list.map((k, i) => { const g = by.get(k), w = width(g), up = i ? (width(by.get(list[i - 1])) + w) / 2 : w, next = i < list.length - 1 ? (width(by.get(list[i + 1])) + w) / 2 : w, m = +k.slice(5), name = h('b', { class: 'rv-mname' }, `${m} 月`);
+      const sign = g ? h('button', { type: 'button', class: `rv-sign${k === me ? ' me' : ''}`, 'data-month': k, title: '看這個月每一天', onclick: () => pick(k) }, name, figures(g)) : h('div', { class: 'rv-sign none' }, name, h('span', { class: 'rv-none' }, '沒有紀錄')); if (k === me) mine = sign;
+      return h('div', { class: side ? 'ry-c' : 'rv-month ry-m', role: 'listitem', style: side ? `--m:${m};--h:${(m - 1) % 6 + 1}` : null }, (side ? rsWater : rvWater)(up, w, next), sign); });
+    box.append(h('section', { class: 'ry-year', 'aria-label': `${y} 年` }, h('div', { class: 'ry-head' }, h('h2', null, `${y} 年`), years.length > 1 ? figures(all) : null), h('div', { class: side ? 'ry-strip' : 'ry-run' }, cells)));
+  }
+  if (mine) requestAnimationFrame(() => { if (box.isConnected) mine.scrollIntoView({ block: 'center' }); });
+  return box;
+}
 function riverList(items, days, viewer, older, sel = null) {
   const flow = (t) => (t.type === 'income' ? (Number(t.amount) < 0 ? 'out' : 'in') : t.type === 'expense' ? (Number(t.amount) < 0 ? 'in' : 'out') : viewer && t.type === 'transfer' ? (String(t.account_id) === String(viewer) ? 'out' : 'in') : ''), size = (t) => Math.abs(dayWorth(t));
   const aside = (t) => !!t.no_stats && bubble(t);                              // (報帳 and what comes back for it: in no sum — its ring is dashed)
@@ -189,20 +215,18 @@ function riverList(items, days, viewer, older, sel = null) {
   };
   // 1.81.130 (使用者 2026-12-30 21:28「我要知道每天的淨開銷等等 還有轉帳等等資訊 你想想怎麼排版」): what a day came to, each figure with its name — with the amounts hidden the chip was two lines of *** alike. 淨 is always there and the
   // biggest; 收 and 支 stand under it when there were both (one of them alone is the same number), 轉帳 when there were several (one says it itself)
-  const net = (g, trips = g.moved > 0) => { const v = Math.round(g.in - g.out), said = num(v, days.base, true); return !g.in && !g.out && trips ? part('轉帳', g.moved, '') : g.in || g.out ? h('span', { class: `rv-net${said.length > 7 ? ' long' : ''}` }, h('small', null, '淨'), h('b', { class: `num ${v < 0 ? 'neg' : 'pos'}` }, said)) : h('span', { class: 'rv-none' }, '沒有收支'); };
-  const part = (name, v, cls) => h('span', { class: 'rv-part' }, h('small', null, name), h('span', { class: `num ${cls}` }, num(Math.round(v), days.base)));
+  const net = (g, trips = g.moved > 0) => rvNet(g, trips, days.base), part = (name, v, cls) => rvPart(name, v, cls, days.base);
   const figures = (g) => [net(g, g.trips > 1 && g.moved > 0), ...(g.in > 0 && g.out > 0 ? [part('收', g.in, 'pos'), part('支', g.out, 'neg')] : []), (g.in || g.out) && g.trips > 1 && g.moved > 0 ? part('轉帳', g.moved, '') : null, g.items.some(aside) ? h('span', { class: 'rv-none' }, '虛線的不算') : null];
   // 1.81.131 (使用者 2026-12-30 23:17, 建議 3「河上每個月立一塊牌子」): where a month begins a bridge stands over the water, with what the whole of that month came to under the filters of the page
   const month = (g, i, near) => { const key = g.d.slice(0, 7), k = (days.months || {})[key]; if (!k || (near && near.d.slice(0, 7) === key)) return null; const y = key.slice(0, 4), all = { in: Number(k.income) || 0, out: Number(k.expense) || 0, trips: Number(k.transfers) || 0, moved: Number(k.moved) || 0, items: [] };
-    return h('div', { class: 'rv-sign', 'data-month': key }, h('b', { class: 'rv-mname' }, y === String(new Date().getFullYear()) ? null : h('small', null, `${y} 年`), `${Number(key.slice(5))} 月`), h('span', { class: 'rv-mfig' }, net(all), all.in > 0 && all.out > 0 ? [part('收', all.in, 'pos'), part('支', all.out, 'neg')] : null, (all.in || all.out) && all.moved > 0 ? part('轉帳', all.moved, '') : null)); };
+    return h('button', { type: 'button', class: 'rv-sign', 'data-month': key, title: '看一整年，一個月一座橋', onclick: () => riverYear(key) }, h('b', { class: 'rv-mname' }, y === String(new Date().getFullYear()) ? null : h('small', null, `${y} 年`), `${Number(key.slice(5))} 月`), h('span', { class: 'rv-mfig' }, net(all), all.in > 0 && all.out > 0 ? [part('收', all.in, 'pos'), part('支', all.out, 'neg')] : null, (all.in || all.out) && all.moved > 0 ? part('轉帳', all.moved, '') : null), h('span', { class: 'rv-more', 'aria-hidden': 'true' }, '一年 ›')); };
   let groups = byDay(items, days.map);
   // (measured against the biggest but for the top few: one month's rent would make everything else a dot — and every other day the same thin line)
   const big = Math.max(1, at((items.some((t) => t.type === 'expense') ? items.filter((t) => t.type === 'expense') : items.filter(bubble)).map(size).sort(down), .03)), dear = Math.max(1, at(groups.map((g) => g.out).sort(down), .12)), phone = isPhone(), most = phone ? (innerWidth < 350 ? 56 : 78) : 92, least = phone ? 28 : 34;      // (a 320-wide phone: beside a round thing of 78 a six-figure amount ran out of its box)
   const hid = isHidden(), width = (g) => (hid ? 26 : 7 + 47 * Math.sqrt(Math.min(1, g.out / dear))),      // (hidden amounts: one river, one size of everything)
      now = ymd(new Date()), box = h('div', { class: `rv${typeof skinCalm === 'function' && skinCalm() ? ' pn-calm' : ''}`, role: 'list' });
   // 1.81.113 (使用者 2026-12-27 12:01「都可以再優化的更好」: a flat strip of blue): water the page's own background shows through, with a bank on either side and light running down it
-  const water = (a, b, c) => { const edge = (q) => `M${30 + a * q} 0C${30 + a * q} 25 ${30 + b * q} 25 ${30 + b * q} 50S${30 + c * q} 75 ${30 + c * q} 100`, P = insSvg;
-    return P('svg', { class: 'rv-w', viewBox: '0 0 60 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, P('path', { class: 'rv-body', d: `M${30 - a / 2} 0 C${30 - a / 2} 25 ${30 - b / 2} 25 ${30 - b / 2} 50 S${30 - c / 2} 75 ${30 - c / 2} 100 H${30 + c / 2} C${30 + c / 2} 75 ${30 + b / 2} 75 ${30 + b / 2} 50 S${30 + a / 2} 25 ${30 + a / 2} 0 Z` }), P('path', { class: 'rv-edge', d: edge(-.5) + edge(.5) }), P('path', { class: 'rv-run', d: edge(-.29) }), P('path', { class: 'rv-run b', d: edge(.13) }), P('path', { class: 'rv-run c', d: edge(.33) })); };
+  const water = rvWater;
   const pic = (icon) => (String(icon).startsWith('data:') ? h('img', { src: icon, alt: '' }) : icon), figure = (t) => { const f = flow(t); return h('b', { class: 'num' + (f === 'in' ? ' pos' : f === 'out' ? ' neg' : '') }, `${isHidden() ? '' : f === 'in' ? '+' : f === 'out' ? '−' : ''}${num(Math.abs(t.amount), t.currency)}${ccyTail(t.currency)}`); };
   const mark = (t) => (t.settle_of ? (t.amount < 0 ? '退給他' : '還款') : t.refund_of ? '退款' : isOwe(t) ? '朋友先付' : t.advance === 'claim' ? '報帳' : t.advance ? '代墊' : '');
   const round = (t) => {
@@ -225,8 +249,7 @@ function riverList(items, days, viewer, older, sel = null) {
   };
   const rows = new Map(); if (groups.length && riverSide()) return riverWide({ box, groups, byDay, rows, now, flow, size, older, days, bubble, round, line, net, part, month, width, viewer, sel });
   let strip = groups.length > 2 ? riverDays(groups, rows, now, flow, size, older) : null; if (strip) box.append(strip);
-  // (one light across the water, for every piece of it: deep at the banks, bright in the middle)
-  box.append(insSvg('svg', { class: 'rv-defs', width: 0, height: 0, 'aria-hidden': 'true' }, insSvg('defs', {}, insSvg('linearGradient', { id: 'rv-g' }, ...[[0, 'deep'], [.24, 'mid'], [.52, 'glint'], [.8, 'mid'], [1, 'deep']].map(([o, c]) => insSvg('stop', { offset: o, class: c }))))));
+  box.append(rvLight(false));
   box.append(h('div', { class: 'rv-key', 'aria-hidden': 'true' }, h('span', { class: 'pos' }, '← 收入'), h('span', { class: 'neg' }, '支出 →', phone ? null : h('small', null, '河越寬，那天花越多'))));
   const parts = new Map(), draw = (a) => groups.slice(a).flatMap((g, j) => {      // the days from the a-th on, each with the gap over it
     const i = a + j, w = width(g), up = i ? (width(groups[i - 1]) + w) / 2 : w, next = groups[i + 1] ? (width(groups[i + 1]) + w) / 2 : w, dt = new Date(`${g.d}T00:00`), gap = i ? Math.round((new Date(`${groups[i - 1].d}T00:00`) - dt) / 864e5) - 1 : 0, side = (f) => g.items.filter((t) => bubble(t) && flow(t) === f);
@@ -262,8 +285,7 @@ function riverList(items, days, viewer, older, sel = null) {
 const riverSide = () => !isPhone() && lsGet('pw_river_dir') !== 'v';
 function riverWide({ box, groups, byDay, rows, now, flow, size, older, days, bubble, round, line, net, part, month, width, viewer, sel }) {
   const P = insSvg, sig = JSON.stringify(txfPick()), keep = S.rvSide && S.rvSide.nav === PW_NAV_N && S.rvSide.sig === sig ? S.rvSide.back : 0, road = h('div', { class: 'rs-road' }), run = h('div', { class: 'rs-run no-page-swipe', tabindex: '0', role: 'group', 'aria-label': '時間河，滑鼠滾輪往回看' }, road); let list = [...groups].reverse(), put = [];
-  const water = (a, b, c) => { const edge = (q) => `M0 ${30 + a * q}C25 ${30 + a * q} 25 ${30 + b * q} 50 ${30 + b * q}S75 ${30 + c * q} 100 ${30 + c * q}`;
-    return P('svg', { class: 'rs-w', viewBox: '0 0 100 60', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, P('path', { class: 'rv-body', d: `M0 ${30 - a / 2}C25 ${30 - a / 2} 25 ${30 - b / 2} 50 ${30 - b / 2}S75 ${30 - c / 2} 100 ${30 - c / 2}V${30 + c / 2}C75 ${30 + c / 2} 75 ${30 + b / 2} 50 ${30 + b / 2}S25 ${30 + a / 2} 0 ${30 + a / 2}Z` }), P('path', { class: 'rv-edge', d: edge(-.5) + edge(.5) }), P('path', { class: 'rv-run', d: edge(-.29) }), P('path', { class: 'rv-run b', d: edge(.13) }), P('path', { class: 'rv-run c', d: edge(.33) })); };
+  const water = rsWater;
   const jump = (el) => { goal = null; const to = el.offsetLeft - (run.clientWidth - el.offsetWidth) / 2; run.scrollTo({ left: to, behavior: Math.abs(to - run.scrollLeft) < run.clientWidth * 3 && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' }); };
   // 1.81.120 (使用者 2026-12-28 22:28, 「河下面放那一天的明細」: much of the river's height stood empty, and to tick several entries one had to change to the ordinary look): the entries of one day under it, in the
   // page's own table — a tap on a day's date, or on the line of days, chooses it (S.rvDay); the newest at first. ✕ gives the river the whole height again and stays so on this device (pw_rs_day)
@@ -277,7 +299,7 @@ function riverWide({ box, groups, byDay, rows, now, flow, size, older, days, bub
   };
   const choose = (d) => { const was = shut(); S.rvDay = d; if (was) lsSet('pw_rs_day', '1'); paintDay(); if (was) tune(); };
   let strip = groups.length > 2 ? riverDays(groups, rows, now, flow, size, older, (el) => { jump(el); choose(el.dataset.day); }) : null; if (strip) box.append(strip);
-  box.classList.add('rv-side'); box.append(insSvg('svg', { class: 'rv-defs', width: 0, height: 0, 'aria-hidden': 'true' }, insSvg('defs', {}, insSvg('linearGradient', { id: 'rv-g', x2: 0, y2: 1 }, ...[[0, 'deep'], [.24, 'mid'], [.52, 'glint'], [.8, 'mid'], [1, 'deep']].map(([o, c]) => insSvg('stop', { offset: o, class: c }))))));
+  box.classList.add('rv-side'); box.append(rvLight(true));
   const first = older ? h('button', { type: 'button', class: 'rs-old', onclick: () => { first.disabled = true; older(); } }, h('b', { 'aria-hidden': 'true' }, '‹'), '更早') : null; if (first) road.append(first);
   const parts = new Map(), draw = (n) => list.slice(0, n).flatMap((g, i) => {      // the oldest n days, each with the gap before it
     const w = width(g), up = i ? (width(list[i - 1]) + w) / 2 : w, next = list[i + 1] ? (width(list[i + 1]) + w) / 2 : w, dt = new Date(`${g.d}T00:00`), gap = i ? Math.round((dt - new Date(`${list[i - 1].d}T00:00`)) / 864e5) - 1 : 0, side = (f) => g.items.filter((t) => bubble(t) && flow(t) === f).map((t) => [round(t), t]);

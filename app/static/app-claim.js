@@ -37,12 +37,12 @@ function claimSheets(o) {
   return out;
 }
 
-// a PDF of pictures: one a page. (A PDF needs no library for that: a list of numbered things and where each begins.)
+// a PDF of pictures (canvases, or { blob: a JPEG, width, height }): one a page. (A PDF needs no library for that: a list of numbered things and where each begins.)
 async function claimPdf(pages) {
   const enc = new TextEncoder(), parts = [], at = []; let n = 0; const put = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); n += b.length; }, obj = (i, ...body) => { at[i] = n; put(`${i} 0 obj\n`); body.forEach(put); put('\nendobj\n'); };
   put('%PDF-1.4\n%\u00e2\u00e3\n'); obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] >>`);
   for (let i = 0; i < pages.length; i++) {
-    const c = pages[i], b = new Uint8Array(await (await new Promise((ok) => c.toBlob(ok, 'image/jpeg', .86))).arrayBuffer()), k = 3 + i * 3, draw = 'q 595 0 0 842 0 0 cm /P Do Q';
+    const c = pages[i], b = new Uint8Array(await (c.blob || await new Promise((ok) => c.toBlob(ok, 'image/jpeg', .86))).arrayBuffer()), k = 3 + i * 3, draw = 'q 595 0 0 842 0 0 cm /P Do Q';
     obj(k, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /P ${k + 2} 0 R >> >> /Contents ${k + 1} 0 R >>`); obj(k + 1, `<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`);
     obj(k + 2, `<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${b.length} >>\nstream\n`, b, '\nendstream');
   }
