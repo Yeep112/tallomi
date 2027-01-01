@@ -70,12 +70,12 @@
     else if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); }
   });
   // (1.81.4: bootBytes = how much the program weighs, written in by the build: the splash shows the download as a percentage)
-  fetch(BASE + 'wheels.json').then((r) => r.json()).then((wheels) => worker.postMessage({ type: 'init', wheels, bootBytes: Number('17302075') || 0 })).catch((e) => fail(String(e)));
+  fetch(BASE + 'wheels.json').then((r) => r.json()).then((wheels) => worker.postMessage({ type: 'init', wheels, bootBytes: Number('17430238') || 0 })).catch((e) => fail(String(e)));
 
   // ---- last-seen answers. The program takes a few seconds to wake up on a phone; meanwhile the page can already be drawn from the
   // answers it got last time (a thin bar says they are being refreshed). Only reads are ever answered this way, only while the
   // program is still starting, and never for a book with a PIN lock (a locked book must not show its numbers before the PIN).
-  const BUILD = '1.81.135';
+  const BUILD = '1.81.137';
   // SHAPE says which form the kept answers have. They survive an update (the first start after an update is drawn at once too) as long as the shape is the
   // same; it is raised by hand whenever an answer loses or renames a field (tests/test_phone_answers_170.py fails when that happens without it).
   const SHAPE = 1;
@@ -148,7 +148,7 @@
     }
     await window.__phoneReady;
     const body = ['GET', 'HEAD'].includes(req.method) ? null : new Uint8Array(await req.arrayBuffer());
-    const hdrs = {}; req.headers.forEach((v, k) => { hdrs[k] = v; });
+    const hdrs = {}; req.headers.forEach((v, k) => { hdrs[k] = v; }); if (window.PW_DEMO) hdrs['X-Tallomi-Demo'] = '1';      // (1.81.137 示範帳本: static/demo.js)
     const id = ++n;
     const reply = new Promise((res) => waiting.set(id, res));
     worker.postMessage({ id, method: req.method, path, headers: hdrs, body });

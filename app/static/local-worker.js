@@ -18,7 +18,7 @@ const lap = (k) => { TT[k] = Math.round(performance.now() - T0); };
 const LOCK_WAIT = 10000;                                  // ms to wait for a book another (closing) window still holds
 async function boot(d) {
   // one window at a time owns the copy: two windows saving into the same browser storage would overwrite each other
-  if (self.navigator && navigator.locks) {
+  if (!d.demo && self.navigator && navigator.locks) {      // (demo: 示範帳本, 1.81.137 — the program alone; the person's copy of the book is not opened)
     // 1.81.4: a reload (pull to refresh, 立即更新, the phone reopening the app) can start this worker before the old page's worker has
     // gone — while that one is still starting the program it holds the book for a moment longer, and the new page said "已經在另一個視窗
     // 開著" (seen in 3 of 8 quick reloads). So when the book is held, wait for it (up to LOCK_WAIT) before saying another window has it.
@@ -49,8 +49,10 @@ async function boot(d) {
   lap('files');
   say('stage', '讀取手機上的帳本…');
   py.FS.mkdirTree('/data');
-  py.FS.mount(py.FS.filesystems.IDBFS, {}, '/data');
-  await new Promise((res, rej) => py.FS.syncfs(true, (e) => (e ? rej(e) : res())));
+  if (!d.demo) {
+    py.FS.mount(py.FS.filesystems.IDBFS, {}, '/data');
+    await new Promise((res, rej) => py.FS.syncfs(true, (e) => (e ? rej(e) : res())));
+  }
   lap('book');
   if (d.install) {                                    // a fresh copy of the book replaces whatever was here (only when nothing is waiting to be sent)
     py.FS.writeFile('/tmp/snap.zip', d.install);
@@ -63,7 +65,7 @@ zipfile.ZipFile('/tmp/snap.zip').extractall('/data')
 `);
     await new Promise((res, rej) => py.FS.syncfs(false, (e) => (e ? rej(e) : res())));
   }
-  if (!py.FS.analyzePath('/data/pennyworth.db').exists) throw new Error('手機上還沒有帳本的副本');
+  if (!d.demo && !py.FS.analyzePath('/data/pennyworth.db').exists) throw new Error('手機上還沒有帳本的副本');
   py.globals.set('tz_offset_min', new Date().getTimezoneOffset());
   py.globals.set('want_bio', !!d.bio);
   py.globals.set('want_recurring', !!d.recurring);

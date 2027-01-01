@@ -3,7 +3,7 @@
 'use strict';
 
 const cellCan = (t, kind) => (kind === 'category' ? (t.type === 'income' || t.type === 'expense') && !t.refund_of && !t.settle_of
-  : kind === 'amount' ? !(t.bill_id || t.settle_of || t.refund_of || t.advance || t.fx || Number(t.refunded) > 0 || t.type === 'adjust' || (t.type === 'transfer' && (t.to_currency !== t.currency || t.to_amount !== t.amount))) : true);
+  : kind === 'amount' ? !(t.bill_id || t.settle_of || t.refund_of || t.advance || t.fx || t.pays || Number(t.refunded) > 0 || t.type === 'adjust' || (t.type === 'transfer' && (t.to_currency !== t.currency || t.to_amount !== t.amount))) : true);
 function cellEdit(td, t, kind) {
   if (!cellCan(t, kind)) { openTxDialog(t); return null; }
   const old = document.querySelector('.cell-ed'); if (old) old.remove();

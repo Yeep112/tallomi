@@ -147,7 +147,7 @@ function drawFlow(out, d, onPick, opts = {}) {
     const mine = ++asked, key = picked; twigs = null; if (!key || key.startsWith('more')) return;
     if (key === 'saved') { const s = flowSum(inc) - exp.reduce((a, g) => a + less(g), 0), st = invested(s); if (st) twigs = { key, color: 'var(--brass)', list: [{ label: '買股票', v: st }, ...(s - st > 0 ? [{ label: '留在帳戶', v: s - st }] : [])] }; return; }
     const kind = key[0] === 'i' ? 'income' : 'expense', g = (kind === 'income' ? inc : exp).find((x) => x.label === key.slice(1)); if (!g || g.count < 2) return;
-    const [y, m] = ym ? ym.split('-') : [d.year, d.month], q = new URLSearchParams({ year: y, group_by: 'category', kind, label: g.label }); if (m) q.set('month', +m); if (d.start) { q.set('from', d.start); q.set('to', d.end); } (g.members || []).forEach((x) => q.append('member', x));
+    const [y, m] = ym ? ym.split('-') : [d.year, d.month], q = new URLSearchParams({ year: y, group_by: 'category', kind, label: g.label }); if (m) q.set('month', +m); if (d.start) { q.set('from', d.start); q.set('to', d.end); } if (rpSp()) q.set('spread', '1'); (g.members || []).forEach((x) => q.append('member', x));
     api('GET', `/api/reports/detail?${q}`).then((r) => {
       if (mine !== asked || picked !== key || !box.isConnected) return;
       const by = new Map(); r.items.forEach((t) => { if (t.currency !== base) return; const l = t.note || (t.category !== g.label ? t.category : '') || '沒有備註'; by.set(l, (by.get(l) || 0) + Number(t.amount)); });
@@ -393,7 +393,7 @@ async function flowBefore(r) {
   if (sp) { const n = Math.round((new Date(`${sp.to}T00:00:00`) - new Date(`${sp.from}T00:00:00`)) / 86400000) + 1; from = rAdd(sp.from, -n); to = rAdd(sp.from, -1); vs = '前一段'; }
   else if (r.month) { const [y, m] = r.month === 1 ? [r.year - 1, 12] : [r.year, r.month - 1], live = r.year === Y && r.month === M; from = iso(y, m, 1); to = iso(y, m, live ? Math.min(D, last(y, m)) : last(y, m)); vs = live ? '上月同期' : '上月'; }
   else { const live = r.year === Y; from = iso(r.year - 1, 1, 1); to = live ? iso(r.year - 1, M, Math.min(D, last(r.year - 1, M))) : iso(r.year - 1, 12, 31); vs = live ? '去年同期' : '去年'; }
-  return { vs, d: await api('GET', `/api/reports/breakdown?from=${from}&to=${to}&group_by=category&max=30`) };
+  return { vs, d: await api('GET', `/api/reports/breakdown?from=${from}&to=${to}&group_by=category&max=30${rpSp()}`) };
 }
 
 // ------------------------------------------------------------------ 固定支出（報表，1.81.104；使用者選的 5「固定支出的重量」）

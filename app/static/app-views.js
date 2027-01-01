@@ -232,7 +232,7 @@ function riverList(items, days, viewer, older, sel = null) {
   const round = (t) => {
     const d = hid ? 46 : Math.round(least + (most - least) * Math.sqrt(Math.min(1, size(t) / big))), look = catLook(t.category), name = t.note || t.category || '沒有備註', m = mark(t);
     return behind(t, 'button', { type: 'button', class: `rv-b ${flow(t)}${aside(t) ? ' aside' : ''}`, style: `--d:${d}px;--c:${look.color}`, onclick: () => openTxDialog(t), title: name, 'aria-label': `${t.time.slice(0, 10)} ${flow(t) === 'in' ? '收入' : '支出'} ${name} ${num(Math.abs(t.amount), t.currency)}${m ? `，${m}` : ''}` },
-      h('i', { 'aria-hidden': 'true' }, pic(look.icon)), h('span', { class: 'rv-t' }, h('span', { class: 'rv-n' }, name), figure(t), fxMark(t), m ? h('em', null, m) : null, phone ? null : h('small', null, [t.note && t.category, t.account].filter(Boolean).join('・'))));
+      h('i', { 'aria-hidden': 'true' }, pic(look.icon)), h('span', { class: 'rv-t' }, h('span', { class: 'rv-n' }, name), figure(t), fxMark(t), m ? h('em', null, m) : null, phone ? null : h('small', null, [t.note && t.category, txFrom(t)].filter(Boolean).join('・'))));
   };
   // a transfer is in no sum: from which account to which, and how much (in both currencies when they differ). On a river that runs down the page it is ferried over the water, from the one bank to the other
   const gone = (t) => `${num(t.amount, t.currency)}${ccyTail(t.currency)}${t.to_currency && t.to_currency !== t.currency ? ` → ${num(t.to_amount, t.to_currency)}${ccyTail(t.to_currency)}` : ''}`;

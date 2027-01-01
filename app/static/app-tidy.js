@@ -12,7 +12,7 @@ async function tidyDialog() {
   const day = (t) => `${+t.time.slice(5, 7)}/${+t.time.slice(8, 10)}`;
   const line = (t, extra) => h('span', { class: 'tidy-line' },
     h('span', { class: 'muted' }, day(t)), h('span', { class: 'tidy-what' }, t.note || t.category || '（沒有備註）'),
-    h('small', { class: 'muted' }, t.account), extra || null,
+    h('small', { class: 'muted' }, txFrom(t)), extra || null,
     h('b', { class: 'num ' + (t.type === 'income' ? 'pos' : '') }, num(t.amount, t.currency)));
   const reload = async () => { try { d = await api('GET', '/api/tidy'); paint(); } catch (e) { body.replaceChildren(h('p', { class: 'neg' }, e.message)); } };
   const act = async (fn, msg) => { try { const r = await fn(); changed = true; if (msg) toast(msg, false, r && r.undo ? undoAction(r.undo) : undefined); await reload(); } catch (e) { fail(e); } };
@@ -82,7 +82,7 @@ function openReceipts() {
   };
   const see = new IntersectionObserver((l) => { l.forEach((e) => { if (e.isIntersecting) { see.unobserve(e.target); wait.push(e.target); } }); pump(); }, { root: dlg.querySelector('.dlg-body'), rootMargin: '220px 0px' });
   const show = (t, id) => openDialog({ title: t.note || t.category || '收據照片', wide: true,
-    body: h('div', { class: 'rc-view' }, h('p', { class: 'hint', style: 'margin:0' }, `${sayTime(t.time)}　${num(Math.abs(t.amount), t.currency)}${ccyTail(t.currency)}　${t.account}`), h('img', { src: `/api/receipts/${id}`, alt: '收據' })),
+    body: h('div', { class: 'rc-view' }, h('p', { class: 'hint', style: 'margin:0' }, `${sayTime(t.time)}　${num(Math.abs(t.amount), t.currency)}${ccyTail(t.currency)}　${txFrom(t)}`), h('img', { src: `/api/receipts/${id}`, alt: '收據' })),
     cancelLabel: '回去', primary: { label: '打開這一筆', run: () => { setTimeout(() => openTxDialog(t), 0); } } });
   const tile = (t, id) => { const c = h('canvas', { width: 240, height: 240, 'data-id': String(id), 'aria-hidden': 'true' }), name = t.note || t.category || '沒有備註', cost = `${num(Math.abs(t.amount), t.currency)}${ccyTail(t.currency)}`; see.observe(c);
     return behind(t, 'button', { type: 'button', class: 'rcg-i', 'aria-label': `${t.time.slice(0, 10)} ${name} ${cost} 的收據`, onclick: () => show(t, id) }, h('span', { class: 'rcg-p' }, c), h('span', { class: 'rcg-t' }, name), h('small', null, `${+t.time.slice(8, 10)} 日`, h('b', { class: 'num' }, cost))); };

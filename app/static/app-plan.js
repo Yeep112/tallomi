@@ -89,7 +89,7 @@ function planTypeRow(m, dlgOf) {
     onclick: () => { if (k === 'plan') return; const old = dlgOf(), day = m.date && m.date !== evToday() && m.date < evToday() ? m.date : ''; planSwap(() => openQuickAdd({ type: k, date: day, fill: m.title ? { note: m.title } : null }), old); } }, l)));
 }
 // ------------------------------------------------------------------ the form
-async function planForm(o = null, { date = '', to = '', title = '', onChange = null, people: withWho = '', add = false, week = false } = {}) {
+async function planForm(o = null, { date = '', to = '', time = '', end = '', title = '', onChange = null, people: withWho = '', add = false, week = false } = {}) {
   let mode = 'all';
   if (o && o.repeat) {
     const k = await evChoose('編輯重複的行程', `「${o.title}」是${evRepeatText(o)}的行程。`, [['one', `只改 ${evMD(o.occ)} 這一次`], ['all', '改整個系列', 'primary']]);
@@ -106,6 +106,7 @@ async function planForm(o = null, { date = '', to = '', title = '', onChange = n
   m.to = o ? (one ? o.end : run ? src.repeat_until : src.end_date) || m.date : to && to > m.date ? to : m.date;
   m.how = run ? 'each' : m.to > m.date && src.time ? 'trip' : 'block'; m.kindSet = !!o; m.timeSet = !!o;
   if (!m.kind) m.kind = planKind(m.title) || lsGet('pw_ev_kind') || 'friends';
+  if (!o && time) { m.time = time; m.end_time = end; m.timeSet = true; }      // (1.81.137: a stretch drawn on the calendar's week)
   if (!m.time) m.time = `${pad(Math.min(23, new Date().getHours() + 1))}:00`;
   let people = [], dlg = null;
   api('GET', '/api/events/people').then((r) => { people = r.people || []; paintPick(); }, () => { /* suggestions are optional */ });
