@@ -899,7 +899,8 @@ tr.day-row { cursor: pointer; }                                   /* 1.81.2: the
 .tpl-chip .cico.sm { --chip: 22px; }
 .tpl-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line-2); }
 .tpl-main { display: grid; }
-@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .tpl-chips { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 2px; } .tpl-chip { flex: 0 0 auto; } }
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .tpl-chips { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 2px; scrollbar-width: none; } .tpl-chips::-webkit-scrollbar { display: none; } .tpl-chip { flex: 0 0 auto; } }
+.tpl-by { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 6px; }      /* (1.81.140; and the bar of the row lay over the first template on an iPhone) */
 
 /* 1.25.0 — drag to reorder tiles, income + expense in the calendar, tiles typed before */
 .tile { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -2566,6 +2567,7 @@ html.peek-playing #skin-art { visibility: hidden; }
    - an empty amount shows its 0 and the caret on top of each other (it read as a "b"): while the box has the caret the 0 steps aside
    - a playing avatar video is drawn by iOS above a modal sheet (a grey disc on the sheet's top right, over the template chips): hidden while a dialog is open */
 .dlg-body:has(.amt-pad:not([hidden])) { padding-bottom: 0; }
+.q-focus:focus-visible { outline: none; }
 input.amt:focus::placeholder { color: transparent; }
 html:has(dialog[open]) #view video.skin-avatar { visibility: hidden; }
 .pad-key { min-height: 48px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: 500 21px/1 var(--sans); font-variant-numeric: tabular-nums; cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -3631,6 +3633,8 @@ html.peek-bg #toasts-top { visibility: hidden; }
 .cal-cell.hol .cal-d { color: var(--hol); font-weight: 600; } .cal-hol { margin: 1px 0 auto; font-size: 12px; line-height: 1.2; color: var(--hol); white-space: nowrap; }
 .cal-cell.run::before { content: ''; position: absolute; top: 1px; left: calc(var(--calgap, 5px) / -2 - .5px); right: calc(var(--calgap, 5px) / -2 - .5px); height: 3px; background: var(--hol); opacity: .66; pointer-events: none; } .cal-cell.run-a::before { left: 9px; border-radius: 3px 0 0 3px; } .cal-cell.run-b::before { right: 9px; border-radius: 0 3px 3px 0; }
 .cal-offline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0 0 10px; font-size: 14px; } .cal-offline > b:first-child { color: var(--hol, var(--late)); } .cal-day { --hol: oklch(.5 .2 27); } html[data-dark="1"] .cal-day { --hol: oklch(.78 .13 25); } .cal-off-sw { margin-top: 8px; }
+/* (1.81.140: a day off with something on it: the dots lay on the line under the number) */
+.pn-mount .cal-cell.wkend.has-ev:not(.today):not(.sel) .cal-d { text-decoration-thickness: 1.5px; text-underline-offset: 2px; } .pn-mount .cal-cell.wkend.has-ev .cal-evdots { margin-top: 3px; }
 .cal-cell.wkend:not(.today):not(.sel) .cal-d { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--brass) 55%, transparent); }
 /* 投資: no price yet */
 .worth .big.inv-noprice { color: var(--ink-3); } .worth .big.inv-noprice small { font-size: 15px; margin-left: 8px; }

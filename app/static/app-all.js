@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2054],["app-tags.js",2690],["app-compare.js",2917],["app-periods.js",3279],["app-list.js",3350],["app-advance.js",3566],["app-tiles.js",4365],["app-entryhelp.js",5219],["app-bits.js",5942],["app-refund.js",6114],["app-warranty.js",6198],["app-abroad.js",6262],["app-fxentry.js",6394],["app-close.js",6582],["app-calendar.js",6749],["app-events.js",7223],["app-daybook.js",7572],["app-exchange.js",7674],["app-market.js",8202],["app-invest.js",8405],["app-dividend.js",9549],["app-goals.js",9761],["app-phone.js",10319],["app-onphone.js",10398],["app-import.js",10693],["app-onboard.js",10845],["app-lock.js",11033],["app-mode.js",11156],["app-update.js",11457],["app-offline.js",11917],["app-local.js",12190],["app-recurring.js",13050],["app-withdraw.js",13704],["app-rules.js",13991],["app-palette.js",14061],["app-skin.js",14225],["app-listkeys.js",15573],["app-balance.js",15713],["app-bills.js",15834],["app-networth.js",16163],["app-home.js",16323],["app-quick.js",16559],["app-guide.js",16980],["app-ai.js",17555],["app-txaside.js",17821],["app-reports.js",17922],["app-settings.js",18526],["app.js",19418]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2054],["app-tags.js",2690],["app-compare.js",2917],["app-periods.js",3279],["app-list.js",3350],["app-advance.js",3566],["app-tiles.js",4369],["app-entryhelp.js",5223],["app-bits.js",5946],["app-refund.js",6118],["app-warranty.js",6202],["app-abroad.js",6266],["app-fxentry.js",6398],["app-close.js",6586],["app-calendar.js",6753],["app-events.js",7227],["app-daybook.js",7576],["app-exchange.js",7678],["app-market.js",8206],["app-invest.js",8409],["app-dividend.js",9553],["app-goals.js",9765],["app-phone.js",10323],["app-onphone.js",10402],["app-import.js",10697],["app-onboard.js",10849],["app-lock.js",11037],["app-mode.js",11160],["app-update.js",11461],["app-offline.js",11921],["app-local.js",12194],["app-recurring.js",13054],["app-withdraw.js",13708],["app-rules.js",13995],["app-palette.js",14065],["app-skin.js",14229],["app-listkeys.js",15577],["app-balance.js",15717],["app-bills.js",15838],["app-networth.js",16167],["app-home.js",16327],["app-quick.js",16563],["app-guide.js",16984],["app-ai.js",17552],["app-txaside.js",17818],["app-reports.js",17919],["app-settings.js",18523],["app.js",19415]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -3639,7 +3639,7 @@ function advanceField(m, redraw) {
     if (m.advance === 'owe') { m.no_budget = false; m.no_stats = false; m.due = ''; m.auto_settle = ''; } else if (m.advance) { const claim = m.advance === 'claim'; m.no_budget = claim; m.no_stats = claim; if (m.advance === 'back') { m.auto_settle = ''; m.no_budget = m.no_stats = true; } } else { m.counterparty = ''; m.no_budget = false; m.no_stats = false; }     // sensible defaults, still changeable
     redraw();
   } }, [['', '自己的支出'], ['owe', '朋友先付（我之後還他）'], ['friend', '幫朋友付（之後向他收）'], ['split', '幫大家付，每人各自還（分帳）…'], ['claim', '先付款，之後報帳'], ['back', '會拿回來的錢（押金、保證金）']].filter(([v]) => v !== 'split' || !m.txid || m.plain).map(([v, l]) => h('option', { value: v, selected: v === kind }, l)));
-  const out = [h('label', { class: 'field half f-who' }, h('span', null, '這筆是'), pick)];
+  const out = [h('label', { class: 'field half f-who' + (kind === 'owe' ? ' alone' : '') }, h('span', null, '這筆是'), pick)];      // (alone: 朋友先付 in half a row had its words cut, beside nothing)
   if (kind === 'back') out.push(...backField(m, redraw)); else if (kind && kind !== 'owe') {
     const names = h('datalist', { id: 'adv-names' }, knownParties().map((n) => h('option', { value: n })));
     out.push(h('label', { class: 'field half' }, h('span', null, kind === 'friend' ? '幫誰付的' : '向誰報帳（公司、客戶…）'),
@@ -4061,7 +4061,7 @@ function openTemplateManager(m, redraw) {
   const box = h('div', { class: 'tpl-manage' });
   let past = null, changed = false, dlg = null, hiddenN = 0;
   // 1.81.129 (使用者 2026-12-30 13:19 選的第 5 項「範本和記過的，一筆一行」): the picture says the category, so the line has what is not in it — another kind than 支出, the category when the name is not the same, how often
-  const text = (t) => [t.type === 'expense' ? '' : TYPE_LABEL[t.type], t.category && t.category !== t.name ? t.category : '', t.advance ? `${ADV_LABEL[t.advance]}·${t.counterparty}` : '', t.auto && t.count > 1 ? `${t.count} 次` : ''].filter(Boolean).join('・');
+  const text = (t) => [t.type === 'expense' ? '' : TYPE_LABEL[t.type], t.category && t.category !== t.name ? t.category : '', t.advance ? `${ADV_LABEL[t.advance]}·${t.counterparty}` : '', t.auto ? (t.count > 1 ? `${t.count} 次` : '') : t.used ? `90 天 ${t.used} 次` : ''].filter(Boolean).join('・');
   const hit = (t, k) => !k || `${t.name} ${t.note} ${t.category} ${t.counterparty} ${t.tags}`.toLowerCase().includes(k);
   const fill = (t) => { dlg.close(); applyTemplate(m, t); redraw(true); toast('已帶入表單，確認後按「記下」才會記入'); };
   // a tap anywhere on the line fills the form in; what is seldom wanted is behind ⋯, one line open at a time
@@ -4078,7 +4078,7 @@ function openTemplateManager(m, redraw) {
     h('span', { class: 'tpl-btns', hidden: true }, ...btns));
   const shownAmount = (v) => { const n = Number(String(v).replace(/,/g, '')); return Number.isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: 2 }) : v; };
   const saveOrder = async (next) => {
-    try { await api('PUT', '/api/templates/order', { ids: next.map((x) => x.id) }); S.st.templates = next; changed = true; } catch (e) { fail(e); }
+    try { await api('PUT', '/api/templates/order', { ids: next.map((x) => x.id) }); S.st.templates = next; changed = true; if (S.st.prefs.tpl_by !== 'own') { S.st.prefs.tpl_by = 'own'; toast('改成自己排的順序'); } } catch (e) { fail(e); }
   };
   const nudge = async (t, d, keepFocus) => {
     const all = S.st.templates, i = all.findIndex((x) => x.id === t.id), j = i + d;
@@ -4142,11 +4142,14 @@ function openTemplateManager(m, redraw) {
         t.name = nm; t.amount = amt; t.note = nt; t.ask_amount = ask.checked || !amt; changed = true; paint();
       } } });
   };
+  // 1.81.140 (使用者 2027-01-01「根據使用次數依序排列」): by how often they are used, or an order of one's own (dragging one does that by itself)
+  const byRow = () => { const own = S.st.prefs.tpl_by === 'own', pick = (to) => async () => { if (own === (to === 'own')) return; try { await api('PUT', '/api/templates/order', to === 'own' ? { ids: S.st.templates.map((x) => x.id) } : { by: 'used' }); S.st.prefs.tpl_by = to; changed = true; await load(); } catch (e) { fail(e); } };
+    return h('div', { class: 'tpl-by' }, h('div', { class: 'seg', role: 'group', 'aria-label': '範本的順序' }, [['used', '用最多的在前'], ['own', '自己排']].map(([v, w]) => h('button', { type: 'button', 'aria-pressed': String(own === (v === 'own')), onclick: pick(v) }, w))), h('small', { class: 'muted' }, own ? '按住 ≡ 拖曳換順序。' : '照最近 90 天用的次數，每天更新一次。')); };
   const paint = () => {
     const k = q.value.trim().toLowerCase(), saved = (S.st.templates || []).filter((t) => hit(t, k));
     const old = (past || []).filter((t) => hit(t, k)); open = null;
     box.replaceChildren(
-      h('h4', { class: 'tpl-h' }, `我的範本（${saved.length}）`),
+      h('h4', { class: 'tpl-h' }, `我的範本（${saved.length}）`), saved.length > 1 && !k ? byRow() : '',
       ...(saved.length ? saved.map((t) => row(t,
         h('button', { class: 'btn sm ghost', type: 'button', onclick: () => rename(t) }, '編輯'),
         h('button', { class: 'btn sm ghost', type: 'button', onclick: async () => {
@@ -4190,10 +4193,10 @@ function tplMoreInSight(det) {
   }, 30);
 }
 const TPL_X = 'pw_tpl_x';
-function tplScrollKeep(row, type) {
-  const key = type || 'x';
+function tplScrollKeep(row, type, m = null) {
+  const key = type || 'x', here = m && S.st.prefs.tpl_by !== 'own' ? m.tplX || (m.tplX = {}) : null;      // (1.81.140: the one used most is the first, so each sheet opens there; while it is open the row stays where it is)
   let saved = 0;
-  try { saved = (JSON.parse(lsGet(TPL_X) || '{}') || {})[key] || 0; } catch { saved = 0; }
+  if (here) saved = here[key] || 0; else try { saved = (JSON.parse(lsGet(TPL_X) || '{}') || {})[key] || 0; } catch { saved = 0; }
   let tries = 0, t = 0;
   const put = () => {
     if (!row.isConnected) { if (++tries < 20) requestAnimationFrame(put); return; }
@@ -4202,6 +4205,7 @@ function tplScrollKeep(row, type) {
   };
   if (saved > 0) requestAnimationFrame(put);
   row.addEventListener('scroll', () => {
+    if (here) { if (row.isConnected) here[key] = Math.round(row.scrollLeft); return; }
     clearTimeout(t);
     t = setTimeout(() => { try { const all = JSON.parse(lsGet(TPL_X) || '{}') || {}; all[key] = Math.round(row.scrollLeft); lsSet(TPL_X, JSON.stringify(all)); } catch { /* full storage */ } }, 200);
   }, { passive: true });
@@ -4229,7 +4233,7 @@ function templateBar(m, redraw) {
   // 1.81.25: the row of templates opens where it was last slid to (this device), also after a template is used and the form is drawn again
   const chips = h('span', { class: 'tpl-chips' }, list.map(chip), past.length ? h('span', { class: 'tpl-sep', title: '以前記過的交易，點一下就帶入', 'aria-label': '以前記過的' }, '記過') : null, past.map(chip),
     list.length || past.length ? null : h('span', { class: 'hint' }, '記過的交易會自動出現在這裡，點一下就帶入'));
-  tplScrollKeep(chips, m.type);
+  tplScrollKeep(chips, m.type, m);
   const bar = h('div', { class: 'tpl-bar' + (phoneBar && m.tplFold ? ' folded' : ''), role: 'group', 'aria-label': '快速範本' },
     label,
     chips,
@@ -4667,7 +4671,7 @@ function txFormPairs(form) {
   const accts = [...form.querySelectorAll(':scope > label.field.f-acct')];
   const adv = form.querySelector(':scope > .adv-box');
   if (accts.length === 2) accts.forEach((a) => a.classList.add('pair'));
-  else if (accts.length === 1 && adv && adv.children.length === 1) { accts[0].classList.add('pair'); adv.firstElementChild.classList.add('pair'); }     // (.adv-box is display: contents — its one field is the grid item)
+  else if (accts.length === 1 && adv && adv.children.length === 1 && !adv.firstElementChild.classList.contains('alone')) { accts[0].classList.add('pair'); adv.firstElementChild.classList.add('pair'); }     // (.adv-box is display: contents — its one field is the grid item)
 }
 // 1.81.73 (改進清單：依時間猜類別): the one or two categories most often recorded in this four-hour part of the day (the entry's own time
 // when it has one) — at least 3 times there and a quarter of that part's entries — go first in the quick row, with a small clock. Nothing is
@@ -16994,6 +16998,7 @@ function openShortcutGuide(tpl) {
 const GUIDE = {
   overview: [
     { t: '記一筆', d: '記下一筆支出、收入。', s: ['按「記一筆」', '選類別、輸入金額（備註可以不填）', '按「記下」'], at: { sel: 'button', text: '記一筆' } },
+    { t: '範本', d: '常記的存成範本，點一下就帶入。用最多次的排最前面；想自己排，在「管理」按「自己排」或直接拖曳。', s: ['按「記一筆」，點上面那一排的一個', '要存新的：按「存成範本、每月自動記」，勾「記下後存成範本」'], at: { sel: 'button', text: '記一筆' } },
     { t: '接著寫', d: '記到一半關掉的，六小時內再按「＋」就會問要不要接著寫。', s: ['按「記一筆」', '按最上面的「接著寫」，不要就按 ×'], at: { sel: 'button', text: '記一筆' } },
     { t: '點類別直接記', d: '點一個類別磚塊，就用那個類別記一筆。', s: ['在「支出」或「收入」的磚塊中點一個類別', '輸入金額，按「記下」'], at: { sel: '.tile.has-share, .tile:not(.add)' } },
     { t: '編輯或排序磚塊', d: '改類別名稱、圖示，或調整磚塊的順序。', s: ['連點兩下磚塊，可以編輯類別與圖示', '拖曳磚塊換位置（手機先按住一下再拖）'], at: { sel: '.tile.has-share, .tile:not(.add)' } },
@@ -17378,6 +17383,12 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.140", items: [
+    { k: "新增", t: "「記一筆」上面的範本，用最多次的排最前面。算的是最近 90 天，每天更新一次，所以用到一半不會換位置。想自己排的話，在「管理」按「自己排」，或直接拖曳。" },
+    { k: "改善", t: "範本那一排不再記住上次滑到哪裡，每次打開都從最前面開始（自己排的照舊會記住）。" },
+    { k: "修正", t: "手機上捲動的灰條會蓋在第一個範本上；iPhone 的數字鍵最下面那一排看起來褪色；面板一打開「取消」就有一圈框。" },
+    { k: "修正", t: "月曆上放假又有行程的日子，行程的點壓在數字底下那條線上；手機修改「朋友先付」的那一筆，選單的字被切掉。" },
+  ] },
   { v: "1.81.139", items: [
     { k: "新增", t: "帳戶可以標成「幫別人保管的錢」。班費、幫家人收著的錢，餘額照樣記，但不算進總資產，那裡的收入和支出也不算進報表和預算。點帳戶 → 編輯，最下面打勾。" },
     { k: "新增", t: "預算可以算次數，例如手搖飲這個月最多 8 杯。分類街上那間店會畫杯子，喝一杯少一個；一次買兩杯，備註寫「兩杯」就算兩次，也可以自己改。在分類頁點一類，按「設預算」。" },
@@ -17414,20 +17425,6 @@ const WHATS_NEW = [
     { k: "修正", t: "前一年只記了幾個月的，年度回顧和特刊不再說「花了去年的 6 倍」，改寫只記了幾個月、不拿來比。" },
     { k: "修正", t: "年度回顧看以前的年份時，「去年同期」改寫成是哪一年。" },
     { k: "修正", t: "第一次用的人，月初打開就叫他「結帳」上個月，那個月明明一筆都沒有。" },
-  ] },
-  { v: "1.81.136", items: [
-    { k: "新增", t: "一筆可以用兩個帳戶付。晚餐 1,200，現金付 700、悠遊卡付 500，記一筆就好，兩邊的餘額都對。記一筆 → 更多選項 →「另一個帳戶也付了」。" },
-    { k: "新增", t: "月底先看下個月。25 號起總覽多一行：下個月要繳多少、還能花多少；按「先看」，哪天要繳什麼、排了哪些行程都在一起。其他日子在搜尋打「下個月」。" },
-    { k: "新增", t: "可以退到哪一天。買衣服、網購時順手寫，前一天總覽問一次要不要退；要退就接著等退款。" },
-    { k: "新增", t: "多久一次。剪頭髮、隱形眼鏡、換機油這種，在定期交易最下面看得到上次是哪天、平常隔幾天。不用設定，也不會催你。" },
-    { k: "新增", t: "年繳的可以攤到每個月看。保險、會費一次付一整年，報表那個月特別高；打開以後平均算進每個月，和別的月比才準。只改報表的看法，帳和預算都照舊。" },
-    { k: "新增", t: "旅行比一比。兩個標籤並排：一天花多少，吃、住、交通、玩、買各多少。在標籤頁選一個，按「比一比」。" },
-    { k: "新增", t: "報稅季的清單。一年的醫藥、保險、捐贈、房租、學費列在一起，不要的取消打勾，可以存成 CSV。只列出來，不算稅；能不能扣以國稅局的資料為準。在年度回顧最下面。" },
-    { k: "改善", t: "記一筆的「更多選項」變短。少用的幾格收成按鈕，按了才打開。" },
-    { k: "修正", t: "有標籤的那筆退款以後，標籤和旅行的合計沒有扣掉。" },
-    { k: "修正", t: "和室友分攤的房租，「今天還可以花」留住了整筆，現在只留你自己的份。" },
-    { k: "修正", t: "一張收據拆成幾個類別時，保固會每一份都寫一次，下一筆也跟著帶。" },
-    { k: "修正", t: "AI 改過或刪掉的提領，按復原時，手續費那筆沒有跟著回來。" },
   ] },
 ];
 // WHATS_NEW:end
@@ -20011,6 +20008,7 @@ function openDialog({ title, body, primary, wide, extraFoot, cancelLabel = '取�
   lockScroll();                      // (1.81.4: before the box is in the page — reading where the page is scrolled to then costs nothing; after it, the browser had to lay the whole page out twice for every box that opens)
   document.body.appendChild(dlg);
   dlg.showModal();
+  if (onTouch()) { const q = dlg.querySelector('[autofocus]'); if (q) { q.classList.add('q-focus'); dlg.addEventListener('keydown', () => q.classList.remove('q-focus'), { once: true, capture: true }); } }      // 1.81.140: the sheet put the focus there, not the finger: no ring round 取消 until a key is pressed
   const first = dlg.querySelector('input:not([type=hidden]):not([disabled]), select:not([disabled])');
   if (first && !onTouch()) first.focus();       // on a phone a focus the finger did not make leaves iOS with a focused box and no keyboard
   return dlg;

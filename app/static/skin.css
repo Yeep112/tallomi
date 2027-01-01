@@ -904,6 +904,8 @@ html[data-contrast] { --hair: var(--line); }
   dialog > form > .dlg-head::after, dialog > form > .dlg-foot::before { content: ''; position: absolute; left: 0; right: 0; pointer-events: none; }
   dialog > form > .dlg-head::after { top: 100%; height: 12px; background: linear-gradient(to bottom, var(--surface), transparent); }
   dialog > form > .dlg-foot::before { bottom: 100%; height: 24px; background: linear-gradient(to top, var(--surface), transparent); }
+  /* (1.81.140: on an iPhone the scrolling box is a layer of its own, so the band lay over the last row of the number keys, whatever their z-index) */
+  dialog > form > .dlg-body:has(.amt-pad:not([hidden])) + .dlg-foot::before { content: none; }
   dialog > form > .dlg-body { padding-top: 12px; padding-bottom: 20px; }
 }
 @media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .app::after { height: calc(72px + var(--foot)); } }
