@@ -7,7 +7,8 @@ const claimFont = () => getComputedStyle(document.body).fontFamily;
 const claimNum = (v, ccy, veil) => (veil ? '•••' : num(v, ccy, false, true));
 
 // (read as every picture of the page is: an <img> of its own receipt)
-const claimPhoto = (id) => new Promise((ok) => { const im = new Image(), late = setTimeout(() => ok(null), 20000), done = (v) => { clearTimeout(late); ok(v); }; im.onload = () => done(im.naturalWidth ? im : null); im.onerror = () => done(null); im.src = `/api/receipts/${id}`; });
+const claimPhoto = (id) => new Promise((ok) => { const im = new Image(), late = setTimeout(() => ok(null), 20000), done = (v) => { clearTimeout(late); ok(v); }; im.onload = () => { const d = im.naturalWidth ? rcRot(id) : 0; if (!d) { done(im.naturalWidth ? im : null); return; }      // (1.81.141: turned, as it is shown)
+    const side = d % 180 !== 0, c = document.createElement('canvas'), g = c.getContext('2d'), a = new Image(); c.width = side ? im.naturalHeight : im.naturalWidth; c.height = side ? im.naturalWidth : im.naturalHeight; g.translate(c.width / 2, c.height / 2); g.rotate(d * Math.PI / 180); g.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight / 2); a.onload = () => done(a); a.onerror = () => done(im); a.src = c.toDataURL('image/jpeg', .92); }; im.onerror = () => done(null); im.src = `/api/receipts/${id}`; });
 
 // the sheets. o = { title, name, who, rows: [{ day, what, cat, amt, ccy, fx, part, n, pics: [image] }], cats, photos, veil } -> [canvas]
 function claimSheets(o) {

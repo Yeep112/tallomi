@@ -18,11 +18,15 @@ function skinCropWin(w, h, c) {
   return { side, sx: c.u * w - side / 2, sy: c.v * h - side / 2 };
 }
 // draws the part of the picture that shows into a square canvas of N px (the blank around it filled)
+// (1.81.142: c.box = [x, y, w, h]: only that part of src is the picture — skinMendCrop, app-skin-ext.js; fill 4: the picture goes on by itself, skinExtDraw)
 function skinCropDraw(g, src, w, h, c, N, avg) {
+  const [bx, by] = c.box || [0, 0]; if (c.box) [, , w, h] = c.box;
   const { sx, sy, side } = skinCropWin(w, h, c), k = N / side;
   const x0 = Math.max(0, sx), y0 = Math.max(0, sy), x1 = Math.min(w, sx + side), y1 = Math.min(h, sy + side);
-  if (x0 > sx + 0.5 || y0 > sy + 0.5 || x1 < sx + side - 0.5 || y1 < sy + side - 0.5) { g.fillStyle = skinFillColor(c.fill === 3 ? 2 : c.fill, avg); g.fillRect(0, 0, N, N); }
-  if (x1 > x0 && y1 > y0) g.drawImage(src, x0, y0, x1 - x0, y1 - y0, (x0 - sx) * k, (y0 - sy) * k, (x1 - x0) * k, (y1 - y0) * k);
+  if (x0 > sx + 0.5 || y0 > sy + 0.5 || x1 < sx + side - 0.5 || y1 < sy + side - 0.5) {
+    if (c.fill === 4 && typeof skinExtDraw === 'function' && x1 > x0 && y1 > y0) { skinExtDraw(g, src, bx + x0, by + y0, x1 - x0, y1 - y0, (x0 - sx) * k, (y0 - sy) * k, (x1 - x0) * k, (y1 - y0) * k, N, c.mem || (c.mem = {})); return; }
+    g.fillStyle = skinFillColor(c.fill === 3 ? 2 : c.fill, avg); g.fillRect(0, 0, N, N); }
+  if (x1 > x0 && y1 > y0) g.drawImage(src, bx + x0, by + y0, x1 - x0, y1 - y0, (x0 - sx) * k, (y0 - sy) * k, (x1 - x0) * k, (y1 - y0) * k);
 }
 function skinAvCropDialog(im, onSaved) {
   const sk0 = skinNow() || {};
@@ -30,22 +34,23 @@ function skinAvCropDialog(im, onSaved) {
   const v = isVid
     ? h('video', { class: 'skv-avc-vid', poster: skinUrl(im.poster), muted: '', loop: '', playsinline: '', 'webkit-playsinline': '', autoplay: '' })
     : h('img', { class: 'skv-avc-vid', src: skinUrl(im.id), alt: '', draggable: 'false' });
+  let over = () => {};
   if (isVid) { v.muted = true; v.playsInline = true; skinVideoSet(v, im.id, { play: true }); }
   const box = h('div', { class: 'skv-avc no-sheet-swipe', role: 'img', 'aria-label': '頭像裡顯示的範圍：拖曳移動，滑桿縮放' }, v);
   const old = skinCropNorm(skinAvCrop(sk0, im.id), v.videoWidth || v.naturalWidth || 0, v.videoHeight || v.naturalHeight || 0);
   const first = skinAvCrop(sk0, im.id);
-  const c = old || { u: 0.5, v: 0.5, z: 1, fill: 0 };
+  const c = old || { u: 0.5, v: 0.5, z: 1, fill: 4 };
   const dims = () => { const w = v.videoWidth || v.naturalWidth, hh = v.videoHeight || v.naturalHeight; return w && hh ? [w, hh] : null; };
   const paint = () => {
     const d = dims();
-    if (d) { box.style.setProperty('--cr-f', c.fill === 0 ? (SKIN_AVG.get(im.id) || '#888') : skinFillColor(c.fill)); skinAvCropApply(v, { ...c, old: false }, im.id); }
+    if (d) { box.style.setProperty('--cr-f', c.fill === 0 || c.fill === 4 ? (SKIN_AVG.get(im.id) || '#888') : skinFillColor(c.fill)); skinAvCropApply(v, { ...c, old: false }, im.id); over(); }
   };
   const kit = skinCropKit({ box, crop: c, dims, apply: paint, name: 'skin-avc-zoom', fills: SKIN_CROP_FILLS });
   const sync = () => { if (first && first.old && dims()) { const n = skinCropNorm(first, ...dims()); Object.assign(c, n); } kit.refresh(); };
   v.addEventListener(isVid ? 'loadedmetadata' : 'load', sync);
   if (dims()) sync();
   skinAvgFor(im.id).then((col) => { if (col) { kit.refresh(); } });
-  paint();
+  paint(); needScript('app-skin-ext.js').then(() => { over = skinExtOver(box, v, c, dims); }, () => {});
   const save = async (val) => {
     const av_crop = { ...((skinNow() || {}).av_crop || {}) };
     if (val) av_crop[im.id] = val; else delete av_crop[im.id];
@@ -56,7 +61,7 @@ function skinAvCropDialog(im, onSaved) {
   const dlg = openDialog({
     title: `頭像裡的位置：${im.name}`,
     body: h('div', { class: 'rows skv-avc-box' }, (typeof tourCard === 'function' ? tourCard('avatar-crop', '第一次用：手指拖曳圖片來移動，兩指（或滑桿）縮放；下面的上下左右鈕可以微調，「置中」只移動、「還原預設」全部回到原樣。縮到 100% 以下就看得到整張，圖片外的空白用「圖片色／白／黑／透明」補。') : null), box, kit.panel,
-      h('p', { class: 'hint' }, `拖曳${isVid ? '影片' : '圖片'}、用上下左右鈕移動，滑桿、＋／－、滑鼠滾輪、兩指或直接輸入百分比縮放；縮到 100% 以下會看到整張，圖片外的空白用「圖片色／白／黑／透明」補上。移動和縮放各自獨立。只改頭像顯示的方式，${isVid ? '影片' : '圖片'}本身不變，放大看時仍是整張。`)),
+      h('p', { class: 'hint' }, `拖曳${isVid ? '影片' : '圖片'}、用上下左右鈕移動，滑桿、＋／－、滑鼠滾輪、兩指或直接輸入百分比縮放；縮到 100% 以下會看到整張，圖片外的空白用「延伸」（讓畫面自己接出去）、圖片色、白、黑或透明補上。移動和縮放各自獨立。只改頭像顯示的方式，${isVid ? '影片' : '圖片'}本身不變，放大看時仍是整張。`)),
     extraFoot: h('button', { type: 'button', class: 'btn ghost', onclick: async () => { try { await save(null); dlg.close(); toast('頭像改回預設的樣子'); } catch (e) { fail(e); } } }, '回到預設'),
     primary: { label: '儲存', run: async () => { await save(skinCropIsHome(c) ? null : skinCropStore(c)); toast('已記住頭像裡的位置'); } },
   });
@@ -486,8 +491,11 @@ function skinVideoPrepare(file, opts = {}) {      // 1.79.2: opts.only = just ch
         onchange: () => { v.bg = k; lsSet('pw_gif_bg', k); } }), h('i', { class: `skv-gifbg-sw is-${k}`, 'aria-hidden': 'true' }), h('span', null, label))));
     // 1.79.1 裁切位置: the square shows what the avatar will be; drag the video inside it, zoom in with the slider
     // 1.79.1 裁切位置: the square shows what the avatar will be; drag the video inside it. 1.81.8: zoom 25–300 %, move anywhere, arrows, shared kit
-    const crop = { u: 0.5, v: 0.5, z: 1, fill: 0, ...(opts.crop || {}) };
+    const crop = { u: 0.5, v: 0.5, z: 1, fill: 4, ...(opts.crop || {}) };
+    // 1.81.142 延伸: while some of the circle is blank, what will be recorded is drawn over the video, as it plays (the very same drawing)
+    let extDraw = () => {}, extOn = true;
     const box = h('div', { class: 'skv-crop no-sheet-swipe', role: 'img', 'aria-label': '頭像的範圍：拖曳影片調整，臉放在中間' }, v, h('span', { class: 'skv-crop-ring', 'aria-hidden': 'true' }));
+    needScript('app-skin-ext.js').then(() => { extDraw = skinExtOver(box, v, crop, dimsOf, () => extOn); place(); }, () => {});
     const dimsOf = () => { const w = v.videoWidth, hh = v.videoHeight; return w && hh ? [w, hh] : null; };
     let avg = null;
     const place = () => {
@@ -496,8 +504,8 @@ function skinVideoPrepare(file, opts = {}) {      // 1.79.2: opts.only = just ch
       const [vw, vh] = d, B = box.clientWidth || 280, { side, sx, sy } = skinCropWin(vw, vh, crop), k = B / side;        // screen px per video px
       v.style.width = `${vw * k}px`; v.style.height = `${vh * k}px`;
       v.style.transform = `translate(${-sx * k}px, ${-sy * k}px)`;
-      if (!avg && crop.fill === 0) avg = skinAvgOf(v);
-      box.style.background = skinFillColor(crop.fill === 3 ? 2 : crop.fill, avg);
+      if (!avg && (crop.fill === 0 || crop.fill === 4)) avg = skinAvgOf(v);
+      box.style.background = skinFillColor(crop.fill === 3 ? 2 : crop.fill, avg); extDraw();
     };
     const kit = skinCropKit({ box, crop, dims: dimsOf, apply: place, name: 'skin-vid-zoom', fills: SKIN_CROP_FILLS.filter((f) => f[0] !== 3) });
     const info = h('p', { class: 'hint' }, gifIn ? '讀取動圖中…' : '讀取影片中…');
@@ -561,7 +569,7 @@ function skinVideoPrepare(file, opts = {}) {      // 1.79.2: opts.only = just ch
         if (!v.videoWidth) throw new Error(SKIN_NO_READ);
         v.pause(); v.loop = false; v.currentTime = Number(startIn.value);
         const awake = skinAwake(), rows = box.parentNode;
-        toBg.hidden = false; rows.classList.add('is-making'); bar.style.setProperty('--p', 0);
+        toBg.hidden = false; rows.classList.add('is-making'); bar.style.setProperty('--p', 0); extOn = false; extDraw();
         try {
           const r = await skinVideoEncode(v, Number(startIn.value), len, sound.checked && !gifIn, crop, (t) => { bar.style.setProperty('--p', (t / len).toFixed(3)); prog.textContent = `轉檔中 ${t.toFixed(1)}／${len.toFixed(1)} 秒…${bg ? '' : '（請停在這個畫面，或按「到背景繼續」）'}`; }, recHost);
           done = true; resolve(r);
@@ -569,7 +577,7 @@ function skinVideoPrepare(file, opts = {}) {      // 1.79.2: opts.only = just ch
         } catch (err) {
           if (!bg) throw err;
           finishBg(`沒轉成：${err.message || err}`); tidy(); done = true; resolve(null);
-        } finally { awake(); toBg.hidden = true; if (!bg) { rows.classList.remove('is-making'); prog.textContent = ''; } }
+        } finally { awake(); toBg.hidden = true; extOn = true; extDraw(); if (!bg) { rows.classList.remove('is-making'); prog.textContent = ''; } }
       } },
     });
     dlg.classList.add('skv-prep-dlg');
@@ -703,9 +711,10 @@ async function skinReplaceWith(known, made) {
   return r.image;
 }
 function skinVideoBatch(files, upload) {
+  needScript('app-skin-ext.js').catch(() => {});
   return new Promise((resolve) => {
     const out = { added: 0, failed: [], skipped: [] };
-    const items = files.map((f) => ({ f, gif: skinIsGif(f), url: URL.createObjectURL(f), crop: { u: 0.5, v: 0.5, z: 1, fill: 0 }, start: 0, len: 10, dur: 0, ok: null, src: null, known: null, state: 'wait' }));
+    const items = files.map((f) => ({ f, gif: skinIsGif(f), url: URL.createObjectURL(f), crop: { u: 0.5, v: 0.5, z: 1, fill: 4 }, start: 0, len: 10, dur: 0, ok: null, src: null, known: null, state: 'wait' }));
     const sound = h('input', { type: 'checkbox', name: 'skin-vid-sound', checked: true });
     const fmtNote = h('p', { class: 'hint skv-prep-warn', hidden: true });
     const paintFmt = () => { const f = skinVideoFormat(sound.checked); fmtNote.hidden = !!(f && (f.audio || !sound.checked)); fmtNote.textContent = !f ? SKIN_NO_MP4 : '這個瀏覽器存不了聲音，影片會沒有聲音（用手機上傳就有）。'; };
@@ -729,7 +738,7 @@ function skinVideoBatch(files, upload) {
     };
     const drawThumb = (it, vid) => {
       const vw = vid.videoWidth, vh = vid.videoHeight; if (!vw || !it.canvas) return;
-      try { const cr = it.crop; if (!cr.avg && cr.fill === 0) cr.avg = skinAvgOf(vid); skinCropDraw(it.canvas.getContext('2d'), vid, vw, vh, cr, 96, cr.avg); } catch { /* not drawable */ }
+      try { const cr = it.crop; if (!cr.avg && (cr.fill === 0 || cr.fill === 4)) cr.avg = skinAvgOf(vid); skinCropDraw(it.canvas.getContext('2d'), vid, vw, vh, cr, 96, cr.avg); } catch { /* not drawable */ }
     };
     const rowOf = (it) => {
       const st = h('span', { class: 'hint skv-batch-st' });
@@ -921,7 +930,7 @@ function skinVideoRecord(v, start, len, keepSound, crop, onTick, host) {
   if (!host) c.classList.add('is-floating');
   const g = c.getContext('2d');
   if (!c.captureStream) throw new Error(SKIN_NO_MP4);
-  const cz = { u: 0.5, v: 0.5, z: 1, fill: 0, ...(crop || {}) };
+  const cz = { u: 0.5, v: 0.5, z: 1, fill: 0, ...(crop || {}), mem: {} };
   let avg = null;
   const stream = c.captureStream(30);
   const fmt = skinVideoFormat(keepSound);
@@ -943,7 +952,7 @@ function skinVideoRecord(v, start, len, keepSound, crop, onTick, host) {
   (host || document.body).appendChild(c);
   const chunks = [];
   rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-  const draw = () => { if (!avg && cz.fill === 0) avg = skinAvgOf(v); skinCropDraw(g, v, vw, vh, cz, N, avg); if (vtrack && vtrack.requestFrame) { try { vtrack.requestFrame(); } catch { /* not needed here */ } } };
+  const draw = () => { if (!avg && (cz.fill === 0 || cz.fill === 4)) avg = skinAvgOf(v); skinCropDraw(g, v, vw, vh, cz, N, avg); if (vtrack && vtrack.requestFrame) { try { vtrack.requestFrame(); } catch { /* not needed here */ } } };
   const tP = performance.now();
   const playing = v.play();                                   // (still inside the tap)
   skinStep('開始播放', tP);
@@ -1665,6 +1674,7 @@ function skinSettings({ chooseColor } = {}) {
     part('gallery', '角色圖片', true,
     h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '角色圖片'), h('p', { class: 'hint skin-av-status', id: 'skin-av-status', role: 'status' }, SKIN_AV_STATUS || '頭像狀態：檢查中…'), count, skinMediaUsage(), skinThumbBadRow(), poolBar, galBar.el, gallery, file,
       h('span', { class: 'hint' }, '可以放動漫角色、偶像照片等自己的圖片。去背的 PNG 最適合「角落立牌」；風景或寬圖適合「整頁背景」。圖片存在帳本裡；備份時每張圖只在備份資料夾的 skin 裡存一次（備份檔不會變大），「下載備份檔」則把圖片包在檔案裡，適合換電腦。點一下照片進到編輯畫面：可以裁切、旋轉、去背、調色、加貼紙描邊，也在那裡「★ 設為預設」、「🎨 配色」（把介面顏色換成那張圖的主色）或刪除。剛上傳的照片排在最前面、標「新」；上傳前會先比對，已經有的照片不會重複上傳。'),
+      (sk.images || []).some((x) => x.kind === 'video') || Object.values(sk.av_crop || {}).some((v) => v.length === 5 && v[3] === 0 && v[2] < 100) ? h('div', { class: 'row-inline' }, h('button', { type: 'button', class: 'btn sm', id: 'skin-mend', onclick: () => needScript('app-skin-ext.js').then(() => skinMendDialog()).catch(fail) }, '把旁邊的空白補起來')) : null,      // 1.81.142
       h('p', { class: 'hint skin-disclaimer', id: 'skin-disclaimer' }, SKIN_DISCLAIMER))),
     part('place', '位置、大小與換圖', false,
     h('div', { class: 'skin-grid' },

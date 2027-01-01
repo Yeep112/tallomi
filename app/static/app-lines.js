@@ -49,7 +49,7 @@ async function recordAll(rows, tags) {
   const made = [], now = nowLocal(), said = [], done = []; let waiting = 0;
   const all = [];
   for (const r of rows) {                                                     // (a rate that is not there is said before anything is recorded)
-    const m = { type: r.type, account_id: r.account_id, ...(r.type === 'transfer' ? { to_account_id: r.to_account_id, to_amount: '' } : {}), amount: r.amount, category: r.category, note: r.note.trim(), tags, time: `${r.date || now.slice(0, 10)}T${r.at || now.slice(11, 16)}` };
+    const m = { type: r.type, account_id: r.account_id, ...(r.type === 'transfer' ? { to_account_id: r.to_account_id, to_amount: '' } : {}), amount: r.amount, category: r.category, note: r.note.trim(), tags: [tags, r.tags].filter(Boolean).join(' '), time: `${r.date || now.slice(0, 10)}T${r.at || now.slice(11, 16)}` };
     if (r.ccy && r.ccy !== (acct(r.account_id) || {}).currency) { await fxFill(m, r.ccy, r.amount); if (!m.fx || !(m.fx.r > 0)) throw new Error(`還沒有 ${r.ccy} 的匯率：「${r.note}」請單獨記，可以自己填`); }
     all.push([m, r]);
   }

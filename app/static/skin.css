@@ -766,6 +766,14 @@ html[data-skin="anime"][data-dark="1"][data-gloss] .side { background: var(--sur
    shows nothing in a player that was just put on a page (or put back on one) until it has a frame */
 video.skin-avatar { background-image: var(--av-still, none); background-position: 50% calc(var(--art-y, 30) * 1%); background-size: cover; background-repeat: no-repeat; }
 video.skin-avatar.cropped { background-position: center; background-size: contain; }
+/* 1.81.142 延伸 (app-skin-ext.js) */
+.skin-avatar.cropped[data-ext] { border-image: var(--cr-x) 0 fill / 0 / calc(var(--av) * 1.5) stretch; }   /* (a border picture may be painted outside the box: the square of four times its size) */
+.skv-avc > .skv-crop-ext { border-radius: 50%; }
+.skv-crop-ext { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .skv-crop-ext[hidden] { display: none; }
+.skm-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px 10px; }
+.skm-one { display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 4px; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
+.skm-one canvas { width: 80px; height: 80px; border-radius: 50%; outline: 3px solid transparent; outline-offset: 2px; } .skm-one > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skm-one[aria-pressed="true"] canvas { outline-color: var(--brass); } .skm-one[aria-pressed="false"] { opacity: .5; } .skm-one.done canvas { outline-color: var(--income); } .skm-one.bad canvas { outline-color: var(--expense); }
 /* 1.81.82 果凍回彈: 減少動態 stops the squeeze in the 動漫風 and with 果凍 buttons too (their own rules outrank style.css's) */
 @media (prefers-reduced-motion: reduce) {
   html[data-skin="anime"] .btn, html[data-gloss="jelly"] .btn, html[data-gloss="jelly"] body > .fab { transition: none; }

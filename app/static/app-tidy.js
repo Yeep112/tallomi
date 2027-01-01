@@ -76,13 +76,13 @@ function openReceipts() {
     while (on < 3 && wait.length) {
       const c = wait.shift(); if (!c.isConnected) continue; on += 1;
       const im = new Image(), next = () => { on -= 1; pump(); };
-      im.onload = () => { const s = Math.min(im.naturalWidth, im.naturalHeight), g = c.getContext('2d'); if (s) g.drawImage(im, (im.naturalWidth - s) / 2, 0, s, s, 0, 0, c.width, c.height); c.classList.add('in'); next(); };      // (a receipt is tall: its top says whose it is)
+      im.onload = () => { const s = Math.min(im.naturalWidth, im.naturalHeight), g = c.getContext('2d'), d = rcRot(c.dataset.id); if (s && d) { g.translate(c.width / 2, c.height / 2); g.rotate(d * Math.PI / 180); g.translate(-c.width / 2, -c.height / 2); } if (s) g.drawImage(im, (im.naturalWidth - s) / 2, d ? (im.naturalHeight - s) / 2 : 0, s, s, 0, 0, c.width, c.height); c.classList.add('in'); next(); };      // (a receipt is tall: its top says whose it is)
       im.onerror = () => { c.replaceWith(h('span', { class: 'rcg-no' }, '電腦開著時才看得到')); next(); }; im.src = `/api/receipts/${c.dataset.id}`;
     }
   };
   const see = new IntersectionObserver((l) => { l.forEach((e) => { if (e.isIntersecting) { see.unobserve(e.target); wait.push(e.target); } }); pump(); }, { root: dlg.querySelector('.dlg-body'), rootMargin: '220px 0px' });
-  const show = (t, id) => openDialog({ title: t.note || t.category || '收據照片', wide: true,
-    body: h('div', { class: 'rc-view' }, h('p', { class: 'hint', style: 'margin:0' }, `${sayTime(t.time)}　${num(Math.abs(t.amount), t.currency)}${ccyTail(t.currency)}　${txFrom(t)}`), h('img', { src: `/api/receipts/${id}`, alt: '收據' })),
+  const show = (t, id) => openPhotos((t.receipts || [id]).map((x) => ({ src: `/api/receipts/${x}`, id: x })), Math.max(0, (t.receipts || [id]).indexOf(id)), { title: t.note || t.category || '收據照片',
+    over: h('p', { class: 'hint', style: 'margin:0 0 8px' }, `${sayTime(t.time)}　${num(Math.abs(t.amount), t.currency)}${ccyTail(t.currency)}　${txFrom(t)}`), after: () => { const c = box.querySelector(`canvas[data-id="${id}"]`); if (c) { c.width = c.width; wait.push(c); pump(); } },
     cancelLabel: '回去', primary: { label: '打開這一筆', run: () => { setTimeout(() => openTxDialog(t), 0); } } });
   const tile = (t, id) => { const c = h('canvas', { width: 240, height: 240, 'data-id': String(id), 'aria-hidden': 'true' }), name = t.note || t.category || '沒有備註', cost = `${num(Math.abs(t.amount), t.currency)}${ccyTail(t.currency)}`; see.observe(c);
     return behind(t, 'button', { type: 'button', class: 'rcg-i', 'aria-label': `${t.time.slice(0, 10)} ${name} ${cost} 的收據`, onclick: () => show(t, id) }, h('span', { class: 'rcg-p' }, c), h('span', { class: 'rcg-t' }, name), h('small', null, `${+t.time.slice(8, 10)} 日`, h('b', { class: 'num' }, cost))); };

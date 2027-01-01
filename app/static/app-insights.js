@@ -412,8 +412,24 @@ function fixedPlaces(rs) {                                              // the b
   }
   return at;
 }
+// 1.81.141 (使用者 2027-01-01 17:45, 建議 6「固定支出看一整年」): the twelve months to come side by side — what every month has anyway at the foot, what comes only now and then on top of it, so the heavy months stand out; a tap says what is in it
+function fixedYear(months, base) {
+  if (!months || !months.some((m) => m.total > 0)) return null; const hid = isHidden(), cut = typeof cutBars === 'function' ? cutBars([months.map((m) => m.total)]) : null, top = cut ? cut.top : Math.max(...months.map((m) => m.total)), part = (m, k) => m.items.filter((x) => (k ? x.often === 'rare' : x.often !== 'rare')).reduce((a, x) => a + x.amount, 0);
+  const most = months.reduce((a, m) => (m.total > a.total ? m : a), months[0]), even = months.every((m) => Math.abs(m.total - most.total) < 1); let sel = most.m; const name = (m) => `${+m.slice(5)} 月`, said = h('div', { class: 'fy-said', 'aria-live': 'polite' });
+  const bar = (m) => { const all = hid ? .6 : Math.min(1, m.total / top), rare = hid || !m.total ? 0 : part(m, 1) / m.total; return h('button', { type: 'button', class: `fy-c${part(m, 1) > 0 ? ' rare' : ''}`, 'data-m': m.m, 'aria-pressed': 'false', 'aria-label': `${m.m.slice(0, 4)} 年 ${name(m.m)}，${num(Math.round(m.total), base)}`, onclick: () => { sel = m.m; say(); } },
+    h('small', { class: 'num' }, m.total && !hid ? axisNum(Math.round(m.total)) : ''), h('span', { class: `fy-b${cut && m.total > cut.over ? ' cut' : ''}`, 'aria-hidden': 'true', style: `--v:${(all * 100).toFixed(1)}%;--r:${(rare * 100).toFixed(1)}%` }, h('i'), h('i')), h('em', null, `${+m.m.slice(5)}`)); };
+  const cols = h('div', { class: 'fy', role: 'group', 'aria-label': '每個月要付多少' }, months.map(bar));
+  const say = () => {
+    const m = months.find((x) => x.m === sel), rare = m.items.filter((x) => x.often === 'rare'), rest = m.items.filter((x) => x.often !== 'rare'), sum = new Map(); rest.forEach((x) => { const s = sum.get(x.id) || { ...x, n: 0, amount: 0 }; s.n += 1; s.amount += x.amount; sum.set(x.id, s); });
+    const line = (x) => h('li', null, h('span', null, x.name, x.n > 1 ? h('small', { class: 'muted' }, `　${x.n} 次`) : h('small', { class: 'muted' }, `　${x.day} 號${x.often === 'plan' ? '・分期' : ''}${x.paid ? '・付過了' : ''}`)), h('b', { class: 'num' }, num(Math.round(x.amount), base)));
+    said.replaceChildren(h('div', { class: 'fy-h' }, h('b', null, `${m.m.slice(0, 4) === months[0].m.slice(0, 4) ? '' : `${m.m.slice(0, 4)} 年 `}${name(m.m)}`), h('b', { class: 'num' }, `${num(Math.round(m.total), base)}${ccyTail(base)}`)), m.items.length ? h('ul', null, ...rare.sort((a, b) => b.amount - a.amount).map(line), ...[...sum.values()].sort((a, b) => b.amount - a.amount).map(line)) : h('p', { class: 'hint' }, '這個月沒有固定要付的。'));
+    cols.querySelectorAll('.fy-c').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.m === sel)));
+  };
+  say(); const any = months.some((m) => part(m, 1) > 0);
+  return h('div', { class: 'chart-box fy-box' }, h('h2', null, '接下來 12 個月'), h('p', { class: 'hint' }, even ? '每個月都一樣多。點一個月看有哪些。' : `最多的是 ${most.m.slice(0, 4) === months[0].m.slice(0, 4) ? '' : `${most.m.slice(0, 4)} 年 `}${name(most.m)}。${any ? '深色的是不是每個月都有的（保險、年費…）。' : ''}`), cut && !hid ? cutLine(cut) : null, cols, said);
+}
 async function drawFixed(out) {
-  const got = await api('GET', '/api/recurring'), sum = got.summary || {}, base = sum.base || S.st.base, year = sum.each_year || {}, tail = ccyTail(base);
+  const got = await api('GET', '/api/recurring?months=1'), sum = got.summary || {}, base = sum.base || S.st.base, year = sum.each_year || {}, tail = ccyTail(base);
   const items = (got.items || []).filter((r) => year[r.id] > 0).map((r) => ({ ...r, year: year[r.id] })).sort((a, b) => b.year - a.year), pane = h('div', { class: 'charts flow-pane' }), box = h('div', { class: 'chart-box fix-box' });
   out.append(pane); pane.append(box);
   if (!items.length) {
@@ -451,6 +467,7 @@ async function drawFixed(out) {
   list.append(...items.map((r, i) => h('button', { type: 'button', class: 'fix-row', 'data-id': r.id, 'aria-pressed': 'false', onclick: () => pick(r.id) }, h('i', { style: `background:${groupColor(r.category || r.name, true, i)}`, 'aria-hidden': 'true' }), h('span', null, r.name), h('small', { class: 'muted' }, each(r)), h('b', { class: 'num' }, num(Math.round(r.year), base)))));
   box.append(h('p', { class: 'hint' }, `右邊的數字是一年的金額。${income > 0 ? `固定支出約占這個月收入的 ${Math.round(all / 12 / income * 100)}%。` : ''}${plans ? `另外有 ${plans} 項分期，會付完，沒有算在裡面。` : ''}`),
     h('button', { class: 'btn sm', type: 'button', onclick: () => openRecurringManager() }, '管理定期交易'));
+  { const y = fixedYear(got.months, base); if (y) pane.append(y); }
   paint(true);
   sizeSoon(wrap, () => { const w = Math.round(wrap.clientWidth); if (w && Math.abs(w - wide) > 3) paint(false); });
 }

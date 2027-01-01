@@ -115,11 +115,12 @@ async function openBudgetsAll() {
   const u = await api('GET', '/api/budgets/usual').catch(() => ({ items: {}, income: null })), usual = u.items || {};
   const all = [...new Set([...Object.keys(have), ...(info.expense || [])])].filter((c) => c && c !== '未分類' && (have[c] || !(use[c] && use[c].income && !use[c].expense)));
   if (!all.length) { toast('還沒有支出類別'); return; }
-  const weight = (c) => (usual[c] ? usual[c].usual : was(c)), tops = all.filter((c) => !up[c] || !all.includes(up[c])).sort((a, b) => weight(b) - weight(a) || catCmp(a, b)), order = tops.flatMap((c) => [c, ...all.filter((k) => up[k] === c && was(k))]);
+  const other = (c) => { const y = yearHere(c), m = budHere(c); return y ? y.limit / 12 : (m && m.limit) || 0; };                 // (1.81.142: a budget for the year, or for this month only, is one too: in the list, not among the quiet ones)
+  const weight = (c) => (usual[c] ? usual[c].usual : was(c) || other(c)), tops = all.filter((c) => !up[c] || !all.includes(up[c])).sort((a, b) => weight(b) - weight(a) || catCmp(a, b)), order = tops.flatMap((c) => [c, ...all.filter((k) => up[k] === c && (was(k) || other(k)))]);
   const quiet = order.filter((c) => !weight(c)), main = order.filter((c) => weight(c)); if (!main.length) main.push(...quiet.splice(0));
   const kid = (c) => !!up[c] && all.includes(up[c]), text = (c) => (c in typed ? typed[c] : was(c) ? String(was(c)) : ''), read = (c) => { const t = shorthandAmount(text(c)); return t === '' ? 0 : /^\d*\.?\d+$|^\d+\.$/.test(t) ? Number(t) : NaN; };
   const sum = h('div', { class: 'cal-preview', role: 'status' }), foot = h('span', { class: 'bl-total num' }), shown = [], changed = () => order.filter((c) => c in typed && read(c) !== was(c));
-  const steady = (c) => !text(c) && !kid(c) && usual[c] && usual[c].mid && usual[c].n > 1;                     // (a trip of last month is not what a month usually comes to: only by its own tap)
+  const steady = (c) => !text(c) && !kid(c) && usual[c] && usual[c].mid && usual[c].n > 1 && !yearHere(c);                     // (a trip of last month is not what a month usually comes to: only by its own tap)
   const fillAll = h('div', { class: 'row-inline' }, h('button', { type: 'button', class: 'btn sm', onclick: () => { shown.forEach(([c, box]) => { if (steady(c)) { typed[c] = String(usual[c].fill); box.value = typed[c]; } }); paint(); } }, '沒設的都填平常的'));
   const paint = () => {
     const bad = order.some((c) => Number.isNaN(read(c))), top = order.filter((c) => !kid(c) || !read(up[c])), total = top.reduce((t, c) => t + (read(c) || 0), 0), n = top.filter((c) => read(c) > 0).length, left = u.income == null ? null : u.income - total;
@@ -130,16 +131,18 @@ async function openBudgetsAll() {
     foot.textContent = n ? `合計 ${num(total, base)}` : ''; fillAll.hidden = !order.some(steady);
   };
   const row = (c) => {
-    const said = h('span', { class: 'ca-said' }), x = usual[c];
+    const said = h('span', { class: 'ca-said' }), x = usual[c], yr = yearHere(c), mine = budHere(c), own = mine && mine.usual != null ? h('small', { class: 'muted' }, `這個月 ${num(mine.base_limit != null ? mine.base_limit : mine.limit, base)}`) : null;
+    // 1.81.142: one with a budget for the whole year is changed in its own form
+    if (yr) return h('li', { class: `ca-row${kid(c) ? ' kid' : ''}`, 'data-cat': c }, catChip(c, 'sm'), h('span', { class: 'ca-name' }, h('b', null, c), h('span', { class: 'ca-has' }, h('small', { class: 'muted' }, yearSays(yr)))), h('button', { type: 'button', class: 'btn sm ghost bl-year num', onclick: (e) => { e.target.closest('dialog').close(); openBudget(c); } }, `今年 ${num(yr.limit, base)}`));
     const box = h('input', { class: 'amt', name: `bud-${c}`, inputmode: 'decimal', autocomplete: 'off', enterkeyhint: 'next', value: text(c), placeholder: '不設', 'aria-label': `「${c}」每月預算`, oninput: (e) => { typed[c] = e.target.value; paint(); },
       onkeydown: (e) => { if (e.key !== 'Enter') return; const every = [...e.target.closest('dialog').querySelectorAll('.bl-list input.amt')], next = every[every.indexOf(e.target) + 1]; if (next) { e.preventDefault(); next.focus(); } } });
     const tap = x ? h('button', { type: 'button', class: 'ca-same num', title: x.n === 1 ? '上個月才開始用，花了這麼多' : x.mid ? `過去 ${x.n} 個月，通常一個月花這麼多` : `過去 ${x.n} 個月有 ${x.used} 個月花到，這是平均`, onclick: () => { typed[c] = String(x.fill); box.value = typed[c]; paint(); } }, `${x.n === 1 ? '上個月' : x.mid ? '平常' : '平均'} ${num(Math.round(x.usual), base)}`) : null;
     shown.push([c, box, said, tap]);
-    return h('li', { class: `ca-row${kid(c) ? ' kid' : ''}`, 'data-cat': c }, catChip(c, 'sm'), h('span', { class: 'ca-name' }, h('b', null, c), h('span', { class: 'ca-has' }, tap || h('small', { class: 'muted' }, '半年內沒有花費'), kid(c) ? h('small', { class: 'muted' }, `算在「${up[c]}」裡`) : null)), h('span', { class: 'ca-box' }, box), said);
+    return h('li', { class: `ca-row${kid(c) ? ' kid' : ''}`, 'data-cat': c }, catChip(c, 'sm'), h('span', { class: 'ca-name' }, h('b', null, c), h('span', { class: 'ca-has' }, tap || h('small', { class: 'muted' }, '半年內沒有花費'), own, kid(c) ? h('small', { class: 'muted' }, `算在「${up[c]}」裡`) : null)), h('span', { class: 'ca-box' }, box), said);
   };
   const body = h('div', { class: 'rows', style: 'padding:0;max-width:none' }, sum, fillAll, h('ul', { class: 'ca-list bl-list' }, main.map(row)),
     quiet.length ? summaryTap(h('details', { class: 'bl-quiet' }, h('summary', null, `還有 ${quiet.length} 個最近半年沒用到的類別`), h('ul', { class: 'ca-list bl-list' }, quiet.map(row)))) : null,
-    h('p', { class: 'hint', style: 'margin:0' }, '留空就是不設。可以打 2k7、1.5萬。「沒花完留到下個月」要到「分類」點那個類別的預算才能改，這裡不會動到。'));
+    h('p', { class: 'hint', style: 'margin:0' }, '留空就是不設。可以打 2k7、1.5萬。只改這個月、一整年的預算、「沒花完留到下個月」，要點那個類別的預算才能改，這裡不會動到。'));
   paint(); const keep = sumSteady(sum); body.addEventListener('input', keep); body.addEventListener('click', keep);
   return openDialog({ title: '每月預算', wide: true, body, extraFoot: foot, primary: { label: '儲存', run: async () => {
     const list = changed(); if (order.some((c) => Number.isNaN(read(c)))) throw new Error('有一格不是數字，例如 2700 或 2k7');
@@ -148,6 +151,28 @@ async function openBudgetsAll() {
     await api('PUT', '/api/budgets/all', { budgets: Object.fromEntries(list.map((c) => [c, read(c) ? String(read(c)) : ''])) });
     await afterChange(`已存好 ${list.length} 個類別的預算`, { label: '復原', run: async () => { try { await api('PUT', '/api/budgets/all', { budgets: back }); await afterChange('預算改回剛才的樣子了'); } catch (e) { fail(e); } } });
   } } });
+}
+
+// ------------------------------------------------------------------ 合併兩個帳戶
+// 1.81.142 (使用者 2027-01-01 17:45): everything of this account goes to another one of the same currency (app/accmerge.py). What it would come to stands there before anything is done; a backup is written first.
+async function openAccountMerge(a, done) {
+  let list; try { list = (await api('GET', `/api/accounts/${a.id}/merge`)).choices; } catch (e) { fail(e); return null; }
+  if (!list.length) { toast(`沒有可以併過去的帳戶：要一樣是 ${a.currency}，而且不是信用卡、投資的帳戶`, false); return null; }
+  let look = null, asked = 0; const box = h('div', { class: 'cal-preview am-look', role: 'status' }, '…'), pick = h('select', { name: 'into', 'aria-label': '併到哪個帳戶', onchange: () => see() }, h('option', { value: '' }, '選一個帳戶'), list.map((x) => h('option', { value: x.id }, x.name)));
+  const see = async () => {
+    const my = ++asked; look = null; if (!pick.value) { box.replaceChildren(`「${a.name}」的每一筆都會搬到你選的帳戶。`); return; } let r; try { r = await api('GET', `/api/accounts/${a.id}/merge?into=${pick.value}`); } catch (e) { if (my === asked) box.replaceChildren(h('b', { class: 'neg' }, e.message)); return; }
+    if (my !== asked) return; look = r; const n = (v) => num(v, r.currency), also = [[r.rules - r.rules_gone, '個定期交易'], [r.templates - r.templates_gone, '個範本'], [r.goals, '個目標']].filter(([v]) => v > 0).map(([v, w]) => `${v} ${w}`);
+    box.replaceChildren(h('div', null, `「${r.to.name}」 ${n(r.to.balance)} → `, h('b', { class: 'num' }, n(r.after)), h('small', { class: 'muted' }, `　加上「${r.from.name}」的 ${n(r.from.balance)}`)),
+      h('div', null, r.moved || also.length ? `搬過去：${[r.moved ? `${r.moved} 筆交易` : '', ...also].filter(Boolean).join('、')}。` : '沒有交易要搬。'),
+      r.between || r.rules_gone || r.templates_gone ? h('div', null, `拿掉：${[r.between ? `兩邊互轉的 ${r.between} 筆` : '', r.rules_gone ? `互轉的定期交易 ${r.rules_gone} 個` : '', r.templates_gone ? `互轉的範本 ${r.templates_gone} 個` : ''].filter(Boolean).join('、')}。合在一起以後，那是自己轉給自己。`) : null,
+      h('div', { class: 'muted' }, `「${r.from.name}」會從清單消失；總資產、收入、支出都不變。`));
+  };
+  see();
+  return openDialog({ title: `把「${a.name}」併到別的帳戶`, body: h('div', { class: 'rows', style: 'padding:0;max-width:none' }, h('label', { class: 'field' }, h('span', null, '併到'), pick), box, h('p', { class: 'hint', style: 'margin:0' }, '合併前會先存一份備份。合錯了，按「復原」就變回兩個。')),
+    primary: { label: '合併', run: async () => {
+      if (!look) throw new Error('選要併到哪一個帳戶'); const r = await api('POST', `/api/accounts/${a.id}/merge`, { into: look.to.id });
+      if (S.txf && String(S.txf.account_id || '') === String(a.id)) S.txf.account_id = look.to.id; if (done) done(); await afterChange(`「${r.from}」併進「${r.to}」了`, undoAction(r.undo));
+    } } });
 }
 
 // ------------------------------------------------------------------ 統一發票對獎
