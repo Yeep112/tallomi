@@ -4,10 +4,14 @@
    With the computer away, a phone that keeps its own copy of the program (app-local.js) starts that program once more, for the made-up book alone: without the person's book in it. */
 (() => {
   'use strict';
-  let on = false; try { on = new URLSearchParams(location.search).has('demo'); } catch { /* an address that cannot be read is no demonstration */ }
-  if (!on) return;
+  // 1.81.138 (使用者 2027-01-01, 第 3 項「備份先打開看，再決定要不要還原」): ?look=<the backup's name> is the same page about one of the book's own backups, only to be read (X-Tallomi-Look; on the computer only)
+  let on = false, look = ''; try { const q = new URLSearchParams(location.search); on = q.has('demo'); look = q.get('look') || ''; } catch { /* an address that cannot be read is no demonstration */ }
+  if (!on && !look) return;
   const SRC = (document.currentScript && document.currentScript.src) || '', LOOK = { pw_tips_off: '1', pw_intro: 'calendar,exchange,accounts,reports,categories,tags', pw_demo: '1' };
-  const back = () => { history.replaceState(null, '', location.pathname); location.reload(); };      // (the person's own page takes this one's place: 上一頁 does not lead in here again)
+  const MARK = look ? { 'X-Tallomi-Look': look } : { 'X-Tallomi-Demo': '1' };
+  // (a backup is looked at in this device's own dress: how the pages look, what is hidden — none of what was kept of the book itself)
+  if (look) { delete LOOK.pw_demo; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^pw_(view_.+|color|look|skin|text|hide|hide_pages|room|cat|river_dir)$/.test(k)) LOOK[k] = localStorage.getItem(k); } } catch { /* the ordinary dress */ } }
+  const back = () => { history.replaceState(null, '', location.pathname + (look ? '#/settings/data' : '')); location.reload(); };      // (the person's own page takes this one's place: 上一頁 does not lead in here again)
   const memory = (seed) => {
     const m = new Map(Object.entries(seed)), own = { getItem: (k) => (m.has(String(k)) ? m.get(String(k)) : null), setItem: (k, v) => { m.set(String(k), String(v)); }, removeItem: (k) => { m.delete(String(k)); }, clear: () => { m.clear(); }, key: (i) => { const k = [...m.keys()][i]; return k === undefined ? null : k; } };
     return new Proxy(own, {
@@ -23,13 +27,13 @@
     if ('caches' in window) put(window, 'caches', { has: () => Promise.resolve(false), open: () => Promise.reject(new Error('demo')), match: () => Promise.resolve(undefined), keys: () => Promise.resolve([]), delete: () => Promise.resolve(false) });
     if ('serviceWorker' in navigator) put(navigator, 'serviceWorker', { controller: null, ready: nothing, register: () => Promise.reject(new Error('demo')), getRegistration: () => Promise.resolve(undefined), getRegistrations: () => Promise.resolve([]), addEventListener: () => {}, removeEventListener: () => {} });
   } catch (e) { back(); return; }              // (a browser that will not have it: rather no demonstration than one that writes into the person's own things)
-  window.PW_DEMO = true; document.documentElement.classList.add('demo'); document.title = '示範 – Tallomi';
+  window.PW_DEMO = true; document.documentElement.classList.add('demo'); document.title = '示範 – Tallomi'; if (look) { window.PW_LOOK = look; document.documentElement.classList.add('look'); document.title = '看備份 – Tallomi'; }
 
   // ---- the questions
   const net = window.fetch.bind(window); let own = null, starting = null;
   window.fetch = async (u, o) => {
     const url = new URL(typeof u === 'string' ? u : u.url, location.href); if (window.PW_PHONE || url.origin !== location.origin || !url.pathname.startsWith('/api/')) return net(u, o);      // (the phone's own site hands its questions over itself: phone-boot.js)
-    const opt = { ...o, headers: { ...((o && o.headers) || {}), 'X-Tallomi-Demo': '1' } }; if (own) return own(url, opt);
+    const opt = { ...o, headers: { ...((o && o.headers) || {}), ...MARK } }; if (own) return own(url, opt); if (look) return net(u, opt);
     try { const r = await net(u, opt); if (r.status < 502 || r.status > 504) return r; throw new TypeError('Failed to fetch'); }
     catch (e) { if (e.name === 'AbortError') throw e; const f = await (starting = starting || copy().catch(() => null)); if (!f) { starting = null; throw e; } own = f; return own(url, opt); }
   };
@@ -53,10 +57,10 @@
   };
 
   // ---- 「示範」 stands on every page, and the way back
-  window.pwDemoEnd = async () => { try { await Promise.race([window.fetch('/api/demo/end', { method: 'POST', headers: { 'X-Pennyworth': '1' } }), new Promise((ok) => setTimeout(ok, 1500))]); } catch { /* it is put away by itself later */ } back(); };
+  window.pwDemoEnd = async () => { try { await Promise.race([window.fetch(look ? '/api/look/end' : '/api/demo/end', { method: 'POST', headers: { 'X-Pennyworth': '1' } }), new Promise((ok) => setTimeout(ok, 1500))]); } catch { /* it is put away by itself later */ } back(); };
   const bar = () => {
-    const b = document.createElement('div'), s = document.createElement('span'), x = document.createElement('button'); b.className = 'demo-bar'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', '示範帳本');
-    const t = document.createElement('b'); t.textContent = '示範帳本'; s.append(t, '　人和數字都是編的'); x.type = 'button'; x.textContent = '離開示範'; x.addEventListener('click', () => { x.disabled = true; window.pwDemoEnd(); }); b.append(s, x); document.body.prepend(b);
+    const b = document.createElement('div'), s = document.createElement('span'), x = document.createElement('button'); b.className = 'demo-bar'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', look ? '備份' : '示範帳本'); const at = /^pennyworth-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(look);
+    const t = document.createElement('b'); t.textContent = look ? `${at ? `${at[1]}/${+at[2]}/${+at[3]} ${at[4]}:${at[5]} 的` : ''}備份` : '示範帳本'; s.append(t, look ? '　只能看，不能改' : '　人和數字都是編的'); x.type = 'button'; x.textContent = look ? '回到現在的帳本' : '離開示範'; x.addEventListener('click', () => { x.disabled = true; window.pwDemoEnd(); }); b.append(s, x); document.body.prepend(b);
     // a file of the person's own is never fetched from here by its address
     document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href]'); if (a && new URL(a.href, location.href).pathname.startsWith('/api/')) { e.preventDefault(); e.stopPropagation(); } }, true);
   };

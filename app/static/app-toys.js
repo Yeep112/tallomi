@@ -107,12 +107,16 @@ ${scText(P, 12, 24, 14.5, '存下來')}${scText(P, 348, 24, 14.5, '花掉了', {
     words.replaceChildren(h('b', { class: `tg-sum num ${hid || v >= 0 ? 'pos' : 'neg'}` }, t(v)), h('span', { class: 'hint' }, off.length ? `${off.map((g) => `${g.name} ${m(upto(g, st.at))}`).join('、')} 放手了，本來是${t(full)}。` : '點一個人，他就放手，看少了那一項會怎樣。'),
       st.last && !st.last.rest ? h('button', { type: 'button', class: 'btn sm ghost', onclick: () => more(st.last) }, `看${st.last.name}的明細`) : null, off.length ? h('button', { type: 'button', class: 'btn sm ghost', onclick: () => { st.off.clear(); go(); } }, '全部回來拉') : null);
   };
+  // 1.81.139 (使用者 2027-01-01, 第 8 項: on a computer the card beside the picture was nearly empty): what changed the most since the time before. Not the amounts themselves, the list under it has them
+  const moved = () => { const q = d.moved; if (!q || !q.items.length) return null; const most = Math.max(...q.items.map((x) => Math.abs(x.now - x.was)));
+    return h('div', { class: 'tg-moved' }, h('small', { class: 'muted' }, `比${q.words}，變最多的`), q.items.map((x) => { const up = x.now > x.was; return h('button', { type: 'button', class: 'tg-mv', onclick: () => more({ name: x.name, kind: 'expense' }) }, catChip(x.name, 'sm'), h('b', null, x.name),
+      h('i', { class: up ? 'up' : '', 'aria-hidden': 'true', style: `--p:${hid ? 50 : Math.round(Math.abs(x.now - x.was) / most * 100)}%` }), h('span', { class: `num ${up ? 'neg' : 'pos'}` }, `${up ? '多' : '少'} ${num(Math.round(Math.abs(x.now - x.was)), base)}`)); })); };
   const go = (now) => { say(); swing.set(hid ? 0 : Math.max(-72, Math.min(72, -kept() / whole * 80)), now); };
   const tap = (e) => { const el = e.target.closest('.tg-who'); if (!el) return false; const g = all[+el.dataset.i]; if (st.off.has(g)) st.off.delete(g); else st.off.add(g); st.last = g; pwHaptic(); go(); return true; };
   svg.addEventListener('click', tap); svg.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && tap(e)) e.preventDefault(); });
   let film = 0; const stop = () => { clearInterval(film); film = 0; play.textContent = '▶ 從頭播'; }, play = h('button', { type: 'button', class: 'btn sm', onclick: () => { if (film) { stop(); return; } st.at = 0; play.textContent = '■ 停'; const step = Math.max(1, Math.round(n / 45)); go(); film = setInterval(() => { st.at = Math.min(n - 1, st.at + step); slide.value = st.at; if (!svg.isConnected || st.at >= n - 1) stop(); if (svg.isConnected) go(); }, 130); } }, '▶ 從頭播');
   slide.addEventListener('input', () => { if (film) stop(); st.at = +slide.value; go(); });
-  go(true); const el = h('div', { class: 'tg pn-sec' }, h('div', { class: 'tg-pic pn' }, svg), h('div', { class: 'pn-card tg-card' }, h('div', { class: 'tg-row' }, when, n > 2 ? play : null), n > 1 ? slide : null, words)); el.firstChild.scDraw = () => draw(swing.at); return el;
+  go(true); const el = h('div', { class: 'tg pn-sec' }, h('div', { class: 'tg-pic pn' }, svg), h('div', { class: 'pn-card tg-card' }, h('div', { class: 'tg-row' }, when, n > 2 ? play : null), n > 1 ? slide : null, words, moved())); el.firstChild.scDraw = () => draw(swing.at); return el;
 }
 
 // ------------------------------------------------------------------ 儲蓄目標：擦玻璃

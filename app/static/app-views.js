@@ -16,7 +16,7 @@ const ownColor = (a) => (a.color && String(a.color).toUpperCase() !== String(aut
 const walletDue = (d) => `要繳 ${num(d.left, d.currency)}・${d.days_left < 0 ? `已過 ${-d.days_left} 天` : `${+d.due_date.slice(5, 7)}/${+d.due_date.slice(8)}`}`;
 // (1.81.119: at the foot of the card in front, what the line under its name has not said yet)
 const walletLeft = (d) => (d.days_left < 0 ? `${+d.due_date.slice(5, 7)}/${+d.due_date.slice(8)} 到期` : d.days_left === 0 ? '今天到期' : d.days_left === 1 ? '明天到期' : `還有 ${d.days_left} 天`);
-const walletSub = (a, base, due) => h('small', { class: 'wal-sub num' + (due && due.days_left <= 3 ? ' neg' : '') }, due ? walletDue(due) : a.currency !== base && a.base_value != null ? `約 ${num(a.base_value, base)}${ccyTail(base)}` : '');
+const walletSub = (a, base, due) => h('small', { class: 'wal-sub num' + (due && due.days_left <= 3 ? ' neg' : '') }, due ? walletDue(due) : a.held ? '幫別人保管' : a.currency !== base && a.base_value != null ? `約 ${num(a.base_value, base)}${ccyTail(base)}` : '');
 function walletCard(a, base, due, i) {
   const l = accLook(a), own = ownColor(a) || groupColor(a.name, true, i),      // (every bank has the same blue until it is given a colour: told apart here — and once its picture is read, in the picture's own colour, tintCard)
     v = Number(a.balance), same = a.currency === base;
@@ -53,7 +53,7 @@ function glancePanels(a, g) {
 }
 // nothing taken out, on a wide window: where the money is, and which account runs short in the coming 30 days
 function glanceAll(list, all, base) {
-  const have = list.filter((a) => !a.stock && a.base_value > 0).sort((x, y) => y.base_value - x.base_value), sum = have.reduce((s, a) => s + a.base_value, 0), short = shortOnes(list, all);
+  const have = list.filter((a) => !a.stock && !a.held && a.base_value > 0).sort((x, y) => y.base_value - x.base_value), sum = have.reduce((s, a) => s + a.base_value, 0), short = shortOnes(list, all);
   return h('section', { class: 'section gl-pane gl-all' }, h('div', { class: 'section-head' }, h('h2', null, '錢放在哪裡')),
     sum ? h('div', { class: 'gl-bars' }, have.slice(0, 8).map((a) => h('div', { 'data-tint': a.id, style: `--p:${Math.round(a.base_value / have[0].base_value * 100)}%;--c:${ownColor(a) || (S.walTint || {})[String(a.icon).slice(0, 4000)] || accLook(a).color}` }, accChip(a, 'sm'), h('span', null, a.name), h('b', { class: 'num' }, `${Math.round(a.base_value / sum * 100)}%`)))) : h('p', { class: 'hint' }, '還沒有餘額是正的帳戶。'),
     short.length ? null : h('p', { class: 'hint' }, '接下來 30 天排定的扣款，每個帳戶都夠扣。'), h('p', { class: 'hint' }, '點左邊一張卡片，看它最近的走勢和接下來會扣什麼。'));
@@ -207,7 +207,7 @@ function riverMonths(groups, base, pick) {
 }
 function riverList(items, days, viewer, older, sel = null) {
   const flow = (t) => (t.type === 'income' ? (Number(t.amount) < 0 ? 'out' : 'in') : t.type === 'expense' ? (Number(t.amount) < 0 ? 'in' : 'out') : viewer && t.type === 'transfer' ? (String(t.account_id) === String(viewer) ? 'out' : 'in') : ''), size = (t) => Math.abs(dayWorth(t));
-  const aside = (t) => !!t.no_stats && bubble(t);                              // (報帳 and what comes back for it: in no sum — its ring is dashed)
+  const aside = (t) => (!!t.no_stats || !!t.held) && bubble(t);                              // (報帳 and what comes back for it: in no sum — its ring is dashed)
   const at = (list, share) => list[Math.floor(list.length * share)] || 1, down = (a, b) => b - a, bubble = (t) => t.type === 'income' || t.type === 'expense';
   const byDay = (list, map) => {
     const out = []; list.forEach((t) => { const d = String(t.time).slice(0, 10), g = out[out.length - 1]; if (g && g.d === d) g.items.push(t); else out.push({ d, items: [t] }); });

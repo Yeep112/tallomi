@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2039],["app-tags.js",2674],["app-compare.js",2891],["app-periods.js",3253],["app-list.js",3324],["app-advance.js",3540],["app-tiles.js",4338],["app-entryhelp.js",5190],["app-refund.js",5913],["app-warranty.js",5997],["app-abroad.js",6061],["app-fxentry.js",6193],["app-close.js",6381],["app-calendar.js",6548],["app-events.js",7022],["app-daybook.js",7351],["app-exchange.js",7453],["app-market.js",7981],["app-invest.js",8184],["app-dividend.js",9328],["app-goals.js",9540],["app-phone.js",10098],["app-onphone.js",10177],["app-import.js",10472],["app-onboard.js",10624],["app-lock.js",10812],["app-mode.js",10935],["app-update.js",11236],["app-offline.js",11696],["app-local.js",11969],["app-recurring.js",12829],["app-withdraw.js",13483],["app-rules.js",13770],["app-palette.js",13840],["app-skin.js",14003],["app-listkeys.js",15351],["app-balance.js",15491],["app-bills.js",15612],["app-networth.js",15941],["app-home.js",16101],["app-quick.js",16335],["app-guide.js",16752],["app-ai.js",17305],["app-txaside.js",17571],["app-reports.js",17672],["app-settings.js",18274],["app.js",19162]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2054],["app-tags.js",2690],["app-compare.js",2917],["app-periods.js",3279],["app-list.js",3350],["app-advance.js",3566],["app-tiles.js",4365],["app-entryhelp.js",5219],["app-bits.js",5942],["app-refund.js",6114],["app-warranty.js",6198],["app-abroad.js",6262],["app-fxentry.js",6394],["app-close.js",6582],["app-calendar.js",6749],["app-events.js",7223],["app-daybook.js",7572],["app-exchange.js",7674],["app-market.js",8202],["app-invest.js",8405],["app-dividend.js",9549],["app-goals.js",9761],["app-phone.js",10319],["app-onphone.js",10398],["app-import.js",10693],["app-onboard.js",10845],["app-lock.js",11033],["app-mode.js",11156],["app-update.js",11457],["app-offline.js",11917],["app-local.js",12190],["app-recurring.js",13050],["app-withdraw.js",13704],["app-rules.js",13991],["app-palette.js",14061],["app-skin.js",14225],["app-listkeys.js",15573],["app-balance.js",15713],["app-bills.js",15834],["app-networth.js",16163],["app-home.js",16323],["app-quick.js",16559],["app-guide.js",16980],["app-ai.js",17555],["app-txaside.js",17821],["app-reports.js",17922],["app-settings.js",18526],["app.js",19418]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -1791,6 +1791,8 @@ function openBudget(name) {
   const tick = (key, label, hint) => h('label', { class: 'row-inline bud-carry' }, h('input', { type: 'checkbox', name: `carry-${key}`, checked: carry[key], onchange: (e) => { carry[key] = e.target.checked; } }),
     h('span', null, h('b', null, label), h('small', { class: 'muted' }, hint)));
   const now = (S.st.summary.budgets || []).find((b) => b.category === name);
+  // 1.81.139 (第 12 項): how often, beside how much or in its place
+  const tm = timesHere(name), often = h('input', { name: 'budget-times', inputmode: 'numeric', autocomplete: 'off', maxlength: 3, value: tm ? String(tm.limit) : '', placeholder: '例如 8（可以不填）', 'aria-label': '每個月最多幾次' });
   // 1.81.126: what a month usually comes to (the middle one of up to six whole months, or their average when most have nothing), a tap fills it in; the numbers of 「最近 12 個月」
   const usual = h('div', { class: 'bud-usual', 'aria-live': 'polite', hidden: true });
   api('GET', '/api/budgets/usual').then((d) => {                      // (1.81.128: worked out by the book, budgetpace.py, for the list of all of them and for this one)
@@ -1801,13 +1803,14 @@ function openBudget(name) {
     title: `每月預算：${name}`, headAct: h('button', { class: 'btn sm ghost bl-all-btn', type: 'button', onclick: (e) => { e.target.closest('dialog').close(); openBudAll(); } }, '全部類別'),
     body: h('div', { class: 'rows', style: 'padding:0;max-width:none' },
       h('label', { class: 'field' }, h('span', null, `每月上限（${S.st.base}）`), input), usual,
+      h('label', { class: 'field' }, h('span', null, '每個月最多幾次'), often, h('small', { class: 'muted' }, tm ? `這個月 ${tm.used} 次，${timesSay(tm)}。` : '一筆算一次；一筆買兩杯的，在那一筆的「更多選項」改，備註寫「兩杯」會自己算。金額和次數可以只填一個。')),
       h('div', { class: 'field bud-carry-box' }, h('span', null, '跨月結轉'),
         tick('save', '沒花完留到下個月', '這個月剩下的加到下個月的預算'),
         tick('debt', '超支從下個月扣', '這個月超過的從下個月的預算扣掉'),
         now && now.carry ? h('small', { class: 'muted' }, `這個月${now.carry > 0 ? '多了上個月留下的' : '被上個月超支扣了'} ${num(Math.abs(now.carry), S.st.base)}，本月可用 ${num(now.limit, S.st.base)}。`)
           : h('small', { class: 'muted' }, '從打開的這個月開始算，以前的月份不會結轉。')),
       h('p', { class: 'hint', style: 'margin:0' }, '只計算這個類別當月的「支出」（轉帳不算）。總覽的類別磚塊上會直接顯示預算和剩餘，照現在花的速度這個月會不夠時轉黃色、超過上限轉紅色。可以用簡寫：2k7 = 2,700、1.5萬 = 15,000。留空代表不設預算。')),
-    primary: { label: '儲存', run: async () => { await api('PUT', '/api/budgets', { category: name, amount: input.value, carry }); await afterChange(input.value.trim() ? '已設定預算' : '已移除預算'); } },
+    primary: { label: '儲存', run: async () => { await api('PUT', '/api/budgets', { category: name, amount: input.value, carry, often: often.value.trim() }); await afterChange(input.value.trim() || often.value.trim() ? '已設定預算' : '已移除預算'); } },
   });
 }
 
@@ -1891,7 +1894,7 @@ async function viewCategories(view) {
           h('span', { class: 'cat-more' }, u ? catEvery(c, (u.expense || 0) + (u.income || 0)) : '', tab !== 'income' && (info.avg || {})[c] && !isHidden() ? `・平均一筆 ${num(Math.abs(info.avg[c]) >= 10 ? Math.round(info.avg[c]) : info.avg[c], S.st.base)}` : ''), stale(c) ? '・很久沒用，可以合併' : '', !u && def ? `（${CAT_KIND_LABEL[def]}）` : '', S.st.budgets[c] ? h('span', { class: 'cm-hint-bud' }, `預算 ${num(S.st.budgets[c], S.st.base)} ／月`) : null),      // (1.81.101: one piece, never broken before 月; a computer hides it where the bar beside says the same)
         h('span', { class: 'cm-mline' }, monthLine(c, month))),
       h('div', { class: 'cm-acts' },
-        tab !== 'income' ? h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openBudget(c) }, S.st.budgets[c] ? '預算' : '設預算') : null,
+        tab !== 'income' ? h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openBudget(c) }, S.st.budgets[c] || timesHere(c) ? '預算' : '設預算') : null,
         kids[c] ? null : h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openCatParent(c) }, parents[c] ? '移動／移出' : '放到…底下'),
         h('button', { class: 'btn sm ghost', type: 'button', onclick: () => openCategoryRename(c) }, '改名／合併'),
         h('button', { class: 'btn sm ghost', type: 'button', onclick: () => deleteCategory(c) }, '刪除')),
@@ -1942,24 +1945,36 @@ async function viewCategories(view) {
   if (phone) { add.classList.add('cm-add-in'); add.hidden = !S.catAddOpen; }
   // 1.81.111 櫥窗街: a shop for each category with a budget or spending this month (sub-categories in their parent's), the largest first
   const street = town ? h('div', { class: 'pn-hold' }) : null;
+  // 1.81.138 (使用者 2027-01-01, 第 4 項「分類街可以看上個月」): the street of another month — what was spent and the budgets there are now; nothing is carried between shops there. The list under it stays this month's
+  const nowYm = ymd(new Date()).slice(0, 7), at = () => (S.scMonth && S.scMonth < nowYm ? S.scMonth : nowYm);
+  const walkTo = async (ym) => {
+    S.scMonth = ym === nowYm ? null : ym; if (ym === nowYm) { drawTown(catMonthCache()); return; }
+    const kept = S.scMonths || (S.scMonths = new Map()), key = `${S.rev || 0}|${ym}`; let m = kept.get(key);
+    if (!m) { street.classList.add('busy'); try { m = await api('GET', `/api/categories/month?year=${+ym.slice(0, 4)}&month=${+ym.slice(5)}`); } catch (e) { fail(e); S.scMonth = null; return; } finally { street.classList.remove('busy'); } if (kept.size > 30) kept.clear(); kept.set(key, m); }
+    if (street.isConnected && at() === ym) drawTown(m);
+  };
+  const townNav = (ym) => {
+    const step = (n) => { const d = new Date(+ym.slice(0, 4), +ym.slice(5) - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; }, first = Object.values(info.first_used || {}).filter(Boolean).sort()[0] || '', go = (n, l, w) => h('button', { type: 'button', class: 'btn sm ghost', 'aria-label': w, disabled: n > 0 ? ym >= nowYm : !first || ym <= first.slice(0, 7), onclick: () => walkTo(step(n)) }, l);
+    return h('div', { class: 'pn-when' }, go(-1, '‹', '街上前一個月'), h('b', { 'aria-live': 'polite' }, `${ym.slice(0, 4) === nowYm.slice(0, 4) ? '' : `${ym.slice(0, 4)} 年 `}${+ym.slice(5)} 月`), go(1, '›', '街上後一個月'), ym === nowYm ? null : h('button', { type: 'button', class: 'btn sm ghost', onclick: () => walkTo(nowYm) }, '回這個月'));
+  };
   const drawTown = (m) => {
-    if (!street || !m) return;
-    const limits = new Map((S.st.summary.budgets || []).map((b) => [b.category, Number(b.limit) || 0])), all = (o, c) => (Number((o || {})[c]) || 0) + (kids[c] || []).reduce((a, k) => a + (Number((o || {})[k]) || 0), 0);
-    const list = info.all.filter((c) => !parents[c]).map((c) => { const cap = Number(S.st.budgets[c]) || 0; return { name: c, cap, limit: cap > 0 ? limits.get(c) || cap : 0, spent: cap > 0 ? all(m.budget_spent, c) : all(m.expense, c), n: all(m.count, c) }; })
-      .filter((x) => x.cap > 0 || x.spent > 0).sort((a, b) => b.spent - a.spent || b.limit - a.limit).slice(0, 18);
+    if (!street || !m) return; const ym = `${m.year}-${pad(m.month)}`, past = ym !== nowYm; if (!past && at() !== nowYm) { walkTo(at()); return; }      // (fresh numbers of this month came while another one is being looked at)
+    const limits = new Map((past ? [] : S.st.summary.budgets || []).map((b) => [b.category, Number(b.limit) || 0])), all = (o, c) => (Number((o || {})[c]) || 0) + (kids[c] || []).reduce((a, k) => a + (Number((o || {})[k]) || 0), 0);
+    const list = info.all.filter((c) => !parents[c]).map((c) => { const cap = Number(S.st.budgets[c]) || 0; return { name: c, times: past ? null : timesHere(c), cap, limit: cap > 0 ? limits.get(c) || cap : 0, spent: cap > 0 ? all(m.budget_spent, c) : all(m.expense, c), n: all(m.count, c) }; })
+      .filter((x) => x.cap > 0 || x.spent > 0 || x.times).sort((a, b) => b.spent - a.spent || b.limit - a.limit).slice(0, 18);
     const move = async (a, b, v) => {
       if (a.limit - a.spent < v) { toast(`「${a.name}」剩下的不到 ${num(v, S.st.base)}，搬不動`); return; }
       const put = async (x, y, d) => { await api('PUT', '/api/budgets', { category: y.name, amount: String((Number(S.st.budgets[y.name]) || 0) + d) }); await api('PUT', '/api/budgets', { category: x.name, amount: String((Number(S.st.budgets[x.name]) || 0) - d) }); };
       try { await put(a, b, v); await afterChange(`「${a.name}」的每月預算搬了 ${num(v, S.st.base)} 給「${b.name}」`, { label: '復原', run: async () => { try { await put(b, a, v); await afterChange('已復原'); } catch (e) { fail(e); } } }); } catch (e) { fail(e); }
     };
-    const open = (c, n) => [h('button', { class: 'btn sm', type: 'button', onclick: () => { S.txf = { ...(S.txf || {}), ...TXF_CLEAR, category: c, limit: TX_PAGE, back: null }; location.hash = '#/transactions'; } }, n > 3 ? `看全部 ${n} 筆` : '看交易'),
-      h('button', { class: 'btn sm', type: 'button', onclick: () => openBudget(c) }, S.st.budgets[c] ? '改預算' : '設預算'), h('button', { class: 'btn sm', type: 'button', onclick: () => openCatHistory(c) }, '最近 12 個月')];
+    const open = (c, n) => [h('button', { class: 'btn sm', type: 'button', onclick: () => { S.txf = { ...(S.txf || {}), ...TXF_CLEAR, category: c, ...(past ? { from: `${ym}-01`, to: `${ym}-${new Date(m.year, m.month, 0).getDate()}` } : {}), limit: TX_PAGE, back: null }; location.hash = '#/transactions'; } }, n > 3 ? `看全部 ${n} 筆` : '看交易'),
+      h('button', { class: 'btn sm', type: 'button', onclick: () => openBudget(c) }, S.st.budgets[c] || timesHere(c) ? '改預算' : '設預算'), h('button', { class: 'btn sm', type: 'button', onclick: () => openCatHistory(c) }, '最近 12 個月')];
     // 1.81.113: the chosen shop's latest entries of the month (kept while the book has not changed)
     const last = async (c) => {
       const from = `${m.year}-${String(m.month).padStart(2, '0')}-01`, key = `${S.rev || 0}|${from}|${c}`, kept = S.scLast || (S.scLast = new Map()); if (kept.has(key)) return kept.get(key);
-      const list = (await api('GET', `/api/transactions?${new URLSearchParams({ category: c, from, limit: 3 })}`)).items; if (kept.size > 60) kept.clear(); kept.set(key, list); return list;
+      const list = (await api('GET', `/api/transactions?${new URLSearchParams({ category: c, from, to: `${ym}-${new Date(m.year, m.month, 0).getDate()}`, limit: 3 })}`)).items; if (kept.size > 60) kept.clear(); kept.set(key, list); return list;
     };
-    const el = lookDraw(() => sceneTown({ list, move, open, last, month: `${m.month} 月` })); if (el) street.replaceChildren(el);
+    const el = lookDraw(() => sceneTown({ list, move, open, last, month: `${m.month} 月`, past })); if (el) street.replaceChildren(townNav(ym), el);
   };
   const intro = pageIntro('記帳時的類別選單會依「支出」或「收入」只列出對應的類別，選單底下也能切到「全部」。在這裡可以先建好類別、改名、合併或刪除；刪除不會讓紀錄消失，只是改成「未分類」。也可以把類別放到另一個類別底下當子類別（例如早餐放在餐飲底下），報表和預算會算進上層類別，點上層的那一塊可以再看各個子類別。');
   view.append(
@@ -2167,7 +2182,7 @@ function photoPlace() {
   return f ? [f.closest('dialog, form.entry'), f] : d || !S.st || S.route === 'settings' || typeof openQuickAdd !== 'function' ? null : [document.body, null];
 }
 async function photosIn(files, say) {
-  const to = photoPlace(), pics = photoFiles(files); if (!to) return;
+  const to = photoPlace(), pics = photoFiles(files); if (!pics.length && csvIn(files)) return; if (!to) return;      // (1.81.138 第 21 項: a CSV begins 匯入, app-bits.js)
   if (!pics.length) { toast('只能放圖片（照片、截圖）', true); return; }
   if (to[1]) { const n = await to[1].pwTake(pics); if (n) toast(`${say} ${n} 張收據照片`); return; }
   const photos = [];
@@ -2185,13 +2200,14 @@ document.addEventListener('paste', (e) => {
   const files = (e) => !own && e.dataTransfer && [...e.dataTransfer.types].includes('Files');
   const show = (to) => {
     const el = to && to[0]; if (mark && mark.parentNode !== el) { mark.remove(); mark = null; }
-    if (el && !mark) { mark = h('div', { class: 'ph-drop' + (el === document.body ? ' whole' : ''), 'aria-hidden': 'true' }, h('span', null, to[1] ? '放開，就放進這一筆' : '放開，就用這張照片記一筆')); el.append(mark); }
+    if (el && !mark) { mark = h('div', { class: 'ph-drop' + (el === document.body ? ' whole' : ''), 'aria-hidden': 'true' }, h('span', null, to[1] ? '放開，就放進這一筆' : to[2] || '放開，就用這張照片記一筆')); el.append(mark); }
   };
   document.addEventListener('dragstart', () => { own = true; }, true);
   for (const k of ['dragend', 'pointerdown']) document.addEventListener(k, () => { own = false; }, true);
   document.addEventListener('dragover', (e) => {
     if (!files(e) || e.defaultPrevented) return;
-    const to = photoPlace(); e.preventDefault(); e.dataTransfer.dropEffect = to ? 'copy' : 'none';
+    const kinds = [...(e.dataTransfer.items || [])].map((x) => x.type), pics = kinds.length && kinds.every((k) => /^image\//.test(k)), at = photoPlace();      // (what the files are called is not said before they are let go)
+    const to = !pics && csvPlace() && !(at && at[1]) ? [document.body, null, '放開：照片就記一筆，CSV 就開始匯入'] : at; e.preventDefault(); e.dataTransfer.dropEffect = to ? 'copy' : 'none';
     show(to); clearTimeout(off); off = setTimeout(() => show(null), 500);
   });
   document.addEventListener('drop', (e) => { const mine = files(e) && !e.defaultPrevented; clearTimeout(off); show(null); own = false; if (!mine) return; e.preventDefault(); photosIn(e.dataTransfer.files, '放進').catch(fail); });
@@ -2508,7 +2524,7 @@ async function openReportDetail(g, ctx, members = null) {
     fetchShow(my, false);
   }
   paintSw();
-  const dlg = openDialog({ title: `${g.label}${ctx.group_by !== 'category' ? `（${RD_GROUP[ctx.group_by]}）` : ''}`, wide: true, body: box });
+  const dlg = openDialog({ title: `${restName(g)}${ctx.group_by !== 'category' ? `（${RD_GROUP[ctx.group_by]}）` : ''}`, wide: true, body: box });
   // 1.77.2: after a change made from inside (edit one, change the category of the ticked ones, delete), the entries and numbers follow
   let busy = false;
   const again = async () => {
@@ -2583,7 +2599,7 @@ function openTrendPoint(d, i) {
 }
 function rdParts(d, g, ctx, members, opt = null) {
   const base = d.base, word = ctx.kind === 'income' ? '收入' : '支出';
-  const look = ctx.group_by === 'category' && g.label !== '其他' ? (g.label === '轉帳' ? typeChip('transfer') : catChip(g.label)) : null;
+  const look = ctx.group_by === 'category' && !isRest(g) ? (g.label === '轉帳' ? typeChip('transfer') : catChip(g.label)) : null;
   // 1.77.6: from 兩段比較 the change is against the other period, not the stretch just before
   const ch = ctx.vs ? (ctx.vs.total ? (d.total - ctx.vs.total) / ctx.vs.total : null) : d.change;
   const prevTotal = ctx.vs ? ctx.vs.total : d.prev;
@@ -2611,7 +2627,7 @@ function rdParts(d, g, ctx, members, opt = null) {
       h('div', { class: 'muted' }, `${rdPeriod(ctx)}${ctx.share == null ? '' : `・佔${word} ${(ctx.share * 100).toFixed(1)}%`}・${d.count} 筆`))),
     stats, bars, spreadParts(d.parts, base)];
   if (d.by_member && d.by_member.length) {
-    parts.push(h('h3', { class: 'rd-h' }, g.subs ? `「${g.label}」和它的子類別（${d.by_member.length} 項）` : `「其他」包含 ${d.by_member.length} 項`),      // (1.80.9 子類別)
+    parts.push(h('h3', { class: 'rd-h' }, g.subs ? `「${g.label}」和它的子類別（${d.by_member.length} 項）` : `其餘的 ${d.by_member.length} 項`),      // (1.80.9 子類別)
       h('div', { class: 'rd-members' }, d.by_member.map((m) => h('button', { type: 'button', class: 'rd-member', onclick: (e) => { e.target.closest('dialog').close();
         openReportDetail({ label: m.label, total: m.total }, { ...ctx, periods: null, vs: null, share: m.total / (d.total || 1) * ctx.share, hidden: null, toggle: null }, [m.label]); } },
         h('span', null, m.label), h('b', { class: 'num' }, num(m.total, base))))));
@@ -2627,7 +2643,7 @@ function rdParts(d, g, ctx, members, opt = null) {
     const b = h('button', { class: 'btn', type: 'button', id: 'rd-hide', onclick: () => { ctx.toggle(); b.textContent = lbl(); } }, lbl());
     acts.append(b);
   }
-  if (ctx.group_by === 'category' && g.label !== '其他') {
+  if (ctx.group_by === 'category' && !isRest(g)) {
     acts.append(h('button', { class: 'btn', type: 'button', id: 'rd-exclude', onclick: async (e) => {
       const list = [...new Set([...(S.st.prefs.report_exclude || []), g.label])];
       if (!(await confirmBox({ title: `報表不算「${g.label}」？`, message: `圓餅圖、長條圖、收支趨勢、月比月和本月回顧都不會算「${g.label}」（例如餘額調整、不是真正花費的類別）。交易本身不受影響；總覽的本月收支要不要也不算，可以在報表上方勾選。隨時可以在報表上方恢復。`, confirmLabel: '不算這個類別' }))) return;
@@ -2705,6 +2721,11 @@ function tagsFollow() {
   const list = (S.st && S.st.tag_moves) || [], fresh = list.filter((x) => !seen.includes(x[2])); if (!fresh.length) return;
   const turn = (text, a, b) => { const l = splitTags(text || ''); return l.some((t) => tagSame(t, a)) ? [...new Set(l.map((t) => (tagSame(t, a) ? b : t)))].join(' ') : text; };
   for (const [a, b] of fresh) {
+    if (!b) {                                                                  // 1.81.138: taken off everywhere; its picture on this device stays, for the case it is put back
+      if (tagSame(lsGet(TAG_SEL_KEY) || '', a)) lsSet(TAG_SEL_KEY, ''); if (tagSame(S.tagSel || '', a)) S.tagSel = '';
+      const less = (text) => splitTags(text || '').filter((t) => !tagSame(t, a)).join(' ');
+      if (lsGet(PIN_KEY)) lsSet(PIN_KEY, less(lsGet(PIN_KEY))); if (S.entry) S.entry.tags = less(S.entry.tags); continue;
+    }
     const k = `pw_tagpic_${a}`, pic = lsGet(k);
     if (pic && !lsGet(`pw_tagpic_${b}`)) { lsSet(`pw_tagpic_${b}`, pic); if (lsGet(`pw_tagpic_${b}`)) { try { localStorage.removeItem(k); } catch { /* stays */ } } }
     if (tagSame(lsGet(TAG_SEL_KEY) || '', a)) lsSet(TAG_SEL_KEY, b);
@@ -2733,7 +2754,12 @@ function openTagName(tag) {
     const go = dlg && dlg.querySelector('.btn.primary'); if (go) go.textContent = to ? '合併' : '改名';
   };
   let dlg = null;
-  dlg = openDialog({ title: `#${tag} 改名或合併`,
+  // 1.81.138 (使用者 2027-01-01, 第 9 項): the tag goes, the entries stay
+  const off = h('button', { class: 'btn danger', type: 'button', style: 'margin-right:auto', onclick: async () => {
+    if (!await confirmBox({ title: `拿掉 #${tag}？`, confirmLabel: '拿掉', danger: true, message: h('p', null, `${n} 筆交易都會留著，只是不再有這個標籤。範本、定期交易、標籤預算裡的也一起拿掉。拿掉以後可以復原。`) })) return;
+    try { const r = await api('POST', '/api/tags/remove', { tag }); dlg.close(); await afterChange(`已拿掉 #${r.tag}（${r.entries} 筆都還在）`, undoAction(r.undo)); } catch (e) { fail(e); }
+  } }, '拿掉這個標籤');
+  dlg = openDialog({ title: `#${tag} 改名或合併`, extraFoot: off,
     body: h('div', { class: 'rows', style: 'padding:0;max-width:none' }, h('label', { class: 'field' }, h('span', null, '新的名字'), input),
       chips.length ? h('div', { class: 'field' }, h('span', null, '或是併進'), h('div', { class: 'chips' }, chips)) : null, say),
     primary: { label: '改名', run: async () => {
@@ -3713,6 +3739,7 @@ function advBadge(t) {
   if (t.settle_of && t.amount < 0) return h('span', { class: 'adv-badge', title: '他多還的，退給他了' }, `退給·${t.counterparty}`);
   if (t.settle_of) return h('span', { class: 'adv-badge back', title: '代墊的收款' }, `收款${t.counterparty ? '·' + t.counterparty : ''}`);
   if (isOwe(t) && t.counterparty) return h('span', { class: 'adv-badge owe', title: t.type === 'transfer' ? `還給${t.counterparty}` : `${t.counterparty}先付的，要還他` }, t.type === 'transfer' ? `還給·${t.counterparty}` : `${t.counterparty}先付`);
+  if (t.held) return h('span', { class: 'adv-badge held', title: '幫別人保管的帳戶：不算進你的收支、報表和預算' }, '代管');      // (1.81.139)
   if (!t.advance) return null;
   const left = t.remaining != null && t.state !== 'done' && t.state !== 'off' && Math.abs(Math.abs(t.amount) - t.remaining) > 0.005 ? `　${num(t.remaining, t.currency)}` : '';
   const late = t.due_in != null && t.due_in < 0;                                   // (1.81.126: what is left only when it is not the line's own amount — the same number stood there twice)
@@ -4381,7 +4408,7 @@ function openQuickAdd({ type = 'expense', category = '', date = '', at = '', see
   if (fill && !seed) Object.assign(m, fill);                         // 1.81.96 一句話記帳: the note and the amount of 「午餐 120」 (a new entry in every other way: today, 出國模式, 今天沒花錢)
   if (date) m.time = date === nowLocal().slice(0, 10) ? nowLocal().slice(0, 16) : `${date}T${at || nowLocal().slice(11, 16)}`;
   // 1.81.132 (使用者 2026-12-31 10:23「切換到每個介面都可以填寫行程 例如記一筆的那個加號一樣」): 支出｜收入｜轉帳｜行程 — the note and the day go along
-  if (!seed && !onSaved && !category && !given && !simpleOn()) m.toPlan = () => needScript('app-plan.js').then(() => planSwap(() => openEventDialog(null, { date: m.time ? String(m.time).slice(0, 10) : '', title: m.note, add: true }), holder.closest('dialog')), fail);
+  if (!seed && !onSaved && !category && !given && !simpleOn()) m.toPlan = () => needScript('app-plan.js').then(() => half && half.done()).then(() => planSwap(() => openEventDialog(null, { date: m.time ? String(m.time).slice(0, 10) : '', title: m.note, add: true }), holder.closest('dialog')), fail);
   // a transfer starts on the first other account, unless the entry being repeated (or a quick-entry link) already names where it goes
   if (type === 'transfer' && (!m.to_account_id || m.to_account_id == m.account_id)) { const o = activeAccounts().find((a) => a.id != m.account_id); m.to_account_id = o ? o.id : null; }
   if (seed && seed.account_id != null) m.accSet = true; else if (typeof accFollow === 'function') accFollow(m);      // 1.81.128: the account this category is paid from
@@ -4399,6 +4426,7 @@ function openQuickAdd({ type = 'expense', category = '', date = '', at = '', see
       Object.assign(m, { amount: '', note: '', advance: '', counterparty: '' }); if (more && lsGet('pw_qa_more') === '1') draw(true); else holder.closest('dialog').close(); refresh().catch(() => {});
     } catch (e) { fail(e); } finally { lt.disabled = false; ltPaint(); }
   };
+  const half = seed || onSaved ? null : halfWritten(m, (x) => { Object.assign(m, x); m.accSet = true; draw(); });      // 1.81.139 寫到一半 (app-bits.js)
   const count = h('small', { class: 'till-count num' }), other = date && date !== nowLocal().slice(0, 10), title = given || `${other ? date.slice(5).replace('-', '/') + ' ' : ''}記一筆${category ? '：' + category : ''}`;
   const drawNow = (focus) => {
     count.textContent = tillOn() && (!isPhone() || title.length < 5) ? tillCount() : '';                       // (1.81.132: beside a long title on a phone there is no room for it)
@@ -4408,7 +4436,7 @@ function openQuickAdd({ type = 'expense', category = '', date = '', at = '', see
     const quick = catQuickRow(m, draw);                                // 1.81.4: the most used categories, one tap each (a phone)
     if (quick) { const cf = form.querySelector('.cat-field'); if (cf) { cf.before(quick); form.classList.add('cat-one'); } }      // (1.81.96 cat-one: the 類別 box shows only while the whole grid is open)
     const bar = templateBar(m, draw), till = tillOn() && lookDraw(() => tillForm(holder, form, m, h('span', { class: 'till-acts' }, ns, lt)));
-    holder.replaceChildren(bar, form);
+    holder.replaceChildren(bar, form); if (half) half.put(holder);
     // 1.81.90: 「今天沒花錢」 is about the day: beside 今天／昨天 on a phone (under the keys it made a second row of buttons, over the note)
     if (isPhone() && !till) { const days = form.querySelector('.day-pick'); if (days) days.append(ns, ...(lt ? [lt] : [])); }
     ltPaint();
@@ -4462,16 +4490,17 @@ function openQuickAdd({ type = 'expense', category = '', date = '', at = '', see
   // (on a computer 今天沒花錢 and 先記著 stand left of the buttons; with 收據機 they are on the machine)
   const footL = h('div', { class: 'qa-foot-l' }), footWant = () => footL.replaceChildren(...[isPhone() || tillOn() ? null : ns, isPhone() || tillOn() ? null : lt, scan, more].filter(Boolean)); footWant();
   if (lookNew('entry') && typeof tillForm !== 'function') tillNeed().then(() => { if (holder.isConnected && tillOn()) draw(); });
-  sheetSense(openDialog({ title, wide: true, body: holder, headAct: h('span', { class: 'qa-heads' }, count, tillBtn(() => { footWant(); draw(); }), qaLeanBtn()), extraFoot: footL,
+  const sheet = openDialog({ title, wide: true, body: holder, headAct: h('span', { class: 'qa-heads' }, count, tillBtn(() => { footWant(); draw(); }), qaLeanBtn()), extraFoot: footL,
     primary: { label: '記下', run: async () => { const amt = holder.querySelector('input[name=amount]'); if (amt && typeof amountExprApply === 'function') amountExprApply(amt);       // (the pad sends no "change": a sum typed on it is worked out here)
-      const acctId = m.oweWas != null ? m.oweWas : m.accWas != null ? m.accWas : m.account_id; const made = await recordEntry(m, { bg: !onSaved }); S.entry.account_id = acctId; if (tillOn()) lookDraw(() => tillTear(holder)); if (made.pending) return; if (onSaved) { try { await onSaved(m, made); } catch (e) { fail(e); } }
+      const acctId = m.oweWas != null ? m.oweWas : m.accWas != null ? m.accWas : m.account_id; const made = await recordEntry(m, { bg: !onSaved }); if (half) half.done(); S.entry.account_id = acctId; if (tillOn()) lookDraw(() => tillTear(holder)); if (made.pending) return; if (onSaved) { try { await onSaved(m, made); } catch (e) { fail(e); } }
       if (more && lsGet('pw_qa_more') === '1') {
         Object.assign(m, { amount: '', to_amount: '', note: '', category: category || '', tags: pinnedTags(), advance: '', counterparty: '', due: '', ev: undefined, evGot: null });
-        nsDay = ''; draw(true); refresh().catch(() => {});
+        if (half) half.again(); nsDay = ''; draw(true); refresh().catch(() => {});
         toast('記下了，接著記下一筆');
         return false;
       }
-      await refresh(); } } }), m);
+      await refresh(); } } });
+  sheetSense(sheet, m); if (half) half.watch(sheet);
 }
 
 // ---- 1.81.71 紙本電子發票的 QR code (財政部格式，左邊那個): 發票號碼 10、民國日期 7、隨機碼 4、銷售額 8（16 進位）、總計 8（16 進位）、買方統編 8、
@@ -5050,7 +5079,7 @@ async function nudgeAccount(id, delta) {
 }
 function accountTile(a, editing, base) {
   const l = accLook(a), pic = isPicture(l.icon);
-  const conv = a.currency !== base && a.base_value != null ? `約 ${num(a.base_value, base)}${ccyTail(base)}` : (a.currency !== base ? '需要匯率' : '');
+  const conv = a.held ? '幫別人保管' : a.currency !== base && a.base_value != null ? `約 ${num(a.base_value, base)}${ccyTail(base)}` : (a.currency !== base ? '需要匯率' : '');
   return h('button', { type: 'button', class: 'tile' + (editing ? ' editing' : ''), style: pic ? '' : `--tile:${l.color}`, 'data-name': String(a.id),
     'aria-label': editing ? `編輯帳戶「${a.name}」` : `${a.name}，餘額 ${num(a.balance, a.currency)} ${a.currency}，點一下看這個帳戶的交易`,
     onclick: () => {
@@ -5704,7 +5733,7 @@ async function recordSplit(m) {
   if (typeof outboxPaint === 'function') outboxPaint();
   toast(`已拆成 ${parts.length} 筆記下：${parts.map((p) => `${p.category} ${num(parseNum(p.amount), ccy)}`).join('、')}${waiting ? `（${waiting} 筆先存在手機，連上電腦後自動送出）` : ''}`);
   accDone(m);
-  Object.assign(m, { amount: '', to_amount: '', note: '', category: '', tags: pinnedTags(), time: '', advance: '', counterparty: '', due: '', auto_settle: '', no_budget: false, no_stats: false, save_tpl: false, tpl_ask: false, repeat: false, parts: null, also: null, returnBy: undefined, warranty: undefined, rare: null, ev: undefined, evGot: null });
+  Object.assign(m, { amount: '', to_amount: '', note: '', category: '', tags: pinnedTags(), time: '', advance: '', counterparty: '', due: '', auto_settle: '', no_budget: false, no_stats: false, save_tpl: false, tpl_ask: false, repeat: false, parts: null, also: null, returnBy: undefined, times: undefined, warranty: undefined, rare: null, ev: undefined, evGot: null });
   if (m.dayPaint) m.dayPaint();
   entryRecorded(parts.length);
   return waiting === parts.length ? { pending: true } : { id: null, split: parts.length };
@@ -5907,6 +5936,178 @@ function noteMergeSection() {
   sec.onShown = () => { entryHintsLoad(true).then(paint); };
   entryHintsLoad().then(paint);
   return sec;
+}
+;
+/* ---- app-bits.js ---- */
+/* Tallomi 1.81.138 — small things that are there on every page (使用者 2027-01-01 10:58「其他1-21都做」): the day a card's purchase is to be paid (第 5 項), this shop's sum beside its note (6), what was searched for lately
+   (10), amounts that are pasted (15), a link in a note (17), Ctrl+Z (19), a CSV let go over the window (21). Only functions, and a few listeners at the bottom. */
+'use strict';
+
+// ------------------------------------------------------------------ 第 5 項「刷卡時寫哪天扣款」
+// A card whose two days are set: the statement this day falls on, and when that one is to be paid — counted as the book does (book.py: cards): the closing day itself is still on it.
+function cardDue(id, day) {
+  const c = ((S.st && S.st.prefs && S.st.prefs.card_cycles) || {})[String(id)]; if (!c || !/^\d{4}-\d\d-\d\d/.test(day || '')) return null;
+  const on = (y, m, d) => new Date(y, m, Math.min(d, new Date(y, m + 1, 0).getDate())), [y, m, d] = day.slice(0, 10).split('-').map(Number), at = new Date(y, m - 1, d);
+  let close = on(y, m - 1, c.close); if (at > close) close = on(y, m, c.close);
+  return { close: ymd(close), due: ymd(c.due > c.close ? on(close.getFullYear(), close.getMonth(), c.due) : on(close.getFullYear(), close.getMonth() + 1, c.due)) };
+}
+const cardMD = (iso) => `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}`;
+// at the end of the account's box of an expense, under it when the box has no room; it follows the day and the account (m.cardPaint)
+function cardWhen(m, frame) {
+  const el = h('small', { class: 'card-when' }), box = frame.querySelector('select');
+  const fit = () => { if (!frame.isConnected || el.hidden) return; const a = acct(m.account_id), c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(box).font; const inside = frame.clientWidth > 142 + c.measureText(a ? `${a.name}${ccyMark(a.currency)}` : '').width; el.classList.toggle('in', inside); el.style.height = inside ? `${box.offsetHeight}px` : ''; frame.classList.toggle('has-when', inside); };
+  m.cardPaint = () => {
+    const d = m.type === 'expense' && cardDue(m.account_id, m.time ? String(m.time) : nowLocal()), on = d && d.due >= ymd(new Date()), ac = acct(m.account_id), keep = !!(ac && ac.held);      // (1.81.139 幫別人保管: said where the account is chosen)
+    el.hidden = !on && !keep; el.textContent = keep ? '代管，不算你的' : on ? `${cardMD(d.due)} 要繳` : ''; el.title = keep ? '這是幫別人保管的帳戶：餘額照樣加減，但不算進你的收支、報表和預算。' : on ? `算在 ${cardMD(d.close)} 結帳的那一期。銀行入帳如果晚了一兩天，可能會算到下一期。` : ''; frame.classList.toggle('has-when', !!(on || keep) && el.classList.contains('in')); requestAnimationFrame(fit);
+  };
+  m.cardPaint(); return el;
+}
+
+// ------------------------------------------------------------------ 第 6 項「打開一筆，看得到這家店花了多少」
+const NOTE_Q = (note) => `="${String(note).trim()}"`;                       // (txsearch.py: the note is exactly this)
+function noteSum(tx, close) {
+  const el = h('div', { class: 'note-sum', hidden: true }); if (!String(tx.note || '').trim() || (tx.type !== 'expense' && tx.type !== 'income') || /"/.test(tx.note)) return el;
+  api('GET', `/api/transactions/${tx.id}/same`).then((r) => {
+    if (!(r.n >= 2)) return; el.hidden = false;
+    el.append(h('button', { type: 'button', class: 'chip', title: '備註寫得一模一樣的每一次', onclick: () => { close(); goTransactions({ q: NOTE_Q(tx.note), type: tx.type, from: r.from }); } },
+      `最近一年 ${r.n} 次，${tx.type === 'income' ? '收' : '花'}了 `, h('b', { class: 'num' }, num(r.total, r.base)), ' ›'));
+  }).catch(() => { /* only a help */ });
+  return el;
+}
+
+// ------------------------------------------------------------------ 第 10 項「搜尋先列最近找過的」
+const RECENT_Q = 'pw_recent_q';
+const recentQ = () => { try { const l = JSON.parse(lsGet(RECENT_Q) || '[]'); return Array.isArray(l) ? l.filter((x) => typeof x === 'string').slice(0, 5) : []; } catch { return []; } };
+function recentKeep(q) {
+  q = String(q || '').trim().slice(0, 60); if (!q || q.startsWith('="')) return; const low = q.toLowerCase();
+  lsSet(RECENT_Q, JSON.stringify([q, ...recentQ().filter((x) => x.toLowerCase() !== low)].slice(0, 5)));
+}
+
+// ------------------------------------------------------------------ 第 15 項「金額可以直接貼上」
+// 「NT$1,234」「1,234 元」「USD 12.5」「1 234」 → { v: '1234', ccy: 'TWD' }; null: it can go in as it is, or it is not one amount (then the program says so, as ever)
+const PASTE_CCY = [[/NT\$|TWD|台幣|元|圓整|塊/i, 'TWD'], [/US\$|USD|美[元金]/i, 'USD'], [/HK\$|HKD|港[元幣]/i, 'HKD'], [/JPY|日[圓元幣]|円/i, 'JPY'], [/EUR|€|歐元/i, 'EUR'], [/KRW|₩|韓[元圓幣]/i, 'KRW'], [/CNY|RMB|人民幣/i, 'CNY'], [/GBP|£|英鎊/i, 'GBP'], [/THB|฿|泰銖/i, 'THB'], [/SGD|S\$/i, 'SGD'], [/AUD|A\$/i, 'AUD']];
+function pastedAmount(text) {
+  const s = String(text || '').normalize('NFKC').replace(/[\u2212\u2013]/g, '-').trim(); if (!s || s.length > 60 || /\d\s*[萬千kK]/.test(s)) return null;
+  const plain = /^-?\d[\d,]*(\.\d+)?$|^\.\d+$/, spaced = s.replace(/(\d)[ \u00a0\u202f](?=\d{3}(\D|$))/g, '$1'), all = spaced.match(/\d[\d,]*(?:\.\d+)?/g) || []; if (!all.length) return null;
+  if (plain.test(s) || (/^[\d.,+\-*/×÷() ]+$/.test(s) && spaced === s)) return s === String(text).trim() ? null : { v: s, ccy: '' };                     // (a number, or a sum: the book reads it itself)
+  let one = all.length === 1 ? all[0] : null;
+  if (!one) { const near = [...spaced.matchAll(/(?:[$€£¥₩฿]|[A-Z]{3})\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s*(?:元|円|圓|塊|[€₩]|[A-Z]{3}(?![A-Za-z]))/g)].map((m) => m[1] || m[2]); if (near.length !== 1) return null; one = near[0]; }
+  const v = /^\d{1,3},\d{2}$/.test(one) ? one.replace(',', '.') : one.replace(/,/g, ''), c = PASTE_CCY.find(([re]) => re.test(s.replace(/美元|美金|港元|日元|歐元|韓元/g, (w) => `${w[0]}金`).replace(/[美港日歐韓]金/g, (w) => ({ 美金: 'USD', 港金: 'HKD', 日金: 'JPY', 歐金: 'EUR', 韓金: 'KRW' })[w])));
+  return { v, ccy: c ? c[1] : '' };
+}
+document.addEventListener('paste', (e) => {
+  const t = e.target; if (e.defaultPrevented || !t || !t.matches || !t.matches('input[inputmode="decimal"], input.amt') || !e.clipboardData) return;
+  const p = pastedAmount(e.clipboardData.getData('text/plain')); if (!p) return;
+  e.preventDefault(); const a = t.selectionStart == null ? t.value.length : t.selectionStart, b = t.selectionEnd == null ? a : t.selectionEnd; t.value = t.value.slice(0, a) + p.v + t.value.slice(b);
+  try { t.setSelectionRange(a + p.v.length, a + p.v.length); } catch { /* a kind of box without a cursor */ }
+  t.dispatchEvent(new Event('input', { bubbles: true }));
+  if (p.ccy && S.st && t.name === 'amount') { const f = t.closest('form, dialog'), on = f && f.querySelector('[data-ccy-now]'), now = on ? on.dataset.ccyNow : S.st.base; if (p.ccy !== now) toast(`貼上的是 ${p.ccy}，這一筆是 ${now}：幣別要自己選`); }
+});
+
+// ------------------------------------------------------------------ 第 17 項「備註裡的網址可以點」
+// Tallomi itself never goes there: the browser opens it, and only when it is pressed
+const linkIn = (text) => { const m = /https?:\/\/[^\s<>"'，。、；：！？）」』】]+/i.exec(String(text || '')); if (!m) return ''; try { const u = new URL(m[0].replace(/[).,;:!?]+$/, '')); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; } };
+function linkButton(text, cls = 'btn sm ghost') {
+  const href = linkIn(text); if (!href) return null; const host = new URL(href).hostname.replace(/^www\./, '');
+  return h('a', { class: `${cls} note-link`, href, target: '_blank', rel: 'noopener noreferrer', title: `用瀏覽器打開 ${href.slice(0, 200)}` }, '打開連結', h('small', null, ` ${host.length > 26 ? `${host.slice(0, 25)}…` : host}`));
+}
+
+// ------------------------------------------------------------------ 第 19 項「電腦按 Ctrl+Z 就復原」
+// Within a minute of something that had 復原, the same as pressing it. In a box that was typed in since, the key stays what it is there.
+const undoKeep = { act: null, at: 0, typed: 0, busy: false };
+function undoNote(acts) { const a = acts.find((x) => x.label === '復原'); if (a) { undoKeep.act = a; undoKeep.at = Date.now(); } }
+document.addEventListener('input', () => { undoKeep.typed = Date.now(); }, true);
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || (e.key !== 'z' && e.key !== 'Z') || e.defaultPrevented || !S.st) return;
+  const k = undoKeep, t = e.target, box = t && (t.isContentEditable || /^(INPUT|TEXTAREA)$/.test(t.tagName || ''));
+  if (!k.act || k.busy || Date.now() - k.at > 60000 || (box && (k.typed > k.at || t.value)) || document.querySelector('dialog[open], .lockscreen')) return;
+  e.preventDefault(); const act = k.act; k.act = null; k.busy = true; document.querySelectorAll('#toasts .toast.has-act').forEach((x) => x.remove());
+  Promise.resolve().then(() => act.run()).catch(fail).finally(() => { k.busy = false; });
+});
+
+// ------------------------------------------------------------------ 第 21 項「把 CSV 拖進視窗就開始匯入」
+// What the browser says of a file before it is let go is only its kind, and Windows does not always say that one: so the words over the page are about both
+// (only what can be nothing else: any .txt may be let go by mistake — 設定 → 資料 takes those)
+const sheetFiles = (files) => [...(files || [])].filter((f) => /\.(csv|tsv)$/i.test(f.name || ''));
+const csvPlace = () => !!(S.st && !document.querySelector('dialog[open], .lockscreen') && typeof importWizard === 'function');
+// -> true: these files are its own business
+function csvIn(files) {
+  const list = sheetFiles(files), xl = [...(files || [])].some((f) => /\.xlsx?$/i.test(f.name || ''));
+  if (xl && !list.length) { toast('Excel 檔請先「另存新檔 → CSV UTF-8」，再拖進來', true); return true; }
+  if (!list.length || !csvPlace()) return false; importWizard(list); return true;
+}
+
+// ------------------------------------------------------------------ 1.81.139 第 1 項「寫到一半關掉，下次接著寫」
+// The sheet was shut, or the phone put the page away, with an amount or a note in it that was never recorded: kept on this device for a few hours, and offered as one line the next time ＋ is pressed. Photos are
+// not kept (the line says so when there were some).
+const HALF = 'pw_half', HALF_MS = 6 * 36e5, HALF_KEYS = ['type', 'account_id', 'to_account_id', 'amount', 'to_amount', 'category', 'note', 'tags', 'time', 'advance', 'counterparty', 'due', 'fx'];
+const halfRead = () => { try { const d = JSON.parse(lsGet(HALF) || 'null'); return d && d.m && Date.now() - d.at < HALF_MS && d.at <= Date.now() + 6e4 ? d : null; } catch { return null; } };
+// m: what the form fills in; into(fields): write on. -> { put(holder): the line stands over the form, done(): recorded, again(), watch(sheet) }
+function halfWritten(m, into) {
+  let was = halfRead(); const pick = () => Object.fromEntries(HALF_KEYS.filter((k) => m[k] != null && m[k] !== '').map((k) => [k, m[k]])), from = () => JSON.stringify(pick()); let began = from(), over = false, mine = 0, line = null, went = false;
+  const typed = () => { const x = pick(), amt = fxNum(x.fx ? x.fx.a : x.amount); return JSON.stringify(x) !== began && (amt > 0 || String(x.note || '').trim().length > 1) ? x : null; };
+  const keep = () => { if (over) return; const x = typed(); if (x) { mine = mine || Date.now(); lsSet(HALF, JSON.stringify({ at: mine, m: x, pics: (m.photos || []).length })); } else if (mine) { mine = 0; lsSet(HALF, was ? JSON.stringify(was) : ''); } };
+  const gone = () => { if (line) { line.remove(); line = null; } };
+  if (was && acct(was.m.account_id)) {
+    const x = was.m, a = acct(x.account_id), amt = fxNum(x.fx ? x.fx.a : x.amount), ccy = x.fx ? x.fx.c : a.currency, day = x.time ? String(x.time).slice(0, 10) : '';
+    line = h('div', { class: 'half-line' }, h('button', { type: 'button', class: 'half-go', onclick: () => { const t = { ...x }; if (!day || day === ymd(new Date())) delete t.time; went = true; gone(); into(t); } },
+      h('span', null, '剛才寫到一半：'), h('b', null, [x.type === 'income' ? '收入' : x.type === 'transfer' ? '轉帳' : '', amt > 0 ? `${num(amt, ccy)}${ccyTail(ccy)}` : '', x.note || x.category || ''].filter(Boolean).join(' ')), was.pics ? h('small', null, '（照片要重新放）') : null, h('i', { 'aria-hidden': 'true' }, '接著寫')),
+    h('button', { type: 'button', class: 'half-x', 'aria-label': '不要了', title: '不要了', onclick: () => { was = null; lsSet(HALF, ''); gone(); } }, '×'));
+  }
+  const away = () => { if (document.visibilityState === 'hidden') keep(); };
+  return {
+    put: (holder) => { if (line && !typed()) holder.prepend(line); else gone(); }, done: () => { over = true; gone(); if (went || mine) { lsSet(HALF, went || !was ? '' : JSON.stringify(was)); went = false; mine = 0; } }, again: () => { over = false; began = from(); },      // (recorded; and: the next one in the same sheet)
+    watch: (sheet) => { document.addEventListener('visibilitychange', away); sheet.addEventListener('input', () => { if (line && typed()) gone(); }); sheet.addEventListener('close', () => { document.removeEventListener('visibilitychange', away); keep(); }); },
+  };
+}
+
+// ------------------------------------------------------------------ 1.81.139 第 7 項「電腦的交易按右鍵」
+// What is done most with an entry, where the mouse is. Only for a mouse: a finger holds a line to tick several. Every choice is the one the program has elsewhere, with its own 復原
+function rowMenu(t, x, y, back = null) {
+  const shut = () => { if (!el.isConnected) return; el.remove(); for (const k of ['pointerdown', 'wheel', 'blur', 'resize', 'contextmenu']) window.removeEventListener(k, away, true); document.removeEventListener('keydown', key, true); if (back && back.isConnected) back.focus({ preventScroll: true }); };
+  const own = t.type === 'expense' || t.type === 'income', free = !t.settle_of && !t.refund_of;
+  const list = [['打開', () => openTxDialog(t)], free ? ['再記一筆', () => openQuickAdd({ seed: entryFromTx(t), title: '再記一筆' })] : null, refundable(t) ? ['退款', () => openRefundDialog(t)] : null,
+    t.type === 'expense' && free && !t.advance && !t.bill_id && !(Number(t.refunded) > 0) && !(t.also && t.also.id) && !t.fx ? ['和別人分', () => openBillDialog({ account_id: t.account_id, time: String(t.time).slice(0, 16), category: t.category, note: t.note, of: { txid: t.id, note: t.note, amount: String(t.amount), receipts: [...(t.receipts || [])], photos: [], dropped: [] } })] : null, own || t.type === 'transfer' ? ['加標籤', () => tagOne(t)] : null, ['刪除', () => swipeDelete(t), 'bad']].filter(Boolean);
+  const el = h('div', { class: 'rmenu', role: 'menu', 'aria-label': `${t.note || t.category || '這一筆'}` }, list.map(([w, run, cls]) => h('button', { type: 'button', role: 'menuitem', class: cls || null, tabindex: '-1', onclick: () => { back = null; shut(); run(); } }, w)));
+  const items = () => [...el.children], away = (e) => { if (e.type === 'blur' ? e.target === window : !el.contains(e.target)) { if (e.type === 'contextmenu') back = null; shut(); } };
+  const key = (e) => { const l = items(), i = l.indexOf(document.activeElement), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: l.length - 1 }[e.key]; if (to !== undefined) { e.preventDefault(); e.stopPropagation(); l[(to + l.length) % l.length].focus(); } else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); shut(); } };
+  document.body.append(el); const w = el.offsetWidth, hh = el.offsetHeight; el.style.left = `${Math.max(8, Math.min(x, innerWidth - w - 8))}px`; el.style.top = `${y + hh + 8 > innerHeight ? Math.max(8, y - hh) : y}px`;
+  for (const k of ['pointerdown', 'wheel', 'blur', 'resize', 'contextmenu']) window.addEventListener(k, away, true); document.addEventListener('keydown', key, true); items()[0].focus({ preventScroll: true }); return el;
+}
+function tagOne(t) {
+  const m = { tags: (t.tags || []).join(' ') };
+  openDialog({ title: `標籤：${t.note || t.category || '這一筆'}`, body: h('div', { class: 'rows', style: 'padding:0;max-width:none' }, tagField(m, null)), primary: { label: '儲存', run: async () => {
+    const now = splitTags(m.tags), was = t.tags || [], low = (l) => l.map((x) => x.toLowerCase()), add = now.filter((x) => !low(was).includes(x.toLowerCase())), gone = was.filter((x) => !low(now).includes(x.toLowerCase())); if (!add.length && !gone.length) return;
+    const undos = []; for (const [how, l] of [['tag_add', add], ['tag_remove', gone]]) for (const tag of l) { const r = await api('POST', '/api/transactions/bulk', { ids: [t.id], action: how, tag }); if (r.undo) undos.unshift(r.undo); }
+    await afterChange('標籤改好了', undos.length ? { label: '復原', run: async () => { for (const token of undos) await api('POST', '/api/undo', { token }); await afterChange('已復原'); } } : null); } } });
+}
+document.addEventListener('contextmenu', (e) => {
+  if (e.defaultPrevented || onTouch() || !S.st || (e.pointerType && e.pointerType !== 'mouse') || String(getSelection() || '').trim() || !e.target.closest || e.target.closest('input, textarea, select, a, .cell-ed')) return;
+  const r = e.target.closest(TX_LINES); if (!r || !r._tx || !r.closest('#view, dialog')) return;
+  e.preventDefault(); document.querySelectorAll('.rmenu').forEach((m) => m.remove()); rowMenu(r._tx, e.clientX, e.clientY, r.matches('[tabindex]') ? r : null);
+});
+
+// ------------------------------------------------------------------ 1.81.139 第 12 項「預算可以算次數」 (app/times.py)
+// A category with at most so many times a month: how it stands, drawn as so many cups (a drink) or so many dots, full while they are left
+const timesHere = (name) => (((S.st || {}).summary || {}).times || []).find((x) => x.category === name) || null, timesFor = (name) => (name ? timesHere(name) || timesHere(((S.st.cat_info || {}).parents || {})[name]) : null);
+const timesSay = (b) => (b.used > b.limit ? `超過 ${b.used - b.limit} 次` : b.used === b.limit ? '剛好用完' : `還可以 ${b.limit - b.used} 次`), timesTone = (b) => (b.used > b.limit ? 'over' : b.used >= b.limit * 0.8 ? 'warn' : 'ok');
+function timesMarks(b) {
+  const cup = /飲|咖啡|茶|酒|奶|coffee|tea|drink/i.test(b.category), n = Math.min(b.limit, 20), left = Math.max(0, b.limit - b.used) / b.limit * n, c = catLook(b.category).color, s = document.createElement('span'); s.className = `tm-marks${cup ? ' cups' : ''}`; s.setAttribute('aria-hidden', 'true'); s.style.setProperty('--c', c);
+  for (let i = 0; i < n; i++) { const d = document.createElement('i'); if (i < Math.round(left)) d.className = 'on'; s.append(d); } return s;
+}
+const timesRow = (b) => h('div', { class: `bud-row tm-row ${timesTone(b)}` }, h('div', { class: 'bud-top' }, catChip(b.category, 'sm'), h('b', null, b.category), h('span', { class: 'bud-nums' }, `${b.used} / ${b.limit} 次`)), h('div', { class: 'tm-line' }, timesMarks(b), h('span', { class: 'bud-note' }, timesSay(b))));
+// 「兩杯」「x3」 in a note: that many, until something else is said
+function timesGuess(note) { const m = /(?:^|[^\d.])([2-9]|兩|二|三|四|五)\s*(?:杯|次(?![元方要])|份|瓶|罐|趟)|[x×*]\s*([2-9])(?!\d)/i.exec(String(note || '').normalize('NFKC')); if (!m) return 1; const k = m[1] || m[2]; return { 兩: 2, 二: 2, 三: 3, 四: 4, 五: 5 }[k] || +k; }
+function timesField(m) {
+  if (m.type !== 'expense' || !timesFor(m.category)) return null;
+  const now = () => (m.times != null && m.times !== '' ? +m.times : timesGuess(m.note)), out = h('b', { class: 'num', 'aria-live': 'polite' }), put = (n) => { m.times = String(Math.max(0, Math.min(50, n))); say(); }, say = () => { out.textContent = `${now()} 次`; };
+  say(); const el = h('div', { class: 'field tm-field' }, h('span', null, `這筆算幾次（${timesFor(m.category).category}）`), h('div', { class: 'row-inline' }, h('button', { type: 'button', class: 'btn sm', 'aria-label': '少一次', onclick: () => put(now() - 1) }, '−'), out, h('button', { type: 'button', class: 'btn sm', 'aria-label': '多一次', onclick: () => put(now() + 1) }, '＋')));
+  m.timesPaint = say; return el;
+}
+// after an entry is recorded: how many are left now
+function timesAfter(m) {
+  const b = timesFor(m.category); if (m.type !== 'expense' || m.no_budget || m.no_stats || !b || (m.time && String(m.time).slice(0, 7) !== ymd(new Date()).slice(0, 7))) return '';
+  const n = m.times != null && m.times !== '' ? +m.times : timesGuess(m.note); return n ? `　${b.category}這個月第 ${n > 1 ? `${b.used + 1}～${b.used + n}` : b.used + 1} 次，${timesSay({ ...b, used: b.used + n })}` : '';
 }
 ;
 /* ---- app-refund.js ---- */
@@ -7124,16 +7325,27 @@ function openEventCard(o, onChange) {
     lines.push(h('div', null, h('span', { class: 'muted' }, '提醒　'), r ? (o.all_day ? r[2] || r[1] : r[1]) : ''));
   }
   if (o.note) lines.push(h('div', { class: 'ev-card-note' }, o.note));
+  { const a = linkButton(`${o.location || ''} ${o.note || ''}`); if (a) lines.push(h('div', null, a)); }      // 1.81.138
   // 1.81.135 (使用者 2026-12-31 19:46, 建議 13): several days with others: 「輪流付」 with the event's name and its people, one tap away; begun once, this button opens it
   const n = (o.people || []).length, trip = o.dk ? null : (S.st.trips || []).find((t) => t.ev === o.id) || (o.end > o.occ && tripOf(evTag(o))), tour = !trip && !o.dk && !o.repeat && n > 0 && o.end > o.occ;
   const around = () => needScript('app-together.js').then(() => { dlg.close(); if (trip) return openTrip(trip.id); return openTripNew({ tag: evTag(o), who: o.people, ev: o.id, had: o.linked || 0 }); }).catch(fail);
-  const moves = h('div', { hidden: true }), act = (id, icon, words, run, main) => h('button', { type: 'button', class: 'evc-act' + (main ? ' main' : ''), id, onclick: run }, h('i', { 'aria-hidden': 'true' }, icon), h('span', null, words));
+  const moves = h('div', { hidden: true }), days = (k) => {
+    const on = moves.hidden || moves.dataset.k !== k; moves.hidden = !on; moves.dataset.k = k;
+    for (const [id, x] of [['ev-move', 'move'], ['ev-again', 'again']]) acts.querySelector(`#${id}`).setAttribute('aria-expanded', String(on && x === k));
+    if (on) needScript('app-plan.js').then(() => { if (moves.dataset.k === k) moves.replaceChildren((k === 'move' ? planMove : planAgain)(o, done)); }, fail);
+  }, act = (id, icon, words, run, main) => h('button', { type: 'button', class: 'evc-act' + (main ? ' main' : ''), id, onclick: run }, h('i', { 'aria-hidden': 'true' }, icon), h('span', null, words));
   const acts = h('div', { class: 'evc-acts' },
     act('ev-spend', '🧾', '記花費', () => { dlg.close(); evRecordSpend(o, onChange); }, true),
     trip || tour ? act('ev-split', '👥', trip ? '誰欠誰' : '輪流付', around) : act('ev-split', '👥', '分帳', () => { dlg.close(); evRecordSplit(o, onChange); }),
-    act('ev-move', '📆', '換一天', () => { if (moves.hidden && !moves.firstChild) needScript('app-plan.js').then(() => moves.append(planMove(o, done)), fail); moves.hidden = !moves.hidden; acts.children[2].setAttribute('aria-expanded', String(!moves.hidden)); }),
+    act('ev-move', '📆', '換一天', () => days('move')), act('ev-again', '🔁', '再約一次', () => days('again')),      // (1.81.138: 再約一次 on its own, on several days at once)
     act('ev-edit', '✏️', '編輯', async () => { dlg.close(); await openEventDialog(o, { onChange }); }));
   const money = h('div', { class: 'evc-money' });
+  // 1.81.139 (第 13 項): of a day that comes every year, what it cost the last time
+  const lastYear = (l) => {
+    const back = +o.occ.slice(0, 4) - +l.occ.slice(0, 4), own = (t) => evIn(t.amount, t.currency, base), all = l.items.reduce((a, t) => a + own(t), 0);
+    return h('div', { class: 'evc-last' }, h('span', { class: 'muted' }, `${back === 1 ? '去年' : `${l.occ.slice(0, 4)} 年`}${l.items.length > 1 ? '一共 ' : '：'}`), l.items.length > 1 ? h('b', { class: 'num' }, num(all, base)) : null,
+      h('span', { class: 'evc-last-l' }, l.items.slice(0, 5).map((t) => h('button', { type: 'button', class: 'chip', title: '打開這一筆', onclick: () => { dlg.close(); openTxDialog(t); } }, t.note || t.category || '沒寫備註', h('b', { class: 'num' }, ` ${num(t.amount, t.currency)}`)))));
+  };
   const paint = (r) => {
     const sum = r ? r.items.reduce((a, t) => a + evIn(t.bill_sum != null ? t.bill_sum : t.amount, t.currency, base), 0) : o.spent, n = r ? r.items.length : o.linked, plan = Number(o.budget) || 0;
     const line = (t, mine) => h('li', null, h('button', { type: 'button', class: 'evc-tx', title: '打開這一筆', onclick: () => { dlg.close(); openTxDialog(t); } }, h('span', { class: 'num' }, `${t.time.slice(0, 10) === o.occ ? '' : `${evMD(t.time.slice(0, 10))} `}${t.time.slice(11, 16)}`), h('b', null, t.note || t.category || '沒寫備註', t.bill_n > 1 ? h('small', null, `　分帳 ${t.bill_n} 人`) : null, mine && t.auto ? h('small', { class: 'evc-auto', title: '分開記的，照時間、備註、類別認出來的' }, '自動') : null),
@@ -7142,7 +7354,8 @@ function openEventCard(o, onChange) {
     money.replaceChildren(...[
       n || plan ? h('div', { class: 'evc-sum' }, n ? h('span', null, '花了 ', h('b', { class: 'num' + (plan && sum > plan ? ' neg' : '') }, num(sum, base)), ccyTail(base)) : null, plan ? h('span', { class: 'muted' }, `預計花費 `, h('span', { class: 'num' }, num(plan, base)), n ? (sum > plan ? `，多 ${num(sum - plan, base)}` : `，還有 ${num(plan - sum, base)}`) : '') : null) : null,
       r && r.items.length ? h('ul', { class: 'evc-list' }, r.items.map((t) => line(t, true))) : null,
-      r && r.maybe.length ? h('details', { class: 'evc-maybe', open: !n }, h('summary', null, `這 ${r.maybe.length} 筆可能也是這次的`), h('ul', { class: 'evc-list' }, r.maybe.map((t) => line(t, false)))) : null].filter(Boolean));
+      r && r.maybe.length ? h('details', { class: 'evc-maybe', open: !n }, h('summary', null, `這 ${r.maybe.length} 筆可能也是這次的`), h('ul', { class: 'evc-list' }, r.maybe.map((t) => line(t, false)))) : null,
+      r && r.last ? lastYear(r.last) : null].filter(Boolean));
     money.hidden = !money.childElementCount;
   };
   const load = () => api('GET', `/api/events/${o.id}/money?occ=${o.occ}`).then((r) => paint(r));
@@ -7184,6 +7397,14 @@ function evRecordSpend(o, onChange) {
   const names = (o.people || []).filter((n) => !String(o.title).includes(n)), note = o.title + (names.length ? `（和 ${names.join('、')}）` : ''), g = entryGuess(o.title, 'expense'), a = g.account_id != null && acct(g.account_id), t = evToday(), day = o.occ <= t && t <= o.end ? t : o.occ;
   const trip = o.dk ? null : (S.st.trips || []).find((x) => x.ev === o.id && !x.done);          // (1.81.135: out with others: under the trip's tag)
   openQuickAdd({ date: day, at: o.time || '', title: `記花費：${o.title}`, seed: { note, amount: '', ...(trip ? { tags: trip.tag } : {}), category: g.type === 'income' ? '' : g.category || '', ...(a && !a.archived ? { account_id: a.id } : {}), ...(o.dk ? {} : { ev: { id: o.id, occ: o.occ, title: o.title, color: o.color, held: true } }) }, onSaved: () => onChange && onChange() });
+}
+
+// 1.81.139 (第 2 項): yesterday's dinner was to cost 600 and nothing was recorded: one line on the overview. × : there is nothing to record
+function evAskBanner() {
+  const o = ((S.st || {}).ev_ask || [])[0]; if (!o) return null;
+  const off = async (e) => { e.currentTarget.disabled = true; const put = (on) => api('POST', `/api/events/${o.id}/asked`, { occ: o.occ, on }); try { await put(true); await afterChange(`「${o.title}」不問了`, { label: '復原', run: async () => { try { await put(false); await afterChange('已復原'); } catch (err) { fail(err); } } }); } catch (err) { fail(err); } };
+  return h('div', { class: 'banner lkr-ask ev-askb' }, h('span', null, `${evDayName(o.end)}的`, h('button', { type: 'button', class: 'linkish', onclick: () => openEventCard(o) }, o.title), '花了多少？', h('small', { class: 'muted' }, `　預計 ${num(Number(o.budget), o.base)}`)),
+    h('span', { class: 'row-inline' }, h('button', { class: 'btn sm primary', type: 'button', onclick: () => evRecordSpend(o) }, '記下來'), h('button', { class: 'btn sm ghost', type: 'button', onclick: off }, '沒有要記的')));
 }
 
 function evRecordSplit(o, onChange) {
@@ -12032,7 +12253,7 @@ async function locCounts() {
 // 'local' only meaningful on this phone (colours, rates, prices, the lock): done on the copy, never sent
 // else    not available until the computer is back (photos, imports, backups, Google Sheets ...)
 const LOC_LOG = [['POST', /^\/api\/transactions$/], ['PUT', /^\/api\/transactions\/\d+$/], ['DELETE', /^\/api\/transactions\/\d+$/], ['POST', /^\/api\/transactions\/bulk$/],
-  ['POST', /^\/api\/advances\/\d+\/(settle|write-off|reopen|comeback|later)$/], ['POST', /^\/api\/transactions\/\d+\/(worth|refund-wait|return-by|shelf)$/], ['POST', /^\/api\/advances\/(delete|claimed|quiet)$/], ['POST', /^\/api\/owe\/(pay|offset)$/], ['POST', /^\/api\/paysplit(\/back)?$/], ['PUT', /^\/api\/lottery\/numbers$/], ['POST', /^\/api\/(lottery|next-month|tax-list)\/seen$/], ['PUT', /^\/api\/(spread|tax-list)$/], ['POST', /^\/api\/undo$/],
+  ['POST', /^\/api\/advances\/\d+\/(settle|write-off|reopen|comeback|later)$/], ['POST', /^\/api\/transactions\/\d+\/(worth|refund-wait|return-by|shelf)$/], ['POST', /^\/api\/events\/\d+\/asked$/], ['POST', /^\/api\/advances\/(delete|claimed|quiet)$/], ['POST', /^\/api\/owe\/(pay|offset)$/], ['POST', /^\/api\/paysplit(\/back)?$/], ['PUT', /^\/api\/lottery\/numbers$/], ['POST', /^\/api\/(lottery|next-month|tax-list)\/seen$/], ['PUT', /^\/api\/(spread|tax-list)$/], ['POST', /^\/api\/undo$/],
   ['POST', /^\/api\/accounts$/], ['PUT', /^\/api\/accounts\/order$/], ['PUT', /^\/api\/accounts\/\d+$/], ['DELETE', /^\/api\/accounts\/\d+$/], ['POST', /^\/api\/accounts\/\d+\/(calibrate|reset)$/], ['POST', /^\/api\/accounts\/calibrate$/],
   ['POST', /^\/api\/categories$/], ['PUT', /^\/api\/categories$/], ['DELETE', /^\/api\/categories$/], ['PUT', /^\/api\/budgets(\/all)?$/], ['PUT', /^\/api\/category-icons$/],
   ['PUT', /^\/api\/categories\/parent$/], ['PUT', /^\/api\/tag-budgets$/], ['POST', /^\/api\/fx\/alert-hits\/seen$/], ['POST', /^\/api\/installments$/],                                          // 1.80.9: 子類別, 標籤預算
@@ -12054,7 +12275,7 @@ const LOC_LOG = [['POST', /^\/api\/transactions$/], ['PUT', /^\/api\/transaction
   ['PUT', /^\/api\/invest\/auto$/], ['PUT', /^\/api\/fx\/auto$/], ['POST', /^\/api\/advances\/count-friends$/],
   // 1.81.4: 信用卡對帳 (which entries are ticked, the amount on the bill) and 「不是」 on a found monthly charge
   ['PUT', /^\/api\/card-recon$/], ['PUT', /^\/api\/cards\/\d+\/told$/], ['POST', /^\/api\/recurring\/suggest\/dismiss$/],
-  ['POST', /^\/api\/(notes\/merge|tags\/rename)$/],                                    // 1.81.51 備註整理, 1.81.135 標籤改名、合併
+  ['POST', /^\/api\/(notes\/merge|tags\/rename|tags\/remove)$/],                                    // 1.81.51 備註整理, 1.81.135 標籤改名、合併
   ['PUT', /^\/api\/telegram$/], ['POST', /^\/api\/einvoice\/add$/],                      // 1.81.63 Telegram 開關（電腦回來才會傳）、電子發票加到待確認
   ['POST', /^\/api\/tidy\/ok$/], ['POST', /^\/api\/nospend$/], ['POST', /^\/api\/year-plan$/],                           // 1.81.64 交易頁「整理」的「沒問題」、今天沒花錢
   ['PUT', /^\/api\/challenge$/], ['POST', /^\/api\/challenge\/tick$/],                    // 1.81.72 存錢挑戰
@@ -12585,7 +12806,7 @@ function locLabel(it) {
     [/^\/api\/categories$/, `${verb}類別`], [/^\/api\/budgets(\/all)?$/, '預算'], [/^\/api\/category-icons$/, '類別圖示'], [/^\/api\/icon-library$/, '圖示庫'],
     [/^\/api\/templates\/order$/, '範本排序'], [/^\/api\/templates/, `${verb}範本`], [/^\/api\/inbox/, '收件匣'], [/^\/api\/bills/, `${verb}帳單`],
     [/^\/api\/events\/\d+\/(link|unlink)$/, '行程連結'], [/^\/api\/events\/auto$/, '自動認行程的花費'], [/^\/api\/events/, `${verb}行程`], [/^\/api\/recurring\/suggest\/dismiss$/, '固定扣款建議：不是'], [/^\/api\/cards\//, '信用卡：這期已經繳了'], [/^\/api\/recurring\/\d+\/answer$/, '定期交易：這次的金額'], [/^\/api\/recurring/, `${verb}定期交易`], [/^\/api\/card-recon$/, '信用卡對帳'],
-    [/^\/api\/cat-rules/, '分類規則'], [/^\/api\/notes\/merge/, '備註整理'], [/^\/api\/tags\/rename/, `標籤改名　#${b.from} → #${b.to}`], [/^\/api\/frequent/, '常用項目'], [/^\/api\/exchange$/, '換匯'],
+    [/^\/api\/cat-rules/, '分類規則'], [/^\/api\/notes\/merge/, '備註整理'], [/^\/api\/tags\/rename/, `標籤改名　#${b.from} → #${b.to}`], [/^\/api\/tags\/remove/, `拿掉標籤　#${b.tag}`], [/^\/api\/frequent/, '常用項目'], [/^\/api\/exchange$/, '換匯'],
     [/^\/api\/invest\/trades/, m === 'POST' ? '投資買賣' : `${verb}投資買賣`], [/^\/api\/invest\/securities/, `${verb}股票資料`], [/^\/api\/invest\/dividends/, `${verb}股利`],
     [/^\/api\/invest\/settings$/, '投資設定'], [/^\/api\/invest\/auto$/, '股價自動更新'], [/^\/api\/fx\/auto$/, '匯率自動更新'],
     [/^\/api\/telegram$/, 'Telegram 提醒與記帳'], [/^\/api\/tidy\/ok$/, '整理：沒問題'], [/^\/api\/nospend$/, '今天沒花錢'], [/^\/api\/challenge\/tick$/, '存錢挑戰打勾'], [/^\/api\/challenge$/, '存錢挑戰'], [/^\/api\/einvoice\/add$/, '電子發票加到待確認'],
@@ -13847,7 +14068,7 @@ const GO_NAMES = { overview: '總覽', calendar: '月曆', transactions: '交易
 const KEY_LIST = [
   ['Ctrl + K', '開啟指令面板（跳頁、記帳、搜尋、設定）'], ['N', '記一筆'], ['P', '新增行程'], ['/', '搜尋交易'], ['[  ]', '上個月 / 下個月（有月份的頁面）'],
   ['G 然後 O', '總覽'], ['G 然後 C', '月曆'], ['G 然後 T', '交易'], ['G 然後 D', '代墊'], ['G 然後 X', '換匯'], ['G 然後 I', '投資'],
-  ['G 然後 A', '帳戶'], ['G 然後 R', '報表'], ['G 然後 K', '類別'], ['G 然後 G', '標籤'], ['G 然後 S', '設定'], ['?', '顯示這份快捷鍵清單'],
+  ['G 然後 A', '帳戶'], ['G 然後 R', '報表'], ['G 然後 K', '類別'], ['G 然後 G', '標籤'], ['G 然後 S', '設定'], ['Ctrl + Z', '復原剛才那一次（一分鐘內）'], ['?', '顯示這份快捷鍵清單'],
 ];
 
 // Is the cursor in something you type into, or is a box / the PIN pad on top? Then single keys are letters, not commands.
@@ -13943,7 +14164,8 @@ function openPalette() {
     // (1.81.130: with its day and account, and several at once: 「昨天 早餐 45、午餐 120 玉山」)
     const ents = q && typeof parseEntries === 'function' ? parseEntries(q) : [];
     if (ents.length) shown.unshift(['記帳', entriesSay(ents), '', () => quickAddLine(q)]);
-    if (q) shown.push(['搜尋', `搜尋交易：${q}`, '', () => goTransactions({ q })]);
+    if (q) shown.push(['搜尋', `搜尋交易：${q}`, '', () => { recentKeep(q); goTransactions({ q }); }]);
+    else shown.unshift(...recentQ().map((x) => ['最近找過', x, '', () => { recentKeep(x); goTransactions({ q: x }); }]));      // 1.81.138
     sel = Math.min(sel, Math.max(0, shown.length - 1));
     list.replaceChildren(...(shown.length ? shown : [[null, '沒有符合的項目', '']]).flatMap((it, i) => {
       const row = it[0] === null ? h('div', { class: 'pal-empty' }, it[1]) : h('div', { class: 'pal-item' + (i === sel ? ' on' : ''), role: 'option', id: `pal-${i}`, 'aria-selected': String(i === sel), 'data-i': i,
@@ -13956,7 +14178,7 @@ function openPalette() {
     list.querySelectorAll('.pal-item').forEach((n, i) => { const on = i === sel; n.classList.toggle('on', on); n.setAttribute('aria-selected', String(on)); if (on) n.scrollIntoView({ block: 'nearest' }); });
     input.setAttribute('aria-activedescendant', `pal-${sel}`);
   };
-  input.addEventListener('input', () => { sel = 0; paint(); });
+  input.addEventListener('input', () => { sel = input.value.trim() ? 0 : recentQ().length; paint(); });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (shown.length) { sel = (sel + 1) % shown.length; mark(); } }
     else if (e.key === 'ArrowUp') { e.preventDefault(); if (shown.length) { sel = (sel - 1 + shown.length) % shown.length; mark(); } }
@@ -13964,7 +14186,7 @@ function openPalette() {
   });
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   dlg.addEventListener('close', () => { dlg.remove(); paletteOpen = false; unlockScroll(); });
-  document.body.appendChild(dlg); lockScroll(); paint(); dlg.showModal(); input.focus();
+  document.body.appendChild(dlg); lockScroll(); sel = recentQ().length; paint(); dlg.showModal(); input.focus();      // (Enter on an empty box is what it always was: the first thing to do, under the recent searches)
   // (一句話記帳 names the category of the last entry with that note: the notes are read once, from what is kept on this device when there is no connection)
   if (typeof entryHintsLoad === 'function') entryHintsLoad().then(() => { if (dlg.isConnected && input.value.trim()) paint(); });
 }
@@ -16276,10 +16498,11 @@ function openHomeLayoutDialog() {
 // 1.81.118 (使用者 2026-12-28 00:26「選定的可以保留」, 07:30 four from the pages he tried): the ones he kept, in the menu's order; the other six (翻頁, 天際線, 票根, 控制中心, 植物, 先猜) are gone, and a device that had one shows the page as it was —
 // which is why 房間, 拍立得, 滴顏色 and 收據機 answer to '2': the '1' some device still has meant the look that is gone.
 const LOOK_ON = { overview: '2', tags: '2', settings: '2', entry: '2', reports: '2', goals: '2' }, lookOn = (page) => LOOK_ON[page] || '1';
-const LOOKS = { overview: '房間', calendar: '山路', transactions: '時間河', entry: '收據機', advances: '天平', exchange: '瓶子', invest: '氣球', accounts: '錢包', reports: '拔河', categories: '櫥窗街', tags: '拍立得', settings: '滴顏色', bill: '圍一桌', recurring: '迴轉壽司', close: '蓋章', calibrate: '數錢', goals: '擦玻璃', review: '頭版', form: '一句話' };
-const LOOK_AT = { overview: '總覽', calendar: '月曆', transactions: '交易', entry: '記一筆', advances: '代墊', exchange: '換匯', invest: '投資', accounts: '帳戶', reports: '報表', categories: '分類', tags: '標籤', settings: '設定', bill: '分帳', recurring: '定期交易', close: '每月結帳', calibrate: '校正餘額', goals: '儲蓄目標', review: '月度回顧', form: '長表單' };
-if (window.PW_DEMO) for (const p of Object.keys(LOOKS)) lsSet(`pw_view_${p}`, lookOn(p));      // (1.81.137 示範帳本: with the pictures, which is what it is for)
-const lookNew = (page) => page in LOOKS && lsGet(`pw_view_${page}`) === lookOn(page);
+const LOOKS = { overview: '房間', calendar: '山路', transactions: '時間河', entry: '收據機', advances: '天平', exchange: '瓶子', invest: '氣球', accounts: '錢包', reports: '拔河', categories: '櫥窗街', tags: '拍立得', settings: '滴顏色', bill: '圍一桌', recurring: '迴轉壽司', close: '蓋章', calibrate: '數錢', goals: '擦玻璃', budgets: '蠟燭', review: '頭版', form: '一句話' };
+const LOOK_AT = { overview: '總覽', calendar: '月曆', transactions: '交易', entry: '記一筆', advances: '代墊', exchange: '換匯', invest: '投資', accounts: '帳戶', reports: '報表', categories: '分類', tags: '標籤', settings: '設定', bill: '分帳', recurring: '定期交易', close: '每月結帳', calibrate: '校正餘額', goals: '儲蓄目標', budgets: '預算', review: '月度回顧', form: '長表單' };
+if (window.PW_DEMO && !window.PW_LOOK) for (const p of Object.keys(LOOKS)) lsSet(`pw_view_${p}`, lookOn(p));      // (1.81.137 示範帳本: with the pictures, which is what it is for)
+// (1.81.138 蠟燭, 使用者 2027-01-01「預算用蠟燭那個」: a device that has the room has the candles too, until it is told otherwise)
+const lookNew = (page) => page in LOOKS && (lsGet(`pw_view_${page}`) || (page === 'budgets' && lookNew('overview') ? '1' : '')) === lookOn(page);
 // (again: what to draw again, for a box that is open over a page; the page itself otherwise)
 function lookSwitch(page, again = null) {
   const on = lookNew(page), name = on ? '原本' : LOOKS[page];
@@ -16302,6 +16525,7 @@ const lookPlay = async (page) => await lookScene(page) && await needScript('app-
 const lookDesk = async (page) => await lookScene(page) && await needScript('app-desk.js').then(() => true, () => false);
 // (1.81.120: app-toys.js, on the colours of app-scenes.js)
 const lookToy = async (page) => await lookScene(page) && await needScript('app-views.js').then(() => needScript('app-toys.js')).then(() => true, () => false);
+const lookCandle = async () => await lookScene('budgets') && await needScript('app-candle.js').then(() => true, () => false);      // 1.81.138
 // 1.81.133 長表單換成一句話 (app-sentence.js): the form drawn as a sentence (make) or as it always was (plain). While the file is on its way nothing is drawn — the long form first would leave the sheet as tall as
 // it is; when it cannot be read, the form
 function formDraw(holder, keep, make, plain) {
@@ -16571,7 +16795,11 @@ const demoSection = () => h('section', { class: 'section' }, h('div', { class: '
   h('p', { style: 'margin:0' }, '想給別人看 Tallomi，又不想讓他看到你的帳：換成一本編好的帳。'), h('div', null, h('button', { class: 'btn', type: 'button', onclick: () => goDemo().catch(fail) }, '打開示範帳本')),
   h('p', { class: 'hint', style: 'margin:0' }, '畫面上面一直寫著「示範」。你的帳、備註、照片都不在裡面；在示範裡改的，離開就丟掉。')));
 // (what stands in the place of 設定 while it is on: nothing there would be about this book)
+// 1.81.138 (第 3 項): a backup, opened to be looked at before anything is put back (demo.js ?look, app/demo.py Look)
+const goLook = (name) => { location.href = `${location.pathname}?look=${encodeURIComponent(name)}#/overview`; };
 function demoSettings(view) {
+  if (window.PW_LOOK) { view.append(h('div', { class: 'page-head' }, h('div', null, h('h1', null, '設定'), h('p', null, '這是一份備份，只能看，不能改。'))),
+    h('section', { class: 'section' }, h('div', { class: 'rows' }, h('p', { style: 'margin:0' }, '要換成這一份：先回到現在的帳本，在「設定 → 資料 → 匯出與備份」那一份的旁邊按「還原」。還原以前會再備份一次現在的帳本。'), h('div', null, h('button', { class: 'btn primary', type: 'button', onclick: () => pwDemoEnd() }, '回到現在的帳本'))))); return; }
   view.append(h('div', { class: 'page-head' }, h('div', null, h('h1', null, '設定'), h('p', null, '示範裡沒有設定，只能換每一頁的樣子。'))), h('section', { class: 'section' }, h('div', { class: 'rows' }, lookField())),
     h('section', { class: 'section' }, h('div', { class: 'rows' }, h('p', { style: 'margin:0' }, '看完了？回到自己的帳本。'), h('div', null, h('button', { class: 'btn primary', type: 'button', onclick: () => pwDemoEnd() }, '離開示範')))));
 }
@@ -16766,10 +16994,13 @@ function openShortcutGuide(tpl) {
 const GUIDE = {
   overview: [
     { t: '記一筆', d: '記下一筆支出、收入。', s: ['按「記一筆」', '選類別、輸入金額（備註可以不填）', '按「記下」'], at: { sel: 'button', text: '記一筆' } },
+    { t: '接著寫', d: '記到一半關掉的，六小時內再按「＋」就會問要不要接著寫。', s: ['按「記一筆」', '按最上面的「接著寫」，不要就按 ×'], at: { sel: 'button', text: '記一筆' } },
     { t: '點類別直接記', d: '點一個類別磚塊，就用那個類別記一筆。', s: ['在「支出」或「收入」的磚塊中點一個類別', '輸入金額，按「記下」'], at: { sel: '.tile.has-share, .tile:not(.add)' } },
     { t: '編輯或排序磚塊', d: '改類別名稱、圖示，或調整磚塊的順序。', s: ['連點兩下磚塊，可以編輯類別與圖示', '拖曳磚塊換位置（手機先按住一下再拖）'], at: { sel: '.tile.has-share, .tile:not(.add)' } },
     { t: '轉帳', d: '在兩個自己的帳戶之間移錢（例如領錢、繳卡費），不算收入或支出。', s: ['按「轉帳」', '選從哪個帳戶到哪個帳戶、金額', '按「記下」'], at: { sel: 'button', text: '轉帳' } },
     { t: '分一分薪水', d: '收入進來時，先留下到下次發薪前還沒付的，再分到目標和別的帳戶，下個月照這次的分。只是記帳，銀行的錢要自己轉。', s: ['記下薪水後按「分一分」，或在「儲蓄目標」的「管理」按「分薪水」', '拖蛋糕上的刀子，或直接打數字', '按「記下」'], at: [{ sel: 'button', text: '設定目標' }, { sel: '#view .goals-card' }] },
+    { t: '預算換成蠟燭', d: '一類預算一根蠟燭，花多少就燒掉多少，虛線是今天該剩的高度。火變大、滴蠟是燒太快；只剩煙是超過了；蓋上蓋子是這個月的已經付了。', s: ['在預算那一塊的右上角按「⇄」', '點一根看那一類，也可以從這裡記一筆、改預算'], at: [{ sel: '#view .bud-card .look-btn' }, { sel: '#view .home-edit-btn' }] },
+    { t: '房間的貓', d: '幫牠取名字，換成橘、黑、白、灰或三花。只記在這台裝置。', s: ['點房間裡的貓', '選毛色，在下面打名字'], at: [{ sel: '#view .pn-room [data-o="cat"]' }, { sel: '#view .look-btn' }] },
     { t: '看其他月份', d: '總覽的收支、磚塊都換成那個月的。', s: ['按標題下方的「上一個月」「下一個月」'], at: { sel: 'button[aria-label="上一個月"], button', text: '上一個月' } },
     { t: '房間換佈景', d: '總覽的房間可以換成實驗室、咖啡店、海邊、露營，或每天換一個。只換樣子，東西的位置和數字都一樣。', s: ['點房間桌上的杯子，按「換佈景」', '選一個（也可以在「設定 → 外觀」選）'], at: [{ sel: '#view .pn-room [data-o="mug"]' }, { sel: '#view .look-btn' }, { sel: '.home-edit-btn' }] },
     { t: '接下來的行程', d: '今天和接下來 7 天的行程與預計花費；點行程可以記這次花費或分帳。', s: ['在「接下來的行程」按「＋ 行程」新增', '點一個行程看詳細'], at: { sel: '.ev-home' } },
@@ -16787,7 +17018,9 @@ const GUIDE = {
   ],
   calendar: [
     { t: '新增行程', d: '記下約會、聚餐、繳費日，或一連好幾天的事，可以設時間、和誰、地點、提醒、重複和預計花費。', s: ['按「＋ 行程」（手機在每一頁都可以：按住右下角的 ＋，往上滑到「行程」）', '打要做什麼，在小月曆點那一天；好幾天的，再點最後一天', '按「新增」'], at: { sel: '.cal-add-ev' } },
+    { t: '行程花了多少', d: '有寫預計花費、過了還沒記帳的，隔天總覽會問一次。每年重複的日子，點開看得到去年買了什麼、花了多少。', s: ['新增行程時填「預計花費」', '隔天在總覽按「記下來」或「沒有要記的」'], at: [{ sel: '#view .cal-day .ev-open' }, { sel: 'button', text: '行程' }] },
     { t: '一次排一整週', d: '一行一件事，整週一起放進月曆；上週一樣的可以按「照上週」帶過來。', s: ['按「＋ 行程」，上面選「排一週」', '在每一天打一行，例如「14:00 組會」「9-12 實驗」，按 Enter 再一行', '按「放進月曆」'], at: { sel: '.cal-add-ev' } },
+    { t: '再約一次', d: '同一件事約在別天：時間、地點、和誰都一樣，可以一次點好幾天。', s: ['點開那個行程，按「再約一次」', '在小月曆點那幾天，按下面的按鈕'], at: [{ sel: '#view .cal-day .ev-open' }, { sel: '#view .cal-add-ev' }] },
     { t: '看一週', d: '一天一欄，由上往下是幾點到幾點，看得出哪個時段有空。空的地方按住往下拉（電腦直接拖），就是那個時段的新行程。', s: ['按右上角的「週」', '左右滑換日子（電腦按 ‹ ›）；按「月」換回來'], at: { sel: '#view .cal-ways' } },
     { t: '看某一天', d: '點月曆的某一天，下方列出那天的行程和每一筆收支。', s: ['點月曆上的某一天（「山路」的樣子：左右拖，走到那一天）'], at: [{ sel: '.cal-cell.today, .cal-cell:not(.out)' }, { sel: '.pn-hill' }] },
     { t: '在某一天記一筆', d: '再點一次已經選好的那一天，就直接記在那一天。', s: ['點某一天（選好）', '再點一次同一天', '輸入金額，按「記下」'], at: [{ sel: '.cal-cell.sel, .cal-cell.today' }, { sel: '#cal-day-tx' }] },
@@ -16806,11 +17039,15 @@ const GUIDE = {
   ],
   transactions: [
     { t: '找交易', d: '用關鍵字、類別、帳戶、日期篩出想看的交易。', s: ['按「篩選」', '輸入關鍵字或選條件'], only: 'phone', at: { sel: 'button', text: '篩選' } },
+    { t: '按右鍵', d: '最常做的幾件事：再記一筆、退款、和別人分、加標籤、刪除。', s: ['在一筆交易上按滑鼠右鍵', '選一個（也可以用上下鍵和 Enter）'], only: 'desk', at: { sel: '#view tr.tx-row' } },
     { t: '找交易', d: '用關鍵字、種類、帳戶、日期篩出想看的交易。', s: ['用交易列表上方的搜尋框和選單', '按「全部清除」回到全部'], only: 'desk', at: { sel: '#view select' } },
     { t: '整理交易', d: '最近 4 個月沒分類、沒備註、可能重複（同一天同帳戶同金額）、金額特別大的交易，各一區一次處理。', s: ['按「整理」', '打開一區：勾選後一次改類別、寫備註、刪掉重複的，或按「沒問題」'], at: { sel: '#view .tidy-btn' } },
     { t: '發票對獎', d: '備註裡有發票號碼的支出（掃發票、匯入電子發票會自動寫上），開獎後自動對；中了也會在總覽說。沒記進來的紙本發票，打末三碼就知道要不要留。', s: ['手機按標題旁的「⋯」，電腦按「整理」', '按「發票對獎」', '紙本發票：在「末三碼」一張一張打', '獎金領到了，按「領到了」就記成收入'], at: { sel: '#view .tidy-btn' } },
     { t: '收據照片', d: '附在每一筆上的收據，一個月一個月排在一起看。搜尋打「有照片」也找得到。', s: ['手機按標題旁的「⋯」，電腦在右上角：按「收據照片」', '點一張放大，再按「打開這一筆」'], at: [{ sel: '#view .rcg-go' }, { sel: '#view .page-head' }] },
     { t: '貼上收據照片', d: '電腦上截圖直接貼進來，或把圖片拖到視窗裡；什麼都沒打開時，就用那張照片開始記一筆。', s: ['截圖或複製一張圖片', '在 Tallomi 按 Ctrl+V（Mac 按 ⌘V），或把圖片檔拖進來再放開'], only: 'desk', at: { sel: '#view form.entry' } },
+    { t: '最近找過的、平均一筆', d: '點搜尋框就列出最近找過的五個；找完會寫平均一筆多少、大約幾天一次。', s: ['點搜尋框（手機先按「篩選」）', '選一個，或打新的字'], at: [{ sel: '#view input[type=search]' }, { sel: 'button', text: '篩選' }] },
+    { t: '這家店一年花了多少', d: '打開一筆，備註下面寫最近一年去了幾次、一共多少。備註寫得一樣才算；備註裡有網址，也在那裡打開。', s: ['打開一筆', '按「最近一年 … 次」看每一次'], at: { sel: '#view .tx' } },
+    { t: '復原剛才那一次', d: '刪掉、改掉以後，一分鐘內按 Ctrl+Z 就回來，和按「復原」一樣。', s: ['按 Ctrl+Z（Mac 按 ⌘Z）'], only: 'desk' },
     { t: '按日／按月／按年看', d: '把交易依日、月或年分組，看每組的合計。', s: ['按上方的「按日」「按月」「按年」'], at: { sel: 'button', text: '按月' } },
     { t: '時間河看一整年', d: '每個月一座橋，寫那個月淨多少，河越寬那個月花越多。', s: ['在「時間河」點寫著月份的橋', '點一個月，就回到那個月的每一天'], at: [{ sel: '#view .rv-sign' }, { sel: '#view .look-btn' }] },
     { t: '改一筆交易', d: '金額、類別、日期記錯了都可以改。', s: ['點那一筆的「編輯」（或點整列）', '改好按「儲存」', '標題旁的 ‹ ›（電腦也可以按 PageUp、PageDown）直接看上一筆、下一筆'], at: [{ sel: '#view button', text: '編輯' }, { sel: '#view .tx, #view tbody tr' }] },
@@ -16858,6 +17095,7 @@ const GUIDE = {
   ],
   accounts: [
     { t: '新增帳戶', d: '銀行、現金、信用卡、股票各自一個帳戶，可以用不同幣別。', s: ['按「新增帳戶」', '填名稱、幣別、期初餘額'], at: { sel: 'button', text: '新增帳戶' } },
+    { t: '幫別人保管的錢', d: '班費、幫家人收著的錢：餘額照樣記，但不算進總資產，那裡的收入和支出也不算進報表和預算。', s: ['點帳戶，按「編輯」', '最下面勾「幫別人保管的錢」，按「儲存」'], at: [{ sel: '#view .wal-card' }, { sel: '#view tbody tr' }, { sel: 'button', text: '新增帳戶' }] },
     { t: '校正與歸零', d: '餘額和實際對不上時「校正」成實際數字；不用的帳戶可以「歸零」。', s: ['點帳戶打開', '按「校正」或「歸零」'], at: { sel: 'button', text: '校正' } },
     { t: '看某個帳戶的交易', d: '只列出這個帳戶的交易。', s: ['點帳戶打開', '按「看交易」（也可以在「總覽」點那個帳戶的磚塊）'], only: 'phone', at: { sel: 'button', text: '看交易' } },
     { t: '看某個帳戶的交易', d: '只列出這個帳戶的交易。', s: ['到「總覽」點那個帳戶的磚塊', '或到「交易」按「篩選」選帳戶'], only: 'desk' },
@@ -16890,20 +17128,25 @@ const GUIDE = {
     { t: '類別和標籤在同一頁', d: '下方選單的「分類」：上面切換「類別」和「標籤」。', s: ['按「類別」或「標籤」'], at: { sel: '#view .class-switch button', text: '標籤' } },
     { t: '新增類別', d: '先建好常用的類別，記帳時選單會依支出或收入列出。', s: ['選「用在」支出或收入', '輸入名稱，按「新增」'], at: { sel: 'button', text: '新增' } },
     { t: '預算', d: '替類別設每月預算，總覽的磚塊會顯示用了多少。', s: ['按最上面的「設預算」，一次設好全部；點「平常」的金額就會填進去', '只改一個：在類別那一行按「設預算」（手機先按那一行右邊的「⋯」）'], at: [{ sel: 'button', text: '設預算' }, { sel: '#view .cm-more' }] },
+    { t: '預算算次數', d: '「這個月最多 8 杯」：一筆算一次，備註寫「兩杯」就算兩次。可以和金額一起設，也可以只設次數。', s: ['點一類，按「設預算」或「改預算」', '填「每個月最多幾次」', '要改某一筆算幾次：打開那一筆，在「更多選項」裡'], at: [{ sel: '#view .pn-card button', text: '預算' }, { sel: '#view .cm-acts button', text: '預算' }, { sel: '#view .cm-more' }] },
     { t: '改名或合併', d: '改名稱，或把兩個類別合併；舊的紀錄會一起改過去。', s: ['按「改名／合併」（手機先按那一行右邊的「⋯」）'], at: [{ sel: 'button', text: '改名' }, { sel: '#view .cm-more' }] },
     { t: '換圖示', d: '每個類別一個圖示，同類別的交易共用。', s: ['點類別前面的圖示', '搜尋或貼上表情符號，按「儲存」'], at: { sel: '#view .chip-btn' } },
     { t: '刪除', d: '刪除類別不會刪掉紀錄，只是改成「未分類」。', s: ['按「刪除」（手機先按那一行右邊的「⋯」）'], at: [{ sel: '#view .cm-acts button', text: '刪除' }, { sel: '#view .cm-more' }] },
+    { t: '看以前月份的街', d: '櫥窗街可以往前看每個月花在哪裡。', s: ['按街上面的 ‹ ›', '按「回這個月」回來'], at: [{ sel: '#view .pn-when' }, { sel: '#view .look-btn' }] },
     { t: '換成「櫥窗街」', d: '每一類一間店，罐子裡是預算還剩多少，超過就滿出來。', s: ['按右上角的「⇄」', '按住一間有罐子的店，拖到另一間，搬一部分每月預算過去'], at: { sel: '#view .look-btn' } },
   ],
   tags: [
     { t: '類別和標籤在同一頁', d: '下方選單的「分類」：上面切換「類別」和「標籤」。', s: ['按「類別」或「標籤」'], at: { sel: '#view .class-switch button', text: '類別' } },
     { t: '用標籤看一趟旅行或一個專案', d: '標籤可以跨類別，例如「日本旅行」，看總共花多少、哪天花最多、花在哪些類別。', s: ['記帳時打開「更多選項」，在「標籤」填上名稱', '回到這頁選那個標籤'] },
     { t: '改名或合併', d: '同一件事打成兩個標籤（「東京」和「東京五天」），合成一個；交易、範本、定期交易、分類規則、預算裡的一起改，可以復原。', s: ['選一個標籤，按「改名」', '打新的名字；要合併就點下面像的那一個'], at: [{ sel: '#view .tag-name-go' }, { sel: '#view .empty' }] },
+    { t: '拿掉一個標籤', d: '不再用的標籤整個拿掉，每一筆帳都留著，可以復原。', s: ['選一個標籤，按「改名」', '按左下角的「拿掉這個標籤」'], at: [{ sel: '#view .tag-name-go' }, { sel: '#view .empty' }, { sel: '#view .page-head' }] },
     { t: '旅行比一比', d: '兩趟旅行並排，比一天花多少，吃、住、交通各多少；記帳漏掉的天數可以自己改。', s: ['選一個旅行的標籤', '按「比一比」，選另一趟'], at: [{ sel: '#view .tvs-go' }, { sel: '#view .empty' }, { sel: '#view .page-head' }] },
     { t: '做成明信片', d: '一趟旅行或一個標籤做成一張明信片：去了幾天、最常吃什麼、花最多的是哪天。可以放照片、寫一句話，金額要自己勾才會寫上去。', s: ['選一個標籤', '按「明信片」', '按「存成圖片」（手機是「存下來或分享」）'], at: { sel: '#view .rp-post, #view .tag-acts, #view .empty' } },
   ],
   settings: [
     { t: '備份', d: '立即備份帳本，也可以設第二份備份位置（例如雲端資料夾）。', s: ['在「備份與同步狀態」按「立即備份」', '或到「資料 → 匯出與備份」設資料夾'], at: { sel: 'button', text: '立即備份' } },
+    { t: '打開備份來看', d: '還原以前先看看裡面是什麼。只能看、不能改，現在的帳本不會動到；看完按「回到現在的帳本」。只有電腦上有。', s: ['打開「資料 → 匯出與備份」', '在那一份旁邊按「打開看」'], at: [{ sel: '#view .bk-look' }, { sel: 'button', text: '立即備份' }] },
+    { t: '收支換成藍色和橘色', d: '分不清紅色和綠色的人，看藍橘比較清楚。', s: ['打開「外觀 → 顏色與質感」', '在「收支的顏色」選「收入藍、支出橘」'], at: { sel: 'button', text: '收入藍、支出橘' } },
     { t: 'PIN 鎖', d: '開啟帳本或閒置一段時間後要輸入 PIN。', s: ['打開「資料」', '按「設定 PIN」'], at: { sel: 'button', text: '設定 PIN' } },
     { t: '手機連線', d: '手機透過 Tailscale 連到這台電腦，用同一本帳。', s: ['打開「同步」→「手機連線」', '照「第一次設定怎麼做？」的步驟'], at: { sel: '#view h2', text: '手機連線' } },
     { t: '電腦快捷鍵', d: '在別的程式裡按一組按鍵，就跳出記帳小視窗，打「午餐 120」按 Enter 就好。', s: ['打開「快速記帳」→「電腦快捷鍵」', '打勾，需要的話換一組按鍵'], only: 'desk', when: () => !!(S.hotkey && S.hotkey.can), at: { sel: '#hotkey-set input' } },
@@ -17135,6 +17378,34 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.139", items: [
+    { k: "新增", t: "帳戶可以標成「幫別人保管的錢」。班費、幫家人收著的錢，餘額照樣記，但不算進總資產，那裡的收入和支出也不算進報表和預算。點帳戶 → 編輯，最下面打勾。" },
+    { k: "新增", t: "預算可以算次數，例如手搖飲這個月最多 8 杯。分類街上那間店會畫杯子，喝一杯少一個；一次買兩杯，備註寫「兩杯」就算兩次，也可以自己改。在分類頁點一類，按「設預算」。" },
+    { k: "新增", t: "記到一半關掉，下次按「＋」會問要不要接著寫。金額、備註、類別、日期都在。放六小時，記好或按 × 就沒有了。" },
+    { k: "新增", t: "行程有寫預計花費、過了還沒記帳的，隔天在總覽問一次。沒花錢就按「沒有要記的」，不會再問。" },
+    { k: "新增", t: "每年都有的日子，例如家人生日，點開看得到去年買了什麼、花了多少。" },
+    { k: "新增", t: "電腦上在一筆交易按滑鼠右鍵，就有再記一筆、退款、和別人分、加標籤、刪除。" },
+    { k: "新增", t: "電腦的總覽，房間旁邊畫出最近七天每天花多少，點一天就看那天。報表的拔河旁邊列出和上月同期比，變最多的幾類。" },
+    { k: "修正", t: "報表的類別多的時候，清單裡會有兩行都叫「其他」（一行是那個類別，一行是剩下的合起來）。剩下的改叫「其餘 5 項」。" },
+  ] },
+  { v: "1.81.138", items: [
+    { k: "新增", t: "預算換成蠟燭。一類一根，花多少就燒掉多少，橫的虛線是今天該剩的高度。燒得太快火會變大、開始滴蠟；超過就只剩煙；房租這種付完的會蓋上蓋子。點一根看那一類。在總覽的預算右上角按「⇄」，橫條的樣子還在。" },
+    { k: "新增", t: "備份可以先打開看，再決定要不要還原。電腦上「設定 → 資料 → 匯出與備份」，每一份旁邊多一顆「打開看」。只能看、不能改，離開就把那份副本刪掉；現在的帳本不會動到。" },
+    { k: "新增", t: "分類的櫥窗街可以看以前的月份。按街上面的 ‹ ›。" },
+    { k: "新增", t: "刷卡時，帳戶那一格會寫這筆幾號要繳。信用卡設過結帳日和繳款日就有，換日期會跟著變。" },
+    { k: "新增", t: "打開一筆，備註下面會寫最近一年這家店去了幾次、一共多少，點了列出每一次。備註寫得一樣才算。" },
+    { k: "新增", t: "標籤可以整個拿掉，每一筆帳都留著，也可以復原。在標籤頁按「改名」，左下角就是。" },
+    { k: "新增", t: "點搜尋框，先列出最近找過的五個，可以清掉。只記在這台裝置。" },
+    { k: "新增", t: "搜尋完會寫平均一筆多少、大約幾天一次。" },
+    { k: "新增", t: "收入和支出可以換成藍色和橘色，給分不清紅綠的人看。在設定 → 外觀 → 顏色與質感 →「收支的顏色」。沒有改的照舊。" },
+    { k: "新增", t: "金額可以直接貼上「NT$1,234」「1,234 元」「USD 12.5」，會自己留下數字。幣別和這一筆不一樣時會提醒。" },
+    { k: "新增", t: "行程可以「再約一次」。點開行程就有，時間、地點、和誰都一樣，一次可以點好幾天。" },
+    { k: "新增", t: "備註裡有網址，打開那一筆就有「打開連結」。用你的瀏覽器開，Tallomi 自己不會連過去。" },
+    { k: "新增", t: "電腦按 Ctrl+Z，就是剛才那次的「復原」，一分鐘內有效。正在打字的格子裡照舊是復原打的字。" },
+    { k: "新增", t: "房間的貓可以取名字、換毛色：橘、黑、白、灰、三花。點貓就看得到，只記在這台裝置。" },
+    { k: "新增", t: "電腦上把 CSV 檔拖進視窗，就打開匯入。先看內容再決定，不會直接寫進去。" },
+    { k: "修正", t: "動漫風加背景圖時，隱藏金額以後，那幾個點還看得出綠色或紅色，等於看得出是收入還是支出。" },
+  ] },
   { v: "1.81.137", items: [
     { k: "新增", t: "月曆可以看一週。一天一欄，由上往下是幾點到幾點，哪天哪個時段有空，一眼就看得出來。手機一次三天，電腦一次一週；每天花了多少照樣寫在日期下面。在月曆右上角按「週」。" },
     { k: "新增", t: "在一週裡空的地方按住往下拉（電腦直接拖），就是那個時段的新行程，不用再選時間。點一下是一小時。" },
@@ -17158,40 +17429,19 @@ const WHATS_NEW = [
     { k: "修正", t: "一張收據拆成幾個類別時，保固會每一份都寫一次，下一筆也跟著帶。" },
     { k: "修正", t: "AI 改過或刪掉的提領，按復原時，手續費那筆沒有跟著回來。" },
   ] },
-  { v: "1.81.135", items: [
-    { k: "修正", t: "記帳時按數字，有些手機會按到別的地方。打完備註、手機的鍵盤收起來以後，iPhone 有時沒有把整頁放回原位，看到的和按到的就差一點。現在一跑掉就自己放回去；畫面剛好在動時按下去，算你看到的那個數字。" },
-    { k: "修正", t: "更新完過一陣子，電腦上的 Tallomi 會自己不見。更新後重開的那一份多了一個黑色視窗，關掉它，程式就跟著結束。現在不會有那個視窗。" },
-    { k: "新增", t: "一直在背景執行。除非按「結束 Tallomi」，不然被關掉幾秒後自己再打開，設定裡也看得到上次是怎麼關的。不想要的話：設定 → 關於 → 背景執行。" },
-    { k: "修正", t: "比較舊的手機（iOS 16.1 以前、很久沒更新的 Android），面板是透明的，字疊在一起看不清楚。" },
-    { k: "修正", t: "文字大小選「大」「特大」的 iPhone，畫面會一直重新量，按到一半會動一下。" },
-    { k: "改善", t: "窄的手機，記一筆最下面那排按鈕收成一行，數字鍵上面多看得到類別。" },
-    { k: "改善", t: "iOS 18 以後的 iPhone，從主畫面打開時預設用「安全範圍」（頁面放在狀態列和底部橫線之間）。想鋪滿整個螢幕，到設定 → 外觀 → iPhone 畫面範圍。" },
-    { k: "新增", t: "朋友用別的幣別還你。墊的是日圓、他給台幣，按「收款」，帳戶選台幣的：金額先照匯率算好，改成真的收到的數字就好。日圓那筆結清，台幣進帳戶。好幾筆可以一次收。" },
-    { k: "新增", t: "標籤可以改名、合併。「東京」和「東京五天」可以變成一個，交易、範本、定期交易、分類規則、預算裡的一起改，可以復原。在分類頁選一個標籤，按「改名」。" },
-    { k: "新增", t: "一句話也能記轉帳。「領錢 3000」「悠遊卡加值 500」「玉山轉台新 5000」「繳卡費 12000」，從哪裡到哪裡照你平常的先填好，看過再記。記一筆的備註、搜尋、電腦的記帳小視窗、傳給 Telegram 都可以。" },
-    { k: "新增", t: "電腦上的收據照片可以直接貼上（Ctrl+V），或把圖片拖進來。什麼都沒打開時，就用那張照片開始記一筆。" },
-    { k: "新增", t: "收據照片一覽。每個月排在一起，點一張放大，再按就打開那一筆。搜尋打「有照片」也找得到。" },
-    { k: "新增", t: "編輯一筆時，按標題旁的 ‹ › 直接看上一筆、下一筆，不用關掉再點。改了還沒存，會先問你。" },
-    { k: "新增", t: "好幾天的行程寫了和誰，點開就有「輪流付」，名字和人先帶好。開始以後，那裡變成「誰欠誰」。" },
-    { k: "新增", t: "中獎的發票按「領到了」，就記成一筆收入，也看得出還有哪幾張沒領。" },
-    { k: "改善", t: "電腦的交易頁，記帳的表單收成一行，清單往上移，一個畫面多看到四、五筆。視窗夠寬時，類別和備註也在那一行。要標籤、照片、代墊就按「更多」，會記得你上次是打開還是收起。" },
-    { k: "改善", t: "手機的投資頁變短。氣球下面的庫存和各檔股利收成一行，點一下打開，下次照你留下的樣子。" },
-    { k: "修正", t: "深色畫面的收據機，紙上有幾個小字和轉帳的箭頭看不清楚。" },
-    { k: "修正", t: "已經結帳的月份，記收款時沒有先問就記了進去。" },
-  ] },
-  { v: "1.81.134", items: [
-    { k: "新增", t: "一群人輪流付。一起出去玩，這次你付、下次他付：每一筆寫誰付的、多少、誰要分，就看得到誰該給誰，照最少的次數轉一轉就結清。每個人的份可以不一樣，日圓也可以。在代墊頁最下面，或標籤頁的「輪流付」。" },
-    { k: "新增", t: "輪流付的那幾天，按住右下角的「＋」，最上面就是那一趟，按了直接記。你照平常記的分帳、朋友先付，標籤一樣的也會自己算進去。" },
-    { k: "新增", t: "輪流付可以「複製給大家」：誰付了多少、誰給誰多少，寫成一段字，看過、改過再貼到你們的群組。只有這一趟的，Tallomi 不會幫你送出。" },
-    { k: "新增", t: "設定 → 關於 →「誰看得到我的資料」。寫清楚會連到哪些網站、送出什麼，還有不想用了怎麼全部刪掉。" },
-    { k: "改善", t: "代墊頁裡，同一趟的分帳收成一行，按「一起結清」就到那一趟；點開照舊可以一筆一筆收。" },
-    { k: "修正", t: "記下之後才想到要分帳的，編輯那一筆、選「幫大家付，每人各自還」，那筆就變成你自己的份。以前會多出一張空的帳單，原本那筆還在，算了兩次。" },
-    { k: "修正", t: "手機和電腦差不多同時在改的時候，偶爾有一邊沒看到對方剛記的，要等下一次改動才出現。" },
-    { k: "改善", t: "比較淡的字變清楚：總覽房間的月曆、書背和海邊、露營的字，月曆的國定假日，深色畫面磚塊上的小字，還有代墊頁每個人的頭像。" },
-  ] },
 ];
 // WHATS_NEW:end
 const WHATS_NEW_GO = [
+  { m: '幫別人保管的錢', route: 'accounts', at: [{ sel: '#view .wal-card' }, { sel: '#view tbody tr' }, { sel: '#view .page-head button', text: '新增帳戶' }], label: '點帳戶 → 編輯，最下面打勾' },
+  { m: '預算可以算次數', route: 'categories', at: [{ sel: '#view .pn-card button', text: '預算' }, { sel: '#view .cm-more' }, { sel: '#view .page-head' }], label: '填「每個月最多幾次」' },
+  { m: '按滑鼠右鍵', only: 'desk', route: 'transactions', at: { sel: '#view tr.tx-row' }, label: '在一筆上面按右鍵' },
+  { m: '拔河旁邊列出', only: 'desk', route: 'reports', at: [{ sel: '#view .tg-moved' }, { sel: '#view .look-btn' }], label: '還沒換成「拔河」就按「⇄」；月初頭幾天還沒得比' },
+  { m: '預算換成蠟燭', route: 'overview', at: [{ sel: '#view .bud-card .look-btn' }, { sel: '#view .home-edit-btn' }], label: '在預算那一塊按「⇄」；還沒設預算就先到分類頁設一個' },
+  { m: '備份可以先打開看', only: 'desk', route: 'settings/data', at: [{ sel: '#view .bk-look' }, { sel: '#view .page-head' }], label: '每一份備份旁邊的「打開看」' },
+  { m: '分類的櫥窗街可以看', route: 'categories', at: [{ sel: '#view .pn-when' }, { sel: '#view .look-btn' }], label: '按 ‹ 看上個月；還沒換成「櫥窗街」就按「⇄」' },
+  { m: '標籤可以整個拿掉', route: 'tags', at: [{ sel: '#view .tag-name-go' }, { sel: '#view .empty' }, { sel: '#view .page-head' }], label: '選一個標籤，按「改名」，左下角是「拿掉這個標籤」' },
+  { m: '收入和支出可以換成藍色', route: 'settings/look', at: { sel: '#view button', text: '收入藍、支出橘' }, label: '按這裡換' },
+  { m: '房間的貓可以取名字', route: 'overview', at: [{ sel: '#view .pn-room [data-o="cat"]' }, { sel: '#view .look-btn' }], label: '點貓；還沒換成「房間」就按「⇄」' },
   { m: '月曆可以看一週', route: 'calendar', at: { sel: '#view .cal-ways' }, label: '按「週」，按「月」換回來' },
   { m: '在一週裡空的地方', route: 'calendar', at: [{ sel: '#view .wv-grid' }, { sel: '#view .cal-ways' }], label: '先按「週」，再在空的地方按住往下拉' },
   { m: '用到現在一天多少錢', route: 'overview', at: [{ sel: '#view .shf-line' }, { sel: '#view .goals-card' }, { sel: '#view .home-edit-btn' }], label: '在「儲蓄目標」的最下面；或在搜尋打「架子」' },
@@ -17636,7 +17886,7 @@ function txAside() {
     // the month's three biggest categories of spending (the entries the month's request brought; other currencies at the book's rates)
     const rt = typeof rateTable === 'function' ? rateTable() : { [S.st.base]: 1 }, byCat = {};
     (d.items || []).forEach((t) => {
-      if (t.type !== 'expense' || !inMonth(String(t.time || '').slice(0, 10)) || t.no_stats) return;
+      if (t.type !== 'expense' || !inMonth(String(t.time || '').slice(0, 10)) || t.no_stats || t.held) return;
       if (!rt[t.currency]) return;
       byCat[t.category || '未分類'] = (byCat[t.category || '未分類'] || 0) + inBase(Math.abs(t.amount), t.currency, rt, t.time);
     });
@@ -17781,6 +18031,8 @@ function groupColor(label, byCategory = true, slot = -1) {
   let x = 7; for (const c of String(label)) x = (x * 31 + c.codePointAt(0)) >>> 0;
   return pal[x % PALETTE.length];
 }
+// 1.81.139: what is left over beside the largest ones was called 「其他」 too, like the category of that name: two lines of a month had the same name
+const isRest = (g) => !!(g.members && g.members.length && !g.subs && g.label === '其他'), restName = (g) => (isRest(g) ? `其餘 ${g.members.length} 項` : g.label);
 function colorsFor(groups, byCategory = true) { let n = 0; return groups.map((g) => (g.label === '其他' ? groupColor(g.label, byCategory) : groupColor(g.label, byCategory, n++))); }
 
 // The list next to / under each chart: colour dot, the category's own picture, name, amount and share.
@@ -17808,10 +18060,10 @@ function legendList(part, colors, byCategory, base, chart, onToggle, ctx = null)
     repaint();
   };
   const rows = part.groups.map((g, i) => {
-    const look = !byCategory || g.label === '其他' ? null : g.label === '轉帳' ? typeChip('transfer') : catChip(g.label, 'sm');
+    const look = !byCategory || isRest(g) ? null : g.label === '轉帳' ? typeChip('transfer') : catChip(g.label, 'sm');
     const pct = h('em', null, pctText(g.total, total));
     pcts.push(pct);
-    const body = [look, h('span', { class: 'lg-name' }, g.label), h('span', { class: 'lg-val' }, num(g.total, base), pct)];
+    const body = [look, h('span', { class: 'lg-name' }, restName(g)), h('span', { class: 'lg-val' }, num(g.total, base), pct)];
     if (!ctx) {                                          // no detail here: the whole row hides / shows (the tag report)
       const row = h('button', { class: 'lg-row', type: 'button', disabled: !canHide, title: canHide ? '點一下隱藏／顯示這一塊（總額會扣掉隱藏的）' : '' },
         h('i', { class: 'lg-dot', style: `background:${colors[i]}` }), ...body);
@@ -17819,10 +18071,10 @@ function legendList(part, colors, byCategory, base, chart, onToggle, ctx = null)
       rowEls.push(row);
       return row;
     }
-    const eye = canHide ? h('button', { class: 'lg-eye', type: 'button', 'aria-pressed': 'true', 'aria-label': `隱藏「${g.label}」`, title: '點色點隱藏／顯示這一塊（總額會扣掉隱藏的）', onclick: () => toggle(i) },
+    const eye = canHide ? h('button', { class: 'lg-eye', type: 'button', 'aria-pressed': 'true', 'aria-label': `隱藏「${restName(g)}」`, title: '點色點隱藏／顯示這一塊（總額會扣掉隱藏的）', onclick: () => toggle(i) },
       h('i', { class: 'lg-dot', style: `--dot:${colors[i]};background:${colors[i]}` })) : h('span', { class: 'lg-eye static', 'aria-hidden': 'true' }, h('i', { class: 'lg-dot', style: `background:${colors[i]}` }));
     let held = false, timer = null;
-    const open = h('button', { class: 'lg-open', type: 'button', 'aria-label': `看「${g.label}」的明細`, title: canHide ? '點一下看明細；長按隱藏／顯示' : '點一下看明細',
+    const open = h('button', { class: 'lg-open', type: 'button', 'aria-label': `看「${restName(g)}」的明細`, title: canHide ? '點一下看明細；長按隱藏／顯示' : '點一下看明細',
       onclick: () => { if (held) { held = false; return; }
         const left = canHide ? part.groups.reduce((s, x, k) => s + (chart.getDataVisibility(k) ? x.total : 0), 0) : total;
         openReportDetail(g, { ...ctx, color: colors[i], share: g.total / ((canHide && !chart.getDataVisibility(i) ? total : left) || 1),
@@ -17873,7 +18125,7 @@ function drawBreakdown(box, data, kind, byCategory = true, opts = {}) {
     // (1.81.119, 使用者 16:40「收入只有一種時，不要空半頁」: on a computer too, where half the page stood empty; the other chart then has the whole width, its list beside it)
     // 1.80.9: one item only: a whole ring (or one bar) says nothing. (1.81.126: always the one line; alone, or on a tag's page, the same total stood there three times)
     if (part.groups.length === 1) {
-      const g = part.groups[0], look = !byCategory || g.label === '其他' ? null : g.label === '轉帳' ? typeChip('transfer') : catChip(g.label, 'sm');
+      const g = part.groups[0], look = !byCategory || isRest(g) ? null : g.label === '轉帳' ? typeChip('transfer') : catChip(g.label, 'sm');
       const line = [h('b', null, title), look, h('span', { class: 'lg-name' }, g.label), totalEl];
       box.append(h('div', { class: 'chart-box one-group slim' }, !canDetail ? h('div', { class: 'one-line' }, line) : h('button', { type: 'button', class: 'one-line', 'aria-label': `${title}都在「${g.label}」，看明細`, onclick: () => openReportDetail(g, { kind: key, title, year: data.year, month: data.month, from: data.start || '', to: data.end || '', group_by: data.group_by, base, color: colorsFor(part.groups, byCategory)[0], share: 1 }) },
         line, h('i', { 'aria-hidden': 'true' }, '›'))));
@@ -17883,7 +18135,7 @@ function drawBreakdown(box, data, kind, byCategory = true, opts = {}) {
       h('h2', null, title, totalEl), note,
       part.groups.length ? h('div', { class: 'chart-wrap' + (mid ? ' has-mid' : '') }, cv, mid) : emptyState('📊', `這段期間沒有${title}紀錄`, '換一段期間，或記一筆之後再來看。', { label: '＋ 記一筆', onclick: () => openQuickAdd({}) }), holder));
     if (!part.groups.length) continue;
-    const labels = part.groups.map((g) => g.label), vals = part.groups.map((g) => g.total), colors = colorsFor(part.groups, byCategory);
+    const labels = part.groups.map(restName), vals = part.groups.map((g) => g.total), colors = colorsFor(part.groups, byCategory);
     let chart;
     const ctx = canDetail ? { kind: key, title, year: data.year, month: data.month, from: data.start || '', to: data.end || '', group_by: data.group_by, base } : null;
     // 1.77.1: a tap on a slice / bar opens that item's entries, like its row in the list
@@ -18773,9 +19025,12 @@ async function settingsBody(view) {
       lk.auto_dark ? h('div', { class: 'field' }, h('span', null, '變暗時用的顏色'),
         segBtns('變暗時用的顏色', Theme.DARK_PRESETS.map(([hx, nm]) => [hx, nm]), lk.dark || Theme.DEFAULT_DARK, (hx) => saveLook({ dark: hx })),
         darkNow ? h('span', { class: 'hint' }, '現在系統是深色，所以畫面是暗的；上面選的顏色在系統變回淺色時才會出現。') : null) : null,
+      h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '收支的顏色'),
+        segBtns('收支的顏色', [['', '收入綠、支出紅'], ['ob', '收入藍、支出橘']], lk.inout || '', (v) => saveLook({ inout: v })),
+        h('span', { class: 'hint' }, '分不清紅色和綠色的人，看藍橘比較清楚。')),
       h('div', { class: 'field' }, h('span', { style: 'font-weight:500' }, '漲跌顏色'),
-        segBtns('漲跌顏色', [['tw', '台股：紅漲綠跌'], ['intl', '國際：綠漲紅跌']], lk.updown === 'intl' ? 'intl' : 'tw', (v) => saveLook({ updown: v })),
-        h('span', { class: 'hint' }, '股價、投資損益和淨資產的漲跌都用這個；收入綠、支出紅不受影響。')),
+        segBtns('漲跌顏色', lk.inout === 'ob' ? [['tw', '台股：橘漲藍跌'], ['intl', '國際：藍漲橘跌']] : [['tw', '台股：紅漲綠跌'], ['intl', '國際：綠漲紅跌']], lk.updown === 'intl' ? 'intl' : 'tw', (v) => saveLook({ updown: v })),
+        h('span', { class: 'hint' }, '股價、投資損益和淨資產的漲跌都用這個；收入、支出的顏色不受影響。')),
       // 1.81.98 (使用者 2026-12-25 的參考影片，20:17「目前看起來可以 試看看」): 卡片樣式 — 液態玻璃: every block of the overview is the same
       // pane of glass (one corner, one bright rim, one shadow), small quiet headings and heavy numbers. The overview first; other pages follow.
       h('div', { class: 'field liquid-pick' }, h('span', { style: 'font-weight:500' }, '卡片樣式'),
@@ -19082,6 +19337,7 @@ async function settingsBody(view) {
         h('td', { class: 'bk-pick' }, h('input', { class: 'bk', type: 'checkbox', 'aria-label': `選取 ${b.name}`, checked: picked.has(b.name), onchange: (e) => { e.target.checked ? picked.add(b.name) : picked.delete(b.name); sync(); } })),
         h('td', { class: 'when' }, sayTime(b.time)), h('td', { class: 'note' }, b.name, /-auto/.test(b.name) ? h('span', { class: 'bk-tag' }, '自動') : null), h('td', { class: 'r muted' }, `${Math.max(1, Math.round(b.size / 1024))} KB`),
         h('td', { class: 'act' },
+          S.st.remote || S.st.phone ? null : h('button', { class: 'btn sm ghost bk-look', type: 'button', title: '打開這份備份來看，不會動到現在的帳本', onclick: () => goLook(b.name) }, '打開看'),
           h('button', { class: 'btn sm ghost', onclick: async () => {
             if (!(await confirmBox({ title: '還原這個備份？', message: h('p', null, `目前的資料會被 ${sayTime(b.time)} 的備份取代。還原前會先自動再備份一次目前的資料。`), confirmLabel: '還原', danger: true }))) return;
             try { await api('POST', '/api/backups/restore', { name: b.name }); await afterChange('已還原備份'); } catch (e) { fail(e); }
@@ -19580,7 +19836,7 @@ function pwHaptic() {
   } catch { /* not allowed */ }
 }
 function toast(msg, err, action) {
-  const acts = (Array.isArray(action) ? action : [action]).filter(Boolean);              // (1.81.37: one button or several — 再記一筆同類別 and 復原)
+  const acts = (Array.isArray(action) ? action : [action]).filter(Boolean); if (acts.length) undoNote(acts);              // (1.81.138: Ctrl+Z; 1.81.37: one button or several — 再記一筆同類別 and 復原)
   const t = h('div', { class: 'toast' + (err ? ' err' : '') + (acts.length ? ' has-act' : '') + (acts.length > 1 ? ' acts-2' : '') }, h('span', { class: 'toast-msg' }, msg));
   if (acts.length) t.appendChild(h('span', { class: 'toast-acts' }, acts.map((act) => h('button', { class: 'toast-act', type: 'button', onclick: async () => {
     t.remove();
@@ -19786,7 +20042,7 @@ function confirmBox({ title, message, confirmLabel = '確定', danger = false, t
 }
 
 // --------------------------------------------------------------------- state
-const RP0 = new Date(); if (window.PW_DEMO && RP0.getDate() < 8) RP0.setDate(0);      // (1.81.137: the reports of the made-up book open with the month before in the first days of a month: a whole one says more)
+const RP0 = new Date(); if (window.PW_DEMO && !window.PW_LOOK && RP0.getDate() < 8) RP0.setDate(0);      // (1.81.137: the reports of the made-up book open with the month before in the first days of a month: a whole one says more)
 const S = {
   st: null,
   entry: { type: 'expense', account_id: null, to_account_id: null, amount: '', to_amount: '', category: '', note: '', tags: lsGet('pw_pin_tags') || '', time: '', advance: '', counterparty: '', due: '', no_budget: false, no_stats: false },
@@ -19819,6 +20075,10 @@ const whenState = () => (S.st ? Promise.resolve(S.st) : new Promise((res) => stW
 // Look-and-feel choices live in the book (so they survive a changed port or a restored backup);
 // localStorage is only a cache so the right colour is on screen before the first request returns.
 function applyPrefs(p) {
+  if (window.PW_LOOK) {                                                                 // 1.81.138 a backup that is looked at: in this device's dress, and nothing shown that is hidden now
+    const kept = (k, or) => { try { return JSON.parse(lsGet(k) || '') || or; } catch { return or; } };
+    p = { ...p, color: lsGet('pw_color') || p.color, look: kept('pw_look', p.look), hide: p.hide || lsGet('pw_hide') === '1', pages: { ...(p.pages || {}), ...kept('pw_hide_pages', {}) } };
+  }
   lsSet('pw_color', p.color); lsSet('pw_hide', p.hide ? '1' : '0'); lsSet('pw_hide_pages', JSON.stringify(p.pages || {}));
   lsSet('pw_look', JSON.stringify(p.look || {}));
   Theme.applyLook(p.color, p.look || {}); applyNav(p.look || {});                     // 1.80.7: 跟系統變暗、漲跌顏色、手機下方選單
@@ -21519,10 +21779,10 @@ function txFields(m, redraw, { editing = false } = {}) {
       const say = () => {
         if (!frame.isConnected) return; const on = m.accWas != null, a = A(m.account_id), c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(box).font;
         const tight = frame.clientWidth < 158 + c.measureText(a ? a.name : '').width; frame.classList.toggle('followed', on && !tight); name.textContent = on && tight ? `${label}（平常用這個）` : label; };
-      m.accPaint = (moved) => { box.value = String(m.account_id); show(A(m.account_id)); say(); frame.classList.remove('just'); if (moved) { void frame.offsetWidth; frame.classList.add('just'); } };
+      m.accPaint = (moved) => { box.value = String(m.account_id); show(A(m.account_id)); say(); if (m.cardPaint) m.cardPaint(); frame.classList.remove('just'); if (moved) { void frame.offsetWidth; frame.classList.add('just'); } };
       frame.append(h('small', { class: 'acc-says' }, '平常用這個')); if (m.accWas != null) requestAnimationFrame(say);
     }
-    return h('label', { class: 'field half f-acct' }, name, frame);
+    return h('label', { class: 'field half f-acct' }, name, frame, isT || repay ? null : cardWhen(m, frame));      // 1.81.138: the day it is to be paid, by card
   };
   const out = [];
   if (typeof fxSync === 'function') fxSync(m, editing);                                 // 1.81.117 記一筆選幣別
@@ -21537,7 +21797,7 @@ function txFields(m, redraw, { editing = false } = {}) {
   }
   // 1.81.117 (app-fxentry.js): the currency at the end of the box; in another one than the account's, what is typed is m.fx.a and m.amount what it comes to
   const fx = typeof fxControl === 'function' && fxOne(m) && !repay ? fxControl(m, redraw, editing) : null;
-  out.push(h('label', { class: 'field' + (fx ? ' has-fx' : '') }, h('span', null, m.type === 'adjust' ? '金額（正數為增加、負數為減少）' : '金額'),
+  out.push(h('label', { class: 'field' + (fx ? ' has-fx' : ''), 'data-ccy-now': (m.fx && m.fx.c) || (from && from.currency) || null }, h('span', null, m.type === 'adjust' ? '金額（正數為增加、負數為減少）' : '金額'),
     h('input', { class: 'amt', name: 'amount', inputmode: 'decimal', autocomplete: 'off', placeholder: '0', value: m.fx ? m.fx.a : m.amount, 'aria-label': '金額',
       oninput: (e) => { if (m.fx) { m.fx.a = e.target.value; fxWork(m); if (m.fxTick) m.fxTick(); } else m.amount = e.target.value; if (hintFn) hintFn(); } }), fx ? fx[0] : null));
   if (from && !fx) out.push(h('span', { class: 'ccy-tag' }, from.currency));
@@ -21575,7 +21835,7 @@ function txFields(m, redraw, { editing = false } = {}) {
     if (split) out.push(split);
   }
   // 1.81.50 備註自動完成 (app-entryhelp.js): the notes written before, offered while typing
-  const noteIn = h('input', { name: 'note', autocomplete: 'off', value: m.note, maxlength: 500, placeholder: isPhone() ? '備註（可以不填）' : null, oninput: (e) => { m.note = e.target.value; } });
+  const noteIn = h('input', { name: 'note', autocomplete: 'off', value: m.note, maxlength: 500, placeholder: isPhone() ? '備註（可以不填）' : null, oninput: (e) => { m.note = e.target.value; if (m.timesPaint) m.timesPaint(); } });
   // 1.81.97 (使用者 2026-12-25 18:51): on a phone 更多選項 stands under the number pad (and 「這筆是」 is in it since 1.81.96) — a small ⋯ at the
   // end of the note box opens it and slides it into sight above the pad. The pad stays where it is (1.81.41: it does not come and go).
   const moreBtn = isPhone() && !editing && !repay ? h('button', { type: 'button', class: 'note-more', 'aria-label': '更多選項（代墊、標籤、收據照片、時間）', title: '更多選項',
@@ -21611,8 +21871,9 @@ function txFields(m, redraw, { editing = false } = {}) {
   // (1.81.136: another account, 拆類別, 保固, 可以退到 — each behind its own small button until it is wanted)
   if (!repay) more.push(...(rareField(m, [['two', '另一個帳戶也付了', two, !!(m.also && m.also.id)], ['split', '', !editing ? entrySplitButton(m, redraw) : null, false],
     ['wty', '保固', typeof warrantyField === 'function' ? warrantyField(m) : null, !!m.warranty], ['ret', '可以退到哪一天', returnField(m), !!m.returnBy]]) || []));
+  { const tf = repay ? null : timesField(m); if (tf) more.push(tf); }
   more.push(h('label', { class: 'field' }, h('span', null, '時間'),
-    h('input', { type: 'datetime-local', name: 'time', step: editing ? '1' : '60', value: (m.time || nowLocal()).slice(0, editing ? 19 : 16), 'aria-label': '時間', oninput: (e) => { m.time = e.target.value; if (m.dayPaint) m.dayPaint(); else if (m.fxAsk) m.fxAsk(); } })));
+    h('input', { type: 'datetime-local', name: 'time', step: editing ? '1' : '60', value: (m.time || nowLocal()).slice(0, editing ? 19 : 16), 'aria-label': '時間', oninput: (e) => { m.time = e.target.value; if (m.dayPaint) m.dayPaint(); else if (m.cardPaint) m.cardPaint(); if (!m.dayPaint && m.fxAsk) m.fxAsk(); } })));
   if (m.moreOpen == null) m.moreOpen = !!((editing && !simpleOn()) || (lean && m.advance) || (feeBox && m.t_fee) || (!editing && m.time) || m.warranty || m.returnBy || (m.also && m.also.id) || String(m.tags || '').trim() || (m.photos && m.photos.length) || (m.receipts && m.receipts.length));
   const fold = h('details', { class: 'more-fields', ontoggle: () => { m.moreOpen = fold.open; } },
     h('summary', null, m.type === 'adjust' ? '更多選項（時間）' : adv && tuck ? '更多選項（代墊、標籤、收據照片、時間）' : `更多選項（${feeBox ? '手續費、' : ''}標籤、收據照片、時間）`), h('div', { class: 'more-body' }, more));
@@ -21668,6 +21929,7 @@ function dayPick(m) {
     wrap.classList.toggle('day-lone', lone);
     const t = wrap.querySelector('[data-day=today]'); t.textContent = lean && which === 'today' ? `今天 ${lone ? '▾' : '▴'}` : '今天';
     if (lean && which === 'today') t.setAttribute('aria-expanded', String(!lone)); else t.removeAttribute('aria-expanded');
+    if (m.cardPaint) m.cardPaint();
     if (m.fxAsk) m.fxAsk();                                                          // (1.81.118: another day, another rate)
     other.textContent = which === 'pick' ? `${+c.slice(5, 7)}/${+c.slice(8, 10)}${c.slice(0, 4) !== dayOf(0).slice(0, 4) ? `（${c.slice(0, 4)}）` : ''} ▾` : '選日期';
   };
@@ -21955,6 +22217,7 @@ function payload(m) {
     amount: m.amount, to_amount: m.type === 'transfer' ? m.to_amount : undefined, category: m.type === 'transfer' ? '' : m.category, note: m.note,
     fx: m.fx ? fxBody(m) : m.fxWas ? null : undefined,                                                                    // (1.81.117)
     tags: m.type === 'adjust' ? undefined : (m.tags || ''),
+    times: m.type === 'expense' && timesFor(m.category) ? (m.times != null ? m.times : timesGuess(m.note) > 1 ? String(timesGuess(m.note)) : undefined) : undefined,      // (1.81.139 預算算次數)
     return_by: m.type === 'expense' && m.returnBy != null ? (adv ? '' : m.returnBy) : undefined,                                  // (1.81.136 可以退到哪一天)
     also: twoPayBody(m),                                                                                                        // (1.81.136 paid from two accounts)
     ...(owe ? { owe_to: String(m.counterparty || '').trim() } : {}),                                                       // (1.81.131)
@@ -22021,7 +22284,7 @@ async function recordEntry(m, { bg = false } = {}) {
     outboxPaint();
     toast(`${entryTwin(m) ? '和剛剛那筆一樣：' : ''}已記下${what}：同步中，送到電腦後會更新畫面${quick ? '（現在連不上電腦，連上後自動送出）' : ''}`, false, againSame(m));
     accDone(m);
-    Object.assign(m, { amount: '', to_amount: '', note: '', category: '', tags: pinnedTags(), time: '', t_fee: '', advance: '', counterparty: '', due: '', auto_settle: '', no_budget: false, no_stats: false, save_tpl: false, tpl_ask: false, repeat: false, also: null, returnBy: undefined, warranty: undefined, rare: null, ev: undefined, evGot: null });
+    Object.assign(m, { amount: '', to_amount: '', note: '', category: '', tags: pinnedTags(), time: '', t_fee: '', advance: '', counterparty: '', due: '', auto_settle: '', no_budget: false, no_stats: false, save_tpl: false, tpl_ask: false, repeat: false, also: null, returnBy: undefined, times: undefined, warranty: undefined, rare: null, ev: undefined, evGot: null });
     if (m.dayPaint) m.dayPaint();
     if (typeof entryRecorded === 'function') entryRecorded();
     if (!quick) sent.then((r) => { OUTBOX_BG.delete(body.client_id); outboxPaint(); if (!r || !r.queued) toast(`已送到電腦：${what}`); refresh().catch(() => {}); },
@@ -22060,11 +22323,11 @@ async function recordDone(m, a, made) {
   else if (m.repeat) toast('離線時沒辦法設定定期交易；電腦連上後再到「設定 → 帳務 → 定期交易」新增', true);
   // 1.81.4 (asked: 刪除有「復原」，記下一筆的提示沒有): the message that says it was recorded takes it back in one tap (for about ten seconds)
   const undo = made.id == null ? null : { label: '復原', run: async () => { S.lastEntry = null; if (made.fee_id != null) await api('DELETE', `/api/transactions/${made.fee_id}`); await api('DELETE', `/api/transactions/${made.id}`); await afterChange(made.fee_id != null ? '已收回剛剛記的那一筆和手續費' : '已收回剛剛記的那一筆'); } };
-  if (!made.queued) toast(`${same}已記下${owed ? `${owed}先付` : m.advance ? ADV_LABEL[m.advance] : ''}${m.advance ? '的' : ''}${TYPE_LABEL[m.type]}　${num(Number(String(m.amount).replace(/,/g, '')), a ? a.currency : 'TWD')}${a ? ccyTail(a.currency) : ''}${m.fx ? `（${m.fx.c} ${num(fxNum(m.fx.a), m.fx.c)}）` : ''}　${owed ? '還錢時到「代墊」頁' : a ? [a.name, ((twoPayBody(m) && acct(Number(m.also.id))) || {}).name].filter(Boolean).join('＋') : ''}${made.fee ? `，手續費 ${num(made.fee, a ? a.currency : 'TWD')} 已記成支出` : ''}${made.event ? `，算進「${made.event.title}」` : ''}${tplMsg}${repMsg}${budgetAfter(m, a)}`, false, [made.event && made.event.auto ? evNot(made) : twin ? null : payIs(m) ? { label: '分一分', run: () => goPaySplit(made.id) } : againSame(m), undo]);
+  if (!made.queued) toast(`${same}已記下${owed ? `${owed}先付` : m.advance ? ADV_LABEL[m.advance] : ''}${m.advance ? '的' : ''}${TYPE_LABEL[m.type]}　${num(Number(String(m.amount).replace(/,/g, '')), a ? a.currency : 'TWD')}${a ? ccyTail(a.currency) : ''}${m.fx ? `（${m.fx.c} ${num(fxNum(m.fx.a), m.fx.c)}）` : ''}　${owed ? '還錢時到「代墊」頁' : a ? [a.name, ((twoPayBody(m) && acct(Number(m.also.id))) || {}).name].filter(Boolean).join('＋') : ''}${made.fee ? `，手續費 ${num(made.fee, a ? a.currency : 'TWD')} 已記成支出` : ''}${made.event ? `，算進「${made.event.title}」` : ''}${tplMsg}${repMsg}${budgetAfter(m, a)}${timesAfter(m)}`, false, [made.event && made.event.auto ? evNot(made) : twin ? null : payIs(m) ? { label: '分一分', run: () => goPaySplit(made.id) } : againSame(m), undo]);
   if (lost) toast(`有 ${lost} 張照片沒存成功，交易本身已記下；可以到編輯再加一次`, true);
   accDone(m);
   if (!made.queued && typeof tipCheck === 'function') tipCheck('saved', { type: m.type, category: m.category, note: m.note, amount: m.amount, save_tpl: !!m.save_tpl, repeat: !!m.repeat, advance: m.advance, account_id: m.account_id, to_account_id: m.to_account_id });
-  Object.assign(m, { amount: '', to_amount: '', note: '', category: '', tags: pinnedTags(), time: '', t_fee: '', advance: '', counterparty: '', due: '', auto_settle: '', no_budget: false, no_stats: false, save_tpl: false, tpl_ask: false, repeat: false, also: null, returnBy: undefined, warranty: undefined, rare: null, ev: undefined, evGot: null });
+  Object.assign(m, { amount: '', to_amount: '', note: '', category: '', tags: pinnedTags(), time: '', t_fee: '', advance: '', counterparty: '', due: '', auto_settle: '', no_budget: false, no_stats: false, save_tpl: false, tpl_ask: false, repeat: false, also: null, returnBy: undefined, times: undefined, warranty: undefined, rare: null, ev: undefined, evGot: null });
   if (m.dayPaint) m.dayPaint();
   if (typeof entryRecorded === 'function') entryRecorded();
   watchSync();
@@ -22072,13 +22335,15 @@ async function recordDone(m, a, made) {
 }
 
 function openTxDialog(tx, { more = null, stepped = false } = {}) {
-  const m = { txid: tx.id, type: tx.type, account_id: tx.account_id, to_account_id: tx.to_account_id, amount: String(tx.refund_of || tx.settle_of ? Math.abs(tx.amount) : tx.amount), gave: !!tx.settle_of && tx.amount < 0, to_amount: tx.to_amount == null ? '' : String(tx.to_amount), category: tx.category, note: tx.note, tags: (tx.tags || []).join(' '), advance: advOf(tx), counterparty: tx.counterparty || '', due: tx.due || '', auto_settle: tx.auto_account_id || '', no_budget: !!tx.no_budget, no_stats: !!tx.no_stats, settle_of: tx.settle_of || null, settle_from: tx.settle_from || '', receipts: [...(tx.receipts || [])], photos: [], dropped: [], time: tx.time, warranty: tx.warranty || '', returnBy: tx.return_by || '', refund_of: tx.refund_of || null, fx: tx.fx ? fxFrom(tx.fx, tx.amount, tx.currency) : null, fxWas: !!tx.fx, also: payOther(tx), alsoWas: !!tx.pays, worth: tx.worth || '',
+  const m = { txid: tx.id, type: tx.type, account_id: tx.account_id, to_account_id: tx.to_account_id, amount: String(tx.refund_of || tx.settle_of ? Math.abs(tx.amount) : tx.amount), gave: !!tx.settle_of && tx.amount < 0, to_amount: tx.to_amount == null ? '' : String(tx.to_amount), category: tx.category, note: tx.note, tags: (tx.tags || []).join(' '), advance: advOf(tx), counterparty: tx.counterparty || '', due: tx.due || '', auto_settle: tx.auto_account_id || '', no_budget: !!tx.no_budget, no_stats: !!tx.no_stats, settle_of: tx.settle_of || null, settle_from: tx.settle_from || '', receipts: [...(tx.receipts || [])], photos: [], dropped: [], time: tx.time, warranty: tx.warranty || '', returnBy: tx.return_by || '', times: tx.times != null ? String(tx.times) : undefined, refund_of: tx.refund_of || null, fx: tx.fx ? fxFrom(tx.fx, tx.amount, tx.currency) : null, fxWas: !!tx.fx, also: payOther(tx), alsoWas: !!tx.pays, worth: tx.worth || '',
     plain: tx.type === 'expense' && !tx.advance && !tx.settle_of && !tx.bill_id && !tx.refund_of && !(Number(tx.refunded) > 0) };                    // 1.81.134: can still turn into a bill for several (app-advance.js)
   const holder = h('div', { class: 'rows', style: 'padding:0;max-width:none' });
+  // 1.81.138 (第 6、17 項): under the note, a link that is in it, and what the same note came to in a year
+  const linkAt = h('span', { class: 'note-link-at' }), noteAt = h('div', { class: 'field grow note-side' }, linkAt, noteSum(tx, () => editDlg.close())), linkPaint = () => { const a = linkButton(m.note); linkAt.replaceChildren(...(a ? [a] : [])); };
   const drawNow = () => {
     const form = h('div', { class: 'grid2 tx-form' }, txFields(m, draw, { editing: true }).map((f) => (f.classList && f.classList.contains('ccy-tag')) ? null : f));
     if (typeof txFormPairs === 'function') txFormPairs(form);
-    holder.replaceChildren(form);
+    holder.replaceChildren(form); const nt = form.querySelector('.f-note'); if (nt) { nt.after(noteAt); nt.querySelector('input').addEventListener('input', linkPaint); linkPaint(); }
     if (typeof amountPad === 'function') amountPad(holder, m, { open: !!m.padOpen });      // 1.81.4: the number pad comes when the amount is tapped
   };
   const draw = () => (typeof keepWhere === 'function' ? keepWhere(holder, drawNow) : drawNow());     // 1.81.21: the scroll and the field being typed in stay
@@ -22242,9 +22507,11 @@ const budSays = (b) => (b.ratio > 1 ? '' : b.short ? `${budHeld([b])[0][0]}還�
 // 1.81.128: what these budgets still have to pay once this month, the biggest first: [[name, amount], …]; in words 「房租 12,000」「房租等 3 筆 14,699」
 const budHeld = (list) => list.flatMap((b) => b.held || []).sort((a, b) => b[1] - a[1]);
 const heldSays = (list) => { const x = budHeld(list); return x.length ? `${x[0][0]}${x.length > 1 ? `等 ${x.length} 筆` : ''} ${num(Math.round(x.reduce((a, y) => a + y[1], 0)), S.st.base)}` : ''; };
-function budgetCard() {
-  const list = S.st.summary.budgets || [], base = S.st.base;
-  if (!list.length) return null;
+async function budgetCard() {
+  const list = S.st.summary.budgets || [], base = S.st.base, often = (S.st.summary.times || []).map(timesRow);      // (1.81.139: those that count how often)
+  if (!list.length && !often.length) return null;
+  if (!list.length) return h('section', { class: 'section bud-card' }, h('div', { class: 'section-head' }, h('h2', null, `${S.st.summary.month.label} 預算`), h('span', { class: 'head-btns' }, h('button', { class: 'btn sm ghost', type: 'button', onclick: openBudAll }, '調整預算'))), h('div', { class: 'rows' }, often));
+  const lit = await lookCandle();                                          // 1.81.138 另一種樣子「蠟燭」 (app-candle.js)
   const row = (b) => h('div', { class: `bud-row ${budTone(b)}` },
     h('div', { class: 'bud-top' }, catChip(b.category, 'sm'), h('b', null, b.category),
       h('span', { class: 'bud-nums' }, `${num(b.spent, base)} / ${num(b.limit, base)}`)),
@@ -22260,11 +22527,13 @@ function budgetCard() {
       : t.free < 0 ? h('span', null, '還沒付的付完，預算大約會超過 ', h('b', { class: 'num' }, num(Math.round(-t.free), base)), h('small', { class: 'muted' }, `（先留了${t.holds}，剩 ${num(t.left, base)}）`))
       : h('span', null, `還有 ${t.days} 天，每天還能花 `, h('b', { class: 'num' }, num(Math.floor(t.perDay), base)), h('small', { class: 'muted' }, `（有預算的 ${t.n} 類合計，剩 ${num(t.left, base)}${t.held ? `，先留了${t.holds}` : ''}）`)));
   return h('section', { class: 'section bud-card' },
-    h('div', { class: 'section-head' }, h('h2', null, `${S.st.summary.month.label} 預算`), h('button', { class: 'btn sm ghost', type: 'button', onclick: openBudAll }, '調整預算')),
+    h('div', { class: 'section-head' }, h('h2', null, `${S.st.summary.month.label} 預算`), h('span', { class: 'head-btns' }, lookSwitch('budgets'), h('button', { class: 'btn sm ghost', type: 'button', onclick: openBudAll }, '調整預算'))),
     daily,
     budUnassigned(list, base),
+    (lit && lookDraw(() => { const n = new Date(), days = budDays(); return sceneCandles({ list, row, day: n.getDate(), days: days ? n.getDate() + days - 1 : 0 }); })) ||
     h('div', { class: 'rows' }, shown.map(row),
-      list.length > 5 ? h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { S.budAll = !S.budAll; renderRoute(); } }, S.budAll ? '只顯示最接近上限的 5 個' : `顯示全部 ${list.length} 個`) : null));
+      list.length > 5 ? h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { S.budAll = !S.budAll; renderRoute(); } }, S.budAll ? '只顯示最接近上限的 5 個' : `顯示全部 ${list.length} 個`) : null),
+    often.length ? h('div', { class: 'rows tm-rows' }, often) : null);
 }
 // The top of the overview: total assets, this month's balance and how it compares with last month's first days.
 // How the total is made up. 資產 = the stock accounts (valued at what was paid for them); 現金流 = cash, bank and post-office accounts;
@@ -22272,7 +22541,7 @@ function budgetCard() {
 function wealthParts() {
   let stocks = 0, cash = 0, debts = 0;
   for (const a of S.st.accounts) {
-    if (a.archived && !a.balance) continue;
+    if ((a.archived && !a.balance) || a.held) continue;
     const v = a.base_value; if (v == null) continue;
     if (v < 0) debts += -v; else if (a.stock) stocks += v; else cash += v;
   }
@@ -22470,7 +22739,9 @@ async function viewOverview(view) {
       h('a', { class: 'btn sm', href: '#/settings/money' }, '去填匯率')));
   }
   if (lookP) { view.append(lookAt); const tl = monthCap().byBudget ? null : todayLeftLine(); if (tl) view.append(tl); }      // (under what needs a look, over everything else; budgets for only a part of the spending keep their own line)
-  if (room) { view.append(room); firstLook.data().then((d) => room.pwFill({ first: d }), () => {}); const to = new Date(), end = new Date(to.getFullYear(), to.getMonth() + 1, 0); to.setDate(to.getDate() + 14); api('GET', `/api/upcoming?from=${ymd(new Date())}&to=${ymd(to > end ? to : end)}&overdue=1`).then((d) => room.pwFill({ soon: (d.items || []).filter((x) => x.date <= ymd(to)), month: d.items || [] }), () => room.pwFill({ soon: [] })); if (s.today) streakParty(s.today); }
+  if (room) { view.append(room); firstLook.data().then((d) => room.pwFill({ first: d }), () => {}); const to = new Date(), end = new Date(to.getFullYear(), to.getMonth() + 1, 0); to.setDate(to.getDate() + 14); api('GET', `/api/upcoming?from=${ymd(new Date())}&to=${ymd(to > end ? to : end)}&overdue=1`).then((d) => room.pwFill({ soon: (d.items || []).filter((x) => x.date <= ymd(to)), month: d.items || [] }), () => room.pwFill({ soon: [] })); if (innerWidth >= 900) { const a = new Date(); a.setDate(a.getDate() - 6); room.pwFill({ side: { pays: lay.hidden.has('summary') } }); api('GET', `/api/reports/trend?from=${ymd(a)}&to=${ymd(new Date())}`).then((d) => room.pwFill({ side: { days: d.labels.map((l, i) => [l, Number(d.expense[i]) || 0]) } }), () => {});
+    if (lay.hidden.has('events')) api('GET', '/api/events/upcoming?days=1').then((d) => room.pwFill({ side: { events: (d.items || []).filter((x) => x.occ === ymd(new Date())) } }), () => {}); }      // (1.81.139: the card beside the room)
+    if (s.today) streakParty(s.today); }
   const agoAt = h('i', { hidden: true }); view.append(agoAt);
   const td = room ? (simple ? todayRow(true) : null) : todayRow(); if (td) view.append(td);                               // 1.81.68: 今天 N 筆、花了多少
   if (typeof abroadCard === 'function' && abroadTrip()) { const ab = await abroadCard(); if (ab) view.append(ab); }      // 1.81.54 出國模式
@@ -22483,7 +22754,7 @@ async function viewOverview(view) {
   moneySwipe(shown, built);                                                     // 1.81.68 這個月的錢 (a phone)
   if (lookP) { const row = await lookP; if (row) lookAt.replaceWith(row); else lookAt.remove();
     if (td && saysToday(row)) { const rest = todayRow(true); if (rest) td.replaceWith(rest); else td.remove(); } }
-  { const late = await lateP, ask = [recurAskBanner(), comebackBanner(), returnBanner(), nextBanner(), taxBanner()].filter(Boolean), head = view.querySelector('.page-head'); if (head) head.after(...late, ...ask); }      // (1.81.130: a 定期交易 whose day has come and whose amount is asked)
+  { const late = await lateP, ask = [recurAskBanner(), evAskBanner(), comebackBanner(), returnBanner(), nextBanner(), taxBanner()].filter(Boolean), head = view.querySelector('.page-head'); if (head) head.after(...late, ...ask); }      // (1.81.130: a 定期交易 whose day has come and whose amount is asked)
   { const d = await (firstLook.last || firstLook.data()).catch(() => null), ago = d && agoLine(d.ago); firstLook.last = null; const wt = worthCard(); if (ago || wt) agoAt.replaceWith(...[ago, wt].filter(Boolean)); else agoAt.remove(); }      // (1.81.130)
   { const wk = weekP && await weekP; if (wk) view.append(wk); }
   const switchAfter = shown.includes('tiles') ? 'tiles' : shown.includes('summary') ? 'summary' : null;     // the 轉帳也算收支 switch sits under the numbers it changes
@@ -22819,12 +23090,15 @@ function tallyBar(r, filtered, onToggle) {
       h('span', { class: 'tl-tri', 'aria-hidden': 'true' }));
     return b;
   })() : null;
+  // 1.81.138 (第 14 項): what one of them comes to and how often it is, when something was looked for
+  const e = filtered && t.each && t.each.n > 1 ? t.each : null, span = e ? Math.round((new Date(`${e.last}T00:00`) - new Date(`${e.first}T00:00`)) / 864e5) : 0, every = e && e.n > 2 && span > 6 ? span / (e.n - 1) : 0;
+  const each = e ? h('div', { class: 'tally-each' }, h('span', null, '平均一筆 ', h('b', { class: 'num' }, num(Math.round(e.sum / e.n), base))), every ? h('span', null, every < 1.5 ? '幾乎每天' : every < 45 ? `大約 ${Math.round(every)} 天一次` : `大約 ${Math.round(every / 30)} 個月一次`) : null) : null;
   return h('div', { class: `tally${line && lsGet('pw_tally_open') !== '1' ? ' tally-slim' : ''}`, role: 'status', 'aria-label': '符合條件的統計' },
-    line,
+    line, line ? each : null,
     h('div', { class: 'tally-cell' }, h('span', { class: 'tally-label' }, filtered ? '符合條件' : '全部交易'), h('b', { class: 'tally-val' }, `${r.total} 筆`)),
     cell('總收入', num(t.income, base), 'pos'),
     cell('總支出', num(t.expense, base), 'neg'),
-    (() => { const c2 = cell(isPhone() ? '淨額（收入 − 支出）' : '淨額', num(t.net, base, true), t.net >= 0 ? 'pos' : 'neg'); c2.title = '淨額 = 收入 − 支出'; return c2; })(),
+    (() => { const c2 = cell(isPhone() ? '淨額（收入 − 支出）' : '淨額', num(t.net, base, true), t.net >= 0 ? 'pos' : 'neg'); c2.title = '淨額 = 收入 − 支出'; return c2; })(), line ? null : each,
     ...(() => {
       const toggle = h('label', { class: 'tally-toggle' }, h('input', { type: 'checkbox', checked: txTransfersIn(S.txf), onchange: (e) => onToggle(e.target.checked) }), h('span', null, '轉帳也算進收支', c.transfer && !t.transfers_counted ? `（${c.transfer} 筆${t.moved ? ` ${num(t.moved, base)}` : ''}）` : null), h('small', { class: 'muted', title: '只影響這一頁的清單與合計，不會改動總覽、月曆、報表的「轉帳也算收支」設定' }, '（只影響這頁）'));
       const note = side.length ? h('div', { class: 'tally-note hint' }, side.join('；')) : null;
@@ -22855,6 +23129,13 @@ function qSuggestBox(input, onPick) {
   const box = h('div', { class: 'q-sug', role: 'listbox', 'aria-label': '可以直接篩選的', hidden: true });
   let hi = -1;
   const paint = () => {
+    // 1.81.138 (第 10 項): an empty box: the last five searches
+    const late = input.value.trim() ? [] : recentQ(); if (late.length) {
+      hi = -1; box.hidden = false; input.setAttribute('aria-expanded', 'true');
+      box.replaceChildren(h('div', { class: 'q-late' }, h('small', null, '最近找過的'), h('button', { type: 'button', class: 'btn sm ghost', onpointerdown: (e) => e.preventDefault(), onclick: (e) => { e.preventDefault(); e.stopPropagation(); lsSet(RECENT_Q, '[]'); paint(); } }, '清掉')),
+        ...late.map((q) => h('button', { type: 'button', role: 'option', class: 'q-sug-b', 'data-kind': 'q', onpointerdown: (e) => e.preventDefault(), onclick: (e) => { e.preventDefault(); e.stopPropagation(); box.hidden = true; input.value = q; input.dispatchEvent(new Event('input', { bubbles: true })); } }, h('span', { class: 'q-sug-name' }, q))));
+      return;
+    }
     const list = qSuggestions(input.value);
     hi = -1;
     box.hidden = !list.length;
@@ -22866,9 +23147,10 @@ function qSuggestBox(input, onPick) {
   };
   input.setAttribute('aria-autocomplete', 'list');
   input.addEventListener('input', paint);
-  input.addEventListener('focus', paint);
-  input.addEventListener('blur', () => setTimeout(() => { box.hidden = true; }, 150));
+  let away = 0; input.addEventListener('focus', () => { clearTimeout(away); paint(); });
+  input.addEventListener('blur', () => { recentKeep(input.value); away = setTimeout(() => { box.hidden = true; }, 150); });
   input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') recentKeep(input.value);
     const opts = [...box.querySelectorAll('.q-sug-b')];
     if (box.hidden || !opts.length) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hi = (hi + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length; opts.forEach((o, i) => o.classList.toggle('on', i === hi)); }
@@ -23341,12 +23623,14 @@ function openAccountDialog(a) {
       onReset: (pick.icon || pick.color) ? async () => { pick.icon = ''; pick.color = ''; paintIcon(); } : null });
   });
   name.addEventListener('input', paintIcon); paintIcon();
+  // 1.81.139 (使用者 2027-01-01, 第 18 項「不是你的錢，不算進總資產」): the class's money, what a parent left here to keep
+  const held = h('input', { type: 'checkbox', name: 'held', checked: !!(a && a.held) }), heldBox = a && (a.stock || a.id === oweId()) ? null : h('label', { class: 'row-inline held-box' }, held, h('span', null, h('b', null, '幫別人保管的錢'), h('small', { class: 'muted' }, '餘額照樣記，但不算進總資產，這裡的收入和支出也不算進報表和預算。例如班費、幫家人收著的。')));
   const body = h('div', { class: 'rows', style: 'padding:0;max-width:none' },
     h('label', { class: 'field' }, h('span', null, '帳戶名稱'), name),
     h('div', { class: 'field' }, h('span', null, '圖示'), iconBtn),
     h('div', { class: 'grid2' }, cur,
       h('label', { class: 'field' }, h('span', null, '期初餘額'), opening, h('span', { class: 'hint' }, '開始記帳前，這個帳戶裡原本有的金額'))),
-    a && a.tx_count > 0 ? h('p', { class: 'hint' }, '這個帳戶已有交易，幣別無法更改。') : null);
+    a && a.tx_count > 0 ? h('p', { class: 'hint' }, '這個帳戶已有交易，幣別無法更改。') : null, heldBox);
   const foot = a ? h('div', { style: 'margin-right:auto;display:flex;gap:8px' },
     h('button', { class: 'btn', type: 'button', onclick: async (e) => { try { await api('PUT', `/api/accounts/${a.id}`, { archived: !a.archived }); e.target.closest('dialog').close(); await afterChange(a.archived ? '已取消封存' : '已封存，帳戶清單不再顯示'); } catch (err) { fail(err); } } }, a.archived ? '取消封存' : '封存'),
     h('button', { class: 'btn danger', type: 'button', disabled: a.tx_count > 0, title: a.tx_count > 0 ? '有交易的帳戶不能刪除；請先「歸零」並選擇清除紀錄' : '', onclick: async (e) => {
@@ -23359,7 +23643,7 @@ function openAccountDialog(a) {
     primary: {
       label: isNew ? '新增帳戶' : '儲存',
       run: async () => {
-        const data = { name: name.value, opening: opening.value, icon: pick.icon, color: pick.color };
+        const data = { name: name.value, opening: opening.value, icon: pick.icon, color: pick.color, ...(heldBox ? { held: held.checked } : {}) };
         const ccy = cur.querySelector('input').value.trim().toUpperCase();
         if (isNew || !cur.querySelector('input').disabled) data.currency = ccy;
         if (isNew) await api('POST', '/api/accounts', data); else await api('PUT', `/api/accounts/${a.id}`, data);
@@ -23514,8 +23798,8 @@ function netWorthCard(accounts, base, trend = null) {
 // The accounts page in the same three parts as the total on the overview: stock accounts, cash / bank accounts and debts (below zero, or a credit card).
 function accountGroups(rows) {
   const isCard = (a) => /信用卡|credit|visa|master|jcb/i.test(a.name || '');
-  const kind = (a) => ((a.base_value != null && a.base_value < 0) || (isCard(a) && !a.stock && !(a.base_value > 0)) ? 'debt' : a.stock ? 'stock' : 'cash');
-  const defs = [['stock', '資產（股票）'], ['cash', '現金與銀行'], ['debt', '負債']];
+  const kind = (a) => (a.held ? 'held' : (a.base_value != null && a.base_value < 0) || (isCard(a) && !a.stock && !(a.base_value > 0)) ? 'debt' : a.stock ? 'stock' : 'cash');
+  const defs = [['stock', '資產（股票）'], ['cash', '現金與銀行'], ['debt', '負債'], ['held', '幫別人保管（不算進總資產）']];
   return defs.map(([k, title]) => {
     const r = rows.filter((a) => kind(a) === k);
     const sum = r.reduce((t, a) => t + (a.base_value == null ? 0 : k === 'debt' ? Math.min(0, a.base_value) : a.base_value), 0);
@@ -23799,7 +24083,7 @@ const PW_BUILD = (document.querySelector('meta[name="pw-build"]') || {}).content
 const PW_VERSION = (() => { const v = (document.querySelector('meta[name="pw-version"]') || {}).content || ''; return v.startsWith('__') ? '' : v; })();      // 1.81.68: the version this page is
 // 1.81.61 (使用者 2026-12-18「軟體盡量輕一點」): parts of the program read only when they are used. Each is listed in the offline copy (sw.js SHELL), fetched
 // with the rest before an update is switched to (prepareUpdate), and copied into the phone site as a file of its own (tools/build_phone_site.py).
-const LAZY_JS = ['app-skin-edit.js', 'app-insights.js', 'app-connect.js', 'app-tidy.js', 'app-views.js', 'app-guess.js', 'app-future.js', 'app-scenes.js', 'app-play.js', 'app-desk.js', 'app-claim.js', 'app-toys.js', 'app-checks.js', 'app-lines.js', 'app-gifts.js', 'app-mini.js', 'app-tripcash.js', 'app-owe.js', 'app-paysplit.js', 'app-scan.js', 'app-cells.js', 'app-rooms.js', 'app-year.js', 'app-plan.js', 'app-locker.js', 'app-sentence.js', 'app-together.js', 'app-ahead.js', 'vendor/jsqr.js', 'app-week.js', 'app-shelf.js'];      // (1.81.71 jsqr: 掃發票)
+const LAZY_JS = ['app-skin-edit.js', 'app-insights.js', 'app-connect.js', 'app-tidy.js', 'app-views.js', 'app-guess.js', 'app-future.js', 'app-scenes.js', 'app-play.js', 'app-desk.js', 'app-claim.js', 'app-toys.js', 'app-checks.js', 'app-lines.js', 'app-gifts.js', 'app-mini.js', 'app-tripcash.js', 'app-owe.js', 'app-paysplit.js', 'app-scan.js', 'app-cells.js', 'app-rooms.js', 'app-year.js', 'app-plan.js', 'app-locker.js', 'app-sentence.js', 'app-together.js', 'app-ahead.js', 'vendor/jsqr.js', 'app-week.js', 'app-candle.js', 'app-shelf.js'];      // (1.81.71 jsqr: 掃發票)
 const NEED_JS = {};
 // 1.81.64 交易頁「整理」(app-tidy.js, read when tapped)
 function tidyButton() {

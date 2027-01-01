@@ -80,7 +80,7 @@ pwSound(false);
     return c;
   }
 
-  function vars(input) {
+  function vars(input, ob) {
     const base = isHex(input) ? normalize(input) : DEFAULT_COLOR;
     const [h, s, l] = rgbToHsl(toRgb(base));
     const st = clamp(s, 0.12, 0.5);
@@ -129,6 +129,11 @@ pwSound(false);
       v['--shadow'] = `0 12px 40px rgba(${r}, ${g}, ${b}, .18)`; v['--shadow-soft'] = `0 6px 18px -12px rgba(${r}, ${g}, ${b}, .35)`;
       v['color-scheme'] = 'light';
     }
+    // 1.81.138 (使用者 2027-01-01, 第 11 項「收支可以換成藍色和橘色」): in and out in blue and orange, for eyes that see green and red as nearly the same; so are prices that rise and fall. 刪除 and what is late stay red
+    if (ob) {
+      const dark = v['color-scheme'] === 'dark', blue = (s1, l1) => readable(213, s1, l1, v['--hover'], 4.8, dark ? +1 : -1), orange = (s1, l1) => readable(26, s1, l1, v['--hover'], 4.8, dark ? +1 : -1);
+      v['--income'] = v['--fall'] = dark ? blue(0.75, 0.70) : blue(0.72, 0.38); v['--expense'] = v['--rise'] = dark ? orange(0.80, 0.64) : orange(0.92, 0.36);
+    }
     return v;
   }
 
@@ -141,7 +146,7 @@ pwSound(false);
   function apply(input) {
     if (typeof document === 'undefined') return;
     const el = document.documentElement, dark = rgbToHsl(toRgb(isHex(input) ? normalize(input) : DEFAULT_COLOR))[2] < 0.25 ? '1' : '0';
-    const set = () => { Object.entries(vars(input)).forEach(([k, val]) => el.style.setProperty(k, val)); el.dataset.dark = dark; };
+    const set = () => { Object.entries(vars(input, lastLook.inout === 'ob')).forEach(([k, val]) => el.style.setProperty(k, val)); el.dataset.dark = dark; };
     let calm = true;
     try { calm = !tapAt || Date.now() - tapAt[2] > 1200 || el.dataset.dark === undefined || el.dataset.dark === dark || el.dataset.flip === '1' || document.hidden
       || typeof document.startViewTransition !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { calm = true; }
@@ -173,7 +178,7 @@ pwSound(false);
     apply(effective(color, lastLook));
     if (typeof document !== 'undefined') {
       const de = document.documentElement;
-      de.dataset.updown = lastLook.updown === 'intl' ? 'intl' : 'tw';
+      de.dataset.updown = lastLook.updown === 'intl' ? 'intl' : 'tw'; if (lastLook.inout === 'ob') de.dataset.inout = 'ob'; else delete de.dataset.inout;
       // 1.81.65 (使用者 2026-12-20/21：按鈕要有玻璃泡泡那種質感、範本有不同風格): 按鈕質感 — glass bubbles, jelly or frosted glass, in one
       // colour: the one chosen, or (跟著背景圖) the main colour of the background picture (app-skin.js glossAutoColor, kept on this device)
       if (['bubble', 'jelly', 'frost'].includes(lastLook.gloss)) de.dataset.gloss = lastLook.gloss; else delete de.dataset.gloss;

@@ -9,12 +9,13 @@ const plHm = (min) => `${pad(Math.floor(min / 60) % 24)}:${pad(min % 60)}`, plMi
 
 // ------------------------------------------------------------------ the small calendar
 // Five weeks from the week of the chosen day on (at the end of a month the next one is what is needed). A tap is that day; a tap on a later one makes it the last day; one more starts again.
-function planCal({ from, to = '', single = false, onPick }) {
-  const st = { a: from, b: to || from, half: false, start: plMon(from), dots: {} };
-  const grid = h('div', { class: 'mcal-grid', role: 'group', 'aria-label': single ? '選日子' : '選日子：點第一天，再點最後一天' }), name = h('b', { class: 'mcal-name', 'aria-live': 'polite' });
+// (1.81.138: `many`: every tap puts one more day in, or takes it out again; onPick gets them all)
+function planCal({ from, to = '', single = false, many = false, onPick }) {
+  const st = { a: from, b: to || from, half: false, start: plMon(from), dots: {}, set: new Set() };
+  const grid = h('div', { class: 'mcal-grid', role: 'group', 'aria-label': single ? '選日子' : many ? '選日子：可以點好幾天' : '選日子：點第一天，再點最後一天' }), name = h('b', { class: 'mcal-name', 'aria-live': 'polite' });
   const paint = () => grid.querySelectorAll('button').forEach((b) => {
-    const k = b.dataset.day, on = k >= st.a && k <= st.b;
-    b.setAttribute('aria-pressed', String(on)); b.classList.toggle('in', on); b.classList.toggle('a', k === st.a); b.classList.toggle('b', k === st.b); b.tabIndex = k === st.a ? 0 : -1;
+    const k = b.dataset.day, on = many ? st.set.has(k) : k >= st.a && k <= st.b;
+    b.setAttribute('aria-pressed', String(on)); b.classList.toggle('in', on); b.classList.toggle('a', many ? on : k === st.a); b.classList.toggle('b', many ? on : k === st.b); b.tabIndex = k === st.a ? 0 : -1;
   });
   const draw = () => {
     const today = evToday(), off = typeof offDay === 'function' && offShown(), last = evAddDays(st.start, 34), ym = (k) => `${+k.slice(0, 4)} 年 ${+k.slice(5, 7)} 月`;
@@ -31,7 +32,7 @@ function planCal({ from, to = '', single = false, onPick }) {
     grid.querySelectorAll('button').forEach((b) => b.lastChild.replaceChildren(...(st.dots[b.dataset.day] || []).slice(0, 3).map((c) => h('em', { style: `background:${c}` }))));
   };
   const step = (n) => { st.start = evAddDays(st.start, n); draw(); marks(); };
-  const pick = (k) => { if (single || !st.half || k <= st.a) { st.half = !single && !(k === st.a && k === st.b && st.half); st.a = st.b = k; } else { st.b = k; st.half = false; } paint(); onPick(st.a, st.b, st.half); };
+  const pick = (k) => { if (many) { st.a = k; if (!st.set.delete(k)) st.set.add(k); paint(); onPick([...st.set].sort()); return; } if (single || !st.half || k <= st.a) { st.half = !single && !(k === st.a && k === st.b && st.half); st.a = st.b = k; } else { st.b = k; st.half = false; } paint(); onPick(st.a, st.b, st.half); };
   grid.addEventListener('click', (e) => { const b = e.target.closest('button[data-day]'); if (b) { pick(b.dataset.day); pwHaptic(); } });
   grid.addEventListener('keydown', (e) => {
     const n = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key], b = n && e.target.closest('button[data-day]'); if (!b) return; e.preventDefault();
@@ -279,21 +280,36 @@ function planWeek({ start = '', onCount }) {
 }
 
 // ------------------------------------------------------------------ 換一天, on an event's card
-function planMove(o, done) {
-  const box = h('div', { class: 'ev-move' }), len = plDays(o.occ, o.end) - 1, st = { copy: false };
-  const go = async (k) => {
-    if (k === o.occ && !st.copy) return; box.classList.add('busy');
+const planSame = (e, k, len) => ({ title: e.title, date: k, end_date: len ? evAddDays(k, len) : '', all_day: !e.time, time: e.time, end_time: e.end_time, people: e.people, kind: e.kind, location: e.location, note: e.note, budget: e.budget, remind: e.remind });
+const planDays = (o) => [['明天', evAddDays(evToday(), 1)], ['下週同一天', evAddDays(o.occ, 7)], ['下個月', (() => { const d = evDate(o.occ), n = new Date(d.getFullYear(), d.getMonth() + 1, 1), last = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate(); n.setDate(Math.min(d.getDate(), last)); return evYmd(n); })()]].filter(([, k], i, a) => k !== o.occ && k >= (o.occ < evToday() ? evToday() : o.occ) && a.findIndex((x) => x[1] === k) === i);
+// 1.81.138 (使用者 2027-01-01, 第 16 項「行程可以再約一次」): the same event on other days too — its time, its place, who with; as many days as are tapped. Until then it was the second half of 換一天, one day at a time
+function planAgain(o, done) {
+  const box = h('div', { class: 'ev-move ev-again' }), len = plDays(o.occ, o.end) - 1, go = h('button', { type: 'button', class: 'btn primary', disabled: true }, '點要再約的那幾天'); let days = [];
+  const say = (l) => { days = l; go.disabled = !l.length; go.textContent = l.length > 1 ? `再約這 ${l.length} 天` : l.length ? `再約一次：${plSay(l[0])}` : '點要再約的那幾天'; };
+  go.addEventListener('click', async () => {
+    box.classList.add('busy'); const ids = [];
     try {
-      const e = await api('GET', `/api/events/${o.id}`), p = { title: e.title, date: k, end_date: len ? evAddDays(k, len) : '', all_day: !e.time, time: e.time, end_time: e.end_time, people: e.people, kind: e.kind, location: e.location, note: e.note, budget: e.budget, remind: e.remind };
-      if (st.copy) { const r = await api('POST', '/api/events', { ...p, cid: planCid() }); await done(`再約一次：${plSay(k)} ${o.title}`, r && r.id != null ? planBack([r.id]) : null); return; }
+      const e = await api('GET', `/api/events/${o.id}`);
+      for (const k of days) { const r = await api('POST', '/api/events', { ...planSame(e, k, len), cid: planCid() }); if (r && r.id != null) ids.push(r.id); }
+      await done(days.length > 1 ? `再約了 ${days.length} 次：${o.title}` : `再約一次：${plSay(days[0])} ${o.title}`, ids.length ? planBack(ids) : null);
+    } catch (e) { box.classList.remove('busy'); if (ids.length) { toast(`只約到 ${ids.length} 天，其他的沒有存成功：${e.message || e}`, true); } else fail(e); }
+  });
+  const cal = planCal({ from: o.occ < evToday() ? evToday() : o.occ, many: true, onPick: say });
+  box.append(cal.el, h('p', { class: 'hint' }, `時間${o.time ? `（${o.time}）` : ''}、地點、和誰都一樣；可以一次點好幾天。`), go);
+  return box;
+}
+function planMove(o, done) {
+  const box = h('div', { class: 'ev-move' }), len = plDays(o.occ, o.end) - 1;
+  const go = async (k) => {
+    if (k === o.occ) return; box.classList.add('busy');
+    try {
+      const p = planSame(await api('GET', `/api/events/${o.id}`), k, len);
       const r = await api('PUT', `/api/events/${o.id}`, o.repeat ? { ...p, only: o.occ } : p), id = (r && r.id) || o.id;
       await done(`改到 ${plSay(k)}：${o.title}`, { label: '復原', run: async () => { await api('PUT', `/api/events/${id}`, { ...p, date: o.occ, end_date: len ? o.end : '' }); await afterChange('改回原來那天了'); } });
     } catch (e) { box.classList.remove('busy'); fail(e); }
   };
-  const base = o.occ < evToday() ? evToday() : o.occ, cal = planCal({ from: o.occ, single: true, onPick: (k) => go(k) });
-  const chips = [['明天', evAddDays(evToday(), 1)], ['下週同一天', evAddDays(o.occ, 7)], ['下個月', (() => { const d = evDate(o.occ), n = new Date(d.getFullYear(), d.getMonth() + 1, 1), last = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate(); n.setDate(Math.min(d.getDate(), last)); return evYmd(n); })()]].filter(([, k], i, a) => k !== o.occ && k >= base && a.findIndex((x) => x[1] === k) === i);
-  box.append(h('div', { class: 'seg', role: 'group', 'aria-label': '搬過去還是再約一次' }, [[false, '搬到那天'], [true, '那天再約一次']].map(([v, l]) => h('button', { type: 'button', 'aria-pressed': String(st.copy === v), onclick: (e) => { st.copy = v; e.currentTarget.parentNode.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(!!i === v))); } }, l))),
-    h('div', { class: 'mcal-quick' }, chips.map(([l, k]) => h('button', { type: 'button', class: 'chip', onclick: () => go(k) }, `${l} ${evMD(k)}`))), cal.el, o.repeat ? h('p', { class: 'hint' }, '這是重複的行程：只搬這一次。') : null);
+  const cal = planCal({ from: o.occ, single: true, onPick: (k) => go(k) });
+  box.append(h('div', { class: 'mcal-quick' }, planDays(o).map(([l, k]) => h('button', { type: 'button', class: 'chip', onclick: () => go(k) }, `${l} ${evMD(k)}`))), cal.el, o.repeat ? h('p', { class: 'hint' }, '這是重複的行程：只搬這一次。') : null);
   return box;
 }
 

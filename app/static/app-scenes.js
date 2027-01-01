@@ -272,7 +272,7 @@ function sceneTown(k) {
     const big = hid ? .55 : Math.sqrt(c.spent / most), used = c.limit > 0 ? (hid ? .5 : scLim(c.spent / c.limit, 0, 1)) : 0;
     return h('button', { type: 'button', class: `pn-shop${over(c) ? ' over' : ''}${c.spent > 0 ? '' : ' shut'}`, 'data-i': i, 'aria-pressed': String(c.name === S.scShop), style: isPhone() ? `--w:${Math.round(78 + big * 34)}px;--h:${Math.round(126 + big * 58)}px` : `--w:${Math.round(88 + big * 54)}px;--h:${Math.round(128 + big * 60)}px`,
       'aria-label': `${c.name}，花了 ${num(c.spent, base)}${c.limit > 0 && !hid ? `，${over(c) ? '超過' : '還有'} ${num(Math.abs(left(c)), base)}` : ''}`, onclick: (e) => { if (!e.detail) pick(i); } },      // (a key; a finger and the mouse: below)
-    h('i', { class: 'roof' }), h('span', { class: 'win' }, used ? h('i', { style: `height:${scN(used * 100)}%` }) : null, catChip(c.name)), h('b', null, c.name), h('span', { class: 'num' }, num(c.spent, base)));
+    h('i', { class: 'roof' }), h('span', { class: 'win' }, used ? h('i', { style: `height:${scN(used * 100)}%` }) : null, catChip(c.name), c.times ? timesMarks(c.times) : null), h('b', null, c.name), h('span', { class: 'num' }, num(c.spent, base)));
   });
   const road = h('div', { class: 'pn-road' }, shops, man), row = h('div', { class: 'pn-street', role: 'group', 'aria-label': `${k.month}的類別` }, road), put = scRow(row, 'town');
   const el = scBox('pn-town', (box, W, H, P) => {
@@ -285,11 +285,12 @@ function sceneTown(k) {
   }); el.append(row);
   const at = () => k.list.findIndex((x) => x.name === S.scShop), stand = (walk) => { const b = shops[at()]; man.hidden = !b; if (!b) return; man.style.transition = walk ? '' : 'none'; man.style.transform = `translate3d(${scN(b.offsetLeft + b.offsetWidth - 30)}px,0,0)`; };
   const say = () => {
-    const c = k.list[at()]; if (!c) { card.replaceChildren(h('p', { class: 'hint' }, '這個月還沒有花錢。記一筆之後，街上會開第一間店。')); return; }
-    const two = k.list.filter((x) => x.cap > 0).length > 1, now = h('div', { class: 'pn-last' }), pct = c.limit > 0 && !hid ? Math.round(c.spent / c.limit * 100) : 0, tone = c.limit > 0 && !hid ? budToneFor(c.name, c.spent, c.limit) : 'ok', bud = budHere(c.name), says = bud && !hid && !over(c) ? budSays(bud) : '';      // (1.81.127: by its speed, as everywhere)
+    const c = k.list[at()]; if (!c) { card.replaceChildren(h('p', { class: 'hint' }, k.past ? '這個月沒有花錢的紀錄。' : '這個月還沒有花錢。記一筆之後，街上會開第一間店。')); return; }
+    const two = !k.past && k.list.filter((x) => x.cap > 0).length > 1, now = h('div', { class: 'pn-last' }), pct = c.limit > 0 && !hid ? Math.round(c.spent / c.limit * 100) : 0, tone = c.limit > 0 && !hid ? (k.past ? (c.spent > c.limit ? 'over' : 'ok') : budToneFor(c.name, c.spent, c.limit)) : 'ok', bud = k.past ? null : budHere(c.name), says = bud && !hid && !over(c) ? budSays(bud) : '';      // (1.81.127: by its speed, as everywhere)
     card.replaceChildren(h('div', { class: 'pn-row pn-big' }, h('b', null, c.name), h('span', { class: 'num' }, num(c.spent, base), c.limit > 0 ? h('small', null, ` / ${num(c.limit, base)}`) : null)),
       c.limit > 0 ? h('div', { class: `pn-gauge${tone === 'ok' ? '' : ` ${tone}`}`, 'aria-hidden': 'true' }, h('i', { style: `width:${hid ? 0 : Math.min(100, pct)}%` })) : null,
       c.limit > 0 && !hid ? h('div', { class: 'pn-row' }, h('span', { class: over(c) ? 'neg' : '' }, `${left(c) < 0 ? '超過' : '還有'} ${num(Math.abs(left(c)), base)}`), h('span', { class: 'hint' }, `用了預算的 ${pct}%${says ? `，${says}` : ''}`)) : null,
+      c.times ? h('div', { class: 'pn-row tm-say' }, h('span', { class: c.times.used > c.times.limit ? 'neg' : '' }, timesSay(c.times)), h('span', { class: 'hint' }, `這個月 ${c.times.used} / ${c.times.limit} 次`)) : null,
       now, h('div', { class: 'row-inline pn-acts' }, k.open(c.name, c.n)), two ? h('p', { class: 'hint' }, `按住一間有預算的店，拖到另一間，可以搬 ${hid ? '一些' : num(step, base)} 的每月預算。`) : null);
     if (c.n && k.last) Promise.resolve(k.last(c.name)).then((list) => { if (now.isConnected) now.replaceChildren(...(list || []).slice(0, 3).map((t) => h('button', { type: 'button', class: 'pn-line', onclick: () => openTxDialog(t) }, h('span', { class: 'hint' }, `${+t.time.slice(5, 7)}/${+t.time.slice(8, 10)}`), h('span', null, t.note || t.category || '—', fxMark(t)), amountCell(t)))); }).catch(() => {});
   };
@@ -300,7 +301,7 @@ function sceneTown(k) {
   const end = () => { clearTimeout(hold); cancelAnimationFrame(raf); hold = raf = 0; aim(null); if (coin) coin.remove(); if (ear) ear.abort(); ear = coin = null; src = from = null; };
   const place = (p) => { coin.style.transform = `translate(${p[0]}px,${p[1]}px)`; const i = hit(...p); aim(i >= 0 && i !== src && k.list[i].cap > 0 ? i : null); };
   const go = () => { raf = 0; if (!coin) return; const b = row.getBoundingClientRect(), s = from[0] < b.left + 44 ? -5 : from[0] > b.right - 44 ? 5 : 0; if (s) { row.scrollLeft += s; place(from); } raf = requestAnimationFrame(go); };
-  const lift = () => { hold = 0; if (src == null || !(k.list[src].cap > 0)) return; if (S.ptrDrop) S.ptrDrop(); coin = h('div', { class: 'pn-coin', 'aria-hidden': 'true' }, hid ? '$' : num(step, base)); document.body.append(coin); place(from); if (navigator.vibrate) { try { navigator.vibrate(8); } catch { /* not supported */ } } raf = requestAnimationFrame(go); };
+  const lift = () => { hold = 0; if (k.past || src == null || !(k.list[src].cap > 0)) return; if (S.ptrDrop) S.ptrDrop(); coin = h('div', { class: 'pn-coin', 'aria-hidden': 'true' }, hid ? '$' : num(step, base)); document.body.append(coin); place(from); if (navigator.vibrate) { try { navigator.vibrate(8); } catch { /* not supported */ } } raf = requestAnimationFrame(go); };
   row.addEventListener('pointerdown', (e) => { const i = hit(e.clientX, e.clientY); if (i < 0 || !e.isPrimary || e.button > 0) return; end(); src = i; from = [e.clientX, e.clientY]; mouse = e.pointerType === 'mouse'; if (!mouse) hold = setTimeout(lift, 280);
     ear = new AbortController(); const o = { signal: ear.signal }; window.addEventListener('pointermove', move, o); window.addEventListener('pointerup', up, o); window.addEventListener('pointercancel', up, o); });
   const move = (e) => { if (!from) return; if (!el.isConnected) { end(); return; } if (!coin) { const far = Math.hypot(e.clientX - from[0], e.clientY - from[1]); if (mouse && far > 5) lift(); else if (far > 9) { end(); return; } if (!coin) return; } from = [e.clientX, e.clientY]; place(from); };

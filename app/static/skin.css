@@ -529,9 +529,13 @@ html:is([data-skin="anime"], [data-cards])[data-art="background"] #view > .btn, 
 /* (the theme sets --income / --expense on the page itself, so the darker shades are given as colours here) */
 html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"] :is(.pos, .cal-in, .cmp-d.pos, .cmp-sub.pos) { color: #0B5A33; }
 html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"] :is(.neg, .cal-out, .cmp-d.neg, .cmp-sub.neg) { color: #7E241C; }
-html:is([data-skin="anime"], [data-cards])[data-art="background"].amounts-hidden :is(.pos, .neg), html:is([data-skin="anime"], [data-cards])[data-art="background"] .amounts-hidden :is(.pos, .neg) { color: var(--ink); }
+html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"][data-inout="ob"] :is(.pos, .cal-in, .cmp-d.pos, .cmp-sub.pos) { color: #0D4286; }      /* 1.81.138 藍／橘 */
+html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"][data-inout="ob"] :is(.neg, .cal-out, .cmp-d.neg, .cmp-sub.neg) { color: #7D3A03; }
+/* (1.81.138: three times the class: the rules above are about .cmp-d.pos too, which made them the stronger ones, and a hidden amount still told by its colour whether it came in or went out) */
+html.amounts-hidden.amounts-hidden.amounts-hidden:is([data-skin="anime"], [data-cards])[data-art="background"] :is(.pos, .neg, .cal-in, .cal-out, .cmp-d, .cmp-sub) { color: var(--ink); }
 html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"] { --tw-up: #A82820; --tw-down: #146B40; }
 html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"][data-updown="intl"] { --tw-up: #146B40; --tw-down: #A82820; }
+html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"][data-inout="ob"] { --tw-up: var(--rise); --tw-down: var(--fall); } html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"][data-inout="ob"][data-updown="intl"] { --tw-up: var(--fall); --tw-down: var(--rise); }
 html:is([data-skin="anime"], [data-cards])[data-art="background"][data-dark="0"] .sp-badge.warn { color: #6B4A00; }
 .skin-badge.default { color: #4B3A8C; } html[data-dark="1"] .skin-badge.default { color: var(--brass-ink); }
 html[data-skin="anime"] .side-cmd { color: var(--ink-2); }
