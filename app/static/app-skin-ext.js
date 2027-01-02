@@ -15,11 +15,11 @@ function skinExtDraw(g, src, x0, y0, w, h, dx, dy, dw, dh, N, mem = {}) {
   g.drawImage(p, dx, dy);
 }
 const SKX_SOFT = .05, SKX_FAR = .75;
-// somebody who touches the upper or lower edge would be drawn on above the head: where both sides of the line are alike and the middle is not, the middle is bridged. d: a row of R colours
+// somebody who touches the upper or lower edge would be drawn on above the head: where both sides of the line are alike and the middle is not, the middle is bridged (1.81.143: also when it is only a little different — a face before a light wall made a pale streak above the head). d: a row of R colours
 function skxBridge(d, R) {
   const gap = (a, b) => Math.max(...[0, 1, 2].map((k) => Math.abs(d[a * 4 + k] - d[b * 4 + k])));
-  for (let a = 0; a < R - 2; a++) { if (gap(a, a + 1) < 14) continue; let best = 0; for (let b = a + 2; b < R; b++) if (gap(a, b) < 34) best = b; if (!best) continue;
-    let out = 0; for (let x = a + 1; x < best; x++) out = Math.max(out, gap(a, x)); if (out < 40) continue; for (let x = a + 1; x < best; x++) for (let k = 0; k < 3; k++) d[x * 4 + k] = d[a * 4 + k] + (d[best * 4 + k] - d[a * 4 + k]) * (x - a) / (best - a); a = best - 1; }
+  for (let a = 0; a < R - 2; a++) { if (gap(a, a + 1) < 5) continue; let best = 0; for (let b = a + 2; b < R; b++) if (gap(a, b) < 34) best = b; if (!best) continue;
+    let out = 0; for (let x = a + 1; x < best; x++) out = Math.max(out, gap(a, x)); if (out < 12) continue; for (let x = a + 1; x < best; x++) for (let k = 0; k < 3; k++) d[x * 4 + k] = d[a * 4 + k] + (d[best * 4 + k] - d[a * 4 + k]) * (x - a) / (best - a); a = best - 1; }
 }
 function skxUnder(g, src, x0, y0, w, h, dx, dy, dw, dh, N, mem, glide, over) {
   const R = 16, big = skxCv(mem, 'big', 96, 96), mid = glide ? mem.mid : skxCv(mem, 'mid', 32, 32), W = Math.max(1, Math.round(dw)), H = Math.max(1, Math.round(dh)), L = dx > .5, T = dy > .5, Rt = N - dx - dw > .5, B = N - dy - dh > .5;
@@ -31,6 +31,7 @@ function skxUnder(g, src, x0, y0, w, h, dx, dy, dw, dh, N, mem, glide, over) {
   f.imageSmoothingEnabled = true; f.drawImage(mid, X[1], Y[1], Math.max(1, X[2] - X[1]), Math.max(1, Y[2] - Y[1]));
   const put = (c, sx, sy, sw, sh, a, b) => { if (X[a + 1] > X[a] && Y[b + 1] > Y[b]) f.drawImage(c, sx, sy, sw, sh, X[a], Y[b], X[a + 1] - X[a], Y[b + 1] - Y[b]); };
   if (L) put(ln.l, 0, 0, 1, R, 0, 1); if (Rt) put(ln.r, 0, 0, 1, R, 2, 1); if (T) put(ln.t, 0, 0, R, 1, 1, 0); if (B) put(ln.b, 0, 0, R, 1, 1, 2);
+  if (T) f.drawImage(ln.t, 0, 0, R, 1, X[1], Y[1], Math.max(1, X[2] - X[1]), 1); if (B) f.drawImage(ln.b, 0, 0, R, 1, X[1], Math.max(Y[1], Y[2] - 1), Math.max(1, X[2] - X[1]), 1);      // (1.81.143: nor does somebody shine through from under the picture's own edge)
   if (T && L) put(ln.t, 0, 0, 1, 1, 0, 0); if (T && Rt) put(ln.t, R - 1, 0, 1, 1, 2, 0); if (B && L) put(ln.b, 0, 0, 1, 1, 0, 2); if (B && Rt) put(ln.b, R - 1, 0, 1, 1, 2, 2);
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(e, .5, .5, E - 1, E - 1, 0, 0, N, N);
   const side = (k) => {                                                    // and close to it: the same line, finer, going over into that

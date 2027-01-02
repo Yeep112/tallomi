@@ -1,5 +1,5 @@
 /* Tallomi: the program's scripts of the phone version, one after the other (tools/build_phone_site.py) */
-;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2066],["app-tags.js",2707],["app-compare.js",2934],["app-periods.js",3296],["app-list.js",3367],["app-advance.js",3583],["app-tiles.js",4413],["app-entryhelp.js",5283],["app-bits.js",6006],["app-refund.js",6178],["app-warranty.js",6262],["app-abroad.js",6326],["app-fxentry.js",6458],["app-close.js",6646],["app-calendar.js",6813],["app-events.js",7290],["app-daybook.js",7654],["app-exchange.js",7756],["app-market.js",8284],["app-invest.js",8487],["app-dividend.js",9631],["app-goals.js",9843],["app-phone.js",10401],["app-onphone.js",10480],["app-import.js",10775],["app-onboard.js",10927],["app-lock.js",11115],["app-mode.js",11238],["app-update.js",11539],["app-offline.js",11999],["app-local.js",12272],["app-recurring.js",13132],["app-withdraw.js",13786],["app-rules.js",14076],["app-palette.js",14146],["app-skin.js",14313],["app-listkeys.js",15664],["app-balance.js",15828],["app-bills.js",15949],["app-networth.js",16278],["app-home.js",16438],["app-quick.js",16674],["app-guide.js",17095],["app-ai.js",17692],["app-txaside.js",17958],["app-reports.js",18059],["app-settings.js",18663],["app.js",19555]];
+;window.PW_BUNDLE=[["app-emoji.js",4],["app-icons.js",1502],["app-categories.js",1728],["app-extras.js",2066],["app-tags.js",2707],["app-compare.js",2934],["app-periods.js",3296],["app-list.js",3367],["app-advance.js",3583],["app-tiles.js",4413],["app-entryhelp.js",5283],["app-bits.js",6006],["app-refund.js",6178],["app-warranty.js",6262],["app-abroad.js",6326],["app-fxentry.js",6458],["app-close.js",6646],["app-calendar.js",6813],["app-events.js",7290],["app-daybook.js",7654],["app-exchange.js",7756],["app-market.js",8284],["app-invest.js",8487],["app-dividend.js",9631],["app-goals.js",9843],["app-phone.js",10401],["app-onphone.js",10480],["app-import.js",10775],["app-onboard.js",10927],["app-lock.js",11115],["app-mode.js",11238],["app-update.js",11539],["app-offline.js",11999],["app-local.js",12272],["app-recurring.js",13132],["app-withdraw.js",13786],["app-rules.js",14076],["app-palette.js",14146],["app-skin.js",14313],["app-listkeys.js",15664],["app-balance.js",15828],["app-bills.js",15949],["app-networth.js",16278],["app-home.js",16438],["app-quick.js",16674],["app-guide.js",17095],["app-ai.js",17683],["app-txaside.js",17949],["app-reports.js",18050],["app-settings.js",18654],["app.js",19546]];
 /* ---- app-emoji.js ---- */
 // Generated list of the bundled emoji pictures (Twemoji, CC-BY 4.0 — see emoji/LICENSE.txt).
 // Each entry: [character, file name in static/emoji, search words]
@@ -17500,6 +17500,13 @@ function tourCard(key, text) {
 // so it cannot be forgotten). 帶我去看 is not in the notes: WHATS_NEW_GO says which line (by a word in it) goes where ({ route, at, label } as guideGo takes them).
 // WHATS_NEW:begin (made by tools/gen_whatsnew.py from release_notes.txt: do not edit by hand)
 const WHATS_NEW = [
+  { v: "1.81.143", items: [
+    { k: "新增", t: "頭像影片和照片多一顆「看全身」，按一下就縮到整個人都在圈圈裡，旁邊自己延伸。再按「還原預設」就回到填滿。" },
+    { k: "新增", t: "一次選很多支影片時，按「全部看全身」每一支都套用；再按一次，各自回到原本的位置。這台裝置會記住上次是不是看全身，下次選影片就先幫你這樣放。" },
+    { k: "改善", t: "人的顏色和背景很接近時，頭上面不再有一條淡淡的光。" },
+    { k: "修正", t: "投資頁的「資產配置」把「幫別人保管」的帳戶也算進去了（1.81.139 開始）。總資產沒有算錯。" },
+    { k: "修正", t: "存錢目標的「每月要存」不再有小數，往上進位到整數。" },
+  ] },
   { v: "1.81.142", items: [
     { k: "改善", t: "手機「記一筆」，打數字時備註也看得到，不用往上捲。日期和帳戶排成一列；「今天沒花錢」和「先記著」搬到金額那一格；打了金額以後，最近用過的金額那一排就讓開。" },
     { k: "新增", t: "範本的金額過時了會問一次。最近三次都是另一個數字，點那個範本時問你要不要改成新的；按「照原本的」就不再問。" },
@@ -17537,27 +17544,11 @@ const WHATS_NEW = [
     { k: "新增", t: "電腦的總覽，房間旁邊畫出最近七天每天花多少，點一天就看那天。報表的拔河旁邊列出和上月同期比，變最多的幾類。" },
     { k: "修正", t: "報表的類別多的時候，清單裡會有兩行都叫「其他」（一行是那個類別，一行是剩下的合起來）。剩下的改叫「其餘 5 項」。" },
   ] },
-  { v: "1.81.138", items: [
-    { k: "新增", t: "預算換成蠟燭。一類一根，花多少就燒掉多少，橫的虛線是今天該剩的高度。燒得太快火會變大、開始滴蠟；超過就只剩煙；房租這種付完的會蓋上蓋子。點一根看那一類。在總覽的預算右上角按「⇄」，橫條的樣子還在。" },
-    { k: "新增", t: "備份可以先打開看，再決定要不要還原。電腦上「設定 → 資料 → 匯出與備份」，每一份旁邊多一顆「打開看」。只能看、不能改，離開就把那份副本刪掉；現在的帳本不會動到。" },
-    { k: "新增", t: "分類的櫥窗街可以看以前的月份。按街上面的 ‹ ›。" },
-    { k: "新增", t: "刷卡時，帳戶那一格會寫這筆幾號要繳。信用卡設過結帳日和繳款日就有，換日期會跟著變。" },
-    { k: "新增", t: "打開一筆，備註下面會寫最近一年這家店去了幾次、一共多少，點了列出每一次。備註寫得一樣才算。" },
-    { k: "新增", t: "標籤可以整個拿掉，每一筆帳都留著，也可以復原。在標籤頁按「改名」，左下角就是。" },
-    { k: "新增", t: "點搜尋框，先列出最近找過的五個，可以清掉。只記在這台裝置。" },
-    { k: "新增", t: "搜尋完會寫平均一筆多少、大約幾天一次。" },
-    { k: "新增", t: "收入和支出可以換成藍色和橘色，給分不清紅綠的人看。在設定 → 外觀 → 顏色與質感 →「收支的顏色」。沒有改的照舊。" },
-    { k: "新增", t: "金額可以直接貼上「NT$1,234」「1,234 元」「USD 12.5」，會自己留下數字。幣別和這一筆不一樣時會提醒。" },
-    { k: "新增", t: "行程可以「再約一次」。點開行程就有，時間、地點、和誰都一樣，一次可以點好幾天。" },
-    { k: "新增", t: "備註裡有網址，打開那一筆就有「打開連結」。用你的瀏覽器開，Tallomi 自己不會連過去。" },
-    { k: "新增", t: "電腦按 Ctrl+Z，就是剛才那次的「復原」，一分鐘內有效。正在打字的格子裡照舊是復原打的字。" },
-    { k: "新增", t: "房間的貓可以取名字、換毛色：橘、黑、白、灰、三花。點貓就看得到，只記在這台裝置。" },
-    { k: "新增", t: "電腦上把 CSV 檔拖進視窗，就打開匯入。先看內容再決定，不會直接寫進去。" },
-    { k: "修正", t: "動漫風加背景圖時，隱藏金額以後，那幾個點還看得出綠色或紅色，等於看得出是收入還是支出。" },
-  ] },
 ];
 // WHATS_NEW:end
 const WHATS_NEW_GO = [
+  { m: '多一顆「看全身」', route: 'settings/skin', at: { sel: '#skin-add' }, label: '選一支影片，按「看全身」' },
+  { m: '按「全部看全身」', route: 'settings/skin', at: { sel: '#skin-add' }, label: '一次選好幾支影片' },
   { m: '改成讓畫面自己延伸', route: 'settings/skin', at: { sel: '#skin-add' }, label: '選一支影片，縮小就看得到' },
   { m: '已經上傳、旁邊有色塊', route: 'settings/skin', at: [{ sel: '#skin-mend' }, { sel: '#skin-add' }], label: '按這裡，先看找到哪幾支' },
   { m: '幫別人保管的錢', route: 'accounts', at: [{ sel: '#view .wal-card' }, { sel: '#view tbody tr' }, { sel: '#view .page-head button', text: '新增帳戶' }], label: '點帳戶 → 編輯，最下面打勾' },

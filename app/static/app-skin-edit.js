@@ -12,6 +12,12 @@ function skinCropStore(c) {
   return [Math.round(skinCropClamp(c.u, SKIN_CROP_UV[0], SKIN_CROP_UV[1]) * 1000), Math.round(skinCropClamp(c.v, SKIN_CROP_UV[0], SKIN_CROP_UV[1]) * 1000),
     Math.round(skinCropClamp(c.z, SKIN_CROP_ZMIN, SKIN_CROP_ZMAX) * 100), c.fill | 0, 2];
 }
+// 1.81.143 看全身 (使用者 2027-01-01 22:24「先做1」): the zoom at which all of somebody is inside the circle. The whole height (a wide picture: width) alone would do for a square; in a circle there is no room at the very top and bottom for more than the middle,
+// and feet that stand apart were cut: so the middle six tenths of the short side still fit at both ends of the long one.
+const skinCropWhole = (w, h) => { const s = Math.min(w, h), l = Math.max(w, h); return skinCropClamp(s / (2 * Math.hypot(.3 * s, .5 * l)), SKIN_CROP_ZMIN, 1); };
+const skinCropIsWhole = (c, w, h) => !!w && !!h && Math.abs(c.u - .5) < .002 && Math.abs(c.v - .5) < .002 && Math.abs(c.z - skinCropWhole(w, h)) < .006;
+// (this device remembers whether the last ones were made that way: the next ones start so)
+const SKIN_WHOLE = 'pw_av_whole';
 // the square of the picture that shows, in the picture's own pixels
 function skinCropWin(w, h, c) {
   const side = Math.min(w, h) / c.z;
@@ -549,7 +555,8 @@ function skinVideoPrepare(file, opts = {}) {      // 1.79.2: opts.only = just ch
       // inside the tap (only resumed there). Nothing is heard either way: it goes to the recording only.
       { const f = !gifIn && skinVideoFormat(true); if (f && f.audio) { const t = performance.now(); skinAudioRig(v); skinStep('接上聲音（打開時）', t); } }
       info.textContent = `${d.toFixed(1)} 秒、${v.srcW || v.videoWidth}×${v.srcH || v.videoHeight}。拖曳影片把臉放在圈圈中間，可以縮小看到整個畫面、放大看臉；會縮成頭像大小（約 320 px）${d > 10.05 ? '；頭像最多 10 秒，選要從第幾秒開始' : ''}。`;
-      place(); v.play().catch(() => {});
+      if (!opts.crop && lsGet(SKIN_WHOLE) === '1') Object.assign(crop, { u: .5, v: .5, z: skinCropWhole(v.videoWidth, v.videoHeight) });                 // (as the last ones were made)
+      place(); kit.shown(); v.play().catch(() => {});
     });
     v.addEventListener('error', () => { info.textContent = gifIn ? '這個動圖讀不出來（檔案可能壞了），換一個試試。' : SKIN_NO_READ; });
     startIn.addEventListener('input', () => { v.currentTime = Number(startIn.value); startOut.textContent = `從 ${Number(startIn.value).toFixed(1)} 秒開始`; });
@@ -567,7 +574,7 @@ function skinVideoPrepare(file, opts = {}) {      // 1.79.2: opts.only = just ch
         prog.textContent = '準備轉檔中…';                       // 1.81.61: something moves at once
         if (!skinVideoFormat(false)) throw new Error(SKIN_NO_MP4);
         if (!v.videoWidth) throw new Error(SKIN_NO_READ);
-        v.pause(); v.loop = false; v.currentTime = Number(startIn.value);
+        v.pause(); v.loop = false; v.currentTime = Number(startIn.value); lsSet(SKIN_WHOLE, skinCropIsWhole(crop, v.videoWidth, v.videoHeight) ? '1' : '0');
         const awake = skinAwake(), rows = box.parentNode;
         toBg.hidden = false; rows.classList.add('is-making'); bar.style.setProperty('--p', 0); extOn = false; extDraw();
         try {
@@ -611,6 +618,7 @@ function skinToBackground({ media, prog, stop }) {
 // Returns { panel, refresh() }; dims() gives [w, h] of the picture once it is known.
 function skinCropKit({ box, crop, dims, apply, name, fills }) {
   const home = { u: 0.5, v: 0.5, z: 1 };
+  const whole = h('button', { type: 'button', class: 'btn sm skv-whole', 'aria-pressed': 'false', title: '縮到整個人都在圈圈裡', onclick: () => { const d = dims(); if (!d) return; Object.assign(crop, { u: .5, v: .5, z: skinCropWhole(...d) }); changed(); } }, '看全身');
   const slider = h('input', { type: 'range', name, min: SKIN_CROP_ZMIN * 100, max: SKIN_CROP_ZMAX * 100, step: 5, value: String(Math.round(crop.z * 100)), 'aria-label': '縮放' });
   const typed = h('input', { type: 'text', inputmode: 'numeric', maxlength: 3, class: 'skv-zoom-in', name: `${name}-pct`, 'aria-label': '縮放百分比', value: String(Math.round(crop.z * 100)) });
   const read = h('p', { class: 'hint skv-crop-read', role: 'status', 'aria-live': 'off', title: '移動的距離，單位是圓框寬度的 %' });
@@ -622,7 +630,7 @@ function skinCropKit({ box, crop, dims, apply, name, fills }) {
     const dx = d ? Math.round(-(crop.u - 0.5) * d[0] / side * 100) : 0, dy = d ? Math.round(-(crop.v - 0.5) * d[1] / side * 100) : 0;
     const sg = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
     read.textContent = `縮放 ${Math.round(crop.z * 100)}%　水平 ${sg(dx)}　垂直 ${sg(dy)}`;
-    fillBtns.forEach(([k, b]) => b.setAttribute('aria-pressed', String(crop.fill === k)));
+    fillBtns.forEach(([k, b]) => b.setAttribute('aria-pressed', String(crop.fill === k))); whole.disabled = !d; whole.setAttribute('aria-pressed', String(!!d && skinCropIsWhole(crop, ...d)));
   };
   const changed = () => { shown(); apply(); };
   const setZ = (p) => { const z = skinCropClamp(p / 100, SKIN_CROP_ZMIN, SKIN_CROP_ZMAX); if (Math.abs(z - crop.z) < 1e-6) return; crop.z = z; changed(); };
@@ -682,7 +690,7 @@ function skinCropKit({ box, crop, dims, apply, name, fills }) {
   const lift = (e) => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null; if (fingers.size === 1) baseline(); else if (!fingers.size) drag = null; };
   box.addEventListener('pointerup', lift); box.addEventListener('pointercancel', lift);
   shown();
-  return { panel: h('div', { class: 'skv-cropkit' }, zoomRow, padRow, read, fillRow), refresh: changed, shown };
+  return { panel: h('div', { class: 'skv-cropkit' }, zoomRow, padRow, h('div', { class: 'skv-whole-row' }, whole, read), fillRow), refresh: changed, shown };
 }
 // 1.79.2 一次轉很多支影片: one dialog for every video chosen. Each row shows what its avatar will be (the square, the circle that shows);
 // 調整 opens the one-video dialog to move the square or choose the 10 seconds. One tap makes them all, one after another, with one <video>
@@ -729,17 +737,30 @@ function skinVideoBatch(files, upload) {
       bgMode = true; finishBg = skinToBackground({ media: [work, recHost], prog, stop: () => { stopAfter = true; } }); dlg.close();
     } }, '到背景繼續');
     const todo = () => items.filter((it) => it.ok && it.state !== 'gone' && (!it.known || it.force) && it.state !== 'done');
-    const paintCount = () => { const n = todo().length; dlg.querySelector('button[type=submit]').textContent = n ? `全部轉成頭像影片（${n} 支）` : '全部轉成頭像影片'; };
+    const paintCount = () => { const n = todo().length; dlg.querySelector('button[type=submit]').textContent = n ? `全部轉成頭像影片（${n} 支）` : '全部轉成頭像影片'; paintAll(); };
     // the small square of one row: the frame at about half a second, cut the way the avatar will be
     const thumbOf = (it) => {
       const c = h('canvas', { class: 'skv-batch-thumb', width: 96, height: 96, 'aria-hidden': 'true' });
       it.canvas = c;
       return h('span', { class: 'skv-batch-sq' }, c, h('span', { class: 'skv-crop-ring' }));
     };
+    // (1.81.143: that frame is kept, small, so the square can be drawn again when they are all changed together)
     const drawThumb = (it, vid) => {
       const vw = vid.videoWidth, vh = vid.videoHeight; if (!vw || !it.canvas) return;
-      try { const cr = it.crop; if (!cr.avg && (cr.fill === 0 || cr.fill === 4)) cr.avg = skinAvgOf(vid); skinCropDraw(it.canvas.getContext('2d'), vid, vw, vh, cr, 96, cr.avg); } catch { /* not drawable */ }
+      const k = Math.min(1, 288 / Math.max(vw, vh)), c = it.frame || (it.frame = document.createElement('canvas')); c.width = Math.max(1, Math.round(vw * k)); c.height = Math.max(1, Math.round(vh * k)); it.size = [vw, vh];
+      try { c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height); } catch { /* not drawable */ } paintThumb(it);
     };
+    const paintThumb = (it) => {
+      const c = it.frame, cr = it.crop; if (!c || !it.canvas) return;
+      try { if (!cr.avg && (cr.fill === 0 || cr.fill === 4)) cr.avg = skinAvgOf(c); skinCropDraw(it.canvas.getContext('2d'), c, c.width, c.height, { ...cr, mem: undefined }, 96, cr.avg); } catch { /* not drawable */ }
+    };
+    // 1.81.143 全部看全身: every one of them at once; a second tap gives each the place it had
+    const wide = (it) => !!it.size && skinCropIsWhole(it.crop, ...it.size), fit = (it) => { it.before = { ...it.crop }; Object.assign(it.crop, { u: .5, v: .5, z: skinCropWhole(...it.size) }); paintThumb(it); };
+    const allWhole = h('button', { type: 'button', class: 'btn sm skv-whole', 'aria-pressed': 'false', disabled: true, onclick: () => {
+      const mine = items.filter((it) => it.size && it.state !== 'gone' && it.state !== 'done'), on = mine.every(wide);
+      mine.forEach((it) => { if (!on) { if (!wide(it)) fit(it); } else { Object.assign(it.crop, it.before ? { u: it.before.u, v: it.before.v, z: it.before.z } : { u: .5, v: .5, z: 1 }); it.before = null; paintThumb(it); } }); paintAll();
+    } }, '全部看全身');
+    const paintAll = () => { const mine = items.filter((it) => it.size && it.state !== 'gone'); allWhole.disabled = running || !mine.length; allWhole.setAttribute('aria-pressed', String(mine.length > 0 && mine.every(wide))); };
     const rowOf = (it) => {
       const st = h('span', { class: 'hint skv-batch-st' });
       const adj = h('button', { type: 'button', class: 'btn sm', 'aria-label': `調整「${it.f.name}」` }, '調整');
@@ -764,7 +785,7 @@ function skinVideoBatch(files, upload) {
       adj.onclick = async () => {
         const r = await skinVideoPrepare(it.f, { only: true, crop: it.crop, start: it.start, bg: it.clip ? it.clip.bg : undefined });
         if (!r) return;
-        it.crop = r.crop; it.start = r.start; if (it.clip && r.bg) it.clip.bg = r.bg; it.paint();
+        it.crop = r.crop; it.start = r.start; it.before = null; if (it.clip && r.bg) it.clip.bg = r.bg; it.paint();
         if (it.clip) { it.clip.currentTime = it.start + Math.min(0.5, it.len / 3); drawThumb(it, it.clip); return; }
         const vid = h('video', { src: it.url, muted: '', playsinline: '', preload: 'auto' }); vid.muted = true;
         vid.addEventListener('loadeddata', () => { vid.currentTime = it.start + Math.min(0.5, it.len / 3); }, { once: true });
@@ -775,11 +796,12 @@ function skinVideoBatch(files, upload) {
     items.forEach((it) => list.appendChild(rowOf(it)));
     // read them one at a time (length, size, a frame for the square) with one hidden video, and the file's fingerprint
     const probe = h('video', { muted: '', playsinline: '', preload: 'auto' }); probe.muted = true;
+    const asLast = (it) => { if (it.size && lsGet(SKIN_WHOLE) === '1') fit(it); };
     const readGif = async (it) => {                           // 1.79.8: a GIF is read into its own canvas, which it is made from later
       try {
         const clip = skinGifClip(it.f); clip.bg = skinGifBgPick(); await clip.ready;
         it.clip = clip; it.dur = clip.duration; it.len = Math.min(10, it.dur);
-        clip.currentTime = Math.min(0.5, it.len / 3); drawThumb(it, clip);
+        clip.currentTime = Math.min(0.5, it.len / 3); drawThumb(it, clip); asLast(it);
         it.ok = true; it.state = 'ready';
       } catch { it.ok = false; it.state = 'bad'; }
       it.paint();
@@ -793,7 +815,7 @@ function skinVideoBatch(files, upload) {
         if (!Number.isFinite(probe.duration)) { probe.currentTime = 1e7; await new Promise((k) => { probe.ondurationchange = () => Number.isFinite(probe.duration) && k(); setTimeout(k, 4000); }); }
         if (!probe.videoWidth) { clearTimeout(timer); return end(false); }
         it.dur = Number.isFinite(probe.duration) ? probe.duration : 10; it.len = Math.min(10, it.dur);
-        probe.onseeked = () => { clearTimeout(timer); drawThumb(it, probe); end(true); };
+        probe.onseeked = () => { clearTimeout(timer); drawThumb(it, probe); asLast(it); end(true); };
         probe.currentTime = Math.min(0.5, it.len / 3);
       };
       probe.src = it.url;
@@ -821,12 +843,13 @@ function skinVideoBatch(files, upload) {
       title: `一次轉 ${files.length} 支頭像影片`, wide: true, extraFoot: toBg,
       body: h('div', { class: 'rows skv-batch' },
         h('p', { class: 'hint' }, '每支影片（動圖 GIF 也一樣）會裁成正方形、縮成頭像大小（約 320 px），超過 10 秒的用前 10 秒。圈圈是頭像看得到的地方；臉沒在中間的，按「調整」拖曳到中間。按下面的按鈕就一支接一支轉、轉好就上傳，請停在這個畫面（螢幕會保持亮著），或按「到背景繼續」先做別的。'),
-        list, h('label', { class: 'row-inline' }, sound, h('span', null, '保留聲音（頭像本身一律無聲，只在點開放大看時播）')), h('p', { class: 'hint skin-disclaimer' }, SKIN_DISCLAIMER_SHORT), fmtNote, prog, h('div', { class: 'skv-batch-now' }, work, recHost)),
+        h('div', { class: 'skv-batch-all' }, allWhole, h('span', { class: 'hint' }, '每一支都縮到整個人都在圈圈裡')), list, h('label', { class: 'row-inline' }, sound, h('span', null, '保留聲音（頭像本身一律無聲，只在點開放大看時播）')), h('p', { class: 'hint skin-disclaimer' }, SKIN_DISCLAIMER_SHORT), fmtNote, prog, h('div', { class: 'skv-batch-now' }, work, recHost)),
       cancelLabel: '關閉',
       primary: { label: '全部轉成頭像影片', run: async () => {
         if (!skinVideoFormat(false)) throw new Error(SKIN_NO_MP4);
         const queue = todo();
         if (!queue.length) throw new Error(items.some((it) => it.state === 'wait') ? '影片還在讀取，等一下再按' : '沒有要轉的影片');
+        { const sized = queue.filter((it) => it.size); if (sized.length) { if (sized.every(wide)) lsSet(SKIN_WHOLE, '1'); else if (!sized.some(wide)) lsSet(SKIN_WHOLE, '0'); } }
         running = true; toBg.hidden = false; items.forEach((it) => it.paint()); dlg.querySelector('.skv-batch').classList.add('is-running');
         // (still inside the tap: the sound connection and a first play, so the phone lets this one element play every video with sound)
         if (sound.checked && skinVideoFormat(true) && skinVideoFormat(true).audio) skinAudioRig(work);
